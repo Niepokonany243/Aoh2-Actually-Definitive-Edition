@@ -119,14 +119,11 @@ public class Render {
     }
 
     public static final void drawWithoutScale(SpriteBatch oSB, SpriteBatch oSBNames) {
-        // Throttle dirty flag work while moving: generateFlags does Atlas ensure; batch it
-        if (!CFG.isAndroid() || !MobileRenderBudget.isEnabled() || !MobileRenderBudget.isMoving()) {
-            CFG.unionFlagsToGenerate_Manager.generateFlags(oSB);
-            CFG.core.updateLoadArmiesWidth_ErrorIDs(oSB);
-        }
+        CFG.unionFlagsToGenerate_Manager.generateFlags(oSB);
+        CFG.core.updateLoadArmiesWidth_ErrorIDs(oSB);
         boolean mobileLowDetail = Render.mobileFullMapLowDetail();
-        boolean allowSecondary = !CFG.isAndroid() || !MobileRenderBudget.isEnabled() || MobileRenderBudget.shouldRenderSecondaryOverlays();
-        boolean allowLabels = !CFG.isAndroid() || !MobileRenderBudget.isEnabled() || MobileRenderBudget.shouldRenderLabels();
+        boolean allowSecondary = true;
+        boolean allowLabels = true;
         if (allowLabels && !mobileLowDetail && (!CFG.menus.getIn_InitMenu() || !CFG.menus.getIn_SaveTheGame())) {
             if (CFG.map.getMapProvinceNames(CFG.map.getActiveMapIDN())) {
                 PNM.dPN.dPNA(oSBNames);

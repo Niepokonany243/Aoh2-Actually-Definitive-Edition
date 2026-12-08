@@ -42,13 +42,13 @@ public class MobileCapitalFlagRenderer {
     private static short[] indices = new short[MAX_FLAGS * 6];
     private static boolean meshReady = false;
 
-    private static final String VERTEX_SHADER = "attribute vec4 a_position;\n" +
+    private static final String VERTEX_SHADER = "attribute vec2 a_position;\n" +
             "attribute vec2 a_texCoord0;\n" +
             "uniform mat4 u_projTrans;\n" +
             "varying vec2 v_texCoords;\n" +
             "void main() {\n" +
             "  v_texCoords = a_texCoord0;\n" +
-            "  gl_Position = u_projTrans * a_position;\n" +
+            "  gl_Position = u_projTrans * vec4(a_position, 0.0, 1.0);\n" +
             "}";
 
     private static final String FRAGMENT_SHADER = "#ifdef GL_ES\n" +
@@ -68,7 +68,9 @@ public class MobileCapitalFlagRenderer {
         initialized = true;
         ensurePool(MAX_FLAGS);
         invalidate();
+        Gdx.app.log("MobileFlag", "[DEBUG] init start MAX_FLAGS=" + MAX_FLAGS + " thread=" + Thread.currentThread().getName());
         createMesh();
+        Gdx.app.log("MobileFlag", "[DEBUG] init done initialized=" + initialized + " meshReady=" + meshReady + " flagShaderCompiled=" + (flagShader!=null && flagShader.isCompiled()));
     }
 
     private static void createMesh() {
@@ -91,13 +93,18 @@ public class MobileCapitalFlagRenderer {
             flagMesh.setIndices(indices);
             ShaderProgram.pedantic = false;
             flagShader = new ShaderProgram(VERTEX_SHADER, FRAGMENT_SHADER);
+            Gdx.app.log("MobileFlag", "[DEBUG] Shader isCompiled=" + flagShader.isCompiled() + " log=" + flagShader.getLog());
             if (!flagShader.isCompiled()) {
-                Gdx.app.log("MobileFlag", "Shader compile failed: " + flagShader.getLog());
+                Gdx.app.log("MobileFlag", "[DEBUG][ERROR] Shader compile failed: " + flagShader.getLog());
                 flagShader = null;
+            } else {
+                Gdx.app.log("MobileFlag", "[DEBUG] Shader compiled OK vert=" + VERTEX_SHADER.length() + " frag=" + FRAGMENT_SHADER.length());
             }
             meshReady = true;
+            Gdx.app.log("MobileFlag", "[DEBUG] createMesh done mesh=" + (flagMesh!=null) + " indices=" + indices.length);
         } catch (Throwable t) {
-            Gdx.app.log("MobileFlag", "createMesh failed: " + t.getMessage());
+            Gdx.app.log("MobileFlag", "[DEBUG][ERROR] createMesh failed: " + t.getClass().getSimpleName() + ": " + t.getMessage());
+            t.printStackTrace();
         }
     }
 
@@ -141,18 +148,18 @@ public class MobileCapitalFlagRenderer {
 
     private static void rebuild() {
         if (!initialized || CFG.core == null || CFG.map == null) return;
-        flagCount = 0;
         int px = CFG.map.getMpC().getPX();
         int py = CFG.map.getMpC().getPY();
         float zoom = CFG.map.getMpS().getCurrSc();
-        currentScale = zoom < 1.0f ? zoom : 1.0f;
-        if (zoom < 0.05f) { valid = true; flagCount = 0; updateCacheKeys(px, py, zoom); return; }
+        float newScale = zoom < 1.0f ? zoom : 1.0f;
+        if (zoom < 0.05f) { currentScale = newScale; updateCacheKeys(px, py, zoom); valid = true; flagCount = 0; return; }
 
         int visibleProvCount = VisibleProvinceCache.getVisibleCapitalCount();
         List<Integer> capitals = VisibleProvinceCache.getVisibleCapitals();
+        int newCount = 0;
         if (visibleProvCount == 0 && capitals.size() == 0 && CFG.core.getCivsSize() > 0) {
             ensurePool(CFG.core.getCivsSize());
-            for (int civID = 1; civID < CFG.core.getCivsSize() && flagCount < MAX_FLAGS; civID++) {
+            for (int civID = 1; civID < CFG.core.getCivsSize() && newCount < MAX_FLAGS; civID++) {
                 Civilization civ = CFG.core.getCiv(civID);
                 if (civ == null) continue;
                 int provID = civ.getCapitalProvID();
@@ -162,22 +169,23 @@ public class MobileCapitalFlagRenderer {
                 if (p == null) continue;
                 if (p.getCivId() != civID) continue;
                 int flagSlot = FlagAtlas.getFlagSlot(civID);
-                if (flagSlot < 0) flagSlot = FlagAtlas.ensureCivFlag(civID);
-                if (flagSlot < 0) continue;
-                FlagDrawData data = flagData.get(flagCount);
+                if (flagSlot < 0) continue; // skip, don't allocate during render (avoid Pixmap decode hitch + flicker)
+                FlagDrawData data = flagData.get(newCount);
                 data.provinceID = provID;
                 data.civID = civID;
                 data.screenX = p.getCeX() + p.getShPX() + p.getTranslateProvPosX() + px;
                 data.screenY = p.getCeY() + p.getShPY() + py;
                 data.flagSlot = flagSlot;
-                flagCount++;
+                newCount++;
             }
+            if (newCount > 0 || flagCount == 0) flagCount = newCount;
+            currentScale = newScale;
             updateCacheKeys(px, py, zoom);
             valid = true;
             return;
         }
         ensurePool(visibleProvCount + 16);
-        for (int i = 0; i < visibleProvCount && i < capitals.size() && flagCount < MAX_FLAGS; i++) {
+        for (int i = 0; i < visibleProvCount && i < capitals.size() && newCount < MAX_FLAGS; i++) {
             int provID = capitals.get(i);
             if (provID < 0 || provID >= CFG.core.getProvinSize()) continue;
             Province p = CFG.core.getProv(provID);
@@ -189,18 +197,18 @@ public class MobileCapitalFlagRenderer {
             if (civ == null) continue;
             if (provID != civ.getCapitalProvID()) continue;
             int flagSlot = FlagAtlas.getFlagSlot(civID);
-            if (flagSlot < 0) {
-                flagSlot = FlagAtlas.ensureCivFlag(civID);
-                if (flagSlot < 0) continue;
-            }
-            FlagDrawData data = flagData.get(flagCount);
+            if (flagSlot < 0) continue; // skip uncached, don't call ensureCivFlag here (would decode PNG on GL thread)
+            FlagDrawData data = flagData.get(newCount);
             data.provinceID = provID;
             data.civID = civID;
             data.screenX = p.getCeX() + p.getShPX() + p.getTranslateProvPosX() + px;
             data.screenY = p.getCeY() + p.getShPY() + py;
             data.flagSlot = flagSlot;
-            flagCount++;
+            newCount++;
         }
+        // Keep previous flags if new result is empty due to transient empty cache (avoid flicker)
+        if (newCount > 0 || flagCount == 0) flagCount = newCount;
+        currentScale = newScale;
         updateCacheKeys(px, py, zoom);
         valid = true;
     }
@@ -215,17 +223,19 @@ public class MobileCapitalFlagRenderer {
 
     // Fast path: ONE mesh draw for all flags (no SpriteBatch per-quad, no glBufferData per flag)
     public static void render(SpriteBatch oSB) {
-        if (!initialized || CFG.map == null) return;
+        if (!initialized) { if (Math.random()<0.02) Gdx.app.log("MobileFlag", "[DEBUG] render skip not initialized"); return; }
+        if (CFG.map == null) { if (Math.random()<0.02) Gdx.app.log("MobileFlag", "[DEBUG] render skip map null"); return; }
         rebuildIfNeeded();
-        if (flagCount == 0) return;
+        if (flagCount == 0) { if (Math.random()<0.02) Gdx.app.log("MobileFlag", "[DEBUG] render skip flagCount 0 valid=" + valid + " zoom=" + (CFG.map!=null?CFG.map.getMpS().getCurrSc():-1)); return; }
         FlagAtlas.flush();
         Texture atlas = FlagAtlas.getAtlasTexture();
-        if (atlas == null) return;
+        if (atlas == null) { Gdx.app.log("MobileFlag", "[DEBUG][ERROR] atlas null"); return; }
         if (!meshReady || flagMesh == null || flagShader == null) {
-            // Fallback to old SpriteBatch path if mesh not ready (low-end GLES)
+            Gdx.app.log("MobileFlag", "[DEBUG] fallback SpriteBatch meshReady=" + meshReady + " flagShader=" + (flagShader!=null));
             fallbackSpriteBatch(oSB);
             return;
         }
+        if (flagCount > 0 && Math.random() < 0.01) Gdx.app.log("MobileFlag", "[DEBUG] render start flagCount=" + flagCount + " scale=" + currentScale + " verts=" + (flagCount*4));
 
         int flagW = (int)(CFG.CIV_FLAG_WIDTH * currentScale);
         int flagH = (int)(CFG.CIV_FLAG_HEIGHT * currentScale);
@@ -269,7 +279,7 @@ public class MobileCapitalFlagRenderer {
         }
         if (vertCount == 0) return;
 
-        // Flush SpriteBatch before custom GL
+        // Flush SpriteBatch before custom GL and save its shader
         try { oSB.flush(); } catch (Throwable ignore) {}
 
         // GL state
@@ -282,10 +292,15 @@ public class MobileCapitalFlagRenderer {
         flagShader.setUniformi("u_texture", 0);
 
         flagMesh.setVertices(vertices, 0, vertCount * 16);
-        // indices already set, but we need to render only vertCount*6 indices
         flagMesh.getIndicesBuffer().position(0);
         flagMesh.getIndicesBuffer().limit(vertCount * 6);
         flagMesh.render(flagShader, GL20.GL_TRIANGLES, 0, vertCount * 6);
+
+        // Restore SpriteBatch state: rebind its shader so next oSB.draw doesn't use our shader
+        try {
+            Gdx.gl.glActiveTexture(GL20.GL_TEXTURE0);
+            oSB.getShader().bind();
+        } catch (Throwable ignore) {}
     }
 
     private static void fallbackSpriteBatch(SpriteBatch oSB) {

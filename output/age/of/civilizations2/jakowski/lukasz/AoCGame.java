@@ -141,34 +141,16 @@ public class AoCGame {
 
     private final void updateAndroidRenderMode() {
         if (!CFG.isAndroid()) return;
-        boolean continuous = this.shouldAndroidRenderContinuously();
-        long now = System.currentTimeMillis();
-        if (continuous) {
-            this.androidContinuousUntil = now + 1000L;
-        } else {
-            continuous = now < this.androidContinuousUntil;
-        }
-        if (Gdx.graphics.isContinuousRendering() != continuous) {
-            Gdx.graphics.setContinuousRendering(continuous);
+        // REMOVED stop-moving demand rendering – was causing flicker (flags disappear for ms when continuous→demand)
+        // and vsync stall with 15 FPS while CPU/GPU idle 30%. Force continuous 120 fps.
+        if (!Gdx.graphics.isContinuousRendering()) {
+            Gdx.graphics.setContinuousRendering(true);
             Gdx.graphics.requestRendering();
         }
     }
 
     private final boolean shouldAndroidRenderContinuously() {
-        try {
-            if (CFG.menus == null || CFG.gameAction == null) return true;
-            if (Gdx.input != null && Gdx.input.isTouched()) return true;
-            if (RTS.isEnabled() && !RTS.PAUSE) return true;
-            if (CFG.gameAction.getActiveTurnStateID() != GameAction.TurnStates.INPUT_ORDERS) return true;
-            if (ProvinceMesh.needsUpdate) return true;
-            if (Render.iDiploAnimationsSize > 0) return true;
-            if (CFG.achievementGD != null) return true;
-            if (CFG.toastM != null && CFG.toastM.getInView()) return true;
-            return false;
-        }
-        catch (Exception ex) {
-            return true;
-        }
+        return true;
     }
 
     private Vector2 getIOSSafeAreaInsets() {
@@ -206,7 +188,7 @@ public class AoCGame {
             CFG.LOG_PERF_VERBOSE = false;
             AndroidPerfTracer.setEnabled(true);
             AndroidPerfTracer.setVerbose(false);
-            MobileRenderBudget.setEnabled(true);
+            MobileRenderBudget.setEnabled(false);
             MobileRenderBudget.reset();
         }
         // Global clear perf folder on every restart (desktop + mobile)
@@ -252,6 +234,39 @@ public class AoCGame {
         CFG.loadSettings();
         if (CFG.isAndroid()) {
             Gdx.graphics.setForegroundFPS(0);
+            // Performance overlay: respect setting SHOW_PERF_OVERLAY (default false for One UI 1-9 / Android 9-17) – via reflection so core compiles on JDK
+            try {
+                Class<?> perfCls = Class.forName("age.of.civilizations2.jakowski.lukasz.PerformanceOverlay");
+                boolean want = CFG.settingsGD != null && CFG.settingsGD.SHOW_PERF_OVERLAY;
+                perfCls.getMethod("setEnabled", boolean.class).invoke(null, want);
+                if (want) {
+                    try {
+                        Class<?> gdxCls = Class.forName("com.badlogic.gdx.Gdx");
+                        Object app = gdxCls.getField("app").get(null);
+                        if (app != null) {
+                            Object ctx = app.getClass().getMethod("getContext").invoke(app);
+                            if (ctx != null) {
+                                Class<?> ctxCls = ctx.getClass();
+                                // Try to get Activity via context
+                                Object act = null;
+                                try { Class<?> actCls = Class.forName("android.app.Activity"); if (!actCls.isInstance(act)) act = null; } catch (Throwable ignore) {}
+                                // Alternative: via Gdx.app.getContext() on AndroidLauncher
+                                if (act == null) {
+                                    try {
+                                        java.lang.reflect.Field f = app.getClass().getField("activity");
+                                        act = f.get(app);
+                                    } catch (Throwable ignore2) {}
+                                }
+                                if (act != null) {
+                                    java.lang.reflect.Method getWindow = act.getClass().getMethod("getWindow");
+                                    Object win = getWindow.invoke(act);
+                                    if (win != null) perfCls.getMethod("hookWindow", Object.class).invoke(null, win);
+                                }
+                            }
+                        }
+                    } catch (Throwable ignore) {}
+                }
+            } catch (Throwable t) {}
         }
         Gdx.graphics.setContinuousRendering(true);
         RankingSettings.load();
@@ -398,6 +413,15 @@ public class AoCGame {
         CFG.currentTimeMillis = System.currentTimeMillis();
         Renderer.shaderTime2 += Gdx.graphics.getDeltaTime();
         this.countFPS();
+        // Sync perf overlay enabled state with settings (One UI 1-9 / Android 9-17) – reflection for core JDK
+        try {
+            if (CFG.isAndroid() && CFG.settingsGD != null) {
+                Class<?> perfCls = Class.forName("age.of.civilizations2.jakowski.lukasz.PerformanceOverlay");
+                boolean want = CFG.settingsGD.SHOW_PERF_OVERLAY;
+                boolean isEn = (Boolean) perfCls.getMethod("isEnabled").invoke(null);
+                if (want != isEn) perfCls.getMethod("setEnabled", boolean.class).invoke(null, want);
+            }
+        } catch (Throwable t) {}
         try {
             if (CFG.core == null) {
                 return;
@@ -511,6 +535,12 @@ public class AoCGame {
             CFG.menus.drawMM(this.oSB.oSBR);
             CFG.editorManager.draw(this.oSB.oSBR);
             if (drawFPS) { try { CFG.drawTextDefaultWithShadow(this.oSB.oSBR, "FPS: " + CFG.iNumOfFPS, CFG.PADD * 2, CFG.PADD * 2, Color.WHITE); } catch (Exception ex) {} }
+            try {
+                if (CFG.isAndroid() && CFG.settingsGD != null && CFG.settingsGD.SHOW_PERF_OVERLAY) {
+                    Class<?> perfCls = Class.forName("age.of.civilizations2.jakowski.lukasz.PerformanceOverlay");
+                    perfCls.getMethod("draw", com.badlogic.gdx.graphics.g2d.SpriteBatch.class).invoke(null, this.oSB.oSBR);
+                }
+            } catch (Throwable t) {}
             this.oSB.oSBR.setColor(Color.WHITE);
             this.oSB.end();
             if (CFG.isAndroid()) {

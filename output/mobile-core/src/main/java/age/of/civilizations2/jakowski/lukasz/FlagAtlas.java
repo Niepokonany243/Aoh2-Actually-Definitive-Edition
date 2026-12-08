@@ -7,10 +7,11 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class FlagAtlas {
-    private static final int ATLAS_SIZE = 2048;
-    private static final int FLAG_SIZE = 64;
-    private static final int FLAGS_PER_ROW = ATLAS_SIZE / FLAG_SIZE;
-    private static final int MAX_FLAGS = FLAGS_PER_ROW * FLAGS_PER_ROW;
+    private static int ATLAS_SIZE = 2048;
+    private static int FLAG_SIZE = 64;
+    private static int FLAGS_PER_ROW = 32;
+    private static int MAX_FLAGS = 1024;
+    private static boolean useAdaptiveMali = false;
 
     private static Pixmap atlasPixmap;
     private static Texture atlasTexture;
@@ -30,15 +31,49 @@ public class FlagAtlas {
 
     public static void init() {
         if (initialized) dispose();
-        atlasPixmap = new Pixmap(ATLAS_SIZE, ATLAS_SIZE, Pixmap.Format.RGBA8888);
-        atlasPixmap.setColor(0, 0, 0, 0);
-        atlasPixmap.fill();
-        atlasTexture = new Texture(atlasPixmap);
-        atlasTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        // ADAPTIVE: Mali-G71 (Exynos S8+) has 4096 limit and 2GB GPU mem – 2048×2048 16MB can OOM + GC 33MB thrash.
+        // Query GL_MAX_TEXTURE_SIZE if possible, else detect Mali vendor string. No limiting – just smaller atlas with pagination.
+        try {
+            String renderer = null;
+            try { renderer = Gdx.gl != null ? Gdx.gl.glGetString(com.badlogic.gdx.graphics.GL20.GL_RENDERER) : null; } catch (Throwable ignore) {}
+            int maxTex = 0;
+            try {
+                java.nio.IntBuffer buf = java.nio.ByteBuffer.allocateDirect(4).order(java.nio.ByteOrder.nativeOrder()).asIntBuffer();
+                Gdx.gl.glGetIntegerv(com.badlogic.gdx.graphics.GL20.GL_MAX_TEXTURE_SIZE, buf);
+                maxTex = buf.get(0);
+            } catch (Throwable ignore) {}
+            if (renderer != null && renderer.contains("Mali")) useAdaptiveMali = true;
+            if (maxTex > 0 && maxTex < 4096) useAdaptiveMali = true;
+            if (useAdaptiveMali) {
+                ATLAS_SIZE = 1024;
+                FLAGS_PER_ROW = ATLAS_SIZE / FLAG_SIZE;
+                MAX_FLAGS = FLAGS_PER_ROW * FLAGS_PER_ROW;
+                Gdx.app.log("FlagAtlas", "Adaptive Mali 1024 atlas (was 2048) renderer=" + renderer + " maxTex=" + maxTex);
+            } else {
+                ATLAS_SIZE = 2048;
+                FLAGS_PER_ROW = ATLAS_SIZE / FLAG_SIZE;
+                MAX_FLAGS = FLAGS_PER_ROW * FLAGS_PER_ROW;
+            }
+        } catch (Throwable ignore) {
+            ATLAS_SIZE = 2048; FLAGS_PER_ROW = 32; MAX_FLAGS = 1024;
+        }
+        Gdx.app.log("FlagAtlas", "[DEBUG] init start ATLAS=" + ATLAS_SIZE + " flagSize=" + FLAG_SIZE + " perRow=" + FLAGS_PER_ROW + " maxFlags=" + MAX_FLAGS + " thread=" + Thread.currentThread().getName());
+        try {
+            atlasPixmap = new Pixmap(ATLAS_SIZE, ATLAS_SIZE, Pixmap.Format.RGBA8888);
+            atlasPixmap.setColor(0, 0, 0, 0);
+            atlasPixmap.fill();
+            atlasTexture = new Texture(atlasPixmap);
+            atlasTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+            Gdx.app.log("FlagAtlas", "[DEBUG] atlasTexture created " + ATLAS_SIZE + "x" + ATLAS_SIZE + " handle=" + atlasTexture.getTextureObjectHandle());
+        } catch (Throwable t) {
+            Gdx.app.log("FlagAtlas", "[DEBUG][ERROR] atlas create failed " + t.getClass().getSimpleName() + ": " + t.getMessage());
+            t.printStackTrace();
+        }
         initialized = true;
         atlasDirty = true;
         nextSlot = 0;
         civFlagSlots.clear();
+        Gdx.app.log("FlagAtlas", "[DEBUG] init done initialized=" + initialized + " dirty=" + atlasDirty);
         int maxCivs = 4096;
         try { if (CFG.core != null) maxCivs = Math.max(4096, CFG.core.getCivsSize() + 16); } catch (Throwable ignore) {}
         civToSlot = new int[maxCivs];

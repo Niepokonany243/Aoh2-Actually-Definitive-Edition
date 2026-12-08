@@ -79,6 +79,11 @@ implements Serializable {
     public int SAVE_PROVINCES_SPEED = Integer.MAX_VALUE;
     public boolean USE_OLD_PROVINCE_BORDER = false;
     public int MENU_EXTRA_LEFT = 0;
+    public boolean SHOW_PERF_OVERLAY = false;
+    public boolean SHOW_PERF_CPU_GPU = true;
+    public boolean SHOW_PERF_LATENCY = true;
+    public int PERF_OVERLAY_POSITION = 0;
+    public float PERF_OVERLAY_SCALE = 1.0f;
     public boolean DRAW_WAR_ON_MAP = true;
     public boolean DRAW_2_ON_MAP = true;
     public boolean DRAW_3_ON_MAP = true;

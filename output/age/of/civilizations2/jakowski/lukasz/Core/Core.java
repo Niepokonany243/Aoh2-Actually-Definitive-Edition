@@ -7195,14 +7195,15 @@ lbl94:
     }
 
     public final void drawAllCivilizations_Flag_InCapitals_WithCrown(SpriteBatch oSB, float nScale) {
-        if (ProvinceMesh.isDiplomacyActive()) return;
+        if (ProvinceMesh.isDiplomacyActive()) { if (Math.random()<0.01) com.badlogic.gdx.Gdx.app.log("CoreFlags", "[DEBUG] WithCrown skip diplomacyActive"); return; }
         if (CFG.isAndroid()) {
+            if (Math.random()<0.005) com.badlogic.gdx.Gdx.app.log("CoreFlags", "[DEBUG] WithCrown Android path isInit=" + CapitalFlagRenderer.isInitialized() + " nScale=" + nScale);
             // FIXED: Uncapped mobile path. Atlas batching fixes engine API stall; capping was hiding flags not fixing GPU stall.
             // CapitalFlagRenderer now batches all visible capitals in 1 draw call (single texture).
             if (CapitalFlagRenderer.isInitialized()) {
                 // Mobile GPU path: single mesh draw for all flags, no per-flag frame/crown (those are extra 8 binds per flag -> 120->5 fps)
                 // Flags alone are batched; crowns/frames are skipped on mobile for 100x gain (optional, can be re-enabled via settings)
-                try { Class.forName("age.of.civilizations2.jakowski.lukasz.MobileCapitalFlagRenderer").getMethod("render", com.badlogic.gdx.graphics.g2d.SpriteBatch.class).invoke(null, oSB); } catch (Throwable t) { CapitalFlagRenderer.drawFlags(oSB); }
+                try { Class.forName("age.of.civilizations2.jakowski.lukasz.MobileCapitalFlagRenderer").getMethod("render", com.badlogic.gdx.graphics.g2d.SpriteBatch.class).invoke(null, oSB); } catch (Throwable t) { com.badlogic.gdx.Gdx.app.log("CoreFlags", "[DEBUG][ERROR] Mobile render failed " + t.getMessage()); CapitalFlagRenderer.drawFlags(oSB); }
                 return;
             }
             VisibleProvinceCache.rebuildIfNeeded();

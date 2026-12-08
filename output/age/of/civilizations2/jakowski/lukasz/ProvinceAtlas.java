@@ -23,9 +23,36 @@ public class ProvinceAtlas {
         if (packer != null) {
             packer.dispose();
         }
-        
-        int pageSize = CFG.isAndroid() ? 4096 : 2048;
-        int padding = CFG.isAndroid() ? 8 : 16;
+        int pageSize = 2048;
+        int padding = 8;
+        // Adaptive: Mali-G71 (Exynos S8+ 8895) reports 4096 but 4096 page ×8 =128MB → OOM + Shader black (no colors).
+        // Use 2048 on Mali to fit 2GB GPU mem and 4096 limit with padding. No limiting – just smaller pages, more textures.
+        try {
+            String renderer = null;
+            try { renderer = Gdx.gl != null ? Gdx.gl.glGetString(com.badlogic.gdx.graphics.GL20.GL_RENDERER) : null; } catch (Throwable ignore) {}
+            int maxTex = 0;
+            try {
+                java.nio.IntBuffer buf = java.nio.ByteBuffer.allocateDirect(4).order(java.nio.ByteOrder.nativeOrder()).asIntBuffer();
+                Gdx.gl.glGetIntegerv(com.badlogic.gdx.graphics.GL20.GL_MAX_TEXTURE_SIZE, buf);
+                maxTex = buf.get(0);
+            } catch (Throwable ignore) {}
+            boolean isMali = renderer != null && renderer.contains("Mali");
+            // Exynos 8895 Mali-G71 MP20 546MHz, Mediatek Mali variants, and any 4096 max device -> 2048
+            if (isMali || (maxTex > 0 && maxTex <= 4096)) {
+                pageSize = 2048;
+                padding = 4;
+                Gdx.app.log("ProvinceAtlas", "Adaptive Mali/4096 2048 page (was 4096) renderer=" + renderer + " maxTex=" + maxTex);
+            } else if (CFG.isAndroid()) {
+                pageSize = 4096;
+                padding = 8;
+            } else {
+                pageSize = 2048;
+                padding = 16;
+            }
+        } catch (Throwable ignore) {
+            pageSize = CFG.isAndroid() ? 2048 : 2048;
+            padding = 8;
+        }
         packer = new PixmapPacker(pageSize, pageSize, Pixmap.Format.RGBA8888, padding, true);
         provinceRegions.clear();
         packedCount = 0;

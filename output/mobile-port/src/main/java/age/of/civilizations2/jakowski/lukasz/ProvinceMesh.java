@@ -252,19 +252,76 @@ public class ProvinceMesh {
         return localIdx;
     }
 
+    private static int colorTexWidth = 0;
+    private static int colorTexHeight = 1;
+    private static float colorStepX = 0;
+    private static float colorStepY = 0;
+
+    private static int getMaxTextureSizeSafe() {
+        try {
+            java.nio.IntBuffer buf = java.nio.ByteBuffer.allocateDirect(4).order(java.nio.ByteOrder.nativeOrder()).asIntBuffer();
+            Gdx.gl.glGetIntegerv(com.badlogic.gdx.graphics.GL20.GL_MAX_TEXTURE_SIZE, buf);
+            int v = buf.get(0);
+            if (v >= 1024 && v <= 16384) return v;
+        } catch (Throwable t) {}
+        try {
+            String r = Gdx.gl != null ? Gdx.gl.glGetString(com.badlogic.gdx.graphics.GL20.GL_RENDERER) : null;
+            if (r != null && r.contains("Mali")) return 4096;
+            if (r != null && r.contains("Adreno")) return 8192;
+        } catch (Throwable t) {}
+        return 4096;
+    }
+
+    private static int getNextPowerOfTwo(int value) {
+        if (value == 0) return 1;
+        value--;
+        value |= value >> 1;
+        value |= value >> 2;
+        value |= value >> 4;
+        value |= value >> 8;
+        value |= value >> 16;
+        return value + 1;
+    }
+
     private static void initShaderAndColors() {
         int numProvinces = CFG.core.getProvinSize();
-        int texWidth = numProvinces + 1;
-        
-        colorPixmap = new Pixmap(texWidth, 1, Pixmap.Format.RGBA8888);
-        colorPixmap.setColor(1f, 0f, 1f, 1f);
-        colorPixmap.fill();
-        colorTexture = new Texture(colorPixmap);
-        colorTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
-        
-        flagPixmap = new Pixmap(texWidth, 1, Pixmap.Format.RGBA8888);
-        flagTexture = new Texture(flagPixmap);
-        flagTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+        int maxTex = getMaxTextureSizeSafe();
+        int texW = getNextPowerOfTwo(numProvinces + 1);
+        int texH = 1;
+        if (texW > maxTex) {
+            texW = maxTex;
+            texH = (numProvinces + 1 + texW - 1) / texW;
+            texH = getNextPowerOfTwo(texH);
+            if (texH < 1) texH = 1;
+        }
+        if (texW < 1) texW = 1;
+        if (texH < 1) texH = 1;
+        int texWidth = texW;
+        int texHeight = texH;
+        colorTexWidth = texWidth;
+        colorTexHeight = texHeight;
+        colorStepX = 1.0f / texWidth;
+        colorStepY = 1.0f / texHeight;
+        Gdx.app.log("ProvinceMesh", "[DEBUG] Adaptive colorTex " + texWidth + "x" + texHeight + " maxTex=" + maxTex + " provinces=" + numProvinces + " renderer=" + (Gdx.gl != null ? Gdx.gl.glGetString(com.badlogic.gdx.graphics.GL20.GL_RENDERER) : "null"));
+        Gdx.app.log("ProvinceMesh", "[DEBUG] initShaderAndColors start tex=" + texWidth + "x" + texHeight + " thread=" + Thread.currentThread().getName());
+        try {
+            colorPixmap = new Pixmap(texWidth, texHeight, Pixmap.Format.RGBA8888);
+            colorPixmap.setColor(1f, 0f, 1f, 1f);
+            colorPixmap.fill();
+            colorTexture = new Texture(colorPixmap);
+            colorTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+            Gdx.app.log("ProvinceMesh", "[DEBUG] colorTexture created " + texWidth + "x" + texHeight);
+        } catch (Throwable t) {
+            Gdx.app.log("ProvinceMesh", "[DEBUG][ERROR] colorTexture failed " + t.getMessage());
+        }
+        try {
+            flagPixmap = new Pixmap(texWidth, texHeight, Pixmap.Format.RGBA8888);
+            flagTexture = new Texture(flagPixmap);
+            flagTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
+            Gdx.app.log("ProvinceMesh", "[DEBUG] flagTexture created");
+        } catch (Throwable t) {
+            Gdx.app.log("ProvinceMesh", "[DEBUG][ERROR] flagTexture failed " + t.getMessage());
+        }
 
         Pixmap whitePix = new Pixmap(1, 1, Pixmap.Format.RGBA8888);
         whitePix.setColor(1f, 1f, 1f, 1f);
@@ -287,48 +344,55 @@ public class ProvinceMesh {
                               "}";
         
         String fragmentShader = "#ifdef GL_ES\n" +
-                                "#ifdef GL_FRAGMENT_PRECISION_HIGH\n" +
-                                "precision highp float;\n" +
-                                "#else\n" +
-                                "precision mediump float;\n" +
-                                "#endif\n" +
-                                "#endif\n" +
-                                "varying highp vec2 v_texCoord;\n" +
-                                "varying highp float v_provinceID;\n" +
-                                "uniform sampler2D u_texture;\n" +
-                                "uniform sampler2D u_colors;\n" +
-                                "uniform sampler2D u_flags;\n" +
-                                "uniform highp float u_colorStep;\n" +
-                                "uniform float u_discoveryFade;\n" +
-                                "uniform float u_activeProvinceID;\n" +
-                                "void main() {\n" +
-                                "    highp float provinceSlot = floor(v_provinceID + 0.5);\n" +
-                                "    highp vec2 colorUV = vec2((provinceSlot + 0.5) * u_colorStep, 0.5);\n" +
-                                "    vec4 mask = texture2D(u_texture, v_texCoord);\n" +
-                                "    vec4 provColor = texture2D(u_colors, colorUV);\n" +
-                                "    vec4 flagsData = texture2D(u_flags, colorUV);\n" +
-                                "    float wl = flagsData.g * 63.0;\n" +
-                                "    float isOccupied = flagsData.b;\n" +
-                                "    float finalAlpha = provColor.a;\n" +
-                                "    if (flagsData.a > 0.5) {\n" +
-                                "        finalAlpha = provColor.a * u_discoveryFade;\n" +
-                                "    }\n" +
-                                "    if (wl > 0.5) {\n" +
-                                "        float wlFactor = wl / 10.0;\n" +
-                                "        if (wlFactor > 1.0) wlFactor = 1.0;\n" +
-                                "        provColor.rgb *= (1.0 - 0.5 * wlFactor);\n" +
-                                "        finalAlpha = provColor.a * 0.6;\n" +
-                                "    }\n" +
-                                "    if (isOccupied > 0.5) {\n" +
-                                "        float stripe = step(0.5, fract(gl_FragCoord.x * 0.025 + gl_FragCoord.y * 0.025));\n" +
-                                "        finalAlpha *= mix(0.3, 1.0, stripe);\n" +
-                                "    }\n" +
-                                "    if (u_activeProvinceID >= 0.0 && abs(provinceSlot - u_activeProvinceID) < 0.5) {\n" +
-                                "        provColor.rgb = provColor.rgb * 1.5;\n" +
-                                "        finalAlpha = min(finalAlpha * 1.3, 1.0);\n" +
-                                "    }\n" +
-                                "    gl_FragColor = vec4(provColor.rgb * mask.rgb, finalAlpha * mask.a);\n" +
-                                "}";
+                                 "precision mediump float;\n" +
+                                 "#endif\n" +
+                                 "varying vec2 v_texCoord;\n" +
+                                 "varying float v_provinceID;\n" +
+                                 "uniform sampler2D u_texture;\n" +
+                                 "uniform sampler2D u_colors;\n" +
+                                 "uniform sampler2D u_flags;\n" +
+                                 "uniform float u_colorStep;\n" +
+                                 "uniform float u_colorStepX;\n" +
+                                 "uniform float u_colorStepY;\n" +
+                                 "uniform float u_texWidth;\n" +
+                                 "uniform float u_texHeight;\n" +
+                                 "uniform float u_discoveryFade;\n" +
+                                 "uniform float u_activeProvinceID;\n" +
+                                 "void main() {\n" +
+                                 "    float provinceSlot = floor(v_provinceID + 0.5);\n" +
+                                 "    vec2 colorUV;\n" +
+                                 "    if (u_texHeight < 1.5) {\n" +
+                                 "        colorUV = vec2((provinceSlot + 0.5) * u_colorStep, 0.5);\n" +
+                                 "    } else {\n" +
+                                 "        float x = mod(provinceSlot, u_texWidth);\n" +
+                                 "        float y = floor(provinceSlot / u_texWidth);\n" +
+                                 "        colorUV = vec2((x + 0.5) * u_colorStepX, (y + 0.5) * u_colorStepY);\n" +
+                                 "    }\n" +
+                                 "    vec4 mask = texture2D(u_texture, v_texCoord);\n" +
+                                 "    vec4 provColor = texture2D(u_colors, colorUV);\n" +
+                                 "    vec4 flagsData = texture2D(u_flags, colorUV);\n" +
+                                 "    float wl = flagsData.g * 63.0;\n" +
+                                 "    float isOccupied = flagsData.b;\n" +
+                                 "    float finalAlpha = provColor.a;\n" +
+                                 "    if (flagsData.a > 0.5) {\n" +
+                                 "        finalAlpha = provColor.a * u_discoveryFade;\n" +
+                                 "    }\n" +
+                                 "    if (wl > 0.5) {\n" +
+                                 "        float wlFactor = wl / 10.0;\n" +
+                                 "        if (wlFactor > 1.0) wlFactor = 1.0;\n" +
+                                 "        provColor.rgb *= (1.0 - 0.5 * wlFactor);\n" +
+                                 "        finalAlpha = provColor.a * 0.6;\n" +
+                                 "    }\n" +
+                                 "    if (isOccupied > 0.5) {\n" +
+                                 "        float stripe = step(0.5, fract(gl_FragCoord.x * 0.025 + gl_FragCoord.y * 0.025));\n" +
+                                 "        finalAlpha *= mix(0.3, 1.0, stripe);\n" +
+                                 "    }\n" +
+                                 "    if (u_activeProvinceID >= 0.0 && abs(provinceSlot - u_activeProvinceID) < 0.5) {\n" +
+                                 "        provColor.rgb = provColor.rgb * 1.5;\n" +
+                                 "        finalAlpha = min(finalAlpha * 1.3, 1.0);\n" +
+                                 "    }\n" +
+                                 "    gl_FragColor = vec4(provColor.rgb * mask.rgb, finalAlpha * mask.a);\n" +
+                                 "}";
 
         shader = new ShaderProgram(vertexShader, fragmentShader);
         if (!shader.isCompiled()) {
@@ -420,7 +484,10 @@ public class ProvinceMesh {
 
     public static void updateProvinceColor(int provinceID) {
         if (!initialized) return;
-        if (provinceID < 0 || provinceID >= colorPixmap.getWidth()) return;
+        if (provinceID < 0 || provinceID >= colorTexWidth * colorTexHeight) {
+            if (provinceID <0 || provinceID >= 16384) Gdx.app.log("ProvinceMesh", "[DEBUG] WARN provinceID=" + provinceID + " out of " + colorTexWidth + "x" + colorTexHeight);
+            return;
+        }
         Province p = CFG.core.getProv(provinceID);
         float r, g, b, a, fr = 0, fg = 0, fb = 0, fa = 0;
         
@@ -465,7 +532,14 @@ public class ProvinceMesh {
             fb = (civID != p.getTrueOwnerOfProv() && civID > 0) ? 1.0f : 0.0f;
             fa = 0;
         }
-        int off = provinceID * 4;
+        int px = provinceID % colorTexWidth;
+        int py = provinceID / colorTexWidth;
+        int off = (py * colorTexWidth + px) * 4;
+        // Bounds check for 2D
+        if (off < 0 || off + 3 >= colorPixmap.getPixels().capacity()) {
+            Gdx.app.log("ProvinceMesh", "[DEBUG][ERROR] off OOB provinceID=" + provinceID + " px=" + px + " py=" + py + " off=" + off + " cap=" + colorPixmap.getPixels().capacity());
+            return;
+        }
         ByteBuffer colorBuf = colorPixmap.getPixels();
         colorBuf.put(off, (byte)(r * 255.999f));
         colorBuf.put(off + 1, (byte)(g * 255.999f));
@@ -492,7 +566,7 @@ public class ProvinceMesh {
                 boolean alreadyColored = diplomacyActive && processed == 0 && dirtySweepCursor == -1;
                 if (alreadyColored) {
                     // Colors already up to date via parallelRange in setDiplomacyMode, just upload
-                    uploadDirtyTextures(0, colorPixmap.getWidth() - 1);
+                    if (colorTexHeight > 1) updateTexture(); else uploadDirtyTextures(0, colorTexWidth - 1);
                     java.util.Arrays.fill(dirtyFlags, false);
                     processed = lim;
                     dirtySweepCursor = -1;
@@ -511,8 +585,8 @@ public class ProvinceMesh {
                         }
                     }
                     if (uploadStart >= 0) {
-                        // For diplomacy, upload full width in one call to avoid many small glTexSubImage2D
-                        if (diplomacyActive && toProcess >= 4096) uploadDirtyTextures(0, colorPixmap.getWidth() - 1);
+                        if (colorTexHeight > 1) updateTexture();
+                        else if (diplomacyActive && toProcess >= 4096) uploadDirtyTextures(0, colorTexWidth - 1);
                         else uploadDirtyTextures(uploadStart, uploadEnd);
                     }
                     dirtySweepCursor = toProcess >= lim ? -1 : toProcess;
@@ -534,8 +608,8 @@ public class ProvinceMesh {
                     }
                 }
                 if (uploadStart >= 0) {
-                    if (start == 0 && end >= lim) {
-                        uploadDirtyTextures(0, colorPixmap.getWidth() - 1);
+                    if (colorTexHeight > 1 || (start == 0 && end >= lim)) {
+                        updateTexture();
                     } else {
                         uploadDirtyTextures(uploadStart, uploadEnd);
                     }
@@ -555,16 +629,16 @@ public class ProvinceMesh {
                     if (spanStart < 0) {
                         spanStart = provinceID;
                         spanEnd = provinceID;
-                    } else if (provinceID <= spanEnd + 16) {
+                    } else if (colorTexHeight == 1 && provinceID <= spanEnd + 16) {
                         spanEnd = provinceID;
                     } else {
-                        uploadDirtyTextures(spanStart, spanEnd);
+                        if (colorTexHeight > 1) updateTexture(); else uploadDirtyTextures(spanStart, spanEnd);
                         spanStart = provinceID;
                         spanEnd = provinceID;
                     }
                 }
                 if (spanStart >= 0) {
-                    uploadDirtyTextures(spanStart, spanEnd);
+                    if (colorTexHeight > 1) updateTexture(); else uploadDirtyTextures(spanStart, spanEnd);
                 }
                 if (toProcess < dirtyListSize) {
                     System.arraycopy(dirtyList, toProcess, dirtyList, 0, dirtyListSize - toProcess);
@@ -826,7 +900,11 @@ public class ProvinceMesh {
             shader.setUniformf("u_translateY", -CFG.map.getMpC().getPY());
             shader.setUniformi("u_colors", 1);
             shader.setUniformi("u_flags", 2);
-            shader.setUniformf("u_colorStep", 1.0f / colorTexture.getWidth());
+            shader.setUniformf("u_colorStep", 1.0f / colorTexWidth);
+            shader.setUniformf("u_colorStepX", colorStepX);
+            shader.setUniformf("u_colorStepY", colorStepY);
+            shader.setUniformf("u_texWidth", (float)colorTexWidth);
+            shader.setUniformf("u_texHeight", (float)colorTexHeight);
             shader.setUniformf("u_discoveryFade", getDiscoveryFade());
             shader.setUniformf("u_activeProvinceID", (float)CFG.core.getActiveProvID());
             
@@ -836,7 +914,7 @@ public class ProvinceMesh {
             boolean worldMap = CFG.map.getIsMapWorldMap(CFG.map.getActiveMapIDN());
             int pX = CFG.map.getMpC().getPX();
             int pY = CFG.map.getMpC().getPY();
-            boolean skipWrap = CFG.isAndroid() && MobileRenderBudget.isEnabled() && MobileRenderBudget.isMoving() && worldMap;
+            boolean skipWrap = false;
             if (worldMap) {
                 float widthM = CFG.map.getMpB().getWidthM();
                 int totalIndices = 0;
