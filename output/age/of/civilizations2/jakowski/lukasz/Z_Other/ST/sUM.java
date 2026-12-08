@@ -16,7 +16,6 @@ import com.codedisaster.steamworks.SteamRemoteStorage;
 import com.codedisaster.steamworks.SteamUGC;
 import com.codedisaster.steamworks.SteamUGCCallback;
 import com.codedisaster.steamworks.SteamUGCUpdateHandle;
-import com.codedisaster.steamworks.SteamUserStats;
 import com.codedisaster.steamworks.SteamUtils;
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -31,7 +30,7 @@ public class sUM {
     public static SteamPublishedFileID sUCP = null;
     public static SteamRemoteStorage sUR = null;
     public static SteamUtils sUT = null;
-    public static SteamUserStats sUI = null;
+    public static SafeStats sUI = new SafeStats();
     public static SteamFriends uSF = null;
     public static SteamUGC sU = null;
     public static SteamUGCCallback sUC = null;
@@ -292,6 +291,48 @@ public class sUM {
         public String Description;
         public String[] Tags;
         public String ChangeNote;
+    }
+
+    /**
+     * Steam-free replacement for the user stats / achievements interface.
+     * The game keeps calling the same methods, but nothing touches the native
+     * Steam library, so achievements can never crash the JVM.
+     */
+    public static final class SafeStats {
+        public boolean storeStats() {
+            return false;
+        }
+
+        public boolean requestCurrentStats() {
+            return false;
+        }
+
+        public int getStatI(String key, int defaultValue) {
+            return defaultValue;
+        }
+
+        public float getStatF(String key, float defaultValue) {
+            return defaultValue;
+        }
+
+        public boolean setStatI(String key, int value) {
+            return false;
+        }
+
+        public boolean setStatF(String key, float value) {
+            return false;
+        }
+
+        public boolean setAchievement(String key) {
+            return false;
+        }
+
+        public boolean clearAchievement(String key) {
+            return false;
+        }
+
+        public void dispose() {
+        }
     }
 }
 

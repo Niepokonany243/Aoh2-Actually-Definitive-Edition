@@ -3114,34 +3114,71 @@ public class CFG {
     }
 
     public static final boolean canFormACiv(int nCivID, String nCivTag, boolean bDisposeData) {
+        if (LOGs) {
+            System.out.println("[FORM_CIV] --- canFormACiv: civID=" + nCivID + " tag=" + nCivTag + " disposeData=" + bDisposeData);
+        }
         if (!CFG.doesNotExists_FormableCiv(nCivTag)) {
+            if (LOGs) {
+                System.out.println("[FORM_CIV] FAIL doesNotExists_FormableCiv: a civilization with tag " + nCivTag + " already exists in the world");
+            }
             return false;
         }
         if (core.getCiv(nCivID).isFormableBlocked(nCivTag)) {
-            return false;
+            boolean isPlayerCiv = false;
+            try {
+                isPlayerCiv = nCivID == core.getPlayer(PLAYER_TURN_ID).getCivId();
+            }
+            catch (Exception ignored) {}
+            if (!isPlayerCiv) {
+                if (LOGs) {
+                    System.out.println("[FORM_CIV] FAIL isFormableBlocked: " + nCivTag + " is blocked for civilization " + nCivID);
+                }
+                return false;
+            }
+            if (LOGs) {
+                System.out.println("[FORM_CIV] WARN isFormableBlocked: " + nCivTag + " is blocked for civilization " + nCivID + " but it is the player - ignoring the block");
+            }
         }
         if (!core.isAtPeace(nCivID)) {
+            if (LOGs) {
+                System.out.println("[FORM_CIV] FAIL isAtPeace: civilization " + nCivID + " is at war");
+            }
             return false;
         }
         if (core.getCiv(nCivID).getGold() < (long)GameValues.gvFormCiv.COST_OF_FORM_CIVILIZATION_GOLD) {
+            if (LOGs) {
+                System.out.println("[FORM_CIV] FAIL gold: have " + core.getCiv(nCivID).getGold() + ", need " + GameValues.gvFormCiv.COST_OF_FORM_CIVILIZATION_GOLD);
+            }
             return false;
         }
         if (core.getCiv(nCivID).getDiploPoints() < GameValues.gvFormCiv.COST_OF_FORM_CIVILIZATION_DIPLOMACY_POINTS) {
+            if (LOGs) {
+                System.out.println("[FORM_CIV] FAIL diplomacy points: have " + core.getCiv(nCivID).getDiploPoints() + ", need " + GameValues.gvFormCiv.COST_OF_FORM_CIVILIZATION_DIPLOMACY_POINTS);
+            }
             return false;
         }
         if (core.getCiv(nCivID).getCivId() != core.getCiv(nCivID).getPuppetOfCiv()) {
+            if (LOGs) {
+                System.out.println("[FORM_CIV] FAIL vassal/puppet check: civID=" + core.getCiv(nCivID).getCivId() + " puppetOfCiv=" + core.getCiv(nCivID).getPuppetOfCiv());
+            }
             return false;
         }
         if (bDisposeData) {
             CFG.loadFormableCiv_GameData(nCivTag);
         }
         if (!FormableRestrictions.canFormInCurrentYear(nCivTag)) {
+            if (LOGs) {
+                System.out.println("[FORM_CIV] FAIL year restriction: currentYear=" + GameCalendar.currYear + " maxYear=" + FormableRestrictions.getMaxFormYear(nCivTag) + " restrictionEnabled=" + GameValues.gvFormCiv.RESTRICT_FORMABLES_BY_YEAR);
+            }
             if (bDisposeData) {
                 formableCivs_GameData = null;
             }
             return false;
         }
         if (!CFG.ownAllProvinces_FormableCiv(nCivID)) {
+            if (LOGs) {
+                System.out.println("[FORM_CIV] FAIL ownAllProvinces: owned=" + CFG.ownAllProvinces_FormableCiv_ControlsProvinces(nCivID) + " total=" + CFG.ownAllProvinces_FormableCiv_NumOfProvinces(nCivID) + " requiredPerc=" + (formableCivs_GameData == null ? "NO DATA" : Float.valueOf(formableCivs_GameData.getRequiredPerc())));
+            }
             if (bDisposeData) {
                 formableCivs_GameData = null;
             }
@@ -3149,6 +3186,9 @@ public class CFG {
         }
         if (bDisposeData) {
             formableCivs_GameData = null;
+        }
+        if (LOGs) {
+            System.out.println("[FORM_CIV] PASS: all requirements met for " + nCivTag);
         }
         return true;
     }

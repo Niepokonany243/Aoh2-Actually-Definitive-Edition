@@ -186,15 +186,27 @@ extends Menu {
     public final void actionEL(int iID) {
         switch (iID) {
             case 0: {
+                if (CFG.LOGs) {
+                    System.out.println("[FORM_CIV] Menu button pressed: checkboxSt=" + this.getMenuElem(iID).getCheckboxSt() + " ownAllProvinces=" + CFG.ownAllProvinces_FormableCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()));
+                }
                 if (this.getMenuElem(iID).getCheckboxSt()) {
                     CFG.setDialogType(DialogType.FORM_A_CIV);
                     break;
                 }
                 try {
-                    if (CFG.ownAllProvinces_FormableCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId())) break;
+                    if (CFG.ownAllProvinces_FormableCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId())) {
+                        if (CFG.LOGs) {
+                            System.out.println("[FORM_CIV] Button is red but all provinces are owned: no action taken. Another requirement failed - see the canFormACiv log above.");
+                        }
+                        break;
+                    }
                     CFG.map.getMpC().centerToProvID(CFG.formableCivs_GameData.getCapitalProvinceID());
                 }
-                catch (Exception exception) {}
+                catch (Exception exception) {
+                    if (CFG.LOGs) {
+                        System.out.println("[FORM_CIV] Button action exception: " + exception);
+                    }
+                }
                 break;
             }
             case 1: {

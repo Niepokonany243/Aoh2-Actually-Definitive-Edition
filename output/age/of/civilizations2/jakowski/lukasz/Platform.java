@@ -11,8 +11,6 @@ import com.codedisaster.steamworks.SteamException;
 import com.codedisaster.steamworks.SteamFriends;
 import com.codedisaster.steamworks.SteamFriendsCallback;
 import com.codedisaster.steamworks.SteamID;
-import com.codedisaster.steamworks.SteamLeaderboardEntriesHandle;
-import com.codedisaster.steamworks.SteamLeaderboardHandle;
 import com.codedisaster.steamworks.SteamPublishedFileID;
 import com.codedisaster.steamworks.SteamRemoteStorage;
 import com.codedisaster.steamworks.SteamRemoteStorageCallback;
@@ -22,8 +20,6 @@ import com.codedisaster.steamworks.SteamUGCCallback;
 import com.codedisaster.steamworks.SteamUGCDetails;
 import com.codedisaster.steamworks.SteamUGCHandle;
 import com.codedisaster.steamworks.SteamUGCQuery;
-import com.codedisaster.steamworks.SteamUserStats;
-import com.codedisaster.steamworks.SteamUserStatsCallback;
 import com.codedisaster.steamworks.SteamUtils;
 import com.codedisaster.steamworks.SteamUtilsCallback;
 
@@ -167,44 +163,6 @@ public class Platform {
                     SteamAPI.shutdown();
                 }
             });
-            sUM.sUI = new SteamUserStats(new SteamUserStatsCallback(){
-
-                @Override
-                public void onUserStatsReceived(long gameId, SteamID steamIDUser, SteamResult result) {
-                }
-
-                @Override
-                public void onUserStatsStored(long gameId, SteamResult result) {
-                }
-
-                @Override
-                public void onUserStatsUnloaded(SteamID steamIDUser) {
-                }
-
-                @Override
-                public void onUserAchievementStored(long gameId, boolean isGroupAchievement, String achievementName, int curProgress, int maxProgress) {
-                }
-
-                @Override
-                public void onLeaderboardFindResult(SteamLeaderboardHandle leaderboard, boolean found) {
-                }
-
-                @Override
-                public void onLeaderboardScoresDownloaded(SteamLeaderboardHandle leaderboard, SteamLeaderboardEntriesHandle entries, int numEntries) {
-                }
-
-                @Override
-                public void onLeaderboardScoreUploaded(boolean success, SteamLeaderboardHandle leaderboard, int score, boolean scoreChanged, int globalRankNew, int globalRankPrevious) {
-                }
-
-                @Override
-                public void onNumberOfCurrentPlayersReceived(boolean success, int players) {
-                }
-
-                @Override
-                public void onGlobalStatsReceived(long gameId, SteamResult result) {
-                }
-            });
             sUM.uSF = new SteamFriends(new SteamFriendsCallback(){
 
                 @Override
@@ -275,9 +233,6 @@ public class Platform {
     private static void ensureInit() {
         if (!initialized) {
             Platform.init();
-        }
-        if (sUM.sUI.getStatI("app_active", -1) == -1) {
-            throw new RuntimeException("Invalid platform state");
         }
     }
 }
