@@ -647,6 +647,7 @@ import age.of.civilizations2.jakowski.lukasz.Menus.ServiceRibbon.Menu_ServiceRib
 import age.of.civilizations2.jakowski.lukasz.Menus.Settings.Menu_CreateScenario_Settings;
 import age.of.civilizations2.jakowski.lukasz.Menus.Settings.Menu_CreateScenario_Settings_Top;
 import age.of.civilizations2.jakowski.lukasz.Menus.Settings.Menu_CreateScenario_SetCivPopEco;
+import age.of.civilizations2.jakowski.lukasz.Menus.Settings.Menu_MobileDisplay;
 import age.of.civilizations2.jakowski.lukasz.Menus.Settings.Menu_SelectLanguage;
 import age.of.civilizations2.jakowski.lukasz.Menus.Settings.Menu_SelectUIScale;
 import age.of.civilizations2.jakowski.lukasz.Menus.Settings.Menu_SelectUIScale_Title;
@@ -853,6 +854,7 @@ public class MenuManager {
     public int INGAME_PROV_ACTION = -1;
     public int INGAME_PROVINCE_ACTION_COLONIZE = -1;
     public int SELECT_UI_SCALE = -1;
+    public int MOBILE_DISPLAY = -1;
     public int SETTINGS_GRAPHICS = -1;
     public int SETTINGS_RESOLUTION = -1;
     public int INGAME_ACTION_INFO_CHOOSE_PROVINCE = -1;
@@ -2026,6 +2028,14 @@ public class MenuManager {
                         this.menus.get(this.SELECT_UI_SCALE).set(1, new Menu_SelectUIScale());
                     }
                     return this.SELECT_UI_SCALE;
+                }
+                case eMOBILE_DISPLAY: {
+                    if (this.MOBILE_DISPLAY == -1) {
+                        this.MOBILE_DISPLAY = this.addMenu(new Menu_MobileDisplay());
+                    } else {
+                        this.menus.get(this.MOBILE_DISPLAY).set(0, new Menu_MobileDisplay());
+                    }
+                    return this.MOBILE_DISPLAY;
                 }
                 case eSETTINGS_GRAPHICS: {
                     if (this.SETTINGS_GRAPHICS == -1) {

@@ -90,6 +90,7 @@ import age.of.civilizations2.jakowski.lukasz.UnionFlagsToGenerate_TypesOfAction;
 import age.of.civilizations2.jakowski.lukasz.UnionsManager;
 import age.of.civilizations2.jakowski.lukasz.View;
 import age.of.civilizations2.jakowski.lukasz.Z_Other.DialogType;
+import age.of.civilizations2.jakowski.lukasz.Z_Other.ConfigINI;
 import age.of.civilizations2.jakowski.lukasz.Z_Other.ST.sUM;
 import age.of.civilizations2.jakowski.lukasz.Z_Other.TutorialManager;
 import age.of.civilizations2.jakowski.lukasz.Z_Other.Undo.Undo_AssignProvinceCiv;
@@ -3435,21 +3436,172 @@ public class CFG {
     }
 
     /**
-     * Extra font scale for high-density (phone) screens. The UI art tops out at XXXH,
-     * but a 36 px font is only ~9.6sp at 3.75 density - unreadable on a phone. The
-     * stored FONT_MAIN_SIZEX stays the design value; this only boosts the generated font.
+     * Density compensation for the generated interface fonts. The UI art tops out at
+     * XXXH, but a fixed pixel font is tiny on a 3x/4x phone and huge on a low-density
+     * tablet. This keeps the default text at roughly 14sp on every screen. The stored
+     * FONT_MAIN_SIZEX stays the design value, so the manual Font Size setting still works.
      */
     public static float getMobileFontScale() {
         if (!isAndroid()) return 1.0f;
         float density = DENSITY > 0.0f ? DENSITY : 1.0f;
-        float scale = 1.0f + (density - 2.0f) * 0.2f;
-        return Math.max(1.0f, Math.min(1.5f, scale));
+        // Base the compensation on the design size, not the user's font setting,
+        // so the manual Font Size +/- still works proportionally.
+        int baseSize = (int)(18.0f * GUI_SCALE);
+        if (baseSize <= 0) {
+            baseSize = 18;
+        }
+        // Convert the design font size to sp and aim for a comfortable ~14sp.
+        // This keeps text readable on low-density phones as well as 3x/4x screens.
+        float baseSp = (float)baseSize / density;
+        if (baseSp <= 0.0f) {
+            return 1.0f;
+        }
+        float scale = 14.0f / baseSp;
+        return Math.max(1.0f, Math.min(1.6f, scale));
     }
+
+    // ------------------------------------------------------------------
+    // Mobile display presets
+    // ------------------------------------------------------------------
+    /** Friendly names for the mobile interface-size presets. */
+    public static final String[] MOBILE_UI_SCALE_NAMES = new String[]{
+            "Auto", "Compact", "Comfortable", "Large", "Extra Large"
+    };
+
+    /** Short, human descriptions for the mobile interface-size presets. */
+    public static final String[] MOBILE_UI_SCALE_DESC = new String[]{
+            "Best for this screen",
+            "More on screen",
+            "Balanced",
+            "Bigger buttons",
+            "Easiest to tap"
+    };
+
+    /** Friendly names for the mobile text-size presets. */
+    public static final String[] MOBILE_TEXT_SCALE_NAMES = new String[]{
+            "Auto", "Small", "Normal", "Large", "Extra Large"
+    };
+
+    public static final int MOBILE_UI_SCALE_AUTO = 0;
+    public static final int MOBILE_UI_SCALE_COMPACT = 1;
+    public static final int MOBILE_UI_SCALE_COMFORTABLE = 2;
+    public static final int MOBILE_UI_SCALE_LARGE = 3;
+    public static final int MOBILE_UI_SCALE_XLARGE = 4;
+
+    public static final int MOBILE_TEXT_SCALE_AUTO = 0;
+    public static final int MOBILE_TEXT_SCALE_SMALL = 1;
+    public static final int MOBILE_TEXT_SCALE_NORMAL = 2;
+    public static final int MOBILE_TEXT_SCALE_LARGE = 3;
+    public static final int MOBILE_TEXT_SCALE_XLARGE = 4;
+
+    /** Current mobile interface-size preset (0 = Auto). Always 0 on desktop. */
+    public static int getMobileUIScalePreset() {
+        if (!isAndroid() || settingsGD == null) return 0;
+        return Math.max(0, Math.min(4, settingsGD.MOBILE_UI_SCALE));
+    }
+
+    /** Current mobile text-size preset (0 = Auto). Always 0 on desktop. */
+    public static int getMobileTextScalePreset() {
+        if (!isAndroid() || settingsGD == null) return 0;
+        return Math.max(0, Math.min(4, settingsGD.MOBILE_TEXT_SCALE));
+    }
+
+    /**
+     * Multiplier applied to the interface chrome (buttons, rows, paddings, default font size).
+     * Desktop always gets exactly 1.0 so the PC layout is untouched.
+     *
+     * "Auto" keeps touch targets at roughly 46dp: high-density phones get a small boost,
+     * tablets and low-density screens stay at the native art size.
+     */
+    public static float getMobileUIScaleFactor(int baseButtonHeight) {
+        if (!isAndroid()) return 1.0f;
+        // Legacy explicit UI scale (old UI Scale menu) keeps its exact old behaviour.
+        if (ConfigINI.iUIScale > 0) return 1.0f;
+        switch (getMobileUIScalePreset()) {
+            case MOBILE_UI_SCALE_COMPACT: {
+                return 0.88f;
+            }
+            case MOBILE_UI_SCALE_LARGE: {
+                return 1.14f;
+            }
+            case MOBILE_UI_SCALE_XLARGE: {
+                return 1.30f;
+            }
+            case MOBILE_UI_SCALE_COMFORTABLE: {
+                return 1.0f;
+            }
+            default: {
+                float density = DENSITY > 0.0f ? DENSITY : 1.0f;
+                float buttonDp = (float)Math.max(1, baseButtonHeight) / density;
+                float factor = 46.0f / Math.max(1.0f, buttonDp);
+                return Math.max(1.0f, Math.min(1.30f, factor));
+            }
+        }
+    }
+
+    /** Multiplier applied to generated interface fonts. Desktop always gets exactly 1.0. */
+    public static float getMobileTextScaleFactor() {
+        if (!isAndroid() || settingsGD == null) return 1.0f;
+        switch (getMobileTextScalePreset()) {
+            case MOBILE_TEXT_SCALE_SMALL: {
+                return 0.90f;
+            }
+            case MOBILE_TEXT_SCALE_LARGE: {
+                return 1.15f;
+            }
+            case MOBILE_TEXT_SCALE_XLARGE: {
+                return 1.30f;
+            }
+            default: {
+                return 1.0f;
+            }
+        }
+    }
+
+    /** Human readable name of the current interface-size preset. */
+    public static String getMobileUIScaleName() {
+        return MOBILE_UI_SCALE_NAMES[getMobileUIScalePreset()];
+    }
+
+    /** Human readable name of the current text-size preset. */
+    public static String getMobileTextScaleName() {
+        return MOBILE_TEXT_SCALE_NAMES[getMobileTextScalePreset()];
+    }
+
+    /**
+     * Stores a mobile interface-size preset and clears the legacy raw UI scale so the
+     * friendly preset fully controls the layout. Desktop is never affected.
+     */
+    public static void setMobileUIScalePreset(int preset) {
+        if (!isAndroid() || settingsGD == null) return;
+        settingsGD.MOBILE_UI_SCALE = Math.max(0, Math.min(4, preset));
+        ConfigINI.iUIScale = 0;
+        ConfigINI.saveConfig();
+        saveSettings();
+    }
+
+    /** Stores a mobile text-size preset. Desktop is never affected. */
+    public static void setMobileTextScalePreset(int preset) {
+        if (!isAndroid() || settingsGD == null) return;
+        settingsGD.MOBILE_TEXT_SCALE = Math.max(0, Math.min(4, preset));
+        saveSettings();
+    }
+
+    /** Resets both mobile display presets to Auto. Desktop is never affected. */
+    public static void resetMobileDisplaySettings() {
+        if (!isAndroid() || settingsGD == null) return;
+        settingsGD.MOBILE_UI_SCALE = 0;
+        settingsGD.MOBILE_TEXT_SCALE = 0;
+        ConfigINI.iUIScale = 0;
+        ConfigINI.saveConfig();
+        saveSettings();
+    }
+
 
     public static final void loadFontMain() {
         CFG.clearFonts();
         Renderer.charset = lang.get("charset");
-        int mainFontSize = Math.max(6, (int)((float)CFG.settingsGD.FONT_MAIN_SIZEX * CFG.getMobileFontScale()));
+        int mainFontSize = Math.max(6, (int)((float)CFG.settingsGD.FONT_MAIN_SIZEX * CFG.getMobileFontScale() * CFG.getMobileTextScaleFactor()));
         int smallFontSize = Math.max(6, (int)Math.floor((float)mainFontSize * 0.9f));
         CFG.loadFont(lang.get("font"), lang.get("charset"), mainFontSize);
         FONT_BOLD = fontMain.size() - 1;

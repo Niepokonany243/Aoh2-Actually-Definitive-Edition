@@ -282,6 +282,20 @@ public class AoCGame {
                 CFG.XHDPI = mobilePpi >= 280.0f || longSide >= 1200;
                 CFG.XXHDPI = mobilePpi >= 380.0f || longSide >= 1800;
                 CFG.XXXHDPI = mobilePpi >= 480.0f || longSide >= 2600;
+                // Large, low-density screens (big tablets) can end up with oversized
+                // chrome purely because of their resolution. Step the art tier down
+                // when the buttons would be larger than ~72dp.
+                float density = CFG.DENSITY > 0.0f ? CFG.DENSITY : 1.0f;
+                int artButtonHeight = CFG.XXXHDPI ? 136 : (CFG.XXHDPI ? 120 : (CFG.XHDPI ? 90 : 68));
+                if ((float)artButtonHeight / density > 72.0f) {
+                    if (CFG.XXXHDPI) {
+                        CFG.XXXHDPI = false;
+                    } else if (CFG.XXHDPI) {
+                        CFG.XXHDPI = false;
+                    } else if (CFG.XHDPI) {
+                        CFG.XHDPI = false;
+                    }
+                }
             } else if (CFG.getIsDesktop()) {
                 CFG.XHDPI = CFG.GAMEWIDTH >= 2400;
             }
@@ -330,8 +344,11 @@ public class AoCGame {
         Images.gradient = IMGManager.addIMG("UI/" + CFG.getResPath() + "gradient.png");
         Images.loading_rect_edge = IMGManager.addIMG("UI/" + CFG.getResPath() + "loading/" + "loading_edge.png", Pixmap.Format.RGBA8888, Texture.TextureFilter.Nearest, Texture.TextureWrap.ClampToEdge);
         Images.pix255 = IMGManager.addIMG("UI/pix", Pixmap.Format.RGBA8888, Texture.TextureFilter.Linear, Texture.TextureWrap.Repeat);
-        CFG.BUTTON_H = IMGManager.getIMG(Images.btnMenuH).getHeight();
-        CFG.BUTTON_W = CFG.XXXHDPI ? 180 : (CFG.XXHDPI ? 160 : (CFG.XHDPI ? 120 : 90));
+        // Mobile: scale the whole interface around the native art size so touch targets
+        // stay comfortable. On desktop the factor is exactly 1.0 (PC layout untouched).
+        float mobileScale = CFG.getMobileUIScaleFactor(IMGManager.getIMG(Images.btnMenuH).getHeight());
+        CFG.BUTTON_H = (int)((float)IMGManager.getIMG(Images.btnMenuH).getHeight() * mobileScale);
+        CFG.BUTTON_W = (int)((float)(CFG.XXXHDPI ? 180 : (CFG.XXHDPI ? 160 : (CFG.XHDPI ? 120 : 90))) * mobileScale);
         CFG.GUI_SCALE = 100.0f * (float)CFG.BUTTON_H / 68.0f / 100.0f;
         CFG.PADD = (int)(5.0f * CFG.GUI_SCALE);
         if (CFG.isAndroid()) {

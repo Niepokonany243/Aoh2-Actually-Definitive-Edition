@@ -339,7 +339,11 @@ extends Menu {
         this.getMenuElem(0).setTextE(CFG.lang.get("MapType") + ": " + CFG.map.getMapName(CFG.map.getActiveMapIDN()));
         this.getMenuElem(1).setTextE(CFG.lang.get("Language") + ": " + CFG.lang.get("LANGUAGENAME"));
         this.getMenuElem(2).setTextE(CFG.lang.get("Graphics") + " & " + CFG.lang.get("UIScale"));
-        this.getMenuElem(3).setTextE(CFG.lang.get("UIScale"));
+        if (CFG.isAndroid()) {
+            this.getMenuElem(3).setTextE("Display & Size: " + CFG.getMobileUIScaleName() + ", " + CFG.getMobileTextScaleName());
+        } else {
+            this.getMenuElem(3).setTextE(CFG.lang.get("UIScale"));
+        }
         this.getMenuElem(4).setTextE(CFG.lang.get("ProvinceSettings"));
         this.getMenuElem(5).setTextE(CFG.lang.get("Audio"));
         this.getMenuElem(6).setTextE(CFG.lang.get("Landscape"));
@@ -510,6 +514,10 @@ extends Menu {
                 break;
             }
             case 3: {
+                if (CFG.isAndroid()) {
+                    CFG.menus.setMenuID(View.eMOBILE_DISPLAY);
+                    return;
+                }
                 CFG.menus.setMenuID(View.eSELECT_UI_SCALE);
                 return;
             }

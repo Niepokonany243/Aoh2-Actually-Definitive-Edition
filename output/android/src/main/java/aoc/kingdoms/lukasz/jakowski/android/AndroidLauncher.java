@@ -90,6 +90,51 @@ public class AndroidLauncher extends AndroidApplication {
                 + " samples=" + config.numSamples + " immersive=" + config.useImmersiveMode);
 
         initialize(new MobileGame(), config);
+        installRestartHook();
+    }
+
+    /**
+     * Display presets (interface size) are read during game boot, so applying them
+     * restarts the app. This keeps the change one tap away for the player.
+     */
+    private void installRestartHook() {
+        try {
+            age.of.civilizations2.jakowski.lukasz.Platform.setRestartAction(new Runnable() {
+                @Override
+                public void run() {
+                    runOnUiThread(new Runnable() {
+                        @Override
+                        public void run() {
+                            restartGame();
+                        }
+                    });
+                }
+            });
+        } catch (Throwable t) {
+            Log.w(TAG, "installRestartHook failed: " + t.getMessage());
+        }
+    }
+
+    private void restartGame() {
+        try {
+            android.content.Intent intent = getPackageManager().getLaunchIntentForPackage(getPackageName());
+            if (intent != null) {
+                intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK
+                        | android.content.Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                startActivity(intent);
+                finish();
+                new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
+                    @Override
+                    public void run() {
+                        android.os.Process.killProcess(android.os.Process.myPid());
+                    }
+                }, 400L);
+                return;
+            }
+        } catch (Throwable t) {
+            Log.w(TAG, "restartGame failed: " + t.getMessage());
+        }
+        recreate();
     }
 
     private void configureDisplayForSmoothRendering() {
