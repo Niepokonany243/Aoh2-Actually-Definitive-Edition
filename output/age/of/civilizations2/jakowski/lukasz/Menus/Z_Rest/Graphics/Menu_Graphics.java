@@ -92,6 +92,11 @@ extends Menu {
 
             @Override
             public void actionElem(int iID) {
+                if (CFG.isAndroid()) {
+                    // Mobile gets the friendly, named size presets instead of the raw 1x-5x picker.
+                    CFG.menus.setMenuID(View.eMOBILE_DISPLAY);
+                    return;
+                }
                 CFG.menus.setMenuID(View.eSELECT_UI_SCALE);
             }
         });
@@ -110,7 +115,11 @@ extends Menu {
         this.getMenuElem(1).setTextE(CFG.lang.get("Fullscreen"));
         this.getMenuElem(3).setTextE(CFG.lang.get("Antialliasng") + ": " + (ConfigINI.iSamples <= 0 ? CFG.lang.get("Disabled") : Integer.valueOf(ConfigINI.iSamples)));
         this.getMenuElem(5).setTextE(CFG.lang.get("VSync"));
-        this.getMenuElem(6).setTextE(CFG.lang.get("UIScale"));
+        if (CFG.isAndroid()) {
+            this.getMenuElem(6).setTextE("Display & Size: " + CFG.getMobileUIScaleName() + ", " + CFG.getMobileTextScaleName());
+        } else {
+            this.getMenuElem(6).setTextE(CFG.lang.get("UIScale"));
+        }
     }
 
     @Override

@@ -96,8 +96,13 @@ implements Serializable {
     public boolean DISABLE_AI_INVESTING = true;
     public boolean DYNAMIC_MIN_ARMY = true;
     public int ARMY_VISIBILITY_RANGE = 3; 
-    public int ARMY_ICON_SCALE = 1; 
-    public boolean WAR_VIEW_CLICK_PEACE = false; 
+    public int ARMY_ICON_SCALE = 1;
+    public boolean WAR_VIEW_CLICK_PEACE = false;
+    // Mobile-only display presets (ignored on desktop).
+    // 0 = Auto, 1 = Compact, 2 = Comfortable, 3 = Large, 4 = Extra Large
+    public int MOBILE_UI_SCALE = 0;
+    // 0 = Auto, 1 = Small, 2 = Normal, 3 = Large, 4 = Extra Large
+    public int MOBILE_TEXT_SCALE = 0;
 
     private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
         in.defaultReadObject();
