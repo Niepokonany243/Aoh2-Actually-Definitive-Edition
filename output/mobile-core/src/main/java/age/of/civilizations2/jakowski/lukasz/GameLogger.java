@@ -14,81 +14,243 @@ public class GameLogger {
     private static FileHandle logFile = null;
     private static boolean initialized = false;
 
+    /** Same folder as the perf report, same text format, written the same way (MediaStore on Android 10+). */
+    public static final String LOG_FILE_NAME = "game_log.txt";
+    // High threshold: the game thread must never block on MediaStore I/O.
+    // The background flush thread drains the buffer every FLUSH_INTERVAL_MS.
+    private static final int FLUSH_THRESHOLD_BYTES = 512 * 1024;
+    private static final int PENDING_CAP_BYTES = 4 * 1024 * 1024;
+    private static final long FLUSH_INTERVAL_MS = 2000L;
+    private static final long MAX_LOG_FILE_BYTES = 8L * 1024L * 1024L;
+    private static final java.io.ByteArrayOutputStream pendingBytes = new java.io.ByteArrayOutputStream(64 * 1024);
+    private static boolean logFileStarted = false;
+    private static long logFileBytes = 0L;
+    private static Thread flushThread;
+
     public static void init() {
         if (initialized) return;
         try {
             if (Gdx.app.getType() == Application.ApplicationType.Android) {
                 Gdx.app.setLogLevel(Application.LOG_INFO);
                 requestAndroidPermissions();
-                logFile = Gdx.files.external("Age of History 2 Definitive Edition/logs/game.log");
+                // Fresh log per launch, exactly like the perf reports: remove the old
+                // MediaStore entry first so appending never creates duplicates.
+                MobileReportStorage.deleteText(LOG_FILE_NAME);
+                logFile = MobileReportStorage.getReportFolder().child(LOG_FILE_NAME);
             } else {
                 logFile = Gdx.files.local("logs/game.log");
             }
 
-            
             if (!logFile.parent().exists()) {
                 logFile.parent().mkdirs();
             }
 
-            
-            
-            final OutputStream fileOut = logFile.write(false);
-            
-            PrintStream dualOut = new PrintStream(new OutputStream() {
-                @Override
-                public void write(int b) {
-                    originalOut.write(b);
-                    try { fileOut.write(b); } catch (Exception ignored) {}
-                }
-                @Override
-                public void write(byte[] b, int off, int len) {
-                    originalOut.write(b, off, len);
-                    try { fileOut.write(b, off, len); } catch (Exception ignored) {}
-                }
-                @Override
-                public void flush() {
-                    originalOut.flush();
-                    try { fileOut.flush(); } catch (Exception ignored) {}
-                }
-                @Override
-                public void close() {
-                    try { fileOut.close(); } catch (Exception ignored) {}
-                }
-            }, true);
+            startFlushThread();
 
-            PrintStream dualErr = new PrintStream(new OutputStream() {
-                @Override
-                public void write(int b) {
-                    originalErr.write(b);
-                    try { fileOut.write(b); } catch (Exception ignored) {}
-                }
-                @Override
-                public void write(byte[] b, int off, int len) {
-                    originalErr.write(b, off, len);
-                    try { fileOut.write(b, off, len); } catch (Exception ignored) {}
-                }
-                @Override
-                public void flush() {
-                    originalErr.flush();
-                    try { fileOut.flush(); } catch (Exception ignored) {}
-                }
-            }, true);
+            PrintStream dualOut = new PrintStream(new TeeStream(originalOut), true);
+            PrintStream dualErr = new PrintStream(new TeeStream(originalErr), true);
 
             System.setOut(dualOut);
             System.setErr(dualErr);
-            
+
+            if (Gdx.app.getType() == Application.ApplicationType.Android) {
+                installApplicationLoggerTee();
+            }
+
             System.out.println("--- Game Logger Initialized ---");
             System.out.println("Platform: " + Gdx.app.getType());
             System.out.println("Log file: " + logFile.path());
-            
+
             initialized = true;
-            // Globally clear perf report folder on restart (supports mobile Download folder via PerfAnalyzer)
-            try { PerfAnalyzer.clearReportsOnStartup(); } catch (Throwable ignore) {}
-            try { clearPerformanceFolderOnStartup(); } catch (Throwable ignore) {}
         } catch (Exception ex) {
             originalErr.println("Failed to initialize GameLogger: " + ex.getMessage());
             ex.printStackTrace(originalErr);
         }
+    }
+
+    /**
+     * CFG.LOG goes through Gdx.app.log, not System.out. Tee the libGDX application
+     * logger so the game's own log ends up in game_log.txt too, while logcat keeps
+     * receiving everything through the original logger.
+     */
+    private static void installApplicationLoggerTee() {
+        try {
+            final com.badlogic.gdx.ApplicationLogger delegate = Gdx.app.getApplicationLogger();
+            if (delegate == null || delegate instanceof FileTeeLogger) return;
+            Gdx.app.setApplicationLogger(new FileTeeLogger(delegate));
+        } catch (Throwable ignore) {
+        }
+    }
+
+    private static final class FileTeeLogger implements com.badlogic.gdx.ApplicationLogger {
+        private final com.badlogic.gdx.ApplicationLogger delegate;
+
+        FileTeeLogger(com.badlogic.gdx.ApplicationLogger delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        public void log(String tag, String message) {
+            delegate.log(tag, message);
+            appendLine(tag, message);
+        }
+
+        @Override
+        public void log(String tag, String message, Throwable exception) {
+            delegate.log(tag, message, exception);
+            appendLine(tag, message);
+            appendThrowable(exception);
+        }
+
+        @Override
+        public void error(String tag, String message) {
+            delegate.error(tag, message);
+            appendLine(tag, message);
+        }
+
+        @Override
+        public void error(String tag, String message, Throwable exception) {
+            delegate.error(tag, message, exception);
+            appendLine(tag, message);
+            appendThrowable(exception);
+        }
+
+        @Override
+        public void debug(String tag, String message) {
+            delegate.debug(tag, message);
+        }
+
+        @Override
+        public void debug(String tag, String message, Throwable exception) {
+            delegate.debug(tag, message, exception);
+        }
+    }
+
+    private static void appendThrowable(Throwable throwable) {
+        if (throwable == null) return;
+        try {
+            java.io.StringWriter sw = new java.io.StringWriter();
+            throwable.printStackTrace(new java.io.PrintWriter(sw));
+            byte[] bytes = sw.toString().getBytes("UTF-8");
+            buffer(bytes, 0, bytes.length);
+        } catch (Throwable ignore) {
+        }
+    }
+
+    private static void appendLine(String tag, String message) {
+        if (message == null) return;
+        byte[] bytes;
+        try {
+            bytes = ("[" + tag + "] " + message + "\n").getBytes("UTF-8");
+        } catch (java.io.UnsupportedEncodingException ex) {
+            return;
+        }
+        buffer(bytes, 0, bytes.length);
+    }
+
+    /** Buffers everything written to System.out/err and mirrors it into the diagnostics folder. */
+    private static final class TeeStream extends OutputStream {
+        private final PrintStream delegate;
+
+        TeeStream(PrintStream delegate) {
+            this.delegate = delegate;
+        }
+
+        @Override
+        public void write(int b) {
+            delegate.write(b);
+            buffer(new byte[]{ (byte) b }, 0, 1);
+        }
+
+        @Override
+        public void write(byte[] b, int off, int len) {
+            delegate.write(b, off, len);
+            buffer(b, off, len);
+        }
+
+        @Override
+        public void flush() {
+            delegate.flush();
+        }
+    }
+
+    private static void buffer(byte[] b, int off, int len) {
+        boolean flushNow;
+        synchronized (pendingBytes) {
+            if (pendingBytes.size() + len > PENDING_CAP_BYTES) {
+                // Diagnostics must never take the game down; drop rather than grow unchecked.
+                return;
+            }
+            pendingBytes.write(b, off, len);
+            flushNow = pendingBytes.size() >= FLUSH_THRESHOLD_BYTES;
+        }
+        if (flushNow) {
+            flush();
+        }
+    }
+
+    /** Writes everything buffered so far into the log file (called every 2 s and when the buffer fills). */
+    public static void flush() {
+        String chunk;
+        int chunkBytes;
+        synchronized (pendingBytes) {
+            if (pendingBytes.size() == 0) return;
+            byte[] data = pendingBytes.toByteArray();
+            pendingBytes.reset();
+            chunkBytes = data.length;
+            try {
+                chunk = new String(data, "UTF-8");
+            } catch (java.io.UnsupportedEncodingException ex) {
+                chunk = new String(data);
+            }
+        }
+        try {
+            if (logFileStarted && logFileBytes + chunkBytes > MAX_LOG_FILE_BYTES) {
+                // Keep the diagnostics folder bounded across a long session.
+                if (MobileReportStorage.isAndroid()) {
+                    MobileReportStorage.deleteText(LOG_FILE_NAME);
+                } else {
+                    try { logFile.delete(); } catch (Throwable ignore) {}
+                }
+                logFileStarted = false;
+                logFileBytes = 0L;
+            }
+            boolean append = logFileStarted;
+            boolean ok;
+            if (MobileReportStorage.isAndroid()) {
+                ok = MobileReportStorage.writeText(LOG_FILE_NAME, chunk, append);
+            } else {
+                logFile.writeString(chunk, append);
+                ok = true;
+            }
+            if (ok) {
+                logFileStarted = true;
+                logFileBytes += chunkBytes;
+            }
+        } catch (Throwable ignore) {
+        }
+    }
+
+    private static void startFlushThread() {
+        if (flushThread != null) return;
+        flushThread = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                while (true) {
+                    try {
+                        Thread.sleep(FLUSH_INTERVAL_MS);
+                    } catch (InterruptedException interrupted) {
+                        return;
+                    }
+                    try {
+                        flush();
+                    } catch (Throwable ignore) {
+                    }
+                }
+            }
+        }, "GameLoggerFlush");
+        flushThread.setDaemon(true);
+        flushThread.start();
     }
 
     public static void clearPerformanceFolderOnStartup() {
@@ -97,14 +259,16 @@ public class GameLogger {
             FileHandle perfDesktop = Gdx.files.local("logs/performance");
             if (perfDesktop.exists()) {
                 for (FileHandle f : perfDesktop.list()) {
+                    if (LOG_FILE_NAME.equals(f.name())) continue;
                     try { if (f.isDirectory()) f.deleteDirectory(); else f.delete(); } catch (Throwable ignore) {}
                 }
             }
             // Android: Download/AoH2/performance via external
             if (Gdx.app != null && Gdx.app.getType() == Application.ApplicationType.Android) {
-                FileHandle perfAndroid = Gdx.files.external("Download/AoH2/performance");
+                FileHandle perfAndroid = MobileReportStorage.getReportFolder();
                 if (perfAndroid.exists()) {
                     for (FileHandle f : perfAndroid.list()) {
+                        if (LOG_FILE_NAME.equals(f.name())) continue;
                         try { if (f.isDirectory()) f.deleteDirectory(); else f.delete(); } catch (Throwable ignore) {}
                     }
                 }

@@ -7197,7 +7197,6 @@ lbl94:
     public final void drawAllCivilizations_Flag_InCapitals_WithCrown(SpriteBatch oSB, float nScale) {
         if (ProvinceMesh.isDiplomacyActive()) { if (Math.random()<0.01) com.badlogic.gdx.Gdx.app.log("CoreFlags", "[DEBUG] WithCrown skip diplomacyActive"); return; }
         if (CFG.isAndroid()) {
-            if (Math.random()<0.005) com.badlogic.gdx.Gdx.app.log("CoreFlags", "[DEBUG] WithCrown Android path isInit=" + CapitalFlagRenderer.isInitialized() + " nScale=" + nScale);
             // FIXED: Uncapped mobile path. Atlas batching fixes engine API stall; capping was hiding flags not fixing GPU stall.
             // CapitalFlagRenderer now batches all visible capitals in 1 draw call (single texture).
             if (CapitalFlagRenderer.isInitialized()) {

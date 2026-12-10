@@ -20,6 +20,7 @@ import age.of.civilizations2.jakowski.lukasz.IMGManager;
 import age.of.civilizations2.jakowski.lukasz.Images;
 import age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager;
 import age.of.civilizations2.jakowski.lukasz.MapA.Distance;
+import age.of.civilizations2.jakowski.lukasz.MapA.Mode.MapModesManager;
 import age.of.civilizations2.jakowski.lukasz.MenuE_HoverP.MEHover_2E;
 import age.of.civilizations2.jakowski.lukasz.MenuE_HoverP.ME_Hover_2Type;
 import age.of.civilizations2.jakowski.lukasz.MenuE_HoverP.ME_Hover_2Type_Flag;
@@ -3059,9 +3060,15 @@ public class GameAction {
             CFG.exceptionStack(ex);
         }
         if (wasDiplomacyMode && CFG.isAndroid() && dipCivID >= 0) {
-            ProvinceMesh.setDiplomacyMode(true, dipCivID);
-            try { CFG.menus.setVisible_InGame_CivInfo(true); } catch (Exception e) {}
-            if (CFG.LOGs) CFG.LOG("[dip]", "startNewTurn_End: restored diplomacy mode+UI civID=" + dipCivID);
+            if (CFG.mapModesManager != null && CFG.mapModesManager.getActiveMapModeID() == MapModesManager.VIEW_DIPLOMACY_MODE) {
+                ProvinceMesh.setDiplomacyMode(true, dipCivID);
+                try { CFG.menus.setVisible_InGame_CivInfo(true); } catch (Exception e) {}
+                if (CFG.LOGs) CFG.LOG("[dip]", "startNewTurn_End: restored diplomacy mode+UI civID=" + dipCivID);
+            } else {
+                // The diplomacy view was closed during the turn - don't keep its colours on the mesh.
+                ProvinceMesh.setDiplomacyMode(false, -1);
+                if (CFG.LOGs) CFG.LOG("[dip]", "startNewTurn_End: diplomacy view no longer active, cleared mesh colours");
+            }
         }
         try {
             CFG.menus.updateInGameTopAll(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());

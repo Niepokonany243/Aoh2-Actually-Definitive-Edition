@@ -52,64 +52,7 @@ extends RegroupArmy {
         return true;
     }
 
-    @Override
-    public boolean buildPath(int nCivID, List<Integer> was, List<Integer> in, List<List<Integer>> inPath, int from, int lookingFor) {
-        int i;
-        ArrayList<Integer> nIN = new ArrayList<Integer>();
-        ArrayList<List<Integer>> nINPath = new ArrayList<List<Integer>>();
-        for (i = 0; i < in.size(); ++i) {
-            if (CFG.core.getProv(in.get(i)).getProvID() != lookingFor) continue;
-            this.setPath(from, lookingFor, inPath.get(i), lookingFor);
-            this.clearWas(was);
-            return true;
-        }
-        for (i = 0; i < in.size(); ++i) {
-            int u;
-            ArrayList<Integer> tPL;
-            int j;
-            for (j = 0; j < CFG.core.getProv(in.get(i)).getNeighProvincesSize(); ++j) {
-                if (!RegroupArmy_PortToBuild.canBeUsedInPath(nCivID, CFG.core.getProv(CFG.core.getProv(in.get(i)).getNeighProvinces(j)).getProvID(), RegroupArmy_PortToBuild.isFriendlyProvince(nCivID, lookingFor), lookingFor) || CFG.core.getProv((int)CFG.core.getProv((int)CFG.core.getProv((int)in.get((int)i).intValue()).getNeighProvinces((int)j)).getProvID()).wasInProv) continue;
-                if (CFG.core.getProv(CFG.core.getProv(in.get(i)).getNeighProvinces(j)).getProvID() == lookingFor) {
-                    this.setPath(from, lookingFor, inPath.get(i), lookingFor);
-                    this.clearWas(was);
-                    return true;
-                }
-                nIN.add(CFG.core.getProv(CFG.core.getProv(in.get(i)).getNeighProvinces(j)).getProvID());
-                tPL = new ArrayList<Integer>();
-                for (u = 0; u < inPath.get(i).size(); ++u) {
-                    tPL.add(inPath.get(i).get(u));
-                }
-                tPL.add(CFG.core.getProv(CFG.core.getProv(in.get(i)).getNeighProvinces(j)).getProvID());
-                nINPath.add(tPL);
-                CFG.core.getProv((int)CFG.core.getProv((int)CFG.core.getProv((int)in.get((int)i).intValue()).getNeighProvinces((int)j)).getProvID()).wasInProv = true;
-                was.add(CFG.core.getProv(CFG.core.getProv(in.get(i)).getNeighProvinces(j)).getProvID());
-            }
-            if (CFG.core.getProv(in.get(i)).getSeaProv()) continue;
-            for (j = 0; j < CFG.core.getProv(in.get(i)).getNeighSeaProvincesSize(); ++j) {
-                if (CFG.core.getProv((int)CFG.core.getProv((int)CFG.core.getProv((int)in.get((int)i).intValue()).getNeighSeaProvinces((int)j)).getProvID()).wasInProv) continue;
-                if (CFG.core.getProv(CFG.core.getProv(in.get(i)).getNeighSeaProvinces(j)).getProvID() == lookingFor) {
-                    this.setPath(from, lookingFor, inPath.get(i), lookingFor);
-                    this.clearWas(was);
-                    return true;
-                }
-                nIN.add(CFG.core.getProv(CFG.core.getProv(in.get(i)).getNeighSeaProvinces(j)).getProvID());
-                tPL = new ArrayList();
-                for (u = 0; u < inPath.get(i).size(); ++u) {
-                    tPL.add(inPath.get(i).get(u));
-                }
-                tPL.add(CFG.core.getProv(CFG.core.getProv(in.get(i)).getNeighSeaProvinces(j)).getProvID());
-                nINPath.add(tPL);
-                CFG.core.getProv((int)CFG.core.getProv((int)CFG.core.getProv((int)in.get((int)i).intValue()).getNeighSeaProvinces((int)j)).getProvID()).wasInProv = true;
-                was.add(CFG.core.getProv(CFG.core.getProv(in.get(i)).getNeighSeaProvinces(j)).getProvID());
-            }
-        }
-        try {
-            return this.buildPath(nCivID, was, nIN, nINPath, from, lookingFor);
-        }
-        catch (StackOverflowError ex) {
-            this.clearWas(was);
-            return false;
-        }
-    }
+    // Path search is inherited from RegroupArmy (iterative BFS). The old recursive
+    // override copied a full path per expanded neighbour and could overflow the stack.
 }
 

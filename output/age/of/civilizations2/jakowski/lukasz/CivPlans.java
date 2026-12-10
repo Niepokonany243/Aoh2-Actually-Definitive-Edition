@@ -44,6 +44,12 @@ implements Serializable {
 
     public final boolean checkWarPreparations(int nCivID) {
         for (int i = 0; i < CFG.core.getCiv((int)nCivID).civGD.civPlans.warPreps.size(); ++i) {
+            if (CFG.core.getCiv((int)nCivID).civGD.civPlans.warPreps.get((int)i).iNumOfTurnsLeft < -5) {
+                CFG.aiLog("WAR", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " REMOVE STALE PREP target=" + CFG.core.getCiv((int)nCivID).civGD.civPlans.warPreps.get((int)i).onCivID + " turnsLeft=" + CFG.core.getCiv((int)nCivID).civGD.civPlans.warPreps.get((int)i).iNumOfTurnsLeft);
+                CFG.core.getCiv((int)nCivID).civGD.civPlans.warPreps.remove(i--);
+                this.iWarPrepsSize = this.warPreps.size();
+                continue;
+            }
             if (!CFG.core.getCivsAtWar(nCivID, CFG.core.getCiv((int)nCivID).civGD.civPlans.warPreps.get((int)i).onCivID)) continue;
             CFG.core.getCiv((int)nCivID).civGD.civPlans.warPreps.remove(i--);
             this.iWarPrepsSize = this.warPreps.size();

@@ -1848,6 +1848,11 @@ public class Civilization {
         }
         for (int i = 0; i < this.civGD.lRegroupArmy.size(); ++i) {
             try {
+                if (this.civGD.lRegroupArmy.get(i) == null || this.civGD.lRegroupArmy.get(i).getRouteSize() <= 0) {
+                    this.removeRegroupArmy(i);
+                    --i;
+                    continue;
+                }
                 if (!RegroupArmy.canBeUsedInPath(this.getCivId(), this.civGD.lRegroupArmy.get(i).getRoute(0), false, this.civGD.lRegroupArmy.get(i).getToProvinceID())) {
                     this.removeRegroupArmy(i);
                     --i;
@@ -1889,6 +1894,7 @@ public class Civilization {
                 continue;
             }
             catch (NullPointerException ex) {
+                CFG.exceptionStack("moveRegroupArmy civ=" + this.getCivId() + " i=" + i, ex);
                 if (i < this.civGD.lRegroupArmy.size()) {
                     this.removeRegroupArmy(i);
                 }

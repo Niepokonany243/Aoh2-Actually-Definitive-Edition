@@ -172,10 +172,11 @@ public final class PerfAnalyzer {
             Class<?> downloadsClass = Class.forName("android.provider.MediaStore$Downloads");
             Object downloadsUri = downloadsClass.getField("EXTERNAL_CONTENT_URI").get(null);
             String colRelative = (String) Class.forName("android.provider.MediaStore$MediaColumns").getField("RELATIVE_PATH").get(null);
-            // Delete all entries under Download/AoH2/performance
+            String colDisplay = (String) Class.forName("android.provider.MediaStore$MediaColumns").getField("DISPLAY_NAME").get(null);
+            // Delete all report entries under Download/AoH2/performance, but keep the game log.
             java.lang.reflect.Method delete = resolver.getClass().getMethod("delete", Class.forName("android.net.Uri"), String.class, String[].class);
-            String sel = colRelative + "=?";
-            String[] args = new String[]{ "Download/AoH2/performance/" };
+            String sel = colRelative + "=? AND " + colDisplay + "!=?";
+            String[] args = new String[]{ "Download/AoH2/performance/", GameLogger.LOG_FILE_NAME };
             int deleted = (Integer) delete.invoke(resolver, downloadsUri, sel, args);
             if (deleted > 0) safePrint("PerfAnalyzer MediaStore cleared " + deleted + " files in Download/AoH2/performance", null);
             return true;
@@ -183,43 +184,8 @@ public final class PerfAnalyzer {
     }
 
     private static FileHandle getReportFolder() {
-        try {
-            if (isAndroid()) {
-                int sdk = getAndroidSdkInt();
-                // API 29+ scoped storage: prefer MediaStore path surrogate (Gdx external + MediaStore write)
-                // Return app-scoped external dir which is always writable; public Download via MediaStore is handled in write path separately
-                if (sdk >= 29) {
-                    // Return external scoped dir for exists()/mkdirs() checks; MediaStore handles public Download visibility
-                    try {
-                        FileHandle ext = Gdx.files.external(REPORT_DIR_ANDROID);
-                        return ext;
-                    } catch (Throwable t) {}
-                }
-                // Legacy path for API 23-28 (Android 9) via Environment, or fallback
-                try {
-                    Class<?> env = Class.forName("android.os.Environment");
-                    java.lang.reflect.Method mPub = env.getMethod("getExternalStoragePublicDirectory", String.class);
-                    java.lang.reflect.Field fDown = env.getField("DIRECTORY_DOWNLOADS");
-                    String downType = (String) fDown.get(null);
-                    java.io.File pubDir = (java.io.File) mPub.invoke(null, downType);
-                    java.io.File target = new java.io.File(pubDir, "AoH2/performance");
-                    FileHandle h = Gdx.files.absolute(target.getAbsolutePath());
-                    return h;
-                } catch (Throwable reflectFail) {
-                    FileHandle ext = Gdx.files.external(REPORT_DIR_ANDROID);
-                    try {
-                        FileHandle abs = Gdx.files.absolute("/storage/emulated/0/Download/AoH2/performance");
-                        if (abs.exists() || ext.exists()) {
-                            return abs;
-                        }
-                    } catch (Throwable ignore) {}
-                    return ext;
-                }
-            }
-            return Gdx.files.local(REPORT_DIR_DESKTOP);
-        } catch (Throwable t) {
-            return Gdx.files.local(REPORT_DIR_DESKTOP);
-        }
+        // Shared with GameLogger: one diagnostics folder for perf reports and the game log.
+        return MobileReportStorage.getReportFolder();
     }
 
     private static FileHandle getReportFileHandle() {
@@ -259,6 +225,7 @@ public final class PerfAnalyzer {
                     FileHandle ext = Gdx.files.external(REPORT_DIR_ANDROID);
                     if (ext.exists() && ext.isDirectory()) {
                         for (FileHandle f : ext.list()) {
+                            if (GameLogger.LOG_FILE_NAME.equals(f.name())) continue;
                             try { if (f.isDirectory()) f.deleteDirectory(); else f.delete(); } catch (Throwable ignore2) {}
                         }
                         safePrint("PerfAnalyzer cleared external perf folder: " + ext.path(), null);
@@ -269,6 +236,7 @@ public final class PerfAnalyzer {
                     FileHandle abs = Gdx.files.absolute("/storage/emulated/0/Download/AoH2/performance");
                     if (abs.exists() && abs.isDirectory()) {
                         for (FileHandle f : abs.list()) {
+                            if (GameLogger.LOG_FILE_NAME.equals(f.name())) continue;
                             try { if (f.isDirectory()) f.deleteDirectory(); else f.delete(); } catch (Throwable ignore2) {}
                         }
                         safePrint("PerfAnalyzer cleared absolute perf folder: " + abs.path(), null);
@@ -281,6 +249,7 @@ public final class PerfAnalyzer {
                 if (dir.exists() && dir.isDirectory()) {
                     FileHandle[] children = dir.list();
                     for (FileHandle f : children) {
+                        if (GameLogger.LOG_FILE_NAME.equals(f.name())) continue;
                         try {
                             if (f.isDirectory()) f.deleteDirectory();
                             else f.delete();
@@ -481,7 +450,9 @@ public final class PerfAnalyzer {
                 nextReport = System.currentTimeMillis() + 1000L;
                 liveLog.append("[live] usedHeap=").append(used / 1048576L).append("MB samples=").append(sampleCount).append('\n');
             }
-            Thread.sleep(100L);
+            // Thread.getAllStackTraces() suspends every thread; 500 ms still yields
+            // ~60 samples per 30 s session at 5x less overhead than 100 ms.
+            Thread.sleep(500L);
         }
         writeReportLightweight(durationMs, sampleCount, peakUsed, cpuSamples, liveLog.toString());
     }

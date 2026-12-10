@@ -115,7 +115,9 @@ public class Actions {
                             if (fromProv == null) continue;
                             fromProv.updateArmy4(civIndex, fromProv.getArmyCivID1(civIndex) + moveUnit.getNumberOfUnits());
                         }
-                        catch (Exception ex) {}
+                        catch (Exception ex) {
+                            CFG.exceptionStack("turnOrders restore moveUnits civ=" + civIndex, ex);
+                        }
                     }
                     int moveUnitsPlunderSize = civLambda.getMoveUnitsPlunderSize();
                     for (int jIndex = 0; jIndex < moveUnitsPlunderSize; ++jIndex) {
@@ -126,10 +128,14 @@ public class Actions {
                             if (fromProv == null) continue;
                             fromProv.updateArmy4(civIndex, fromProv.getArmyCivID1(civIndex) + plunderUnit.getNumOfUnits());
                         }
-                        catch (Exception ex) {}
+                        catch (Exception ex) {
+                            CFG.exceptionStack("turnOrders restore plunder civ=" + civIndex, ex);
+                        }
                     }
                 }
-                catch (Exception ex) {}
+                catch (Exception ex) {
+                    CFG.exceptionStack("turnOrders restore armies civ=" + civIndex, ex);
+                }
             }
             time = System.nanoTime();
             time = System.nanoTime();
@@ -148,7 +154,9 @@ public class Actions {
             for (int civIndex = 1; civIndex < CFG.core.getCivsSize(); ++civIndex) {
                 try {
                     CFG.core.getCiv(civIndex).runRecruitArmyNT();
-                } catch (Exception ex) {}
+                } catch (Exception ex) {
+                    CFG.exceptionStack("turnOrders runRecruitArmyNT civ=" + civIndex, ex);
+                }
             }
             CFG.menus.updateBuildProvinceHoverInformation();
             time = System.nanoTime();

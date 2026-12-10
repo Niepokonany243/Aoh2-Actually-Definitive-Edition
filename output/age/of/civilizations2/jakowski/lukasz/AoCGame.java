@@ -180,6 +180,7 @@ public class AoCGame {
     }
 
     public void create() {
+        Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> CFG.exceptionStack("Uncaught in thread " + thread.getName(), throwable));
         Vector2 a;
         FileManager.initLoadInterface();
         ConfigINI.readConfig();

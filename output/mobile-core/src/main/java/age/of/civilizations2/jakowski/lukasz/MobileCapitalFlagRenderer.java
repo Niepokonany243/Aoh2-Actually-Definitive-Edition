@@ -226,7 +226,7 @@ public class MobileCapitalFlagRenderer {
         if (!initialized) { if (Math.random()<0.02) Gdx.app.log("MobileFlag", "[DEBUG] render skip not initialized"); return; }
         if (CFG.map == null) { if (Math.random()<0.02) Gdx.app.log("MobileFlag", "[DEBUG] render skip map null"); return; }
         rebuildIfNeeded();
-        if (flagCount == 0) { if (Math.random()<0.02) Gdx.app.log("MobileFlag", "[DEBUG] render skip flagCount 0 valid=" + valid + " zoom=" + (CFG.map!=null?CFG.map.getMpS().getCurrSc():-1)); return; }
+        if (flagCount == 0) return;
         FlagAtlas.flush();
         Texture atlas = FlagAtlas.getAtlasTexture();
         if (atlas == null) { Gdx.app.log("MobileFlag", "[DEBUG][ERROR] atlas null"); return; }

@@ -1915,6 +1915,9 @@ extends Menu {
             }
             case 24: {
                 CFG.USE_NEW_DECLARE_WAR_SYSTEM = !CFG.USE_NEW_DECLARE_WAR_SYSTEM;
+                if (CFG.USE_NEW_DECLARE_WAR_SYSTEM && CFG.USE_OLD_DECLARE_WAR_CHANGE_100 >= 100) {
+                    CFG.USE_OLD_DECLARE_WAR_CHANGE_100 = 0;
+                }
                 break;
             }
             case 25: {

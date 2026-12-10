@@ -3434,14 +3434,28 @@ public class CFG {
         fontMain.clear();
     }
 
+    /**
+     * Extra font scale for high-density (phone) screens. The UI art tops out at XXXH,
+     * but a 36 px font is only ~9.6sp at 3.75 density - unreadable on a phone. The
+     * stored FONT_MAIN_SIZEX stays the design value; this only boosts the generated font.
+     */
+    public static float getMobileFontScale() {
+        if (!isAndroid()) return 1.0f;
+        float density = DENSITY > 0.0f ? DENSITY : 1.0f;
+        float scale = 1.0f + (density - 2.0f) * 0.2f;
+        return Math.max(1.0f, Math.min(1.5f, scale));
+    }
+
     public static final void loadFontMain() {
         CFG.clearFonts();
         Renderer.charset = lang.get("charset");
-        CFG.loadFont(lang.get("font"), lang.get("charset"), CFG.settingsGD.FONT_MAIN_SIZEX);
+        int mainFontSize = Math.max(6, (int)((float)CFG.settingsGD.FONT_MAIN_SIZEX * CFG.getMobileFontScale()));
+        int smallFontSize = Math.max(6, (int)Math.floor((float)mainFontSize * 0.9f));
+        CFG.loadFont(lang.get("font"), lang.get("charset"), mainFontSize);
         FONT_BOLD = fontMain.size() - 1;
-        CFG.loadFont(lang.get("font"), lang.get("charset"), (int)Math.floor((float)CFG.settingsGD.FONT_MAIN_SIZEX * 0.9f));
+        CFG.loadFont(lang.get("font"), lang.get("charset"), smallFontSize);
         FONT_BOLD_SMALL = fontMain.size() - 1;
-        CFG.loadFont(lang.get("font2"), lang.get("charset"), (int)Math.floor((float)CFG.settingsGD.FONT_MAIN_SIZEX * 0.9f));
+        CFG.loadFont(lang.get("font2"), lang.get("charset"), smallFontSize);
         FONT_REGULAR_SMALL = fontMain.size() - 1;
         glyphLay.setText(fontMain.get(FONT_BOLD_SMALL), "Ay\u04cfdZOP38901ERLj");
         TEXT_HEIGHT_DEFAULT_SMALL = (int)CFG.glyphLay.height;
@@ -5506,6 +5520,41 @@ public class CFG {
                 }
             }
         }
+    }
+
+    public static boolean DEBUG_LOG_AI = true;
+
+    public static void aiLog(String tag, String message) {
+        if (!DEBUG_LOG_AI) {
+            return;
+        }
+        try {
+            if (Gdx.app != null) {
+                Gdx.app.log("AI_" + tag, message);
+            } else {
+                System.out.println("[AI_" + tag + "] " + message);
+            }
+        }
+        catch (Throwable throwable) {
+            
+        }
+    }
+
+    public static void exceptionStack(String context, Throwable e) {
+        if (e == null) {
+            return;
+        }
+        try {
+            if (Gdx.app != null) {
+                Gdx.app.error("EXCEPTION", context == null ? "" : context, e);
+                return;
+            }
+        }
+        catch (Throwable throwable) {
+            
+        }
+        System.err.println("[EXCEPTION] " + (context == null ? "" : context));
+        e.printStackTrace();
     }
 
     public static void LOG(String log) {

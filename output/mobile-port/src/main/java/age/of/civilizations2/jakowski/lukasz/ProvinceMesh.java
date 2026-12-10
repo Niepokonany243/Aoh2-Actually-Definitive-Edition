@@ -316,6 +316,10 @@ public class ProvinceMesh {
         }
         try {
             flagPixmap = new Pixmap(texWidth, texHeight, Pixmap.Format.RGBA8888);
+            // Explicitly clear: uninitialised native memory would leak random
+            // discovery/occupied/wasteland bits into the province shader.
+            flagPixmap.setColor(0f, 0f, 0f, 0f);
+            flagPixmap.fill();
             flagTexture = new Texture(flagPixmap);
             flagTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
             Gdx.app.log("ProvinceMesh", "[DEBUG] flagTexture created");
@@ -344,44 +348,41 @@ public class ProvinceMesh {
                               "}";
         
         String fragmentShader = "#ifdef GL_ES\n" +
+                                 "#ifdef GL_FRAGMENT_PRECISION_HIGH\n" +
+                                 "precision highp float;\n" +
+                                 "#else\n" +
                                  "precision mediump float;\n" +
                                  "#endif\n" +
-                                 "varying vec2 v_texCoord;\n" +
-                                 "varying float v_provinceID;\n" +
+                                 "#endif\n" +
+                                 "varying highp vec2 v_texCoord;\n" +
+                                 "varying highp float v_provinceID;\n" +
                                  "uniform sampler2D u_texture;\n" +
                                  "uniform sampler2D u_colors;\n" +
                                  "uniform sampler2D u_flags;\n" +
-                                 "uniform float u_colorStep;\n" +
-                                 "uniform float u_colorStepX;\n" +
-                                 "uniform float u_colorStepY;\n" +
-                                 "uniform float u_texWidth;\n" +
-                                 "uniform float u_texHeight;\n" +
+                                 "uniform highp float u_colorStep;\n" +
+                                 "uniform highp float u_colorStepX;\n" +
+                                 "uniform highp float u_colorStepY;\n" +
+                                 "uniform highp float u_texWidth;\n" +
+                                 "uniform highp float u_texHeight;\n" +
                                  "uniform float u_discoveryFade;\n" +
-                                 "uniform float u_activeProvinceID;\n" +
+                                 "uniform highp float u_activeProvinceID;\n" +
                                  "void main() {\n" +
-                                 "    float provinceSlot = floor(v_provinceID + 0.5);\n" +
-                                 "    vec2 colorUV;\n" +
+                                 "    highp float provinceSlot = floor(v_provinceID + 0.5);\n" +
+                                 "    highp vec2 colorUV;\n" +
                                  "    if (u_texHeight < 1.5) {\n" +
                                  "        colorUV = vec2((provinceSlot + 0.5) * u_colorStep, 0.5);\n" +
                                  "    } else {\n" +
-                                 "        float x = mod(provinceSlot, u_texWidth);\n" +
-                                 "        float y = floor(provinceSlot / u_texWidth);\n" +
+                                 "        highp float x = mod(provinceSlot, u_texWidth);\n" +
+                                 "        highp float y = floor(provinceSlot / u_texWidth);\n" +
                                  "        colorUV = vec2((x + 0.5) * u_colorStepX, (y + 0.5) * u_colorStepY);\n" +
                                  "    }\n" +
                                  "    vec4 mask = texture2D(u_texture, v_texCoord);\n" +
                                  "    vec4 provColor = texture2D(u_colors, colorUV);\n" +
                                  "    vec4 flagsData = texture2D(u_flags, colorUV);\n" +
-                                 "    float wl = flagsData.g * 63.0;\n" +
                                  "    float isOccupied = flagsData.b;\n" +
                                  "    float finalAlpha = provColor.a;\n" +
                                  "    if (flagsData.a > 0.5) {\n" +
                                  "        finalAlpha = provColor.a * u_discoveryFade;\n" +
-                                 "    }\n" +
-                                 "    if (wl > 0.5) {\n" +
-                                 "        float wlFactor = wl / 10.0;\n" +
-                                 "        if (wlFactor > 1.0) wlFactor = 1.0;\n" +
-                                 "        provColor.rgb *= (1.0 - 0.5 * wlFactor);\n" +
-                                 "        finalAlpha = provColor.a * 0.6;\n" +
                                  "    }\n" +
                                  "    if (isOccupied > 0.5) {\n" +
                                  "        float stripe = step(0.5, fract(gl_FragCoord.x * 0.025 + gl_FragCoord.y * 0.025));\n" +
@@ -430,8 +431,7 @@ public class ProvinceMesh {
 
     public static synchronized void markAllDirty() {
         if (!initialized) return;
-        if (dirtyCount == dirtyArraySize) return;
-        if (dirtySweepCursor >= 0 && dirtyCount > 0) return;
+        if (dirtyCount == dirtyArraySize && dirtySweepCursor == 0) return;
         java.util.Arrays.fill(dirtyFlags, true);
         dirtyListSize = 0;
         dirtyCount = dirtyArraySize;
@@ -482,10 +482,13 @@ public class ProvinceMesh {
         }
     }
 
+    private static float clamp01(float v) {
+        return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v);
+    }
+
     public static void updateProvinceColor(int provinceID) {
         if (!initialized) return;
         if (provinceID < 0 || provinceID >= colorTexWidth * colorTexHeight) {
-            if (provinceID <0 || provinceID >= 16384) Gdx.app.log("ProvinceMesh", "[DEBUG] WARN provinceID=" + provinceID + " out of " + colorTexWidth + "x" + colorTexHeight);
             return;
         }
         Province p = CFG.core.getProv(provinceID);
@@ -494,12 +497,14 @@ public class ProvinceMesh {
         if (p.getSeaProv()) {
             r = 0; g = 0; b = 0; a = 0;
         } else if (p.getWastelandLvl() >= 0) {
+            // Match Province.getWastelandColor(...) used by the sprite path exactly,
+            // otherwise wasteland provinces show a civilization color instead.
             int wl = p.getWastelandLvl();
-            int civID = p.getCivId();
-            Civilization civ = CFG.core.getCiv(civID);
-            if (civ == null) { r = 1; g = 0; b = 1; a = 0.039f; }
-            else { r = (float)civ.getR() / 255.0f; g = (float)civ.getG() / 255.0f; b = (float)civ.getB() / 255.0f; a = (float)CFG.settingsGD.PROV_ALPHA / 255.0f; }
-            fr = 0; fg = Math.min(wl, 63) / 63.0f; fb = 0; fa = 0;
+            r = clamp01(CFG.settingsGD.COLOR_PROVINCE_BG_WASTELAND.getR() - 0.0627f * (float)wl);
+            g = clamp01(CFG.settingsGD.COLOR_PROVINCE_BG_WASTELAND.getG() - 0.0529f * (float)wl);
+            b = clamp01(CFG.settingsGD.COLOR_PROVINCE_BG_WASTELAND.getB() - 0.0443f * (float)wl);
+            a = CFG.settingsGD.PROVINCE_ALPHA_WASTELAND;
+            fr = 0; fg = 0; fb = 0; fa = 0;
         } else if (CFG.FOG_OF_WAR == 2 && !CFG.getMetProv(provinceID)) {
             float[] c = CFG.settingsGD.COLOR_DISCOVERY_FLOAT;
             r = c[0]; g = c[1]; b = c[2];
@@ -507,11 +512,13 @@ public class ProvinceMesh {
             fr = 1; fg = 1; fb = 1; fa = 1;
         } else if (diplomacyActive && p.getCivId() > 0 && diplomacyPlayerCivID >= 0 && civsAtWarCache != null) {
             int ownerCivID = p.getCivId();
+            Civilization ownerCiv = CFG.core.getCiv(ownerCivID);
+            Civilization playerCiv = CFG.core.getCiv(diplomacyPlayerCivID);
             if (ownerCivID == diplomacyPlayerCivID) {
                 r = dipOwnR; g = dipOwnG; b = dipOwnB;
             } else if (ownerCivID >= 0 && ownerCivID < civsAtWarCache.length && civsAtWarCache[ownerCivID]) {
                 r = dipWarR; g = dipWarG; b = dipWarB;
-            } else if (ownerCivID > 0 && CFG.core.getCiv(ownerCivID).getAlliance() > 0 && CFG.core.getCiv(ownerCivID).getAlliance() == CFG.core.getCiv(diplomacyPlayerCivID).getAlliance()) {
+            } else if (ownerCiv != null && playerCiv != null && ownerCiv.getAlliance() > 0 && ownerCiv.getAlliance() == playerCiv.getAlliance()) {
                 r = dipAllianceR; g = dipAllianceG; b = dipAllianceB;
             } else {
                 r = dipNeutralR; g = dipNeutralG; b = dipNeutralB;
@@ -563,35 +570,25 @@ public class ProvinceMesh {
                 // Diplomacy or full-map change: use larger batch and single upload to reduce 7-frame stall
                 int batch = diplomacyActive ? ANDROID_DIRTY_BATCH_DIPLOMACY : ANDROID_DIRTY_BATCH;
                 // If diplomacy colors were already computed in parallel (setDiplomacyMode), just upload full row
-                boolean alreadyColored = diplomacyActive && processed == 0 && dirtySweepCursor == -1;
-                if (alreadyColored) {
-                    // Colors already up to date via parallelRange in setDiplomacyMode, just upload
-                    if (colorTexHeight > 1) updateTexture(); else uploadDirtyTextures(0, colorTexWidth - 1);
-                    java.util.Arrays.fill(dirtyFlags, false);
-                    processed = lim;
-                    dirtySweepCursor = -1;
-                    dirtyListSize = 0;
-                } else {
-                    int toProcess = Math.min(lim, batch);
-                    int uploadStart = -1;
-                    int uploadEnd = -1;
-                    for (int i = 0; i < toProcess; i++) {
-                        if (dirtyFlags[i]) {
-                            dirtyFlags[i] = false;
-                            updateProvinceColor(i);
-                            ++processed;
-                            if (uploadStart < 0) uploadStart = i;
-                            uploadEnd = i;
-                        }
+                int toProcess = Math.min(lim, batch);
+                int uploadStart = -1;
+                int uploadEnd = -1;
+                for (int i = 0; i < toProcess; i++) {
+                    if (dirtyFlags[i]) {
+                        dirtyFlags[i] = false;
+                        updateProvinceColor(i);
+                        ++processed;
+                        if (uploadStart < 0) uploadStart = i;
+                        uploadEnd = i;
                     }
-                    if (uploadStart >= 0) {
-                        if (colorTexHeight > 1) updateTexture();
-                        else if (diplomacyActive && toProcess >= 4096) uploadDirtyTextures(0, colorTexWidth - 1);
-                        else uploadDirtyTextures(uploadStart, uploadEnd);
-                    }
-                    dirtySweepCursor = toProcess >= lim ? -1 : toProcess;
-                    dirtyListSize = 0;
                 }
+                if (uploadStart >= 0) {
+                    if (colorTexHeight > 1) updateTexture();
+                    else if (diplomacyActive && toProcess >= 4096) uploadDirtyTextures(0, colorTexWidth - 1);
+                    else uploadDirtyTextures(uploadStart, uploadEnd);
+                }
+                dirtySweepCursor = toProcess >= lim ? -1 : toProcess;
+                dirtyListSize = 0;
             } else if (dirtySweepCursor >= 0 || dirtyCount == dirtyArraySize || dirtyListSize == 0) {
                 int batch = diplomacyActive ? ANDROID_DIRTY_BATCH_DIPLOMACY : ANDROID_DIRTY_BATCH;
                 int start = dirtySweepCursor >= 0 ? dirtySweepCursor : 0;
@@ -805,8 +802,7 @@ public class ProvinceMesh {
     }
 
     public static void setDiplomacyMode(boolean active, int playerCivID) {
-        if (active == diplomacyActive && playerCivID == diplomacyPlayerCivID) {
-            if (CFG.LOGs) CFG.LOG("[dip]", "setDiplomacyMode: skipped (already in this mode) playerCivID=" + playerCivID);
+        if (!active && !diplomacyActive && playerCivID < 0) {
             return;
         }
         long t0 = CFG.LOGs ? System.nanoTime() : 0L;
@@ -814,6 +810,8 @@ public class ProvinceMesh {
         diplomacyPlayerCivID = active ? playerCivID : -1;
         if (initialized) {
             if (active) {
+                // Rebuild on every entry: wars/alliances/owners change during a turn,
+                // and startNewTurn_End re-applies the same mode after each turn.
                 int nCiv = CFG.core.getCivsSize();
                 if (civsAtWarCache == null || civsAtWarCache.length < nCiv) civsAtWarCache = new boolean[Math.max(nCiv, 1)];
                 for (int i = 0; i < nCiv; i++) {
@@ -837,37 +835,12 @@ public class ProvinceMesh {
                 } catch (Exception e) {
                     if (CFG.LOGs) CFG.LOG("[dip]", "setDiplomacyMode: failed to read diplomacy colors: " + e.getMessage());
                 }
-                if (CFG.LOGs) CFG.LOG("[dip]", "setDiplomacyMode: cached civsAtWar[" + nCiv + "] in " + ((System.nanoTime() - t0) / 1000000L) + "ms");
-                // Diplomacy: compute colors off-GL thread in parallel, then single upload
-                try {
-                    int nProv = CFG.core.getProvinSize();
-                    // Parallel color recompute (Pixmap ByteBuffer writes are thread-safe if partitioned)
-                    GameTaskScheduler.parallelRange(0, nProv, 1024, pid -> {
-                        if (pid < 0 || pid >= nProv) return;
-                        // Only compute, not mark dirty separately
-                        updateProvinceColor(pid);
-                    });
-                    // Mark all dirty for single full-row upload on next draw
-                    synchronized (ProvinceMesh.class) {
-                        java.util.Arrays.fill(dirtyFlags, true);
-                        dirtyListSize = 0;
-                        dirtyCount = dirtyArraySize;
-                        dirtyMin = 0;
-                        dirtyMax = dirtyArraySize - 1;
-                        dirtySweepCursor = -1;
-                        needsUpdate = true;
-                    }
-                    VisibleProvinceCache.markOwnershipChanged();
-                    CapitalFlagRenderer.invalidate();
-                    if (CFG.LOGs) CFG.LOG("[dip]", "setDiplomacyMode: active=" + active + " playerCivID=" + playerCivID + " total=" + ((System.nanoTime() - t0) / 1000000L) + "ms (parallel colors, single upload)");
-                    return;
-                } catch (Throwable e) {
-                    // Fallback to immediate dirty if parallel fails
-                    if (CFG.LOGs) CFG.LOG("[dip]", "setDiplomacyMode: parallel fallback: " + e.getMessage());
-                }
+                if (CFG.LOGs) CFG.LOG("[dip]", "setDiplomacyMode: refreshed civsAtWar[" + nCiv + "] in " + ((System.nanoTime() - t0) / 1000000L) + "ms");
             } else {
                 civsAtWarCache = null;
             }
+            // Recompute the color texture from live data on the GL thread in batches.
+            // (The old parallel pre-color raced with turn workers and could lose updates.)
             markAllDirtyImmediate(true);
             if (CFG.LOGs) CFG.LOG("[dip]", "setDiplomacyMode: active=" + active + " playerCivID=" + playerCivID + " total=" + ((System.nanoTime() - t0) / 1000000L) + "ms");
         }

@@ -32,6 +32,7 @@ public final class MobileGame extends ApplicationAdapter {
     public void pause() {
         GameTaskScheduler.pause();
         runtime.pause();
+        GameLogger.flush();
     }
 
     @Override
@@ -44,5 +45,6 @@ public final class MobileGame extends ApplicationAdapter {
     public void dispose() {
         GameTaskScheduler.shutdownAndAwait();
         runtime.dispose();
+        GameLogger.flush();
     }
 }

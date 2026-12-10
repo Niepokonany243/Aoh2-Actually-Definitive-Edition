@@ -136,7 +136,7 @@ public class AI {
                 }
             }
             catch (Exception ex) {
-                CFG.exceptionStack(ex);
+                CFG.exceptionStack("AI turnOrdersEssential civ=" + i + " turn=" + GameCalendar.TURNID, ex);
             }
         }
         }
@@ -166,7 +166,7 @@ public class AI {
                     continue;
                 }
                 catch (Exception ex) {
-                    CFG.exceptionStack(ex);
+                    CFG.exceptionStack("AI turnOrdersEssential_2 civ=" + i + " turn=" + GameCalendar.TURNID, ex);
                 }
             }
         }
@@ -188,7 +188,7 @@ public class AI {
                 }
             }
             catch (Exception ex) {
-                CFG.exceptionStack(ex);
+                CFG.exceptionStack("AI turnOrders civ=" + i + " turn=" + GameCalendar.TURNID, ex);
             }
         }
                 if (CFG.SPECTATOR_MODE || !CFG.MOVE_AND_RECRUIT_ARMY_AT_WAR_BY_AI) break block10;

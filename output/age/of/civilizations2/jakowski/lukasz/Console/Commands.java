@@ -430,6 +430,15 @@ public class Commands {
                 }
                 if (tempCommand[0].equals("aiwar")) {
                     CFG.USE_NEW_DECLARE_WAR_SYSTEM = !CFG.USE_NEW_DECLARE_WAR_SYSTEM;
+                    if (CFG.USE_NEW_DECLARE_WAR_SYSTEM && CFG.USE_OLD_DECLARE_WAR_CHANGE_100 >= 100) {
+                        CFG.USE_OLD_DECLARE_WAR_CHANGE_100 = 0;
+                    }
+                    Commands.addMessage("New AI war declaration: " + (CFG.USE_NEW_DECLARE_WAR_SYSTEM ? "ON" : "OFF") + " (old system share: " + CFG.USE_OLD_DECLARE_WAR_CHANGE_100 + "%)");
+                    return;
+                }
+                if (tempCommand[0].equals("ailog")) {
+                    CFG.DEBUG_LOG_AI = !CFG.DEBUG_LOG_AI;
+                    Commands.addMessage("AI debug logs: " + (CFG.DEBUG_LOG_AI ? "ON" : "OFF"));
                     return;
                 }
                 if (tempCommand[0].equals("retreat2")) {

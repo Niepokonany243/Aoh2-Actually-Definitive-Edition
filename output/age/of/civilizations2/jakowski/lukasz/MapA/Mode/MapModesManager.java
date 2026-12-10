@@ -9439,6 +9439,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
         RenderProvince.updateDrawProvinces();
         Render.updateDrawMoveUnits();
         ProvinceMesh.markAllDirty();
+        syncProvinceMeshDiplomacyView();
         CFG.menus.updateBuildProvinceHoverInformation();
         if (RTS.isEnabled() && !RTS.PAUSE) {
             RTS.updateTimePast_AfterAction(0.75f);
@@ -9455,7 +9456,25 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
         RenderProvince.updateDrawProvinces();
         Render.updateDrawMoveUnits();
         ProvinceMesh.markAllDirty();
+        syncProvinceMeshDiplomacyView();
         CFG.menus.updateBuildProvinceHoverInformation();
+    }
+
+    /**
+     * The province mesh keeps its own diplomacy coloring state. When the diplomacy map mode
+     * is no longer active that state must be cleared, otherwise the standard map view keeps
+     * drawing the near-white diplomacy palette.
+     */
+    private static void syncProvinceMeshDiplomacyView() {
+        if (!CFG.isAndroid()) return;
+        try {
+            boolean active = CFG.mapModesManager != null
+                    && CFG.mapModesManager.getActiveMapModeID() == VIEW_DIPLOMACY_MODE;
+            if (!active && ProvinceMesh.isDiplomacyActive()) {
+                ProvinceMesh.setDiplomacyMode(false, -1);
+            }
+        } catch (Throwable ignore) {
+        }
     }
 
     public static void updatePopulationChange() {
