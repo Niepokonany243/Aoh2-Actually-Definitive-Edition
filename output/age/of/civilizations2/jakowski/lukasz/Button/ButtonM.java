@@ -13,6 +13,8 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
 public class ButtonM
 extends MenuElemUI {
+    // Scratch color for checkbox drawing: avoids allocating per button per frame.
+    private static final Color TMP_CHECKBOX_COLOR = new Color();
     public TypeOfButton typeOfButton;
     private Checkbox oCheckbox;
     public String sText = null;
@@ -79,22 +81,22 @@ extends MenuElemUI {
                     if (CFG.settingsGD.BETTER_UI) {
                         Color primary = BetterUI_Manager.getPrimaryColor();
                         if (ButtonM.this.getCheckboxSt()) {
-                            oSB.setColor(new Color(primary.r, primary.g, primary.b, 0.4f));
+                            oSB.setColor(TMP_CHECKBOX_COLOR.set(primary.r, primary.g, primary.b, 0.4f));
                             Images.pix.draw(oSB, ButtonM.this.getPosXE() + ButtonM.this.getWidthE() - CFG.PADD * 4 + iTranslateX, ButtonM.this.getPosY() + CFG.PADD + iTranslateY, CFG.PADD * 2, ButtonM.this.getHeightE() - CFG.PADD * 2);
                         } else {
-                            oSB.setColor(new Color(0.3f, 0.3f, 0.3f, 0.3f));
+                            oSB.setColor(TMP_CHECKBOX_COLOR.set(0.3f, 0.3f, 0.3f, 0.3f));
                             Images.pix.draw(oSB, ButtonM.this.getPosXE() + ButtonM.this.getWidthE() - CFG.PADD * 4 + iTranslateX, ButtonM.this.getPosY() + CFG.PADD + iTranslateY, CFG.PADD * 2, ButtonM.this.getHeightE() - CFG.PADD * 2);
                         }
                         oSB.setColor(Color.WHITE);
                         return;
                     }
                     if (ButtonM.this.getCheckboxSt()) {
-                        oSB.setColor(new Color(0.55f, 0.8f, 0.0f, 0.25f));
+                        oSB.setColor(TMP_CHECKBOX_COLOR.set(0.55f, 0.8f, 0.0f, 0.25f));
                     } else {
-                        oSB.setColor(new Color(0.8f, 0.137f, 0.0f, 0.25f));
+                        oSB.setColor(TMP_CHECKBOX_COLOR.set(0.8f, 0.137f, 0.0f, 0.25f));
                     }
                     IMGManager.getIMG(Images.sliderGradient).drawO(oSB, ButtonM.this.getPosXE() + iTranslateX, ButtonM.this.getPosY() - IMGManager.getIMG(Images.sliderGradient).getHeight() + 1 + iTranslateY, ButtonM.this.getWidthE() / 4, ButtonM.this.getHeightE() - 2, false, false);
-                    oSB.setColor(new Color(0.0f, 0.0f, 0.0f, 0.3f));
+                    oSB.setColor(TMP_CHECKBOX_COLOR.set(0.0f, 0.0f, 0.0f, 0.3f));
                     IMGManager.getIMG(Images.gradient).drawO(oSB, ButtonM.this.getPosXE() + iTranslateX, ButtonM.this.getPosY() - IMGManager.getIMG(Images.gradient).getHeight() + 1 + iTranslateY, ButtonM.this.getWidthE(), ButtonM.this.getHeightE() / 4, false, false);
                     IMGManager.getIMG(Images.gradient).drawO(oSB, ButtonM.this.getPosXE() + iTranslateX, ButtonM.this.getPosY() - IMGManager.getIMG(Images.gradient).getHeight() + ButtonM.this.getHeightE() - 1 + iTranslateY - ButtonM.this.getHeightE() / 4, ButtonM.this.getWidthE(), ButtonM.this.getHeightE() / 4, false, true);
                     oSB.setColor(Color.WHITE);

@@ -174,7 +174,9 @@ public final class GameTaskScheduler {
     private static final class PausableExecutor extends ThreadPoolExecutor {
         private final Object pauseLock = new Object();
         private final ThreadLocal<Boolean> workerThread = new ThreadLocal<Boolean>();
-        private boolean paused;
+        // volatile: checkpoint() is called for every work item, so it must not
+        // take the lock while the game is not paused.
+        private volatile boolean paused;
 
         PausableExecutor(int workers, int queueCapacity, ThreadFactory factory) {
             super(workers, workers, 0L, TimeUnit.MILLISECONDS,
@@ -222,6 +224,9 @@ public final class GameTaskScheduler {
         }
 
         void awaitIfPaused() {
+            if (!paused) {
+                return;
+            }
             synchronized (pauseLock) {
                 while (paused && !isShutdown()) {
                     try {

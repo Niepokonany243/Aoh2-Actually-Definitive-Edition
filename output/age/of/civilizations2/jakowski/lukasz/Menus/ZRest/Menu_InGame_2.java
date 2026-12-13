@@ -1300,6 +1300,22 @@ extends Menu {
 
     @Override
     public final void onBackPressed() {
+        // Mobile: BACK closes the topmost popup first, only then opens Options.
+        try {
+            if (CFG.menus.getInGameView_Options()) {
+                CFG.menus.setVisible_InGame_Options(false);
+                return;
+            }
+            if (CFG.menus.getVisible_InGame_CivInfo()) {
+                CFG.menus.setVisible_InGame_CivInfo(false);
+                return;
+            }
+            if (CFG.menus.getVisible_InGame_Budget()) {
+                CFG.menus.setVisible_InGame_Budget(false);
+                return;
+            }
+        } catch (Exception ignore) {
+        }
         CFG.menus.setVisible_InGame_Options(true);
     }
 

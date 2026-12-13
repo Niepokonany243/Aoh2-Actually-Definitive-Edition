@@ -426,31 +426,31 @@ public class MapModesManager {
                         if (civID > 0) {
                             if (civID != lastCivID || !lastMet) {
                                 if (civID == nActiveCivID) {
-                                    oSB.setColor(new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getB(), CFG.ALPHA_DIPLOMACY));
+                                    oSB.setColor(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getB(), CFG.ALPHA_DIPLOMACY);
                                 } else if ((int)CFG.core.getCivRelationOfCivB(nActiveCivID, civID) == GameValues.gvDiplomacy.RELATION_AT_WAR) {
-                                    oSB.setColor(new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getB(), CFG.ALPHA_DIPLOMACY));
+                                    oSB.setColor(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getB(), CFG.ALPHA_DIPLOMACY);
                                 } else if (CFG.core.getCiv(civID).getPuppetOfCiv() == nActiveCivID) {
-                                    oSB.setColor(new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_VASSAL.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_VASSAL.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_VASSAL.getB(), CFG.ALPHA_DIPLOMACY));
+                                    oSB.setColor(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_VASSAL.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_VASSAL.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_VASSAL.getB(), CFG.ALPHA_DIPLOMACY);
                                 } else if (CFG.core.getCiv(nActiveCivID).getPuppetOfCiv() == civID) {
                                     oSB.setColor(CFG.getColorStep(new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_VASSAL.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_VASSAL.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_VASSAL.getB(), CFG.ALPHA_DIPLOMACY), new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getB(), CFG.ALPHA_DIPLOMACY), 50, 100, CFG.ALPHA_DIPLOMACY));
                                 } else if (CFG.core.getCiv(nActiveCivID).getAlliance() > 0 && CFG.core.getCiv(civID).getAlliance() == CFG.core.getCiv(nActiveCivID).getAlliance()) {
-                                    oSB.setColor(new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_ALLIANCE.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_ALLIANCE.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_ALLIANCE.getB(), CFG.ALPHA_DIPLOMACY));
+                                    oSB.setColor(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_ALLIANCE.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_ALLIANCE.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_ALLIANCE.getB(), CFG.ALPHA_DIPLOMACY);
                                 } else if (CFG.core.getCivTruce(nActiveCivID, civID) > 0) {
                                     oSB.setColor(CFG.getTruceColor(CFG.ALPHA_DIPLOMACY));
                                 } else if (CFG.core.getDefensivePact(nActiveCivID, civID) > 0) {
-                                    oSB.setColor(new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_DEFENSIVE_PACT.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_DEFENSIVE_PACT.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_DEFENSIVE_PACT.getB(), CFG.ALPHA_DIPLOMACY));
+                                    oSB.setColor(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_DEFENSIVE_PACT.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_DEFENSIVE_PACT.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_DEFENSIVE_PACT.getB(), CFG.ALPHA_DIPLOMACY);
                                 } else if (CFG.core.getGuarantee(nActiveCivID, civID) > 0) {
                                     oSB.setColor(CFG.getColorStep(new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_INDEPENDENCE.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_INDEPENDENCE.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_INDEPENDENCE.getB(), CFG.ALPHA_DIPLOMACY), new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getB(), CFG.ALPHA_DIPLOMACY), 50, 100, CFG.ALPHA_DIPLOMACY));
                                 } else if (CFG.core.getGuarantee(civID, nActiveCivID) > 0) {
-                                    oSB.setColor(new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_INDEPENDENCE.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_INDEPENDENCE.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_INDEPENDENCE.getB(), CFG.ALPHA_DIPLOMACY));
+                                    oSB.setColor(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_INDEPENDENCE.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_INDEPENDENCE.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_INDEPENDENCE.getB(), CFG.ALPHA_DIPLOMACY);
                                 } else if (CFG.core.getCivNonAggressionPact(civID, nActiveCivID) > 0) {
                                     oSB.setColor(CFG.getPactColor(CFG.core.getCivNonAggressionPact(civID, nActiveCivID), CFG.ALPHA_DIPLOMACY));
                                 } else if (CFG.core.getMilitaryAccess(nActiveCivID, civID) > 0) {
-                                    oSB.setColor(new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_MILITARY_ACCESS.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_MILITARY_ACCESS.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_MILITARY_ACCESS.getB(), CFG.ALPHA_DIPLOMACY));
+                                    oSB.setColor(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_MILITARY_ACCESS.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_MILITARY_ACCESS.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_MILITARY_ACCESS.getB(), CFG.ALPHA_DIPLOMACY);
                                 } else {
                                     int tempRelation = CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId() == nActiveCivID ? (int)CFG.core.getCivRelationOfCivB(civID, nActiveCivID) : (int)CFG.core.getCivRelationOfCivB(nActiveCivID, civID);
                                     if ((tempRelation = Math.min(tempRelation, 99)) == 0) {
-                                        oSB.setColor(new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getB(), CFG.ALPHA_DIPLOMACY * 3.0f / 5.0f));
+                                        oSB.setColor(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getB(), CFG.ALPHA_DIPLOMACY * 3.0f / 5.0f);
                                     } else {
                                         oSB.setColor(CFG.getRelationColor(tempRelation, CFG.ALPHA_DIPLOMACY * 3.0f / 5.0f + CFG.ALPHA_DIPLOMACY * 2.0f / 5.0f * ((float)Math.abs(tempRelation) / 100.0f)));
                                     }
@@ -490,31 +490,31 @@ public class MapModesManager {
                     if (civID <= 0) continue;
                     if (civID != lastCivID) {
                         if (civID == nActiveCivID) {
-                            oSB.setColor(new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getB(), CFG.ALPHA_DIPLOMACY));
+                            oSB.setColor(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getB(), CFG.ALPHA_DIPLOMACY);
                         } else if ((int)CFG.core.getCivRelationOfCivB(nActiveCivID, civID) == GameValues.gvDiplomacy.RELATION_AT_WAR) {
-                            oSB.setColor(new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getB(), CFG.ALPHA_DIPLOMACY));
+                            oSB.setColor(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getB(), CFG.ALPHA_DIPLOMACY);
                         } else if (CFG.core.getCiv(civID).getPuppetOfCiv() == nActiveCivID) {
-                            oSB.setColor(new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_VASSAL.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_VASSAL.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_VASSAL.getB(), CFG.ALPHA_DIPLOMACY));
+                            oSB.setColor(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_VASSAL.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_VASSAL.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_VASSAL.getB(), CFG.ALPHA_DIPLOMACY);
                         } else if (CFG.core.getCiv(nActiveCivID).getPuppetOfCiv() == civID) {
                             oSB.setColor(CFG.getColorStep(new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_VASSAL.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_VASSAL.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_VASSAL.getB(), CFG.ALPHA_DIPLOMACY), new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getB(), CFG.ALPHA_DIPLOMACY), 50, 100, CFG.ALPHA_DIPLOMACY));
                         } else if (CFG.core.getCiv(nActiveCivID).getAlliance() > 0 && CFG.core.getCiv(civID).getAlliance() == CFG.core.getCiv(nActiveCivID).getAlliance()) {
-                            oSB.setColor(new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_ALLIANCE.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_ALLIANCE.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_ALLIANCE.getB(), CFG.ALPHA_DIPLOMACY));
+                            oSB.setColor(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_ALLIANCE.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_ALLIANCE.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_ALLIANCE.getB(), CFG.ALPHA_DIPLOMACY);
                         } else if (CFG.core.getCivTruce(nActiveCivID, civID) > 0) {
                             oSB.setColor(CFG.getTruceColor(CFG.ALPHA_DIPLOMACY));
                         } else if (CFG.core.getDefensivePact(nActiveCivID, civID) > 0) {
-                            oSB.setColor(new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_DEFENSIVE_PACT.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_DEFENSIVE_PACT.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_DEFENSIVE_PACT.getB(), CFG.ALPHA_DIPLOMACY));
+                            oSB.setColor(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_DEFENSIVE_PACT.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_DEFENSIVE_PACT.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_DEFENSIVE_PACT.getB(), CFG.ALPHA_DIPLOMACY);
                         } else if (CFG.core.getGuarantee(nActiveCivID, civID) > 0) {
                             oSB.setColor(CFG.getColorStep(new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_INDEPENDENCE.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_INDEPENDENCE.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_INDEPENDENCE.getB(), CFG.ALPHA_DIPLOMACY), new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getB(), CFG.ALPHA_DIPLOMACY), 50, 100, CFG.ALPHA_DIPLOMACY));
                         } else if (CFG.core.getGuarantee(civID, nActiveCivID) > 0) {
-                            oSB.setColor(new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_INDEPENDENCE.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_INDEPENDENCE.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_INDEPENDENCE.getB(), CFG.ALPHA_DIPLOMACY));
+                            oSB.setColor(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_INDEPENDENCE.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_INDEPENDENCE.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_INDEPENDENCE.getB(), CFG.ALPHA_DIPLOMACY);
                         } else if (CFG.core.getCivNonAggressionPact(civID, nActiveCivID) > 0) {
                             oSB.setColor(CFG.getPactColor(CFG.core.getCivNonAggressionPact(civID, nActiveCivID), CFG.ALPHA_DIPLOMACY));
                         } else if (CFG.core.getMilitaryAccess(nActiveCivID, civID) > 0) {
-                            oSB.setColor(new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_MILITARY_ACCESS.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_MILITARY_ACCESS.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_MILITARY_ACCESS.getB(), CFG.ALPHA_DIPLOMACY));
+                            oSB.setColor(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_MILITARY_ACCESS.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_MILITARY_ACCESS.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_MILITARY_ACCESS.getB(), CFG.ALPHA_DIPLOMACY);
                         } else {
                             int tempRelation = CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId() == nActiveCivID ? (int)CFG.core.getCivRelationOfCivB(civID, nActiveCivID) : (int)CFG.core.getCivRelationOfCivB(nActiveCivID, civID);
                             if ((tempRelation = Math.min(tempRelation, 99)) == 0) {
-                                oSB.setColor(new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getB(), CFG.ALPHA_DIPLOMACY * 3.0f / 5.0f));
+                                oSB.setColor(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getB(), CFG.ALPHA_DIPLOMACY * 3.0f / 5.0f);
                             } else {
                                 oSB.setColor(CFG.getRelationColor(tempRelation, CFG.ALPHA_DIPLOMACY * 3.0f / 5.0f + CFG.ALPHA_DIPLOMACY * 2.0f / 5.0f * ((float)Math.abs(tempRelation) / 100.0f)));
                             }
@@ -916,7 +916,7 @@ public class MapModesManager {
                             CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                             continue;
                         }
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                     }
                 } else {
@@ -927,7 +927,7 @@ public class MapModesManager {
                             CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                             continue;
                         }
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                     }
                     CFG.setRenderO(true);
@@ -1139,14 +1139,14 @@ public class MapModesManager {
                 for (int i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
                     if (CFG.getMetProv(CFG.core.getPIV(i))) {
                         if (CFG.core.getProv(CFG.core.getPIV(i)).getCores().getHaveACore(nActiveCivID)) {
-                            oSB.setColor(new Color((float)CFG.core.getCiv(nActiveCivID).getR() / 255.0f, (float)CFG.core.getCiv(nActiveCivID).getG() / 255.0f, (float)CFG.core.getCiv(nActiveCivID).getB() / 255.0f, (float)CFG.settingsGD.PROV_ALPHA / 255.0f));
+                            oSB.setColor((float)CFG.core.getCiv(nActiveCivID).getR() / 255.0f, (float)CFG.core.getCiv(nActiveCivID).getG() / 255.0f, (float)CFG.core.getCiv(nActiveCivID).getB() / 255.0f, (float)CFG.settingsGD.PROV_ALPHA / 255.0f);
                         } else if (CFG.core.getProv(CFG.core.getPIV(i)).getCores().getHaveOwnership(nActiveCivID)) {
-                            oSB.setColor(new Color((float)CFG.core.getCiv(nActiveCivID).getR() / 255.0f, (float)CFG.core.getCiv(nActiveCivID).getG() / 255.0f, (float)CFG.core.getCiv(nActiveCivID).getB() / 255.0f, (float)CFG.settingsGD.PROV_ALPHA / 255.0f * Math.min((float)CFG.core.getProv(CFG.core.getPIV(i)).getCores().getNumOfOwnership(nActiveCivID) / (float)CFG.core.getProv(CFG.core.getPIV(i)).getCores().getNumOfTurnsOwnershipToGetACore(), 1.0f)));
+                            oSB.setColor((float)CFG.core.getCiv(nActiveCivID).getR() / 255.0f, (float)CFG.core.getCiv(nActiveCivID).getG() / 255.0f, (float)CFG.core.getCiv(nActiveCivID).getB() / 255.0f, (float)CFG.settingsGD.PROV_ALPHA / 255.0f * Math.min((float)CFG.core.getProv(CFG.core.getPIV(i)).getCores().getNumOfOwnership(nActiveCivID) / (float)CFG.core.getProv(CFG.core.getPIV(i)).getCores().getNumOfTurnsOwnershipToGetACore(), 1.0f));
                         } else {
-                            oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                            oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                         }
                     } else {
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -1159,11 +1159,11 @@ public class MapModesManager {
                 nActiveCivID = CFG.core.getActiveProvID() >= 0 && !CFG.core.getProv(CFG.core.getActiveProvID()).getSeaProv() && CFG.core.getProv(CFG.core.getActiveProvID()).getCivId() > 0 && (CFG.FOG_OF_WAR != 2 || CFG.getMetProv(CFG.core.getActiveProvID())) ? CFG.getActiveCivInfoId() : CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId();
                 for (int i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
                     if (CFG.core.getProv(CFG.core.getPIV(i)).getCores().getHaveACore(nActiveCivID)) {
-                        oSB.setColor(new Color((float)CFG.core.getCiv(nActiveCivID).getR() / 255.0f, (float)CFG.core.getCiv(nActiveCivID).getG() / 255.0f, (float)CFG.core.getCiv(nActiveCivID).getB() / 255.0f, (float)CFG.settingsGD.PROV_ALPHA / 255.0f));
+                        oSB.setColor((float)CFG.core.getCiv(nActiveCivID).getR() / 255.0f, (float)CFG.core.getCiv(nActiveCivID).getG() / 255.0f, (float)CFG.core.getCiv(nActiveCivID).getB() / 255.0f, (float)CFG.settingsGD.PROV_ALPHA / 255.0f);
                     } else if (CFG.core.getProv(CFG.core.getPIV(i)).getCores().getHaveOwnership(nActiveCivID)) {
-                        oSB.setColor(new Color((float)CFG.core.getCiv(nActiveCivID).getR() / 255.0f, (float)CFG.core.getCiv(nActiveCivID).getG() / 255.0f, (float)CFG.core.getCiv(nActiveCivID).getB() / 255.0f, (float)CFG.settingsGD.PROV_ALPHA / 255.0f * Math.min((float)CFG.core.getProv(CFG.core.getPIV(i)).getCores().getNumOfOwnership(nActiveCivID) / (float)CFG.core.getProv(CFG.core.getPIV(i)).getCores().getNumOfTurnsOwnershipToGetACore(), 1.0f)));
+                        oSB.setColor((float)CFG.core.getCiv(nActiveCivID).getR() / 255.0f, (float)CFG.core.getCiv(nActiveCivID).getG() / 255.0f, (float)CFG.core.getCiv(nActiveCivID).getB() / 255.0f, (float)CFG.settingsGD.PROV_ALPHA / 255.0f * Math.min((float)CFG.core.getProv(CFG.core.getPIV(i)).getCores().getNumOfOwnership(nActiveCivID) / (float)CFG.core.getProv(CFG.core.getPIV(i)).getCores().getNumOfTurnsOwnershipToGetACore(), 1.0f));
                     } else {
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -1311,9 +1311,9 @@ public class MapModesManager {
             public void drawProvinces(SpriteBatch oSB) {
                 for (int i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
                     if (CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getPIV(i)) && CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getAlliance() > 0) {
-                        oSB.setColor(new Color(CFG.core.getAlliance(CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getAlliance()).getColorOfAlliance().getR(), CFG.core.getAlliance(CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getAlliance()).getColorOfAlliance().getG(), CFG.core.getAlliance(CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getAlliance()).getColorOfAlliance().getB(), CFG.ALPHA_DIPLOMACY));
+                        oSB.setColor(CFG.core.getAlliance(CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getAlliance()).getColorOfAlliance().getR(), CFG.core.getAlliance(CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getAlliance()).getColorOfAlliance().getG(), CFG.core.getAlliance(CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getAlliance()).getColorOfAlliance().getB(), CFG.ALPHA_DIPLOMACY);
                     } else {
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -1324,9 +1324,9 @@ public class MapModesManager {
             public void drawProvinces(SpriteBatch oSB) {
                 for (int i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
                     if (CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getAlliance() > 0) {
-                        oSB.setColor(new Color(CFG.core.getAlliance(CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getAlliance()).getColorOfAlliance().getR(), CFG.core.getAlliance(CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getAlliance()).getColorOfAlliance().getG(), CFG.core.getAlliance(CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getAlliance()).getColorOfAlliance().getB(), CFG.ALPHA_DIPLOMACY));
+                        oSB.setColor(CFG.core.getAlliance(CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getAlliance()).getColorOfAlliance().getR(), CFG.core.getAlliance(CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getAlliance()).getColorOfAlliance().getG(), CFG.core.getAlliance(CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getAlliance()).getColorOfAlliance().getB(), CFG.ALPHA_DIPLOMACY);
                     } else {
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -1479,12 +1479,12 @@ public class MapModesManager {
                 for (int i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
                     if (CFG.core.getProv(CFG.core.getPIV(i)).getCivId() > 0 && CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getPIV(i))) {
                         if (CFG.core.getProv(CFG.core.getPIV(i)).getIsSupplied()) {
-                            oSB.setColor(new Color(CFG.COLOR_POSITIVE.r, CFG.COLOR_POSITIVE.g, CFG.COLOR_POSITIVE.b, CFG.ALPHA_DIPLOMACY * 3.0f / 5.0f));
+                            oSB.setColor(CFG.COLOR_POSITIVE.r, CFG.COLOR_POSITIVE.g, CFG.COLOR_POSITIVE.b, CFG.ALPHA_DIPLOMACY * 3.0f / 5.0f);
                         } else {
-                            oSB.setColor(new Color(CFG.COLOR_NEGATIVE_2.r, CFG.COLOR_NEGATIVE_2.g, CFG.COLOR_NEGATIVE_2.b, CFG.ALPHA_DIPLOMACY));
+                            oSB.setColor(CFG.COLOR_NEGATIVE_2.r, CFG.COLOR_NEGATIVE_2.g, CFG.COLOR_NEGATIVE_2.b, CFG.ALPHA_DIPLOMACY);
                         }
                     } else {
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -1496,12 +1496,12 @@ public class MapModesManager {
                 for (int i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
                     if (CFG.core.getProv(CFG.core.getPIV(i)).getCivId() > 0) {
                         if (CFG.core.getProv(CFG.core.getPIV(i)).getIsSupplied()) {
-                            oSB.setColor(new Color(CFG.COLOR_POSITIVE.r, CFG.COLOR_POSITIVE.g, CFG.COLOR_POSITIVE.b, CFG.ALPHA_DIPLOMACY * 3.0f / 5.0f));
+                            oSB.setColor(CFG.COLOR_POSITIVE.r, CFG.COLOR_POSITIVE.g, CFG.COLOR_POSITIVE.b, CFG.ALPHA_DIPLOMACY * 3.0f / 5.0f);
                         } else {
-                            oSB.setColor(new Color(CFG.COLOR_NEGATIVE_2.r, CFG.COLOR_NEGATIVE_2.g, CFG.COLOR_NEGATIVE_2.b, CFG.ALPHA_DIPLOMACY));
+                            oSB.setColor(CFG.COLOR_NEGATIVE_2.r, CFG.COLOR_NEGATIVE_2.g, CFG.COLOR_NEGATIVE_2.b, CFG.ALPHA_DIPLOMACY);
                         }
                     } else {
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -1680,11 +1680,11 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                             CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                             continue;
                         }
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                         continue;
                     }
-                    oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                    oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
             }
@@ -1863,7 +1863,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                         continue;
                     }
-                    oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                    oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
             }
@@ -2041,7 +2041,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                         continue;
                     }
-                    oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                    oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
             }
@@ -2219,7 +2219,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                         continue;
                     }
-                    oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                    oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
             }
@@ -2381,11 +2381,11 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                             CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                             continue;
                         }
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                         continue;
                     }
-                    oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                    oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
             }
@@ -2558,7 +2558,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                         if (CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getPIV(i))) {
                             oSB.setColor(CFG.getColorStep(CFG.COLOR_HAPPINESS_MIN, CFG.COLOR_HAPPINESS_MAX, (int)(CFG.core.getProv(CFG.core.getPIV(i)).getHappi() * 100.0f), 100, 0.5f));
                         } else {
-                            oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                            oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                         }
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                     }
@@ -2568,7 +2568,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                         if (CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getPIV(i))) {
                             oSB.setColor(CFG.getColorStep_WithAlpha(CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getRGB((float)CFG.settingsGD.PROV_ALPHA / 255.0f), CFG.getColorStep(CFG.COLOR_HAPPINESS_MIN, CFG.COLOR_HAPPINESS_MAX, (int)(CFG.core.getProv(CFG.core.getPIV(i)).getHappi() * 100.0f), 100, 0.5f), tempStepID, GameValues.gvProvinceAnimation.PROVINCE_ANIMATION_VIEW_COLOR_INTERVAL));
                         } else {
-                            oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                            oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                         }
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                     }
@@ -2768,7 +2768,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                     if (CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getPIV(i))) {
                         oSB.setColor((int)(CFG.core.getProv(CFG.core.getPIV(i)).getRevRisk() * 100.0f) == 0 ? CFG.COLOR_REVOLUTION_MIN_0 : CFG.getColorStep(CFG.COLOR_REVOLUTION_MIN, CFG.COLOR_REVOLUTION_MAX, (int)(CFG.core.getProv(CFG.core.getPIV(i)).getRevRisk() * 100.0f), 100, 0.5f));
                     } else {
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -2969,7 +2969,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                     if (CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getPIV(i))) {
                         oSB.setColor((int)(CFG.core.getProv(CFG.core.getPIV(i)).getProviStability() * 100.0f) == 0 ? CFG.COLOR_PROVINCE_STABILITY_MAX : CFG.getColorStep(CFG.COLOR_PROVINCE_STABILITY_MIN, CFG.COLOR_PROVINCE_STABILITY_MAX, (int)(CFG.core.getProv(CFG.core.getPIV(i)).getProviStability() * 100.0f), 100, 0.5f));
                     } else {
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -3364,9 +3364,9 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                     for (int i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
                         if (CFG.core.getProv(CFG.core.getPIV(i)).getCivId() != POPULATION_OF_CIVID) continue;
                         if (CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getPIV(i))) {
-                            oSB.setColor(new Color((float)CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getR() / 255.0f, (float)CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getG() / 255.0f, (float)CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getB() / 255.0f, 0.15f + 0.7f * (float)CFG.core.getProv(CFG.core.getPIV(i)).getPop().getPops() / (float)POPULATION_MAX));
+                            oSB.setColor((float)CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getR() / 255.0f, (float)CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getG() / 255.0f, (float)CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getB() / 255.0f, 0.15f + 0.7f * (float)CFG.core.getProv(CFG.core.getPIV(i)).getPop().getPops() / (float)POPULATION_MAX);
                         } else {
-                            oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                            oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                         }
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                     }
@@ -3375,9 +3375,9 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                     for (int i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
                         if (CFG.core.getProv(CFG.core.getPIV(i)).getCivId() != POPULATION_OF_CIVID) continue;
                         if (CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getPIV(i))) {
-                            oSB.setColor(new Color((float)CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getR() / 255.0f, (float)CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getG() / 255.0f, (float)CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getB() / 255.0f, (0.15f + 0.7f * (float)CFG.core.getProv(CFG.core.getPIV(i)).getPop().getPops() / (float)POPULATION_MAX) * (float)tempStepID / (float)GameValues.gvProvinceAnimation.PROVINCE_ANIMATION_VIEW_COLOR_INTERVAL));
+                            oSB.setColor((float)CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getR() / 255.0f, (float)CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getG() / 255.0f, (float)CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getB() / 255.0f, (0.15f + 0.7f * (float)CFG.core.getProv(CFG.core.getPIV(i)).getPop().getPops() / (float)POPULATION_MAX) * (float)tempStepID / (float)GameValues.gvProvinceAnimation.PROVINCE_ANIMATION_VIEW_COLOR_INTERVAL);
                         } else {
-                            oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                            oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                         }
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                     }
@@ -3391,14 +3391,14 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                 if (RenderProvince.PROVINCE_COLOR_ANIMATION_TIMER + (long)GameValues.gvProvinceAnimation.PROVINCE_ANIMATION_VIEW_COLOR_INTERVAL <= System.currentTimeMillis()) {
                     for (int i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
                         if (CFG.core.getProv(CFG.core.getPIV(i)).getCivId() != POPULATION_OF_CIVID) continue;
-                        oSB.setColor(new Color((float)CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getR() / 255.0f, (float)CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getG() / 255.0f, (float)CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getB() / 255.0f, 0.15f + 0.7f * (float)CFG.core.getProv(CFG.core.getPIV(i)).getPop().getPops() / (float)POPULATION_MAX));
+                        oSB.setColor((float)CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getR() / 255.0f, (float)CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getG() / 255.0f, (float)CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getB() / 255.0f, 0.15f + 0.7f * (float)CFG.core.getProv(CFG.core.getPIV(i)).getPop().getPops() / (float)POPULATION_MAX);
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                     }
                 } else {
                     int tempStepID = Math.min((int)(System.currentTimeMillis() - RenderProvince.PROVINCE_COLOR_ANIMATION_TIMER), GameValues.gvProvinceAnimation.PROVINCE_ANIMATION_VIEW_COLOR_INTERVAL);
                     for (int i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
                         if (CFG.core.getProv(CFG.core.getPIV(i)).getCivId() != POPULATION_OF_CIVID) continue;
-                        oSB.setColor(new Color((float)CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getR() / 255.0f, (float)CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getG() / 255.0f, (float)CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getB() / 255.0f, (0.15f + 0.7f * (float)CFG.core.getProv(CFG.core.getPIV(i)).getPop().getPops() / (float)POPULATION_MAX) * (float)tempStepID / (float)GameValues.gvProvinceAnimation.PROVINCE_ANIMATION_VIEW_COLOR_INTERVAL));
+                        oSB.setColor((float)CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getR() / 255.0f, (float)CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getG() / 255.0f, (float)CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getB() / 255.0f, (0.15f + 0.7f * (float)CFG.core.getProv(CFG.core.getPIV(i)).getPop().getPops() / (float)POPULATION_MAX) * (float)tempStepID / (float)GameValues.gvProvinceAnimation.PROVINCE_ANIMATION_VIEW_COLOR_INTERVAL);
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                     }
                     CFG.setRenderO(true);
@@ -3521,9 +3521,9 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
             public void drawProvinces(SpriteBatch oSB) {
                 for (int i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
                     if (CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getPIV(i))) {
-                        oSB.setColor(new Color(CFG.map.getMapContinents().getColor((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getContinent()).r, CFG.map.getMapContinents().getColor((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getContinent()).g, CFG.map.getMapContinents().getColor((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getContinent()).b, 0.7f));
+                        oSB.setColor(CFG.map.getMapContinents().getColor((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getContinent()).r, CFG.map.getMapContinents().getColor((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getContinent()).g, CFG.map.getMapContinents().getColor((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getContinent()).b, 0.7f);
                     } else {
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -3533,7 +3533,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
             @Override
             public void drawProvinces(SpriteBatch oSB) {
                 for (int i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
-                    oSB.setColor(new Color(CFG.map.getMapContinents().getColor((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getContinent()).r, CFG.map.getMapContinents().getColor((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getContinent()).g, CFG.map.getMapContinents().getColor((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getContinent()).b, 0.7f));
+                    oSB.setColor(CFG.map.getMapContinents().getColor((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getContinent()).r, CFG.map.getMapContinents().getColor((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getContinent()).g, CFG.map.getMapContinents().getColor((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getContinent()).b, 0.7f);
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
             }
@@ -3653,9 +3653,9 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
             public void drawProvinces(SpriteBatch oSB) {
                 for (int i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
                     if (CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getPIV(i))) {
-                        oSB.setColor(new Color(CFG.map.getMapRegions().getColor((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getRegion()).r, CFG.map.getMapRegions().getColor((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getRegion()).g, CFG.map.getMapRegions().getColor((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getRegion()).b, 0.45f));
+                        oSB.setColor(CFG.map.getMapRegions().getColor((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getRegion()).r, CFG.map.getMapRegions().getColor((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getRegion()).g, CFG.map.getMapRegions().getColor((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getRegion()).b, 0.45f);
                     } else {
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -3665,7 +3665,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
             @Override
             public void drawProvinces(SpriteBatch oSB) {
                 for (int i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
-                    oSB.setColor(new Color(CFG.map.getMapRegions().getColor((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getRegion()).r, CFG.map.getMapRegions().getColor((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getRegion()).g, CFG.map.getMapRegions().getColor((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getRegion()).b, 0.45f));
+                    oSB.setColor(CFG.map.getMapRegions().getColor((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getRegion()).r, CFG.map.getMapRegions().getColor((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getRegion()).g, CFG.map.getMapRegions().getColor((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getRegion()).b, 0.45f);
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
             }
@@ -3820,7 +3820,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                         continue;
                     }
-                    oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                    oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
             }
@@ -4521,19 +4521,19 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                     if (CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getPIV(i))) {
                         if (CFG.core.getProv(CFG.core.getPIV(i)).getIsPartOfHolyRomanEmpire()) {
                             if (!CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getIsPartOfHolyRomanEmpire()) {
-                                oSB.setColor(new Color(HolyRomanEmpire_Manager.oColorHRE_NotControledByEmpire.r, HolyRomanEmpire_Manager.oColorHRE_NotControledByEmpire.g, HolyRomanEmpire_Manager.oColorHRE_NotControledByEmpire.b, (float)CFG.settingsGD.PROV_ALPHA / 255.0f));
+                                oSB.setColor(HolyRomanEmpire_Manager.oColorHRE_NotControledByEmpire.r, HolyRomanEmpire_Manager.oColorHRE_NotControledByEmpire.g, HolyRomanEmpire_Manager.oColorHRE_NotControledByEmpire.b, (float)CFG.settingsGD.PROV_ALPHA / 255.0f);
                             } else if (CFG.hreMgr.getHRE().getIsEmperor(CFG.core.getProv(CFG.core.getPIV(i)).getCivId())) {
-                                oSB.setColor(new Color(HolyRomanEmpire_Manager.oColorHRE.r, HolyRomanEmpire_Manager.oColorHRE.g, HolyRomanEmpire_Manager.oColorHRE.b, (float)CFG.settingsGD.PROV_ALPHA / 255.0f));
+                                oSB.setColor(HolyRomanEmpire_Manager.oColorHRE.r, HolyRomanEmpire_Manager.oColorHRE.g, HolyRomanEmpire_Manager.oColorHRE.b, (float)CFG.settingsGD.PROV_ALPHA / 255.0f);
                             } else if (CFG.hreMgr.getHRE().getIsElector(CFG.core.getProv(CFG.core.getPIV(i)).getCivId())) {
-                                oSB.setColor(new Color(HolyRomanEmpire_Manager.oColorHRE_Electors.r, HolyRomanEmpire_Manager.oColorHRE_Electors.g, HolyRomanEmpire_Manager.oColorHRE_Electors.b, (float)CFG.settingsGD.PROV_ALPHA / 255.0f));
+                                oSB.setColor(HolyRomanEmpire_Manager.oColorHRE_Electors.r, HolyRomanEmpire_Manager.oColorHRE_Electors.g, HolyRomanEmpire_Manager.oColorHRE_Electors.b, (float)CFG.settingsGD.PROV_ALPHA / 255.0f);
                             } else {
-                                oSB.setColor(new Color(HolyRomanEmpire_Manager.oColorHRE_BG.r, HolyRomanEmpire_Manager.oColorHRE_BG.g, HolyRomanEmpire_Manager.oColorHRE_BG.b, (float)CFG.settingsGD.PROV_ALPHA / 255.0f));
+                                oSB.setColor(HolyRomanEmpire_Manager.oColorHRE_BG.r, HolyRomanEmpire_Manager.oColorHRE_BG.g, HolyRomanEmpire_Manager.oColorHRE_BG.b, (float)CFG.settingsGD.PROV_ALPHA / 255.0f);
                             }
                         } else {
-                            oSB.setColor(new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getB(), (float)CFG.settingsGD.PROV_ALPHA * 2.0f / 5.0f / 255.0f));
+                            oSB.setColor(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getB(), (float)CFG.settingsGD.PROV_ALPHA * 2.0f / 5.0f / 255.0f);
                         }
                     } else {
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -4545,16 +4545,16 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                 for (int i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
                     if (CFG.core.getProv(CFG.core.getPIV(i)).getIsPartOfHolyRomanEmpire()) {
                         if (!CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getIsPartOfHolyRomanEmpire()) {
-                            oSB.setColor(new Color(HolyRomanEmpire_Manager.oColorHRE_NotControledByEmpire.r, HolyRomanEmpire_Manager.oColorHRE_NotControledByEmpire.g, HolyRomanEmpire_Manager.oColorHRE_NotControledByEmpire.b, (float)CFG.settingsGD.PROV_ALPHA / 255.0f));
+                            oSB.setColor(HolyRomanEmpire_Manager.oColorHRE_NotControledByEmpire.r, HolyRomanEmpire_Manager.oColorHRE_NotControledByEmpire.g, HolyRomanEmpire_Manager.oColorHRE_NotControledByEmpire.b, (float)CFG.settingsGD.PROV_ALPHA / 255.0f);
                         } else if (CFG.hreMgr.getHRE().getIsEmperor(CFG.core.getProv(CFG.core.getPIV(i)).getCivId())) {
-                            oSB.setColor(new Color(HolyRomanEmpire_Manager.oColorHRE.r, HolyRomanEmpire_Manager.oColorHRE.g, HolyRomanEmpire_Manager.oColorHRE.b, (float)CFG.settingsGD.PROV_ALPHA / 255.0f));
+                            oSB.setColor(HolyRomanEmpire_Manager.oColorHRE.r, HolyRomanEmpire_Manager.oColorHRE.g, HolyRomanEmpire_Manager.oColorHRE.b, (float)CFG.settingsGD.PROV_ALPHA / 255.0f);
                         } else if (CFG.hreMgr.getHRE().getIsElector(CFG.core.getProv(CFG.core.getPIV(i)).getCivId())) {
-                            oSB.setColor(new Color(HolyRomanEmpire_Manager.oColorHRE_Electors.r, HolyRomanEmpire_Manager.oColorHRE_Electors.g, HolyRomanEmpire_Manager.oColorHRE_Electors.b, (float)CFG.settingsGD.PROV_ALPHA / 255.0f));
+                            oSB.setColor(HolyRomanEmpire_Manager.oColorHRE_Electors.r, HolyRomanEmpire_Manager.oColorHRE_Electors.g, HolyRomanEmpire_Manager.oColorHRE_Electors.b, (float)CFG.settingsGD.PROV_ALPHA / 255.0f);
                         } else {
-                            oSB.setColor(new Color(HolyRomanEmpire_Manager.oColorHRE_BG.r, HolyRomanEmpire_Manager.oColorHRE_BG.g, HolyRomanEmpire_Manager.oColorHRE_BG.b, (float)CFG.settingsGD.PROV_ALPHA / 255.0f));
+                            oSB.setColor(HolyRomanEmpire_Manager.oColorHRE_BG.r, HolyRomanEmpire_Manager.oColorHRE_BG.g, HolyRomanEmpire_Manager.oColorHRE_BG.b, (float)CFG.settingsGD.PROV_ALPHA / 255.0f);
                         }
                     } else {
-                        oSB.setColor(new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getB(), (float)CFG.settingsGD.PROV_ALPHA * 2.0f / 5.0f / 255.0f));
+                        oSB.setColor(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getB(), (float)CFG.settingsGD.PROV_ALPHA * 2.0f / 5.0f / 255.0f);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -4986,7 +4986,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                     if (CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getPIV(i))) {
                         oSB.setColor(CFG.getProvinceValueColor(CFG.core.getProvinceValue(CFG.core.getPIV(i))));
                     } else {
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -5187,7 +5187,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                             oSB.setColor(CFG.getProvinceArmyColor_Neutral(CFG.core.getProvinceArmy(CFG.core.getPIV(i))));
                         }
                     } else {
-                        oSB.setColor(new Color(CFG.COLOR_PROVINCE_ARMY_MIN.r, CFG.COLOR_PROVINCE_ARMY_MIN.g, CFG.COLOR_PROVINCE_ARMY_MIN.b, 0.1725f));
+                        oSB.setColor(CFG.COLOR_PROVINCE_ARMY_MIN.r, CFG.COLOR_PROVINCE_ARMY_MIN.g, CFG.COLOR_PROVINCE_ARMY_MIN.b, 0.1725f);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -5219,15 +5219,15 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                                     oSB.setColor(CFG.getProvinceArmyColor_Neutral(CFG.core.getProvinceArmy(CFG.core.getPIV(i))));
                                 }
                             } else {
-                                oSB.setColor(new Color(CFG.COLOR_PROVINCE_ARMY_MIN.r, CFG.COLOR_PROVINCE_ARMY_MIN.g, CFG.COLOR_PROVINCE_ARMY_MIN.b, 0.1725f));
+                                oSB.setColor(CFG.COLOR_PROVINCE_ARMY_MIN.r, CFG.COLOR_PROVINCE_ARMY_MIN.g, CFG.COLOR_PROVINCE_ARMY_MIN.b, 0.1725f);
                             }
                         } else {
-                            oSB.setColor(new Color(CFG.COLOR_PROVINCE_ARMY_MIN.r, CFG.COLOR_PROVINCE_ARMY_MIN.g, CFG.COLOR_PROVINCE_ARMY_MIN.b, 0.0575f));
+                            oSB.setColor(CFG.COLOR_PROVINCE_ARMY_MIN.r, CFG.COLOR_PROVINCE_ARMY_MIN.g, CFG.COLOR_PROVINCE_ARMY_MIN.b, 0.0575f);
                         }
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                         continue;
                     }
-                    oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                    oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
                 oSB.setShader(AoCGame.shaderAlpha3);
@@ -5257,10 +5257,10 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                                 oSB.setColor(CFG.getProvinceArmyColor_Neutral(CFG.core.getProvinceArmy(CFG.core.getPIV(i))));
                             }
                         } else {
-                            oSB.setColor(new Color(CFG.COLOR_PROVINCE_ARMY_MIN.r, CFG.COLOR_PROVINCE_ARMY_MIN.g, CFG.COLOR_PROVINCE_ARMY_MIN.b, 0.1725f));
+                            oSB.setColor(CFG.COLOR_PROVINCE_ARMY_MIN.r, CFG.COLOR_PROVINCE_ARMY_MIN.g, CFG.COLOR_PROVINCE_ARMY_MIN.b, 0.1725f);
                         }
                     } else {
-                        oSB.setColor(new Color(CFG.COLOR_PROVINCE_ARMY_MIN.r, CFG.COLOR_PROVINCE_ARMY_MIN.g, CFG.COLOR_PROVINCE_ARMY_MIN.b, 0.0575f));
+                        oSB.setColor(CFG.COLOR_PROVINCE_ARMY_MIN.r, CFG.COLOR_PROVINCE_ARMY_MIN.g, CFG.COLOR_PROVINCE_ARMY_MIN.b, 0.0575f);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -5472,7 +5472,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                     if (CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getPIV(i))) {
                         CFG.core.getProv(CFG.core.getPIV(i)).setProvColor(oSB);
                     } else {
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -5624,7 +5624,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                     if (CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getPIV(i))) {
                         oSB.setColor(RenderProvince.getProvincePortColor(CFG.core.getPIV(i)));
                     } else {
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -5781,7 +5781,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                     if (CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getPIV(i))) {
                         oSB.setColor(RenderProvince.getProvince_FortColor(CFG.core.getPIV(i)));
                     } else {
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -5938,7 +5938,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                     if (CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getPIV(i))) {
                         oSB.setColor(RenderProvince.getProvince_WatchTowerColor(CFG.core.getPIV(i)));
                     } else {
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -6095,12 +6095,12 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                         if (CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getPIV(i))) {
                             oSB.setColor(CFG.core.getProv(CFG.core.getPIV(i)).isCapital() ? new Color(CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getCivId()).getIdeology()).getColor().r, CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getCivId()).getIdeology()).getColor().g, CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getCivId()).getIdeology()).getColor().b, CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getCivId()).getIdeology()).getColor().a * 1.1f) : CFG.ideologiesMgr.getIdeologyID(CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getIdeology()).getColor());
                         } else {
-                            oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                            oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                         }
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                         continue;
                     }
-                    oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                    oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
             }
@@ -6243,12 +6243,12 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                         if (CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getPIV(i))) {
                             oSB.setColor(CFG.core.getProv(CFG.core.getPIV(i)).isCapital() ? new Color(CFG.religionManager.getReligion((int)CFG.core.getCiv((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getCivId()).getReligionID()).getColor().r, CFG.religionManager.getReligion((int)CFG.core.getCiv((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getCivId()).getReligionID()).getColor().g, CFG.religionManager.getReligion((int)CFG.core.getCiv((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getCivId()).getReligionID()).getColor().b, CFG.religionManager.getReligion((int)CFG.core.getCiv((int)CFG.core.getProv((int)CFG.core.getPIV((int)i)).getCivId()).getReligionID()).getColor().a * 1.1f) : CFG.religionManager.getReligion(CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).getReligionID()).getColor());
                         } else {
-                            oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                            oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                         }
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                         continue;
                     }
-                    oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                    oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
             }
@@ -6431,7 +6431,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                         oSB.setColor(CFG.getColorStep(CFG.COLOR_RECRUITABLE_MIN, CFG.COLOR_RECRUITABLE_MAX, (int)(tRecr * 100.0f), 100, 0.5f));
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                     } else {
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -6874,16 +6874,16 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                             if (CFG.core.getProv((int)CFG.core.getPIV((int)i)).provGD.provincePlague != null) {
                                 oSB.setColor(CFG.plagueManager.getPlagueColor_InGame(CFG.core.getPIV(i), CFG.core.getProv((int)CFG.core.getPIV((int)i)).provGD.provincePlague.iPlagueID_InGame, 0.725f));
                             } else {
-                                oSB.setColor(new Color(CFG.COLOR_PROVINCE_ARMY_MIN.r, CFG.COLOR_PROVINCE_ARMY_MIN.g, CFG.COLOR_PROVINCE_ARMY_MIN.b, 0.027187502f));
+                                oSB.setColor(CFG.COLOR_PROVINCE_ARMY_MIN.r, CFG.COLOR_PROVINCE_ARMY_MIN.g, CFG.COLOR_PROVINCE_ARMY_MIN.b, 0.027187502f);
                             }
                         }
                         catch (Exception ex) {
-                            oSB.setColor(new Color(CFG.COLOR_PROVINCE_ARMY_MIN.r, CFG.COLOR_PROVINCE_ARMY_MIN.g, CFG.COLOR_PROVINCE_ARMY_MIN.b, 0.027187502f));
+                            oSB.setColor(CFG.COLOR_PROVINCE_ARMY_MIN.r, CFG.COLOR_PROVINCE_ARMY_MIN.g, CFG.COLOR_PROVINCE_ARMY_MIN.b, 0.027187502f);
                         }
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                         continue;
                     }
-                    oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                    oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
             }
@@ -6896,11 +6896,11 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                         if (CFG.core.getProv((int)CFG.core.getPIV((int)i)).provGD.provincePlague != null) {
                             oSB.setColor(CFG.plagueManager.getPlagueColor_InGame(CFG.core.getPIV(i), CFG.core.getProv((int)CFG.core.getPIV((int)i)).provGD.provincePlague.iPlagueID_InGame, 0.725f));
                         } else {
-                            oSB.setColor(new Color(CFG.COLOR_PROVINCE_ARMY_MIN.r, CFG.COLOR_PROVINCE_ARMY_MIN.g, CFG.COLOR_PROVINCE_ARMY_MIN.b, 0.027187502f));
+                            oSB.setColor(CFG.COLOR_PROVINCE_ARMY_MIN.r, CFG.COLOR_PROVINCE_ARMY_MIN.g, CFG.COLOR_PROVINCE_ARMY_MIN.b, 0.027187502f);
                         }
                     }
                     catch (Exception ex) {
-                        oSB.setColor(new Color(CFG.COLOR_PROVINCE_ARMY_MIN.r, CFG.COLOR_PROVINCE_ARMY_MIN.g, CFG.COLOR_PROVINCE_ARMY_MIN.b, 0.027187502f));
+                        oSB.setColor(CFG.COLOR_PROVINCE_ARMY_MIN.r, CFG.COLOR_PROVINCE_ARMY_MIN.g, CFG.COLOR_PROVINCE_ARMY_MIN.b, 0.027187502f);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -7108,7 +7108,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                     if (CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getPIV(i))) {
                         oSB.setColor(RenderProvince.getProvince_InvestEcoColor(CFG.core.getPIV(i)));
                     } else {
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -7283,7 +7283,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                     if (CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getPIV(i))) {
                         oSB.setColor(RenderProvince.getProvince_InvestDevColor(CFG.core.getPIV(i)));
                     } else {
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -7451,7 +7451,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                     if (CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getPIV(i))) {
                         oSB.setColor(RenderProvince.getProvince_FestivalsColor(CFG.core.getPIV(i)));
                     } else {
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -7619,7 +7619,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                     if (CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getPIV(i))) {
                         oSB.setColor(RenderProvince.getProvince_AssimilationColor(CFG.core.getPIV(i)));
                     } else {
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -7779,7 +7779,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                     if (CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getPIV(i))) {
                         oSB.setColor(RenderProvince.getProvince_ArmouryColor(CFG.core.getPIV(i)));
                     } else {
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -7939,7 +7939,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                     if (CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getPIV(i))) {
                         oSB.setColor(RenderProvince.getProvince_LibraryColor(CFG.core.getPIV(i)));
                     } else {
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -8099,7 +8099,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                     if (CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getPIV(i))) {
                         oSB.setColor(RenderProvince.getProvince_MarketColor(CFG.core.getPIV(i)));
                     } else {
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -8259,7 +8259,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                     if (CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getPIV(i))) {
                         oSB.setColor(RenderProvince.getProvince_SupplyColor(CFG.core.getPIV(i)));
                     } else {
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -8419,7 +8419,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                     if (CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getPIV(i))) {
                         oSB.setColor(RenderProvince.getProvince_WorkshopColor(CFG.core.getPIV(i)));
                     } else {
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -8579,7 +8579,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                     if (CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getPIV(i))) {
                         oSB.setColor(RenderProvince.getProvince_FarmColor(CFG.core.getPIV(i)));
                     } else {
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -8733,7 +8733,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                     if (CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getPIV(i))) {
                         oSB.setColor(RenderProvince.getProvince_WonderColor(CFG.core.getPIV(i)));
                     } else {
-                        oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                        oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -8935,7 +8935,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                     if (CFG.getMetProv(CFG.core.getPIV(i))) {
                         long popDiff = (long)CFG.core.getProv(CFG.core.getPIV(i)).getEco() - CFG.core.getProv((int)CFG.core.getPIV((int)i)).provGD.startingEconomy;
                         if (popDiff == 0) {
-                            oSB.setColor(new Color(CFG.COLOR_PORT_m1.r, CFG.COLOR_PORT_m1.g, CFG.COLOR_PORT_m1.b, 0.5f));
+                            oSB.setColor(CFG.COLOR_PORT_m1.r, CFG.COLOR_PORT_m1.g, CFG.COLOR_PORT_m1.b, 0.5f);
                         } else if (popDiff > 0) {
                             oSB.setColor(CFG.getPopulationColor((int)((float)popDiff / (float)POPULATION_MAX * 100.0f), 0.5f));
                         } else {
@@ -8944,7 +8944,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                         continue;
                     }
-                    oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                    oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
             }
@@ -8955,7 +8955,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                 for (int i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
                     long popDiff = (long)CFG.core.getProv(CFG.core.getPIV(i)).getEco() - CFG.core.getProv((int)CFG.core.getPIV((int)i)).provGD.startingEconomy;
                     if (popDiff == 0) {
-                        oSB.setColor(new Color(CFG.COLOR_PORT_m1.r, CFG.COLOR_PORT_m1.g, CFG.COLOR_PORT_m1.b, 0.5f));
+                        oSB.setColor(CFG.COLOR_PORT_m1.r, CFG.COLOR_PORT_m1.g, CFG.COLOR_PORT_m1.b, 0.5f);
                     } else if (popDiff > 0) {
                         oSB.setColor(CFG.getPopulationColor((int)((float)popDiff / (float)POPULATION_MAX * 100.0f), 0.5f));
                     } else {
@@ -9145,7 +9145,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                     if (CFG.getMetProv(CFG.core.getPIV(i))) {
                         long popDiff = (long)CFG.core.getProv(CFG.core.getPIV(i)).getPop().getPops() - CFG.core.getProv((int)CFG.core.getPIV((int)i)).provGD.startingPopulation;
                         if (popDiff == 0) {
-                            oSB.setColor(new Color(CFG.COLOR_PORT_m1.r, CFG.COLOR_PORT_m1.g, CFG.COLOR_PORT_m1.b, 0.5f));
+                            oSB.setColor(CFG.COLOR_PORT_m1.r, CFG.COLOR_PORT_m1.g, CFG.COLOR_PORT_m1.b, 0.5f);
                         } else if (popDiff > 0) {
                             oSB.setColor(CFG.getPopulationColor((int)((float)popDiff / (float)POPULATION_MAX * 100.0f), 0.5f));
                         } else {
@@ -9154,7 +9154,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                         continue;
                     }
-                    oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                    oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
             }
@@ -9165,7 +9165,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                 for (int i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
                     long popDiff = (long)CFG.core.getProv(CFG.core.getPIV(i)).getPop().getPops() - CFG.core.getProv((int)CFG.core.getPIV((int)i)).provGD.startingPopulation;
                     if (popDiff == 0) {
-                        oSB.setColor(new Color(CFG.COLOR_PORT_m1.r, CFG.COLOR_PORT_m1.g, CFG.COLOR_PORT_m1.b, 0.5f));
+                        oSB.setColor(CFG.COLOR_PORT_m1.r, CFG.COLOR_PORT_m1.g, CFG.COLOR_PORT_m1.b, 0.5f);
                     } else if (popDiff > 0) {
                         oSB.setColor(CFG.getPopulationColor((int)((float)popDiff / (float)POPULATION_MAX * 100.0f), 0.5f));
                     } else {
@@ -9356,23 +9356,23 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                 for (int i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
                     if (CFG.core.getProv(CFG.core.getPIV(i)).getCivId() > 0) {
                         if (!CFG.getMetProv(CFG.core.getPIV(i))) {
-                            oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                            oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                         } else if (CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).isAtWarC()) {
                             if (nActiveCivID == CFG.core.getProv(CFG.core.getPIV(i)).getCivId()) {
-                                oSB.setColor(new Color(CFG.COLOR_WAR_DARK.r, CFG.COLOR_WAR_DARK.g, CFG.COLOR_WAR_DARK.b, CFG.ALPHA_DIPLOMACY));
+                                oSB.setColor(CFG.COLOR_WAR_DARK.r, CFG.COLOR_WAR_DARK.g, CFG.COLOR_WAR_DARK.b, CFG.ALPHA_DIPLOMACY);
                             } else if (CFG.core.getCivsAtWar(nActiveCivID, CFG.core.getProv(CFG.core.getPIV(i)).getCivId())) {
-                                oSB.setColor(new Color(CFG.COLOR_WAR_DARK.r, CFG.COLOR_WAR_DARK.g, CFG.COLOR_WAR_DARK.b, CFG.ALPHA_DIPLOMACY));
+                                oSB.setColor(CFG.COLOR_WAR_DARK.r, CFG.COLOR_WAR_DARK.g, CFG.COLOR_WAR_DARK.b, CFG.ALPHA_DIPLOMACY);
                             } else {
-                                oSB.setColor(new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getB(), CFG.ALPHA_DIPLOMACY));
+                                oSB.setColor(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getB(), CFG.ALPHA_DIPLOMACY);
                             }
                         } else {
-                            oSB.setColor(new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getB(), CFG.ALPHA_DIPLOMACY * 3.0f / 5.0f));
+                            oSB.setColor(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getB(), CFG.ALPHA_DIPLOMACY * 3.0f / 5.0f);
                         }
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                         continue;
                     }
                     if (CFG.getMetProv(CFG.core.getPIV(i))) continue;
-                    oSB.setColor(new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA));
+                    oSB.setColor(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
             }
@@ -9386,14 +9386,14 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                     if (CFG.core.getProv(CFG.core.getPIV(i)).getCivId() <= 0) continue;
                     if (CFG.core.getCiv(CFG.core.getProv(CFG.core.getPIV(i)).getCivId()).isAtWarC()) {
                         if (nActiveCivID == CFG.core.getProv(CFG.core.getPIV(i)).getCivId()) {
-                            oSB.setColor(new Color(CFG.COLOR_WAR_DARK.r, CFG.COLOR_WAR_DARK.g, CFG.COLOR_WAR_DARK.b, CFG.ALPHA_DIPLOMACY));
+                            oSB.setColor(CFG.COLOR_WAR_DARK.r, CFG.COLOR_WAR_DARK.g, CFG.COLOR_WAR_DARK.b, CFG.ALPHA_DIPLOMACY);
                         } else if (CFG.core.getCivsAtWar(nActiveCivID, CFG.core.getProv(CFG.core.getPIV(i)).getCivId())) {
-                            oSB.setColor(new Color(CFG.COLOR_WAR_DARK.r, CFG.COLOR_WAR_DARK.g, CFG.COLOR_WAR_DARK.b, CFG.ALPHA_DIPLOMACY));
+                            oSB.setColor(CFG.COLOR_WAR_DARK.r, CFG.COLOR_WAR_DARK.g, CFG.COLOR_WAR_DARK.b, CFG.ALPHA_DIPLOMACY);
                         } else {
-                            oSB.setColor(new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getB(), CFG.ALPHA_DIPLOMACY));
+                            oSB.setColor(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getB(), CFG.ALPHA_DIPLOMACY);
                         }
                     } else {
-                        oSB.setColor(new Color(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getB(), CFG.ALPHA_DIPLOMACY * 3.0f / 5.0f));
+                        oSB.setColor(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getB(), CFG.ALPHA_DIPLOMACY * 3.0f / 5.0f);
                     }
                     CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                 }
@@ -9839,9 +9839,9 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                 if (Menu_InGame_View_F.CLICKED) {
                     for (int i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
                         if (CFG.core.getProv(CFG.core.getPIV(i)).getCeY() < Menu_InGame_View_F.MAX_Y / 2) {
-                            oSB.setColor(new Color(1.0f, 1.0f, 1.0f, 0.4f));
+                            oSB.setColor(1.0f, 1.0f, 1.0f, 0.4f);
                         } else {
-                            oSB.setColor(new Color(0.8627451f, 0.078431375f, 0.23529412f, 0.4f));
+                            oSB.setColor(0.8627451f, 0.078431375f, 0.23529412f, 0.4f);
                         }
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                     }
@@ -9849,43 +9849,43 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                     for (int i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
                         switch (CFG.core.getPIV(i) % 10) {
                             case 0: {
-                                oSB.setColor(new Color(0.4f, 0.8f, 0.4f, 0.25f));
+                                oSB.setColor(0.4f, 0.8f, 0.4f, 0.25f);
                                 break;
                             }
                             case 1: {
-                                oSB.setColor(new Color(0.39215687f, 0.78431374f, 0.39215687f, 0.25f));
+                                oSB.setColor(0.39215687f, 0.78431374f, 0.39215687f, 0.25f);
                                 break;
                             }
                             case 2: {
-                                oSB.setColor(new Color(0.40784314f, 0.80784315f, 0.40784314f, 0.25f));
+                                oSB.setColor(0.40784314f, 0.80784315f, 0.40784314f, 0.25f);
                                 break;
                             }
                             case 3: {
-                                oSB.setColor(new Color(0.38431373f, 0.7921569f, 0.38431373f, 0.25f));
+                                oSB.setColor(0.38431373f, 0.7921569f, 0.38431373f, 0.25f);
                                 break;
                             }
                             case 4: {
-                                oSB.setColor(new Color(0.41568628f, 0.8156863f, 0.41568628f, 0.25f));
+                                oSB.setColor(0.41568628f, 0.8156863f, 0.41568628f, 0.25f);
                                 break;
                             }
                             case 5: {
-                                oSB.setColor(new Color(0.39607844f, 0.8039216f, 0.39607844f, 0.25f));
+                                oSB.setColor(0.39607844f, 0.8039216f, 0.39607844f, 0.25f);
                                 break;
                             }
                             case 6: {
-                                oSB.setColor(new Color(0.40392157f, 0.79607844f, 0.40392157f, 0.25f));
+                                oSB.setColor(0.40392157f, 0.79607844f, 0.40392157f, 0.25f);
                                 break;
                             }
                             case 7: {
-                                oSB.setColor(new Color(0.3882353f, 0.7882353f, 0.3882353f, 0.25f));
+                                oSB.setColor(0.3882353f, 0.7882353f, 0.3882353f, 0.25f);
                                 break;
                             }
                             case 8: {
-                                oSB.setColor(new Color(0.4117647f, 0.8117647f, 0.4117647f, 0.25f));
+                                oSB.setColor(0.4117647f, 0.8117647f, 0.4117647f, 0.25f);
                                 break;
                             }
                             case 9: {
-                                oSB.setColor(new Color(0.4f, 0.8039216f, 0.4f, 0.25f));
+                                oSB.setColor(0.4f, 0.8039216f, 0.4f, 0.25f);
                             }
                         }
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
@@ -9899,9 +9899,9 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                 if (Menu_InGame_View_F.CLICKED) {
                     for (int i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
                         if (CFG.core.getProv(CFG.core.getPIV(i)).getCeY() < Menu_InGame_View_F.MAX_Y / 2) {
-                            oSB.setColor(new Color(1.0f, 1.0f, 1.0f, 0.4f));
+                            oSB.setColor(1.0f, 1.0f, 1.0f, 0.4f);
                         } else {
-                            oSB.setColor(new Color(0.8627451f, 0.078431375f, 0.23529412f, 0.4f));
+                            oSB.setColor(0.8627451f, 0.078431375f, 0.23529412f, 0.4f);
                         }
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                     }
@@ -9909,43 +9909,43 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                     for (int i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
                         switch (CFG.core.getPIV(i) % 10) {
                             case 0: {
-                                oSB.setColor(new Color(0.4f, 0.8f, 0.4f, 0.25f));
+                                oSB.setColor(0.4f, 0.8f, 0.4f, 0.25f);
                                 break;
                             }
                             case 1: {
-                                oSB.setColor(new Color(0.39215687f, 0.78431374f, 0.39215687f, 0.25f));
+                                oSB.setColor(0.39215687f, 0.78431374f, 0.39215687f, 0.25f);
                                 break;
                             }
                             case 2: {
-                                oSB.setColor(new Color(0.40784314f, 0.80784315f, 0.40784314f, 0.25f));
+                                oSB.setColor(0.40784314f, 0.80784315f, 0.40784314f, 0.25f);
                                 break;
                             }
                             case 3: {
-                                oSB.setColor(new Color(0.38431373f, 0.7921569f, 0.38431373f, 0.25f));
+                                oSB.setColor(0.38431373f, 0.7921569f, 0.38431373f, 0.25f);
                                 break;
                             }
                             case 4: {
-                                oSB.setColor(new Color(0.41568628f, 0.8156863f, 0.41568628f, 0.25f));
+                                oSB.setColor(0.41568628f, 0.8156863f, 0.41568628f, 0.25f);
                                 break;
                             }
                             case 5: {
-                                oSB.setColor(new Color(0.39607844f, 0.8039216f, 0.39607844f, 0.25f));
+                                oSB.setColor(0.39607844f, 0.8039216f, 0.39607844f, 0.25f);
                                 break;
                             }
                             case 6: {
-                                oSB.setColor(new Color(0.40392157f, 0.79607844f, 0.40392157f, 0.25f));
+                                oSB.setColor(0.40392157f, 0.79607844f, 0.40392157f, 0.25f);
                                 break;
                             }
                             case 7: {
-                                oSB.setColor(new Color(0.3882353f, 0.7882353f, 0.3882353f, 0.25f));
+                                oSB.setColor(0.3882353f, 0.7882353f, 0.3882353f, 0.25f);
                                 break;
                             }
                             case 8: {
-                                oSB.setColor(new Color(0.4117647f, 0.8117647f, 0.4117647f, 0.25f));
+                                oSB.setColor(0.4117647f, 0.8117647f, 0.4117647f, 0.25f);
                                 break;
                             }
                             case 9: {
-                                oSB.setColor(new Color(0.4f, 0.8039216f, 0.4f, 0.25f));
+                                oSB.setColor(0.4f, 0.8039216f, 0.4f, 0.25f);
                             }
                         }
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
@@ -10124,15 +10124,15 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                 if (Menu_InGame_View_F.CLICKED) {
                     for (int i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
                         if (CFG.core.getProv(CFG.core.getPIV(i)).getCeY() < Menu_InGame_View_F.MAX_Y / 2) {
-                            oSB.setColor(new Color(1.0f, 1.0f, 1.0f, 0.4f));
+                            oSB.setColor(1.0f, 1.0f, 1.0f, 0.4f);
                         } else {
-                            oSB.setColor(new Color(0.8627451f, 0.078431375f, 0.23529412f, 0.4f));
+                            oSB.setColor(0.8627451f, 0.078431375f, 0.23529412f, 0.4f);
                         }
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                     }
                 } else {
                     for (int i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
-                        oSB.setColor(new Color(0.78431374f, 0.78431374f, 0.78431374f, 0.25f));
+                        oSB.setColor(0.78431374f, 0.78431374f, 0.78431374f, 0.25f);
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                     }
                 }
@@ -10144,15 +10144,15 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                 if (Menu_InGame_View_F.CLICKED) {
                     for (int i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
                         if (CFG.core.getProv(CFG.core.getPIV(i)).getCeY() < Menu_InGame_View_F.MAX_Y / 2) {
-                            oSB.setColor(new Color(1.0f, 1.0f, 1.0f, 0.4f));
+                            oSB.setColor(1.0f, 1.0f, 1.0f, 0.4f);
                         } else {
-                            oSB.setColor(new Color(0.8627451f, 0.078431375f, 0.23529412f, 0.4f));
+                            oSB.setColor(0.8627451f, 0.078431375f, 0.23529412f, 0.4f);
                         }
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                     }
                 } else {
                     for (int i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
-                        oSB.setColor(new Color(0.78431374f, 0.78431374f, 0.78431374f, 0.25f));
+                        oSB.setColor(0.78431374f, 0.78431374f, 0.78431374f, 0.25f);
                         CFG.core.getProv(CFG.core.getPIV(i)).drawLandProv(oSB);
                     }
                 }

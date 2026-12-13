@@ -120,13 +120,27 @@ implements Serializable {
      * shortest path is returned, and neighbor-iteration direction (forward /
      * backward per level) is replicated for the legacy toggle semantics.
      */
+    // Reused per thread: this runs for many armies every turn and the arrays are
+    // province-count sized, so allocating them per search was pure garbage.
+    private static final ThreadLocal<int[]> BFS_PARENT = new ThreadLocal<int[]>();
+    private static final ThreadLocal<boolean[]> BFS_VISITED = new ThreadLocal<boolean[]>();
+
     private boolean bfsFindPath(int nCivID, int from, int lookingFor, List<Integer> initFrontier,
                                 boolean useWasInProv, List<Integer> was, boolean toggleDirection) {
         int n = CFG.core.getProvinSize();
         if (n <= 0) return false;
-        int[] parent = new int[n];
-        boolean[] visited = new boolean[n];
-        java.util.Arrays.fill(parent, -2);
+        int[] parent = BFS_PARENT.get();
+        if (parent == null || parent.length < n) {
+            parent = new int[n];
+            BFS_PARENT.set(parent);
+        }
+        boolean[] visited = BFS_VISITED.get();
+        if (visited == null || visited.length < n) {
+            visited = new boolean[n];
+            BFS_VISITED.set(visited);
+        }
+        java.util.Arrays.fill(parent, 0, n, -2);
+        java.util.Arrays.fill(visited, 0, n, false);
 
         ArrayList<Integer> frontier = new ArrayList<Integer>(initFrontier.size());
         for (int i = 0; i < initFrontier.size(); ++i) {

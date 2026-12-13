@@ -17,6 +17,9 @@ public class FlagAtlas {
     private static Texture atlasTexture;
     private static boolean initialized = false;
     private static boolean atlasDirty = false;
+    // Slots changed since the last upload: only those 64x64 rects are sent to the
+    // GPU instead of re-uploading the whole 2048^2 texture (16 MB) every time.
+    private static final com.badlogic.gdx.utils.IntArray dirtySlots = new com.badlogic.gdx.utils.IntArray();
 
     // Fast int[] lookup to avoid HashMap boxing per flag (200* get per frame -> HashMap hit)
     private static int[] civToSlot;
@@ -78,7 +81,7 @@ public class FlagAtlas {
         try { if (CFG.core != null) maxCivs = Math.max(4096, CFG.core.getCivsSize() + 16); } catch (Throwable ignore) {}
         civToSlot = new int[maxCivs];
         for (int i = 0; i < civToSlot.length; i++) civToSlot[i] = -1;
-        preloadAllFlags();
+        // No eager preload: slots are filled on demand by ensureCivFlag/getFlagUV.
     }
 
     private static void preloadAllFlags() {
@@ -114,6 +117,7 @@ public class FlagAtlas {
         atlasPixmap = null;
         initialized = false;
         civFlagSlots.clear();
+        dirtySlots.clear();
         nextSlot = 0;
         atlasDirty = false;
         civToSlot = null;
@@ -147,6 +151,7 @@ public class FlagAtlas {
         civFlagSlots.put(civID, region);
         if (civID < civToSlot.length) civToSlot[civID] = slot;
         renderFlagToAtlas(civID, fx, fy);
+        dirtySlots.add(slot);
         atlasDirty = true;
         return slot;
     }
@@ -163,6 +168,7 @@ public class FlagAtlas {
         FlagRegion region = civFlagSlots.get(civID);
         if (region == null) return;
         renderFlagToAtlas(civID, region.x, region.y);
+        dirtySlots.add(slot);
         atlasDirty = true;
     }
 
@@ -172,6 +178,7 @@ public class FlagAtlas {
         if (region != null && atlasPixmap != null) {
             atlasPixmap.setColor(0, 0, 0, 0);
             atlasPixmap.fillRectangle(region.x, region.y, FLAG_SIZE, FLAG_SIZE);
+            dirtySlots.add(region.x / FLAG_SIZE + (region.y / FLAG_SIZE) * FLAGS_PER_ROW);
             atlasDirty = true;
         }
     }
@@ -188,6 +195,11 @@ public class FlagAtlas {
 
     public static void getFlagUV(int civID, float[] outUV) {
         int slot = getFlagSlot(civID);
+        if (slot < 0) {
+            // Lazy allocation: flags are added to the atlas when first needed
+            // instead of rendering every civilization at startup.
+            slot = ensureCivFlag(civID);
+        }
         if (slot < 0 || outUV == null || outUV.length < 4) return;
         int fx = (slot % FLAGS_PER_ROW) * FLAG_SIZE;
         int fy = (slot / FLAGS_PER_ROW) * FLAG_SIZE;
@@ -203,7 +215,44 @@ public class FlagAtlas {
 
     public static void flush() {
         if (!initialized || !atlasDirty || atlasTexture == null || atlasPixmap == null) return;
-        atlasTexture.draw(atlasPixmap, 0, 0);
+        boolean uploaded = false;
+        if (Gdx.gl30 != null && Gdx.gl != null && dirtySlots.size > 0) {
+            java.nio.ByteBuffer pixels = atlasPixmap.getPixels();
+            int oldPosition = pixels.position();
+            int oldLimit = pixels.limit();
+            try {
+                Gdx.gl.glActiveTexture(com.badlogic.gdx.graphics.GL20.GL_TEXTURE0);
+                atlasTexture.bind();
+                Gdx.gl.glPixelStorei(com.badlogic.gdx.graphics.GL20.GL_UNPACK_ALIGNMENT, 1);
+                Gdx.gl.glPixelStorei(com.badlogic.gdx.graphics.GL30.GL_UNPACK_ROW_LENGTH, ATLAS_SIZE);
+                for (int k = 0; k < dirtySlots.size; k++) {
+                    int slot = dirtySlots.get(k);
+                    int fx = (slot % FLAGS_PER_ROW) * FLAG_SIZE;
+                    int fy = (slot / FLAGS_PER_ROW) * FLAG_SIZE;
+                    int start = (fy * ATLAS_SIZE + fx) * 4;
+                    pixels.position(start);
+                    pixels.limit(pixels.capacity());
+                    java.nio.ByteBuffer slice = pixels.slice();
+                    Gdx.gl.glTexSubImage2D(com.badlogic.gdx.graphics.GL20.GL_TEXTURE_2D, 0, fx, fy, FLAG_SIZE, FLAG_SIZE,
+                            com.badlogic.gdx.graphics.GL20.GL_RGBA, com.badlogic.gdx.graphics.GL20.GL_UNSIGNED_BYTE, slice);
+                }
+                uploaded = true;
+            } catch (Throwable t) {
+                uploaded = false;
+            } finally {
+                try {
+                    pixels.position(oldPosition);
+                    pixels.limit(oldLimit);
+                    Gdx.gl.glPixelStorei(com.badlogic.gdx.graphics.GL30.GL_UNPACK_ROW_LENGTH, 0);
+                    Gdx.gl.glPixelStorei(com.badlogic.gdx.graphics.GL20.GL_UNPACK_ALIGNMENT, 4);
+                } catch (Throwable ignore) {
+                }
+            }
+        }
+        if (!uploaded) {
+            atlasTexture.draw(atlasPixmap, 0, 0);
+        }
+        dirtySlots.clear();
         atlasDirty = false;
     }
 

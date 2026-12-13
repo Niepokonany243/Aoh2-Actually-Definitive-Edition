@@ -782,7 +782,12 @@ public class CFG {
     }
 
     public static GlyphLayout glyphLay = new GlyphLayout();
-    private static final Object GLYPH_LAYOUT_LOCK = new Object();
+    public static final Object GLYPH_LAYOUT_LOCK = new Object();
+    // Per-thread memo of the last layout: the UI re-measures the same strings every
+    // frame, and GlyphLayout.setText is expensive. Only width/height are consumed.
+    private static final ThreadLocal<String> GLYPH_LAST_TEXT = new ThreadLocal<String>();
+    private static final ThreadLocal<Integer> GLYPH_LAST_FONT = new ThreadLocal<Integer>();
+    private static final ThreadLocal<float[]> GLYPH_LAST_SIZE = new ThreadLocal<float[]>();
 
     /**
      * Serialized GlyphLayout access. libGDX shares one static GlyphRun pool between all
@@ -790,8 +795,27 @@ public class CFG {
      * at the same time corrupts the pool and later throws NPE in GlyphLayout.setText.
      */
     public static void setGlyphLayText(BitmapFont font, CharSequence text) {
+        if (text == null) text = "";
         synchronized (GLYPH_LAYOUT_LOCK) {
+            String lastText = GLYPH_LAST_TEXT.get();
+            Integer lastFont = GLYPH_LAST_FONT.get();
+            float[] lastSize = GLYPH_LAST_SIZE.get();
+            if (lastText != null && lastFont != null && lastSize != null
+                    && lastFont.intValue() == System.identityHashCode(font)
+                    && lastText.contentEquals(text)) {
+                glyphLay.width = lastSize[0];
+                glyphLay.height = lastSize[1];
+                return;
+            }
             glyphLay.setText(font, text);
+            GLYPH_LAST_TEXT.set(text.toString());
+            GLYPH_LAST_FONT.set(Integer.valueOf(System.identityHashCode(font)));
+            if (lastSize == null) {
+                lastSize = new float[2];
+                GLYPH_LAST_SIZE.set(lastSize);
+            }
+            lastSize[0] = glyphLay.width;
+            lastSize[1] = glyphLay.height;
         }
     }
 
@@ -801,7 +825,8 @@ public class CFG {
 
     public static int getGlyphWidth(BitmapFont font, String text) {
         if (text == null || text.isEmpty() || font == null) return 0;
-        synchronized (font.getData()) {
+        // One global lock: GlyphLayout shares a static GlyphRun pool between instances.
+        synchronized (GLYPH_LAYOUT_LOCK) {
             try {
                 glyphLayoutCache.setText(font, text);
                 return (int)Math.ceil(glyphLayoutCache.width);
@@ -813,7 +838,7 @@ public class CFG {
 
     public static int getGlyphHeight(BitmapFont font, String text) {
         if (text == null || text.isEmpty() || font == null) return 0;
-        synchronized (font.getData()) {
+        synchronized (GLYPH_LAYOUT_LOCK) {
             try {
                 glyphLayoutCache.setText(font, text);
                 return (int)Math.ceil(glyphLayoutCache.height);
@@ -825,9 +850,7 @@ public class CFG {
     
     public static void glyphLayoutSetText(BitmapFont font, String text) {
         if (font == null) return;
-        synchronized (font.getData()) {
-            setGlyphLayText(font, text == null ? "" : text);
-        }
+        setGlyphLayText(font, text == null ? "" : text);
     }
     public static GlyphLayout glyphLayoutMoveUnits2;
     public static GlyphLayout glyphLayoutMoveUnits;

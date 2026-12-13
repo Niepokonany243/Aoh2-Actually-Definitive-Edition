@@ -3062,7 +3062,17 @@ public class GameAction {
         catch (Exception ex) {
             CFG.exceptionStack(ex);
         }
-        if (wasDiplomacyMode && CFG.isAndroid() && dipCivID >= 0) {
+        // Turn processing closes map modes; reopen the one active before the turn so
+        // the diplomacy (and other) views persist across turns.
+        try {
+            if (MAP_MODE_BEFORE_TURN >= 0 && CFG.mapModesManager != null
+                    && CFG.mapModesManager.getActiveMapModeID() != MAP_MODE_BEFORE_TURN) {
+                CFG.mapModesManager.setActiveMapModeID(MAP_MODE_BEFORE_TURN, false);
+                if (CFG.LOGs) CFG.LOG("[turn]", "startNewTurn_End: restored map mode " + MAP_MODE_BEFORE_TURN);
+            }
+        } catch (Throwable ignore) {
+        }
+        if (wasDiplomacyMode && dipCivID >= 0) {
             if (CFG.mapModesManager != null && CFG.mapModesManager.getActiveMapModeID() == MapModesManager.VIEW_DIPLOMACY_MODE) {
                 ProvinceMesh.setDiplomacyMode(true, dipCivID);
                 try { CFG.menus.setVisible_InGame_CivInfo(true); } catch (Exception e) {}
@@ -5063,7 +5073,14 @@ public class GameAction {
         long perfEnd = System.currentTimeMillis(); if (perfEnd - PERF_START_ProvinceInfoSmall > 20) { CFG.LOG("[TIME] updateInGame_ProvinceInfoSmall:" + (perfEnd - PERF_START_ProvinceInfoSmall) + "ms"); }
     }
 
+    /** Map mode active when the turn started; restored at turn end so views persist. */
+    public static int MAP_MODE_BEFORE_TURN = -1;
+
     public final void takeNextTurn() {
+        try {
+            MAP_MODE_BEFORE_TURN = CFG.mapModesManager != null ? CFG.mapModesManager.getActiveMapModeID() : -1;
+        } catch (Throwable ignore) {
+        }
         if (CFG.menus.getVisibleInGame_Event()) {
             CFG.menus.centerInGame_Event();
         } else {

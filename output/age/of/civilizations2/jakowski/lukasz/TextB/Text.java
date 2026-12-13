@@ -9,6 +9,10 @@ import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 
 public class Text
 extends MenuElemUI {
+    // Shared instances: getColor runs every frame for every element.
+    private static final Color COLOR_ACTIVE = new Color(0.56f, 0.56f, 0.56f, 1.0f);
+    private static final Color COLOR_HOVERED = new Color(0.68f, 0.68f, 0.68f, 1.0f);
+    private static final Color COLOR_NOT_CLICKABLE = new Color(0.78f, 0.78f, 0.78f, 0.7f);
     public String sText = null;
     public int iTextWidth = -1;
     public int iTextHeight = -1;
@@ -134,7 +138,7 @@ extends MenuElemUI {
     }
 
     public Color getColor(boolean isActive) {
-        return isActive ? new Color(0.56f, 0.56f, 0.56f, 1.0f) : (this.getIsClickable() ? (this.getIsHovered() ? new Color(0.68f, 0.68f, 0.68f, 1.0f) : CFG.COLOR_BUTTON_MENU_TEXT) : new Color(0.78f, 0.78f, 0.78f, 0.7f));
+        return isActive ? COLOR_ACTIVE : (this.getIsClickable() ? (this.getIsHovered() ? COLOR_HOVERED : CFG.COLOR_BUTTON_MENU_TEXT) : COLOR_NOT_CLICKABLE);
     }
 
     @Override

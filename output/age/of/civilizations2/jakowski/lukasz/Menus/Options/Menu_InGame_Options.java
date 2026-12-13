@@ -120,19 +120,43 @@ extends Menu {
             }
         });
         menuElements.add(new Button_Opt(null, -1, CFG.GAMEWIDTH / 2 - CFG.CIV_INFO_MENU_WIDTH / 2 + CFG.PADD, 0, CFG.CIV_INFO_MENU_WIDTH - CFG.PADD * 2, buttonH, true));
-        int tempElementHeight = (menuElements.size() + 1) * CFG.PADD + CFG.PADD;
-        for (int i = 0; i < menuElements.size(); ++i) {
-            tempElementHeight += ((MenuElemUI)menuElements.get(i)).getHeightE();
-        }
-        int tempY = CFG.PADD;
-        ((MenuElemUI)menuElements.get(0)).setPosY(CFG.GAMEHEIGHT * 2 / 5 - tempElementHeight / 2 + tempY);
-        tempY += ((MenuElemUI)menuElements.get(0)).getHeightE() + CFG.PADD * 2;
-        for (int i = 1; i < menuElements.size(); ++i) {
-            if (i == 2) {
-                tempY += CFG.PADD;
+        if (CFG.isAndroid()) {
+            // Phone screens are short: a single column of nine rows covered the whole
+            // screen. Use two columns under the full-width header instead.
+            int menuW = CFG.CIV_INFO_MENU_WIDTH;
+            int colW = (menuW - CFG.PADD * 3) / 2;
+            int n = menuElements.size();
+            int pairRows = (n - 1 + 1) / 2;
+            int rowH = buttonH + CFG.PADD;
+            int headerH = ((MenuElemUI)menuElements.get(0)).getHeightE();
+            int totalH = headerH + CFG.PADD * 2 + pairRows * rowH;
+            int startY = Math.max(CFG.PADD, (CFG.GAMEHEIGHT - totalH) / 2);
+            ((MenuElemUI)menuElements.get(0)).setPosY(startY);
+            int y = startY + headerH + CFG.PADD * 2;
+            for (int i = 1; i < n; ++i) {
+                MenuElemUI elem = (MenuElemUI)menuElements.get(i);
+                elem.setWidthE(colW);
+                elem.setPosX(CFG.GAMEWIDTH / 2 - menuW / 2 + CFG.PADD + ((i - 1) % 2) * (colW + CFG.PADD));
+                elem.setPosY(y);
+                if ((i - 1) % 2 == 1) {
+                    y += rowH;
+                }
             }
-            ((MenuElemUI)menuElements.get(i)).setPosY(CFG.GAMEHEIGHT * 2 / 5 - tempElementHeight / 2 + tempY);
-            tempY += ((MenuElemUI)menuElements.get(i)).getHeightE() + CFG.PADD;
+        } else {
+            int tempElementHeight = (menuElements.size() + 1) * CFG.PADD + CFG.PADD;
+            for (int i = 0; i < menuElements.size(); ++i) {
+                tempElementHeight += ((MenuElemUI)menuElements.get(i)).getHeightE();
+            }
+            int tempY = CFG.PADD;
+            ((MenuElemUI)menuElements.get(0)).setPosY(CFG.GAMEHEIGHT * 2 / 5 - tempElementHeight / 2 + tempY);
+            tempY += ((MenuElemUI)menuElements.get(0)).getHeightE() + CFG.PADD * 2;
+            for (int i = 1; i < menuElements.size(); ++i) {
+                if (i == 2) {
+                    tempY += CFG.PADD;
+                }
+                ((MenuElemUI)menuElements.get(i)).setPosY(CFG.GAMEHEIGHT * 2 / 5 - tempElementHeight / 2 + tempY);
+                tempY += ((MenuElemUI)menuElements.get(i)).getHeightE() + CFG.PADD;
+            }
         }
         menuElements.add(new Button_Transparent(0, 0, CFG.GAMEWIDTH, CFG.GAMEHEIGHT, true));
         this.initMenu(null, 0, 0, CFG.GAMEWIDTH, CFG.GAMEHEIGHT, menuElements);

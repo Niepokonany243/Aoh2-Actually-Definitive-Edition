@@ -56,6 +56,29 @@ extends Menu {
         }
     }
 
+    /**
+     * Runs [cursor, cursor + perFrame) of a per-index loop and stores the new cursor.
+     * Returns true when the whole range is done (cursor reset). Keeps a single load
+     * step from blocking the GL thread for seconds.
+     */
+    private boolean loadChunk(int total, int perFrame, int startOffset, java.util.function.IntConsumer action) {
+        int from = Math.max(startOffset, nLoadSubStep);
+        int to = Math.min(total, from + perFrame);
+        for (int i = from; i < to; ++i) {
+            try {
+                action.accept(i);
+            } catch (Exception ex) {
+                CFG.exceptionStack(ex);
+            }
+        }
+        nLoadSubStep = to;
+        if (to < total) {
+            return false;
+        }
+        nLoadSubStep = 0;
+        return true;
+    }
+
     public final void loadSave() {
         block73: {
             try {
@@ -87,11 +110,16 @@ extends Menu {
                     break block73;
                 }
                 if (loadStepID == 3) {
-                    CFG.core.loadSavedGame_NEW_3(iLoadID, this.tSplted);
+                    // Was one 1.6 s frame: regroup lines for all ~1000 civs at once.
+                    if (!this.loadChunk(CFG.core.getCivsSize(), 32, 0, i -> CFG.core.getCiv(i).buildRegroupLines_AfterLoading())) {
+                        return;
+                    }
                     break block73;
                 }
                 if (loadStepID == 4) {
-                    CFG.core.loadSavedGame_NEW_4(iLoadID, this.tSplted);
+                    if (!this.loadChunk(CFG.core.getCivsSize(), 32, 1, i -> CFG.core.getCiv(i).buildDiplomacy(false))) {
+                        return;
+                    }
                     break block73;
                 }
                 if (loadStepID == 5) {
@@ -123,22 +151,35 @@ extends Menu {
                     break block73;
                 }
                 if (loadStepID == 11) {
-                    for (int i = 1; i < CFG.core.getCivsSize(); ++i) {
-                        CFG.core.buildCivilizationRegions(i);
+                    // Two phases in one step: regions for civ 1..n, then neighbors 1..n.
+                    int civsSize = CFG.core.getCivsSize();
+                    int total = civsSize * 2;
+                    int from = Math.max(1, nLoadSubStep);
+                    int to = Math.min(total, from + 32);
+                    for (int k = from; k < to; ++k) {
+                        if (k < civsSize) {
+                            try { CFG.core.buildCivilizationRegions(k); } catch (Exception ex) { CFG.exceptionStack(ex); }
+                        } else {
+                            int i = k - civsSize;
+                            if (i < 1) continue;
+                            try { CFG.core.getCiv(i).civNeighbors.buildNeighbors(i); } catch (Exception ex) { CFG.exceptionStack(ex); }
+                        }
                     }
-                    for (int i = 1; i < CFG.core.getCivsSize(); ++i) {
-                        CFG.core.getCiv(i).civNeighbors.buildNeighbors(i);
+                    nLoadSubStep = to;
+                    if (to < total) {
+                        return;
                     }
                     nLoadSubStep = 0;
                     break block73;
                 }
                 if (loadStepID == 12) {
-                    CFG.core.loadProvinceTextures();
-                    CFG.core.buildWastelandLevels();
-                    for (int i = 0; i < CFG.core.getProvinSize(); ++i) {
-                        CFG.core.getProv(i).updateProvinceBorder();
+                    if (nLoadSubStep == 0) {
+                        CFG.core.loadProvinceTextures();
+                        CFG.core.buildWastelandLevels();
                     }
-                    nLoadSubStep = 0;
+                    if (!this.loadChunk(CFG.core.getProvinSize(), 2048, 0, i -> CFG.core.getProv(i).updateProvinceBorder())) {
+                        return;
+                    }
                     break block73;
                 }
                 if (loadStepID == 13) {
@@ -233,14 +274,15 @@ extends Menu {
                     break block73;
                 }
                 if (loadStepID == 33) {
-                    try {
-                        CFG.map.getMpC().centerToProvID(CFG.core.getCiv(CFG.core.getPlayer(0).getCivId()).getCapitalProvID());
+                    if (nLoadSubStep == 0) {
+                        try {
+                            CFG.map.getMpC().centerToProvID(CFG.core.getCiv(CFG.core.getPlayer(0).getCivId()).getCapitalProvID());
+                        }
+                        catch (IndexOutOfBoundsException i) {}
                     }
-                    catch (IndexOutOfBoundsException i) {}
-                    for (int i = 1; i < CFG.core.getCivsSize(); ++i) {
-                        CFG.core.getCiv(i).updateNumberOfUnits();
+                    if (!this.loadChunk(CFG.core.getCivsSize(), 64, 1, i -> CFG.core.getCiv(i).updateNumberOfUnits())) {
+                        return;
                     }
-                    nLoadSubStep = 0;
                     break block73;
                 }
                 if (loadStepID == 34) {
@@ -299,8 +341,8 @@ extends Menu {
                     break block73;
                 }
                 if (loadStepID == 38) {
-                    for (int i = 0; i < CFG.core.getProvinSize(); ++i) {
-                        CFG.core.getProv(i).updateDrawArmyInProv();
+                    if (!this.loadChunk(CFG.core.getProvinSize(), 2048, 0, i -> CFG.core.getProv(i).updateDrawArmyInProv())) {
+                        return;
                     }
                     CFG.gameAction.moveRegroupArmy();
                     break block73;

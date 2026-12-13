@@ -947,6 +947,9 @@ public class RenderProvince {
 
     public static final void drawOccupiedProvinces(SpriteBatch oSB) {
         if (CFG.isAndroid() && ProvinceMesh.canRenderWithColors()) return;
+        // Map views already encode the data in the province colour; the striped
+        // overlay costs a shader switch plus a flush for every occupied province.
+        if (CFG.mapModesManager != null && CFG.mapModesManager.getActiveMapModeID() >= 0) return;
         oSB.setShader(AoCGame.shaderAlpha3);
         for (int i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
             Province province = CFG.core.getProv(CFG.core.getPIV(i));
@@ -958,6 +961,7 @@ public class RenderProvince {
 
     public static final void drawOccupiedProvinces_FogOfWar(SpriteBatch oSB) {
         if (CFG.isAndroid() && ProvinceMesh.canRenderWithColors()) return;
+        if (CFG.mapModesManager != null && CFG.mapModesManager.getActiveMapModeID() >= 0) return;
         oSB.setShader(AoCGame.shaderAlpha3);
         for (int i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
             int provID = CFG.core.getPIV(i);

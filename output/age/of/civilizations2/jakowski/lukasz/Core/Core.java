@@ -42,6 +42,7 @@ import age.of.civilizations2.jakowski.lukasz.Colors;
 import age.of.civilizations2.jakowski.lukasz.Diplomacy.Festivals.Festival;
 import age.of.civilizations2.jakowski.lukasz.Diplomacy.WorldReactions;
 import age.of.civilizations2.jakowski.lukasz.EventsJ;
+import age.of.civilizations2.jakowski.lukasz.FlagAtlas;
 import age.of.civilizations2.jakowski.lukasz.GameAction;
 import age.of.civilizations2.jakowski.lukasz.GameCalendar;
 import age.of.civilizations2.jakowski.lukasz.GameManager;
@@ -5436,6 +5437,37 @@ lbl94:
         return armyCivID;
     }
 
+    // Scratch for flag atlas UVs (draw code is single threaded).
+    private static final float[] TMP_FLAG_UV = new float[4];
+
+    /**
+     * Draws a civilization flag. On mobile the shared FlagAtlas texture is used, so
+     * hundreds of army flags batch into one texture instead of one bind per civ.
+     */
+    public final void drawCivFlag(SpriteBatch oSB, int civID, float x, float y, float width, float height) {
+        try {
+            Image flagC = this.getCiv(civID).getFlagC();
+            if (flagC == null) return;
+            if (FlagAtlas.isInitialized()) {
+                FlagAtlas.getFlagUV(civID, TMP_FLAG_UV);
+                Texture atlas = FlagAtlas.getAtlasTexture();
+                if (atlas != null && TMP_FLAG_UV[2] > TMP_FLAG_UV[0]) {
+                    int fw = Math.min(flagC.getWidth(), FlagAtlas.getFlagSize());
+                    int fh = Math.min(flagC.getHeight(), FlagAtlas.getFlagSize());
+                    float inv = 1.0f / (float)FlagAtlas.getAtlasSize();
+                    float u = TMP_FLAG_UV[0];
+                    float vTop = TMP_FLAG_UV[3];
+                    oSB.setColor(Color.WHITE);
+                    oSB.draw(atlas, x, y, width, height, u, vTop, u + (float)fw * inv, vTop - (float)fh * inv);
+                    return;
+                }
+            }
+            oSB.setColor(Color.WHITE);
+            flagC.draw(oSB, (int)x, (int)y, (int)width, (int)height);
+        } catch (Throwable ignore) {
+        }
+    }
+
     public final void drawProvArmyWithFlag(SpriteBatch oSB, int nProvinceID, Color bgColor, Color armyColor, float nScale) {
         int nArmy0;
         int tCenterX = (int)((float)(this.getProv(nProvinceID).getCeX() + this.getProv(nProvinceID).getShPX() + this.getProv(nProvinceID).getTranslateProvPosX()) * nScale);
@@ -5444,8 +5476,7 @@ lbl94:
         for (int j = nArmy0 = this.getProv(nProvinceID).getArmyID(0) > 0 ? 0 : 1; j < this.getProv(nProvinceID).getCivsSize(); ++j) {
             int tWidth = this.getProv(nProvinceID).getArmyWi(j) + CFG.ARMY_BG_EXTRA_WIDTH * 2;
             int widthTotal = tFlagWidth + tWidth;
-            oSB.setColor(Color.WHITE);
-            this.getCiv(this.getDisplayedArmyCivID(nProvinceID, j)).getFlagC().draw(oSB, tCenterX - widthTotal / 2 + CFG.ARMY_FLAG_PADDING_X, tCenterY - Core.getArmyHeight() / 2 + CFG.ARMY_FLAG_PADDING_Y + (CFG.ARMY_BG_EXTRA_HEIGHT + Core.getArmyHeight()) * (j - nArmy0) - (this.getProv(nProvinceID).getCivsSize() > 1 ? Core.getArmyHeight() * (this.getProv(nProvinceID).getCivsSize() - 1 - nArmy0) / 2 : 0), CFG.ARMY_FLAG_WIDTH, CFG.ARMY_FLAG_HEIGHT);
+            this.drawCivFlag(oSB, this.getDisplayedArmyCivID(nProvinceID, j), (float)(tCenterX - widthTotal / 2 + CFG.ARMY_FLAG_PADDING_X), (float)(tCenterY - Core.getArmyHeight() / 2 + CFG.ARMY_FLAG_PADDING_Y + (CFG.ARMY_BG_EXTRA_HEIGHT + Core.getArmyHeight()) * (j - nArmy0) - (this.getProv(nProvinceID).getCivsSize() > 1 ? Core.getArmyHeight() * (this.getProv(nProvinceID).getCivsSize() - 1 - nArmy0) / 2 : 0)), (float)CFG.ARMY_FLAG_WIDTH, (float)CFG.ARMY_FLAG_HEIGHT);
             oSB.setColor(bgColor);
             this.drawProvinceArmyBackground2(oSB, tCenterX - widthTotal / 2, tCenterY - Core.getArmyHeight() / 2 + (CFG.ARMY_BG_EXTRA_HEIGHT + Core.getArmyHeight()) * (j - nArmy0) - (this.getProv(nProvinceID).getCivsSize() > 1 ? Core.getArmyHeight() * (this.getProv(nProvinceID).getCivsSize() - 1 - nArmy0) / 2 : 0), widthTotal, Core.getArmyHeight(), Images.armyBG);
             CFG.drawArmyText(oSB, this.getProv(nProvinceID).getArmyS(j), tCenterX - widthTotal / 2 + tFlagWidth + CFG.ARMY_BG_EXTRA_WIDTH, tCenterY - CFG.ARMY_HEIGHT / 2 + (CFG.ARMY_BG_EXTRA_HEIGHT + Core.getArmyHeight()) * (j - nArmy0) - (this.getProv(nProvinceID).getCivsSize() > 1 ? Core.getArmyHeight() * (this.getProv(nProvinceID).getCivsSize() - 1 - nArmy0) / 2 : 0), armyColor);
