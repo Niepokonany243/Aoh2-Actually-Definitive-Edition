@@ -95,6 +95,7 @@ implements Serializable {
     public boolean AI_GROUP_UNITS = false;
     public boolean DISABLE_AI_INVESTING = true;
     public boolean DYNAMIC_MIN_ARMY = true;
+    public int DYNAMIC_MIN_ARMY_OWN_PERCENT = 2;
     public int ARMY_VISIBILITY_RANGE = 3; 
     public int ARMY_ICON_SCALE = 1; 
     public boolean WAR_VIEW_CLICK_PEACE = false; 
@@ -102,6 +103,16 @@ implements Serializable {
     private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
         in.defaultReadObject();
         this.DYNAMIC_MIN_ARMY = true;
+        if (this.DYNAMIC_MIN_ARMY_OWN_PERCENT <= 0) {
+            this.DYNAMIC_MIN_ARMY_OWN_PERCENT = 2;
+        }
+    }
+
+    public final float getDynamicMinArmyOwnPerc() {
+        if (this.DYNAMIC_MIN_ARMY_OWN_PERCENT <= 0) {
+            return age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvCombat.DYNAMIC_MIN_ARMY_POP_PERCENT_OWNED_MAJORITY;
+        }
+        return (float)this.DYNAMIC_MIN_ARMY_OWN_PERCENT / 100.0f;
     }
 
     public final float getArmyIconFactor() {

@@ -275,37 +275,24 @@ public class AoCGame {
         if (CFG.DENSITY < 1.0f) {
             CFG.DENSITY = 1.0f;
         }
-        if (ConfigINI.iUIScale <= 0) {
-            if (CFG.isAndroid()) {
-                float mobilePpi = Math.max(Gdx.graphics.getPpiX(), Gdx.graphics.getPpiY());
-                int longSide = Math.max(CFG.GAMEWIDTH, CFG.GAMEHEIGHT);
-                CFG.XHDPI = mobilePpi >= 280.0f || longSide >= 1200;
-                CFG.XXHDPI = mobilePpi >= 380.0f || longSide >= 1800;
-                CFG.XXXHDPI = mobilePpi >= 480.0f || longSide >= 2600;
-            } else if (CFG.getIsDesktop()) {
-                CFG.XHDPI = CFG.GAMEWIDTH >= 2400;
-            }
-        } else if (ConfigINI.iUIScale == 1) {
-            CFG.XHDPI = false;
-            CFG.XXHDPI = false;
-            CFG.XXXHDPI = false;
-        } else if (ConfigINI.iUIScale == 2) {
-            CFG.XHDPI = true;
-            CFG.XXHDPI = false;
-            CFG.XXXHDPI = false;
-        } else if (ConfigINI.iUIScale == 3) {
-            CFG.XHDPI = true;
-            CFG.XXHDPI = true;
-            CFG.XXXHDPI = false;
-        } else if (ConfigINI.iUIScale == 4) {
-            CFG.XHDPI = true;
-            CFG.XXHDPI = true;
-            CFG.XXXHDPI = true;
-        } else if (ConfigINI.iUIScale == 5) {
-            CFG.XHDPI = true;
-            CFG.XXHDPI = true;
-            CFG.XXXHDPI = true;
+        // 0 = H, 1 = XH, 2 = XXH, 3 = XXXH
+        int uiTier;
+        if (CFG.isAndroid()) {
+            // Scale the UI to the resolution actually rendered, NOT the panel's
+            // physical PPI: a 1080p surface must pick the same art tier as a
+            // 1080p desktop window (XXH), otherwise phone menus are oversized.
+            int longSide = Math.max(CFG.GAMEWIDTH, CFG.GAMEHEIGHT);
+            int autoTier = longSide >= 2600 ? 3 : (longSide >= 1800 ? 2 : (longSide >= 1200 ? 1 : 0));
+            // A manual choice may go smaller, but never larger than the surface warrants.
+            uiTier = ConfigINI.iUIScale <= 0 ? autoTier : Math.min(ConfigINI.iUIScale - 1, autoTier);
+        } else if (ConfigINI.iUIScale <= 0) {
+            uiTier = CFG.getIsDesktop() && CFG.GAMEWIDTH >= 2400 ? 1 : 0;
+        } else {
+            uiTier = Math.min(ConfigINI.iUIScale - 1, 3);
         }
+        CFG.XHDPI = uiTier >= 1;
+        CFG.XXHDPI = uiTier >= 2;
+        CFG.XXXHDPI = uiTier >= 3;
         this.oSB.oSBR = CFG.isAndroid() ? new CpuSpriteBatch(8191) : new SpriteBatch();
         this.oSBNames = CFG.isAndroid() ? new CpuSpriteBatch(8191) : new SpriteBatch();
         this.initInput();
@@ -331,6 +318,14 @@ public class AoCGame {
         Images.loading_rect_edge = IMGManager.addIMG("UI/" + CFG.getResPath() + "loading/" + "loading_edge.png", Pixmap.Format.RGBA8888, Texture.TextureFilter.Nearest, Texture.TextureWrap.ClampToEdge);
         Images.pix255 = IMGManager.addIMG("UI/pix", Pixmap.Format.RGBA8888, Texture.TextureFilter.Linear, Texture.TextureWrap.Repeat);
         CFG.BUTTON_H = IMGManager.getIMG(Images.btnMenuH).getHeight();
+        if (CFG.isAndroid()) {
+            // Phone screens are far shorter than the desktop layouts this UI was
+            // made for; compact the standard row height so menus fit vertically.
+            int maxRowHeight = Math.max(64, (int)((float)CFG.GAMEHEIGHT * 0.075f));
+            if (CFG.BUTTON_H > maxRowHeight) {
+                CFG.BUTTON_H = maxRowHeight;
+            }
+        }
         CFG.BUTTON_W = CFG.XXXHDPI ? 180 : (CFG.XXHDPI ? 160 : (CFG.XHDPI ? 120 : 90));
         CFG.GUI_SCALE = 100.0f * (float)CFG.BUTTON_H / 68.0f / 100.0f;
         CFG.PADD = (int)(5.0f * CFG.GUI_SCALE);
@@ -343,9 +338,20 @@ public class AoCGame {
         CFG.SERVICE_RIBBON_WIDTH = (int)((float)CFG.SERVICE_RIBBON_WIDTH * CFG.GUI_SCALE);
         CFG.SERVICE_RIBBON_HEIGHT = (int)((float)CFG.SERVICE_RIBBON_HEIGHT * CFG.GUI_SCALE);
         if (CFG.settingsGD.FONT_MAIN_SIZEX < 0) {
-            CFG.settingsGD.FONT_MAIN_SIZEX = (int)(18.0f * CFG.GUI_SCALE);
+            if (CFG.isAndroid()) {
+                // Match the selected art tier instead of the (now compacted) row height.
+                CFG.settingsGD.FONT_MAIN_SIZEX = CFG.XXXHDPI ? 36 : (CFG.XXHDPI ? 32 : (CFG.XHDPI ? 24 : 18));
+            } else {
+                CFG.settingsGD.FONT_MAIN_SIZEX = (int)(18.0f * CFG.GUI_SCALE);
+            }
         }
         AoCGame.updateArmyFontSize();
+        if (CFG.LOGs) {
+            CFG.LOG("[UI]", "screen=" + CFG.GAMEWIDTH + "x" + CFG.GAMEHEIGHT + " density=" + CFG.DENSITY
+                    + " tier=" + uiTier + " row=" + CFG.BUTTON_H + "x" + CFG.BUTTON_W
+                    + " guiScale=" + CFG.GUI_SCALE + " font=" + CFG.settingsGD.FONT_MAIN_SIZEX
+                    + " mobileFontScale=" + CFG.getMobileFontScale());
+        }
         Images.gameLogo = IMGManager.addIMG2("UI/" + CFG.getResPath() + "game_logo.png");
         CFG.menus = new MenuManager();
         Render.updateRenderer();

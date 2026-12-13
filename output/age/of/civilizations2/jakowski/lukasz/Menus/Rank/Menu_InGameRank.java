@@ -594,9 +594,9 @@ extends Menu {
     public void setVisibleM(boolean visible) {
         super.setVisibleM(visible);
         if (visible) {
-            CFG.map.getMpC().addDisableMovingMapRef();
+            CFG.map.getMpC().addDisableMovingMapRef(this);
         } else {
-            CFG.map.getMpC().removeDisableMovingMapRef();
+            CFG.map.getMpC().removeDisableMovingMapRef(this);
             Keyboard.rankSearch = false;
         }
     }

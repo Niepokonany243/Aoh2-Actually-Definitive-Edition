@@ -133,7 +133,7 @@ public class Menu_InGameProvinceActionForeign extends Menu {
         menuElements.add(new Button_GameNuke(null, -1, CFG.PADD + 3 * btnStep, CFG.PADD, true){
             public String sKey = "U";
             @Override
-            public boolean getVisibleE() { return CFG.ENABLE_NUKES && (GameValues.gvAtomic.PROVINCE_ACTION_NUKE_VISIBLE_ALL_THE_TIME || CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).civGD.iNukes > 0 || NukeManager.canBuildNuke_TechLvl(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId())); }
+            public boolean getVisibleE() { return (CFG.ENABLE_NUKES || NukeManager.hasInfiniteNukes(CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId())) && (GameValues.gvAtomic.PROVINCE_ACTION_NUKE_VISIBLE_ALL_THE_TIME || NukeManager.hasInfiniteNukes(CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()) || CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).civGD.iNukes > 0 || NukeManager.canBuildNuke_TechLvl(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId())); }
             @Override
             public void actionElem(int iID) { 
                 CFG.MISSILE_STRIKE_MODE = false;
@@ -198,7 +198,8 @@ public class Menu_InGameProvinceActionForeign extends Menu {
     }
 
     public static void useNuke() {
-        if (CFG.ENABLE_NUKES) NukeManager.dropNuke(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), CFG.core.getActiveProvID());
+        int civID = CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId();
+        if (CFG.ENABLE_NUKES || NukeManager.hasInfiniteNukes(civID)) NukeManager.dropNuke(civID, CFG.core.getActiveProvID());
     }
 
     @Override

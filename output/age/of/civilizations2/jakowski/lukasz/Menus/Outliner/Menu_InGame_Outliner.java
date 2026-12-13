@@ -117,7 +117,7 @@ extends Menu {
             menuElements.add(new TextOutliner_ResearchProgress(playerCivID, "" + CFG.getPercentage_Max100((int)CFG.core.getCiv(playerCivID).getResearchProgressT(), TechManager.getResearchNextLevel(playerCivID), 4) + "%", 2, tPosY, tMenuWidth - 2){});
             tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
         }
-        if (CFG.ENABLE_NUKES && (GameValues.gvAtomic.SHOW_NUKES_OUTLINER_DESPITE_YEAR_REQUIREMENTS || !CFG.NUKES_MIN_YEAR_ENABLED || GameCalendar.currYear >= GameValues.gvAtomic.ATOMIC_BOMB_MIN_YEAR)) {
+        if ((CFG.ENABLE_NUKES || age.of.civilizations2.jakowski.lukasz.MapA.Plagues.Nuke.NukeManager.hasInfiniteNukes(playerCivID)) && (GameValues.gvAtomic.SHOW_NUKES_OUTLINER_DESPITE_YEAR_REQUIREMENTS || !CFG.NUKES_MIN_YEAR_ENABLED || GameCalendar.currYear >= GameValues.gvAtomic.ATOMIC_BOMB_MIN_YEAR)) {
             menuElements.add(new TextOutliner_Nukes(playerCivID, "" + CFG.core.getCiv((int)playerCivID).civGD.iNukes + (!CFG.core.getCiv((int)playerCivID).civGD.nukesConstruction.isEmpty() ? "(" + CFG.core.getCiv((int)playerCivID).civGD.nukesConstruction.size() + ")" : ""), 2, tPosY, tMenuWidth - 2){
 
                 @Override
@@ -174,7 +174,9 @@ extends Menu {
             ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setVisibleE(false);
         }
         int menuPosY = CFG.menus.getVisible_Menu_InGame_Outliner() ? CFG.menus.getMenu_InGame_Outliner().getPosY() + CFG.menus.getMenu_InGame_Outliner().getHeightM() : IMGManager.getIMG(Images.topBar).getHeight() + CFG.PADD * 2;
-        this.initMenu(null, CFG.GAMEWIDTH - tMenuWidth, menuPosY, tMenuWidth, Math.min(CFG.GAMEHEIGHT - CFG.BUTTON_H - CFG.PADD * 3 - menuPosY - (CFG.CIV_FLAG_HEIGHT + CFG.PADD * 2) * 4, Math.min(Math.max(CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4, CFG.CIV_FLAG_HEIGHT + CFG.PADD * 4) * 50, menuElements.size() > 0 ? ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getPosY() + ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE() : 0)) + 1, menuElements, false, false);
+        // Rows draw their flag centered on the element's right edge, so the menu itself
+        // must end half a flag before the screen edge or the flags are clipped.
+        this.initMenu(null, CFG.GAMEWIDTH - tMenuWidth - CFG.CIV_FLAG_WIDTH / 2 - CFG.PADD, menuPosY, tMenuWidth, Math.min(CFG.GAMEHEIGHT - CFG.BUTTON_H - CFG.PADD * 3 - menuPosY - (CFG.CIV_FLAG_HEIGHT + CFG.PADD * 2) * 4, Math.min(Math.max(CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4, CFG.CIV_FLAG_HEIGHT + CFG.PADD * 4) * 50, menuElements.size() > 0 ? ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getPosY() + ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE() : 0)) + 1, menuElements, false, false);
         for (int i3 = 0; i3 < this.getMenuElemsSize(); ++i3) {
             this.getMenuElem(i3).setCurr(i3 % 2);
         }

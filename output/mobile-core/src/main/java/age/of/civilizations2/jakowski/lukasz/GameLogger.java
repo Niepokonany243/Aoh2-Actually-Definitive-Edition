@@ -27,6 +27,17 @@ public class GameLogger {
     private static long logFileBytes = 0L;
     private static Thread flushThread;
 
+    // Rate limit for the file mirror (logcat still gets everything). The game can
+    // emit hundreds of debug lines per turn; the file is for diagnosis, not a dump.
+    private static final int LOG_LINES_PER_SECOND = 30;
+    private static final int LOG_LINE_BURST = 60;
+    private static final int MAX_LOG_LINE_CHARS = 2000;
+    private static double logTokens = LOG_LINE_BURST;
+    private static long logTokensTimeMs = System.currentTimeMillis();
+    private static int suppressedLines = 0;
+    private static String lastLine = null;
+    private static int lastLineRepeats = 0;
+
     public static void init() {
         if (initialized) return;
         try {
@@ -131,21 +142,73 @@ public class GameLogger {
         try {
             java.io.StringWriter sw = new java.io.StringWriter();
             throwable.printStackTrace(new java.io.PrintWriter(sw));
-            byte[] bytes = sw.toString().getBytes("UTF-8");
-            buffer(bytes, 0, bytes.length);
+            String stack = sw.toString();
+            if (stack.length() > 4000) {
+                stack = stack.substring(0, 4000) + "...";
+            }
+            synchronized (logLimiterLock) {
+                if (takeLogToken()) {
+                    writeUtf8(stack);
+                }
+            }
         } catch (Throwable ignore) {
         }
     }
 
+    private static final Object logLimiterLock = new Object();
+
     private static void appendLine(String tag, String message) {
         if (message == null) return;
-        byte[] bytes;
-        try {
-            bytes = ("[" + tag + "] " + message + "\n").getBytes("UTF-8");
-        } catch (java.io.UnsupportedEncodingException ex) {
-            return;
+        String line = "[" + tag + "] " + message;
+        if (line.length() > MAX_LOG_LINE_CHARS) {
+            line = line.substring(0, MAX_LOG_LINE_CHARS) + "...";
         }
-        buffer(bytes, 0, bytes.length);
+        synchronized (logLimiterLock) {
+            if (line.equals(lastLine)) {
+                ++lastLineRepeats;
+                return;
+            }
+            StringBuilder sb = new StringBuilder(line.length() + 64);
+            if (lastLineRepeats > 0) {
+                sb.append("    (previous line repeated ").append(lastLineRepeats).append(" times)\n");
+                lastLineRepeats = 0;
+            }
+            if (suppressedLines > 0) {
+                sb.append("[logger] ").append(suppressedLines).append(" lines suppressed by rate limit\n");
+                suppressedLines = 0;
+            }
+            lastLine = line;
+            if (takeLogToken()) {
+                sb.append(line).append('\n');
+            } else {
+                ++suppressedLines;
+            }
+            writeUtf8(sb);
+        }
+    }
+
+    private static boolean takeLogToken() {
+        long now = System.currentTimeMillis();
+        long elapsedMs = now - logTokensTimeMs;
+        if (elapsedMs > 0) {
+            logTokens = Math.min((double)LOG_LINE_BURST,
+                    logTokens + (double)elapsedMs * (double)LOG_LINES_PER_SECOND / 1000.0);
+            logTokensTimeMs = now;
+        }
+        if (logTokens >= 1.0) {
+            logTokens -= 1.0;
+            return true;
+        }
+        return false;
+    }
+
+    private static void writeUtf8(CharSequence text) {
+        if (text.length() == 0) return;
+        try {
+            byte[] bytes = text.toString().getBytes("UTF-8");
+            buffer(bytes, 0, bytes.length);
+        } catch (java.io.UnsupportedEncodingException ignore) {
+        }
     }
 
     /** Buffers everything written to System.out/err and mirrors it into the diagnostics folder. */

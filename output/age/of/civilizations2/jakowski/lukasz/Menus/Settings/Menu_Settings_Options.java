@@ -316,6 +316,7 @@ extends Menu {
             }
         });
         menuElements.add(new Button_Classic(null, (int)(50.0f * CFG.GUI_SCALE), 0, tY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE() + CFG.PADD, menuW, CFG.BUTTON_H, true));
+        menuElements.add(new Button_Classic(null, (int)(50.0f * CFG.GUI_SCALE), 0, tY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE() + CFG.PADD, menuW, CFG.BUTTON_H, true));
         if (CFG.settingsGD.BETTER_UI) {
             this.initMenu(null, CFG.GAMEWIDTH / 2 - menuW / 2 + AoCGame.LEFT, CFG.BUTTON_H, menuW, CFG.GAMEHEIGHT - CFG.BUTTON_H * 2, menuElements);
         } else {
@@ -328,9 +329,9 @@ extends Menu {
     public void setVisibleM(boolean visible) {
         super.setVisibleM(visible);
         if (visible) {
-            CFG.map.getMpC().addDisableMovingMapRef();
+            CFG.map.getMpC().addDisableMovingMapRef(this);
         } else {
-            CFG.map.getMpC().removeDisableMovingMapRef();
+            CFG.map.getMpC().removeDisableMovingMapRef(this);
         }
     }
 
@@ -402,6 +403,7 @@ extends Menu {
         this.getMenuElem(95).setTextE("Budget Slider Max: " + GameValues.gvInGame.getBudgetSpendingSliderMax() + "%");
         this.getMenuElem(97).setTextE("Dynamic Minimum Army: " + (CFG.settingsGD.DYNAMIC_MIN_ARMY ? CFG.lang.get("On") : CFG.lang.get("Off")));
         this.getMenuElem(98).setTextE("UI Config");
+        this.getMenuElem(99).setTextE("Min Army to Retake Own Provinces: " + CFG.settingsGD.DYNAMIC_MIN_ARMY_OWN_PERCENT + "%");
     }
 
     public static String getSettingsText_Names() {
@@ -993,6 +995,19 @@ extends Menu {
             case 98: {
                 CFG.menus.setMenuID(View.eSETTINGS_UI);
                 return;
+            }
+            case 99: {
+                int[] vals = new int[]{1, 2, 3, 5, 8, 10, 15, 20, 25, 30, 40, 50, 75, 100};
+                int curr = CFG.settingsGD.DYNAMIC_MIN_ARMY_OWN_PERCENT;
+                int next = vals[0];
+                for (int v = 0; v < vals.length; ++v) {
+                    if (vals[v] <= curr) continue;
+                    next = vals[v];
+                    break;
+                }
+                CFG.settingsGD.DYNAMIC_MIN_ARMY_OWN_PERCENT = next;
+                this.getMenuElem(99).setTextE("Min Army to Retake Own Provinces: " + CFG.settingsGD.DYNAMIC_MIN_ARMY_OWN_PERCENT + "%");
+                break;
             }
         }
         CFG.saveSettings();

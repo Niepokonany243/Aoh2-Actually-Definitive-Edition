@@ -6,10 +6,13 @@ def generatedJniLibsDir = layout.buildDirectory.dir('generated/jniLibs/main')
 def packedAssetArchiveName = 'aoh2-assets.zip'
 def bundledAssetDirs = ['game', 'map', 'UI', 'sounds', 'music']
 def directAssetDirs = ['settings']
+// Emulator builds (x86_64) are opt-in: gradlew :app:assembleDebug -PemulatorAbis
+def includeEmulatorAbis = project.hasProperty('emulatorAbis')
 
 configurations {
     androidNativesArm64
     androidNativesArmv7
+    androidNativesX86_64
 }
 
 tasks.register('syncAndroidAssets', Sync) {
@@ -48,6 +51,12 @@ tasks.register('syncAndroidNatives', Copy) {
         from({ configurations.androidNativesArmv7.collect { zipTree(it) } })
         include '*.so'
     }
+    if (includeEmulatorAbis) {
+        into('x86_64') {
+            from({ configurations.androidNativesX86_64.collect { zipTree(it) } })
+            include '*.so'
+        }
+    }
 }
 
 android {
@@ -63,7 +72,7 @@ android {
         multiDexEnabled true
 
         ndk {
-            abiFilters 'arm64-v8a', 'armeabi-v7a'
+            abiFilters(*(includeEmulatorAbis ? ['arm64-v8a', 'armeabi-v7a', 'x86_64'] : ['arm64-v8a', 'armeabi-v7a']))
         }
     }
 
@@ -124,4 +133,9 @@ dependencies {
 
     androidNativesArmv7 "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-armeabi-v7a"
     androidNativesArmv7 "com.badlogicgames.gdx:gdx-freetype-platform:$gdxVersion:natives-armeabi-v7a"
+
+    if (includeEmulatorAbis) {
+        androidNativesX86_64 "com.badlogicgames.gdx:gdx-platform:$gdxVersion:natives-x86_64"
+        androidNativesX86_64 "com.badlogicgames.gdx:gdx-freetype-platform:$gdxVersion:natives-x86_64"
+    }
 }

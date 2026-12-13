@@ -6047,6 +6047,15 @@ lbl94:
             this.setCivRelationOfCivB_AtWar(iCivB, iAgressorCivID);
             this.addWarData(iAgressorCivID, iCivB);
             try {
+                List<Integer> lAlliesToCall = GameManager.callToArmsListOfCivs(iAgressorCivID, iCivB);
+                for (int a = 0; a < lAlliesToCall.size(); ++a) {
+                    GameManager.sendCallToArmsAuto(lAlliesToCall.get(a), iAgressorCivID, iCivB);
+                }
+            }
+            catch (Exception ex) {
+                CFG.exceptionStack("declareWar callToArms", ex);
+            }
+            try {
                 Render.addDiploAnimation(iCivB, CFG.core.getCiv(iAgressorCivID).getCapitalProvID(), Images.mapWar);
                 Render.addDiploAnimation(iAgressorCivID, CFG.core.getCiv(iCivB).getCapitalProvID(), Images.mapWar);
             }

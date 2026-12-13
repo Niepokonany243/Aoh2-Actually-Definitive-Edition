@@ -188,6 +188,45 @@ public final class PerfAnalyzer {
         return MobileReportStorage.getReportFolder();
     }
 
+    private static String glString(int what) {
+        try {
+            return Gdx.gl != null ? Gdx.gl.glGetString(what) : "?";
+        } catch (Throwable t) {
+            return "?";
+        }
+    }
+
+    private static String androidBuildField(String field) {
+        try {
+            return String.valueOf(Class.forName("android.os.Build").getField(field).get(null));
+        } catch (Throwable t) {
+            return "?";
+        }
+    }
+
+    /** Device / GPU description so reports from different phones can be compared. */
+    private static void appendDeviceInfo(StringBuilder sb) {
+        try {
+            if (Gdx.graphics != null) {
+                sb.append("  screen          : ").append(Gdx.graphics.getWidth()).append("x").append(Gdx.graphics.getHeight())
+                        .append("  density=").append(String.format(java.util.Locale.US, "%.2f", Gdx.graphics.getDensity()))
+                        .append("  ppi=").append((int) Gdx.graphics.getPpiX()).append("x").append((int) Gdx.graphics.getPpiY())
+                        .append("  refresh=").append(String.format(java.util.Locale.US, "%.1f", Gdx.graphics.getDisplayMode().refreshRate)).append("Hz\n");
+            }
+            sb.append("  gpu             : ").append(glString(com.badlogic.gdx.graphics.GL20.GL_RENDERER))
+                    .append(" [").append(glString(com.badlogic.gdx.graphics.GL20.GL_VENDOR)).append("]\n");
+            sb.append("  glVersion       : ").append(glString(com.badlogic.gdx.graphics.GL20.GL_VERSION)).append("\n");
+            if (isAndroid()) {
+                sb.append("  device          : ").append(androidBuildField("MANUFACTURER")).append(" ")
+                        .append(androidBuildField("MODEL")).append(" (").append(androidBuildField("DEVICE")).append(")\n");
+                sb.append("  android         : SDK ").append(getAndroidSdkInt())
+                        .append(" ").append(androidBuildField("RELEASE")).append("\n");
+            }
+            sb.append("\n");
+        } catch (Throwable ignore) {
+        }
+    }
+
     private static FileHandle getReportFileHandle() {
         FileHandle dir = getReportFolder();
         try {
@@ -469,6 +508,7 @@ public final class PerfAnalyzer {
         sb.append("Session started : ").append(new java.util.Date(System.currentTimeMillis())).append("\n");
         sb.append("Session duration: ").append(durationMs).append(" ms\n");
         sb.append("============================================================\n\n");
+        appendDeviceInfo(sb);
 
         // ---- System + process level CPU / RAM ----
         sb.append("[SYSTEM LEVEL]\n");
@@ -602,6 +642,7 @@ public final class PerfAnalyzer {
         sb.append("Session duration: ").append(durationMs).append(" ms\n");
         sb.append("Device          : ").append(isAndroid() ? "Android" : "Desktop").append("\n");
         sb.append("============================================================\n\n");
+        appendDeviceInfo(sb);
         Runtime rt = Runtime.getRuntime();
         sb.append("[SYSTEM LEVEL]\n");
         sb.append("  availableProcessors : ").append(rt.availableProcessors()).append("\n");

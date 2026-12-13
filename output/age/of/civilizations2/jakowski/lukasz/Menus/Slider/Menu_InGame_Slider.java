@@ -84,7 +84,7 @@ extends Menu {
                                 long pop = CFG.core.getProv(CFG.chosenProvinceID).getPop().getPops();
                                 float attackerPopPerc = pop > 0 ? (float)CFG.core.getProv(CFG.chosenProvinceID).getPop().getPopulationOfCivID(moveCivID) / (float)pop : 0f;
                                 float minPerc = attackerPopPerc > GameValues.gvCombat.DYNAMIC_MIN_ARMY_OWN_MAJORITY_THRESHOLD
-                                    ? GameValues.gvCombat.DYNAMIC_MIN_ARMY_POP_PERCENT_OWNED_MAJORITY
+                                    ? CFG.settingsGD.getDynamicMinArmyOwnPerc()
                                     : GameValues.gvCombat.DYNAMIC_MIN_ARMY_POP_PERCENT;
                                 minRequired = Math.max(1L, (long)Math.ceil((float)pop * minPerc));
                             } else {

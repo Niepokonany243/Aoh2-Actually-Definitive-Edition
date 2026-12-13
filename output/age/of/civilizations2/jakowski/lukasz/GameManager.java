@@ -1841,6 +1841,27 @@ public class GameManager {
         }
     }
 
+    public static final void sendCallToArmsAuto(int iToCivID, int iFromCivID, int warAgainstCivID) {
+        try {
+            if (iToCivID <= 0 || iFromCivID <= 0 || iToCivID == iFromCivID || iToCivID == warAgainstCivID) {
+                return;
+            }
+            if (CFG.core.getCiv(iToCivID).getNumOfProvs() <= 0 || CFG.core.getCivsAtWar(iToCivID, warAgainstCivID)) {
+                return;
+            }
+            if (CFG.core.getCiv(iToCivID).civGD.civPlans.isPreparingForTheWar(warAgainstCivID)) {
+                return;
+            }
+            CFG.core.getCiv((int)iToCivID).getCivDiploGD().messageBox.addMessage(new Message_CallToArms(iFromCivID, warAgainstCivID));
+            if (!CFG.core.getCiv(iFromCivID).getIsPlayer()) {
+                CFG.core.getCiv(iFromCivID).addSentMessages(new Civilization_SentMessages(iToCivID, MessageType.WAR_DECLARED_ON_ALLY));
+            }
+        }
+        catch (Exception ex) {
+            CFG.exceptionStack("sendCallToArmsAuto", ex);
+        }
+    }
+
     public static final void acceptCallToArms(int iCivID, int iFromCivID, int iValue) {
         int tWarID = CFG.core.getWarID(iFromCivID, iValue);
         CFG.core.joinWar(iCivID, iValue, tWarID);
@@ -2140,9 +2161,12 @@ public class GameManager {
 
     public static void sendNukes(int nukesToSend, int civID, int toCivID) {
         try {
-            int nukes = Math.min(nukesToSend, CFG.core.getCiv((int)civID).civGD.iNukes);
+            boolean infinite = age.of.civilizations2.jakowski.lukasz.MapA.Plagues.Nuke.NukeManager.hasInfiniteNukes(civID);
+            int nukes = infinite ? nukesToSend : Math.min(nukesToSend, CFG.core.getCiv((int)civID).civGD.iNukes);
             if (nukes > 0) {
-                CFG.core.getCiv((int)civID).civGD.iNukes = Math.max(0, CFG.core.getCiv((int)civID).civGD.iNukes - nukesToSend);
+                if (!infinite) {
+                    CFG.core.getCiv((int)civID).civGD.iNukes = Math.max(0, CFG.core.getCiv((int)civID).civGD.iNukes - nukesToSend);
+                }
                 CFG.core.getCiv((int)toCivID).civGD.iNukes = Math.max(0, CFG.core.getCiv((int)toCivID).civGD.iNukes + nukesToSend);
                 if (CFG.core.getCiv(toCivID).getIsPlayer()) {
                     CFG.core.getCiv((int)toCivID).getCivDiploGD().messageBox.addMessage(new Message_NukeSent(civID, nukes));

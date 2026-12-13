@@ -67,8 +67,12 @@ public class NukeManager {
         return true;
     }
 
+    public static boolean hasInfiniteNukes(int civID) {
+        return CFG.SANDBOX_MODE && CFG.core.getCiv(civID).getIsPlayer();
+    }
+
     public static boolean canDropNuke(int civID, int provinceID) {
-        if (CFG.ENABLE_NUKES && CFG.core.getCiv((int)civID).civGD.iNukes > 0) {
+        if ((CFG.ENABLE_NUKES || NukeManager.hasInfiniteNukes(civID)) && (NukeManager.hasInfiniteNukes(civID) || CFG.core.getCiv((int)civID).civGD.iNukes > 0)) {
             if (CFG.core.getProv(provinceID).getTrueOwnerOfProv() == civID) {
                 return false;
             }
@@ -87,7 +91,7 @@ public class NukeManager {
         block27: {
             try {
                 if (!NukeManager.canDropNuke(civID, provinceID) && !free) break block27;
-                if (!free) {
+                if (!free && !NukeManager.hasInfiniteNukes(civID)) {
                     --CFG.core.getCiv((int)civID).civGD.iNukes;
                 }
                 long out = 0L;

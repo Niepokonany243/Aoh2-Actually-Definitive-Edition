@@ -3449,7 +3449,14 @@ public class CFG {
     public static final void loadFontMain() {
         CFG.clearFonts();
         Renderer.charset = lang.get("charset");
-        int mainFontSize = Math.max(6, (int)((float)CFG.settingsGD.FONT_MAIN_SIZEX * CFG.getMobileFontScale()));
+        int baseFontSize = CFG.settingsGD.FONT_MAIN_SIZEX;
+        if (CFG.isAndroid()) {
+            // Never go below the size that matches the selected UI tier: the desktop
+            // defaults leave phone text unreadably small.
+            int tierFontSize = CFG.XXXHDPI ? 36 : (CFG.XXHDPI ? 32 : (CFG.XHDPI ? 24 : 18));
+            baseFontSize = Math.max(baseFontSize, tierFontSize);
+        }
+        int mainFontSize = Math.max(6, (int)((float)baseFontSize * CFG.getMobileFontScale()));
         int smallFontSize = Math.max(6, (int)Math.floor((float)mainFontSize * 0.9f));
         CFG.loadFont(lang.get("font"), lang.get("charset"), mainFontSize);
         FONT_BOLD = fontMain.size() - 1;

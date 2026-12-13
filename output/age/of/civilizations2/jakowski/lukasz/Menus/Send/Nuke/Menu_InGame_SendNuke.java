@@ -41,7 +41,7 @@ extends Menu {
 
     public Menu_InGame_SendNuke() {
         ArrayList<MenuElemUI> menuElements = new ArrayList<MenuElemUI>();
-        int maxNukes = CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).civGD.iNukes;
+        int maxNukes = age.of.civilizations2.jakowski.lukasz.MapA.Plagues.Nuke.NukeManager.hasInfiniteNukes(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()) ? 1000 : CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).civGD.iNukes;
         int sliderButtonID = -1;
         int tempWidth = CFG.CIV_INFO_MENU_WIDTH * 2;
         int tY = 0;
@@ -59,7 +59,7 @@ extends Menu {
                 nElements.add(new MEHover_2E(nData));
                 nData.clear();
                 nData.add(new ME_Hover_2Type_Text(CFG.lang.get("AtomicBombs") + ": "));
-                nData.add(new ME_Hover_2Type_Text("" + CFG.getNumberWthSpaces("" + CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).civGD.iNukes), CFG.COLOR_HOVER_TITLE));
+                nData.add(new ME_Hover_2Type_Text("" + CFG.getNumberWthSpaces("" + maxNukes), CFG.COLOR_HOVER_TITLE));
                 nData.add(new ME_Hover_2Type_Image(Images.nuke, CFG.PADD, 0));
                 nData.add(new ME_Hover_2Type_Flag(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), CFG.PADD, 0));
                 nElements.add(new MEHover_2E(nData));
@@ -267,7 +267,8 @@ extends Menu {
         if (nukesToSend <= 0) {
             CFG.toastM.addM(CFG.lang.get("AtomicBombs") + ": " + nukesToSend, CFG.COLOR_NEGATIVE_2);
         } else {
-            int nukes = Math.min(nukesToSend, CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).civGD.iNukes);
+            boolean infinite = age.of.civilizations2.jakowski.lukasz.MapA.Plagues.Nuke.NukeManager.hasInfiniteNukes(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
+            int nukes = infinite ? nukesToSend : Math.min(nukesToSend, CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).civGD.iNukes);
             GameManager.sendNukes(nukesToSend, CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), toCivID);
             CFG.menus.updateInGameTopAll(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
             CFG.menus.setVisible_Menu_InGame_CurrentWars(true);

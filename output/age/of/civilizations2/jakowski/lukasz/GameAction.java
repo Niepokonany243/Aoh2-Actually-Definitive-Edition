@@ -941,6 +941,9 @@ public class GameAction {
     }
 
     public final void updateCivsMovementPoints(int nCivID) {
+        if (age.of.civilizations2.jakowski.lukasz.MapA.Plagues.Nuke.NukeManager.hasInfiniteNukes(nCivID) && CFG.core.getCiv(nCivID).civGD.iNukes < 1000) {
+            CFG.core.getCiv(nCivID).civGD.iNukes = 1000;
+        }
         int movePointsPerTurn = this.getCivMovementPoints(nCivID);
         CFG.core.getCiv(nCivID).setMovementPoints(Math.min((int)(CFG.MOVEMENT_POINTS_MAX_MODIFIER * (float)movePointsPerTurn), CFG.core.getCiv(nCivID).getMovemPoints() + movePointsPerTurn));
     }
@@ -1274,7 +1277,7 @@ public class GameAction {
                             long pop = CFG.core.getProv(targetProvID).getPop().getPops();
                             float attackerPopPerc = pop > 0 ? (float)CFG.core.getProv(targetProvID).getPop().getPopulationOfCivID(civRTO) / (float)pop : 0f;
                             float minPerc = attackerPopPerc > GameValues.gvCombat.DYNAMIC_MIN_ARMY_OWN_MAJORITY_THRESHOLD
-                                ? GameValues.gvCombat.DYNAMIC_MIN_ARMY_POP_PERCENT_OWNED_MAJORITY
+                                ? CFG.settingsGD.getDynamicMinArmyOwnPerc()
                                 : GameValues.gvCombat.DYNAMIC_MIN_ARMY_POP_PERCENT;
                             required = Math.max(1L, (long)Math.ceil((float)pop * minPerc));
                         } else if (GameValues.gvCombat.DYNAMIC_MIN_ARMY_ENABLED) {
@@ -4087,6 +4090,10 @@ public class GameAction {
     }
 
     public final void disbandArmy(int nProvinceID, long nNumOfUnits, int nCivID) {
+        this.disbandArmy(nProvinceID, nNumOfUnits, nCivID, false);
+    }
+
+    public final void disbandArmy(int nProvinceID, long nNumOfUnits, int nCivID, boolean ignoreMovementCost) {
         if (nNumOfUnits < 0) {
             return;
         }
@@ -4113,10 +4120,12 @@ public class GameAction {
         if (nNumOfUnits > 0) {
             int i;
             Civilization civ = CFG.core.getCiv(nCivID);
-            if (civ.getMovemPoints() < CFG.ideologiesMgr.getIdeologyID((int)civ.getIdeology()).COST_OF_DISBAND) {
-                return;
+            if (!ignoreMovementCost) {
+                if (civ.getMovemPoints() < CFG.ideologiesMgr.getIdeologyID((int)civ.getIdeology()).COST_OF_DISBAND) {
+                    return;
+                }
+                civ.setMovementPoints(civ.getMovemPoints() - CFG.ideologiesMgr.getIdeologyID((int)civ.getIdeology()).COST_OF_DISBAND);
             }
-            civ.setMovementPoints(civ.getMovemPoints() - CFG.ideologiesMgr.getIdeologyID((int)civ.getIdeology()).COST_OF_DISBAND);
             nNumOfUnits = Math.min(province.getArmyCivID1(nCivID), nNumOfUnits);
 
             if (nNumOfUnits <= 0) {
@@ -5602,7 +5611,7 @@ public class GameAction {
         if (CFG.settingsGD.DYNAMIC_MIN_ARMY) {
             float attackerPopPerc = pop > 0 ? (float)prov.getPop().getPopulationOfCivID(attackerCivID) / (float)pop : 0f;
             float minPerc = attackerPopPerc > GameValues.gvCombat.DYNAMIC_MIN_ARMY_OWN_MAJORITY_THRESHOLD
-                ? GameValues.gvCombat.DYNAMIC_MIN_ARMY_POP_PERCENT_OWNED_MAJORITY
+                ? CFG.settingsGD.getDynamicMinArmyOwnPerc()
                 : GameValues.gvCombat.DYNAMIC_MIN_ARMY_POP_PERCENT;
             required = Math.max(1L, (long)Math.ceil((float)pop * minPerc));
         } else {

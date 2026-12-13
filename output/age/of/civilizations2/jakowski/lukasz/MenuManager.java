@@ -1370,6 +1370,15 @@ public class MenuManager {
     private int viewID = 0;
     private int activeMenuID = -1;
     private int activeMenuElemeID = -1;
+
+    // Mobile: a full-screen transparent background button (used by menus to catch
+    // "tap outside") must not swallow map drags. It is remembered here and only
+    // triggered on release when the finger did not move.
+    private boolean pendingBgTap = false;
+    private int pendingBgMenuID = -1;
+    private int pendingBgElemID = -1;
+    private int pendingBgDownX;
+    private int pendingBgDownY;
     private boolean sliderMenuMode = false;
     private int iMenuStartPosY = 0;
     private int iMenuActionDownPosY = 0;
@@ -8758,7 +8767,15 @@ public class MenuManager {
         }
     }
 
+    /** Extra hit area around menu elements so finger taps near an edge still register. */
+    private static int getTouchPadding() {
+        if (!CFG.isAndroid()) return 0;
+        float density = CFG.DENSITY > 0.0f ? CFG.DENSITY : 1.0f;
+        return (int)Math.min(24.0f, 6.0f * density);
+    }
+
     public final boolean actionDown(int nPosX, int nPosY) {
+        int touchPad = getTouchPadding();
         this.isWarDetailsValid();
         try {
             if (this.dialogMenu != null && this.dialogMenu.getVisibleM()) {
@@ -8810,21 +8827,45 @@ public class MenuManager {
                 if (!this.getActiveMenu().get(this.getActiveOrder(i)).getVisibleM() || nPosX < this.getActiveMenu().get(this.getActiveOrder(i)).getPosX() || nPosX > this.getActiveMenu().get(this.getActiveOrder(i)).getPosX() + this.getActiveMenu().get(this.getActiveOrder(i)).getWidthM() || nPosY < this.getActiveMenu().get(this.getActiveOrder(i)).getPosY() || nPosY > this.getActiveMenu().get(this.getActiveOrder(i)).getPosY() + this.getActiveMenu().get(this.getActiveOrder(i)).getHeightM()) continue;
                 this.activeMenuID = this.getActiveOrder(i);
                 this.getActiveMenu().get(this.activeMenuID).stopScrolling();
-                if (this.getActiveMenu().get(this.getActiveOrder(i)).getScrollableY() || this.getActiveMenu().get(this.getActiveOrder(i)).getScrollableX()) {
+                // On mobile a menu must not swallow drags that hit none of its elements:
+                // the map behind it stays movable. Menu scrolling still starts when the
+                // drag begins on an element (list row, slider, graph, ...).
+                Menu activeMenuI = this.getActiveMenu().get(this.activeMenuID);
+                boolean deferMenuScroll = CFG.isAndroid();
+                if ((activeMenuI.getScrollableY() || activeMenuI.getScrollableX()) && !deferMenuScroll) {
                     this.sliderMenuMode = true;
-                    this.iMenuStartPosY = this.getActiveMenu().get(this.getActiveOrder(i)).getMenuPosY() - nPosY;
+                    this.iMenuStartPosY = activeMenuI.getMenuPosY() - nPosY;
                     this.iMenuActionDownPosY = nPosY;
-                    this.iSliderMenuStartPosX = this.getActiveMenu().get(this.getActiveOrder(i)).getMenuPosX() - nPosX;
+                    this.iSliderMenuStartPosX = activeMenuI.getMenuPosX() - nPosX;
                     this.iMenuActionDownPosX = nPosX;
                 }
                 for (int j = 0; j < this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElemsSize(); ++j) {
-                    if (!this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getVisibleE() || nPosX < this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getPosXE() + this.getActiveMenu().get(this.getActiveOrder(i)).getMenuPosX() || nPosX > this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getPosXE() + this.getActiveMenu().get(this.getActiveOrder(i)).getMenuPosX() + this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getWidthE() || nPosY < this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getPosY() + this.getActiveMenu().get(this.getActiveOrder(i)).getMenuPosY() || nPosY > this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getPosY() + this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getHeightE() + this.getActiveMenu().get(this.getActiveOrder(i)).getMenuPosY()) continue;
+                    if (!this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getVisibleE() || nPosX < this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getPosXE() + this.getActiveMenu().get(this.getActiveOrder(i)).getMenuPosX() - touchPad || nPosX > this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getPosXE() + this.getActiveMenu().get(this.getActiveOrder(i)).getMenuPosX() + this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getWidthE() + touchPad || nPosY < this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getPosY() + this.getActiveMenu().get(this.getActiveOrder(i)).getMenuPosY() - touchPad || nPosY > this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getPosY() + this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getHeightE() + this.getActiveMenu().get(this.getActiveOrder(i)).getMenuPosY() + touchPad) continue;
                     if (this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getTypeOfElement() == MenuElemUI.TypeOfMenuElemUI.TRANSPARENT) {
                         this.hoverActiveMenuID = this.activeMenuID;
                         this.hoverActiveMenuElemID = j;
                         continue;
                     }
+                    if (CFG.isAndroid()
+                            && this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getTypeOfElement() == MenuElemUI.TypeOfMenuElemUI.BUTTON_TRANSPARENT
+                            && this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getWidthE() >= CFG.GAMEWIDTH
+                            && this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getHeightE() >= CFG.GAMEHEIGHT) {
+                        // Tap-catcher only: remember it, but let the map receive the drag.
+                        this.pendingBgTap = true;
+                        this.pendingBgMenuID = this.activeMenuID;
+                        this.pendingBgElemID = j;
+                        this.pendingBgDownX = nPosX;
+                        this.pendingBgDownY = nPosY;
+                        continue;
+                    }
                     this.activeMenuElemeID = j;
+                    if (deferMenuScroll && (this.getActiveMenu().get(this.getActiveOrder(i)).getScrollableY() || this.getActiveMenu().get(this.getActiveOrder(i)).getScrollableX())) {
+                        this.sliderMenuMode = true;
+                        this.iMenuStartPosY = this.getActiveMenu().get(this.getActiveOrder(i)).getMenuPosY() - nPosY;
+                        this.iMenuActionDownPosY = nPosY;
+                        this.iSliderMenuStartPosX = this.getActiveMenu().get(this.getActiveOrder(i)).getMenuPosX() - nPosX;
+                        this.iMenuActionDownPosX = nPosX;
+                    }
                     if (CFG.isAndroid()) {
                         if (this.hoverActiveMenuID != this.activeMenuID || this.hoverActiveMenuElemID != j) {
                             if (this.hoverActiveMenuElemID >= 0 && this.hoverActiveMenuID >= 0) {
@@ -9312,6 +9353,25 @@ public class MenuManager {
     }
 
     public final boolean actionUp(int nPosX, int nPosY, int nPointer, int button) {
+        int touchPad = getTouchPadding();
+        if (nPointer == 0 && this.pendingBgTap) {
+            int menuID = this.pendingBgMenuID;
+            int elemID = this.pendingBgElemID;
+            int dx = Math.abs(nPosX - this.pendingBgDownX);
+            int dy = Math.abs(nPosY - this.pendingBgDownY);
+            this.pendingBgTap = false;
+            this.pendingBgMenuID = -1;
+            this.pendingBgElemID = -1;
+            if (dx <= touchPad && dy <= touchPad) {
+                try {
+                    this.actionElem(menuID, elemID);
+                } catch (Exception ignore) {
+                }
+                return true;
+            }
+            // The finger moved: this was a map drag, not a tap on the background.
+            return false;
+        }
         this.isWarDetailsValid();
         if (CFG.DEBUG_MODE) System.out.println("MenuManager: actionUp " + nPosX + " " + nPosY + " button:" + button + " activeMenuID:" + this.activeMenuID + " activeMenuElemeID:" + this.activeMenuElemeID);
         try {
@@ -9394,7 +9454,7 @@ public class MenuManager {
             if (this.textSliderMode) {
                 this.getActiveMenu().get(this.activeMenuID).getMenuElem(this.activeMenuElemeID).scrollTheMenu();
             }
-            if (this.activeMenuElemeID >= 0 && this.activeMenuID >= 0 && (!this.sliderMenuMode || this.iMenuActionDownPosY >= nPosY - CFG.PADD && this.iMenuActionDownPosY <= nPosY + CFG.PADD && this.iMenuActionDownPosX >= nPosX - CFG.PADD && this.iMenuActionDownPosX <= nPosX + CFG.PADD) && this.getActiveMenu().get(this.activeMenuID).getMenuElem(this.activeMenuElemeID).getIsClickable() && nPosX >= this.getActiveMenu().get(this.activeMenuID).getMenuElem(this.activeMenuElemeID).getPosXE() + this.getActiveMenu().get(this.activeMenuID).getMenuPosX() && nPosX <= this.getActiveMenu().get(this.activeMenuID).getMenuElem(this.activeMenuElemeID).getPosXE() + this.getActiveMenu().get(this.activeMenuID).getMenuPosX() + this.getActiveMenu().get(this.activeMenuID).getMenuElem(this.activeMenuElemeID).getWidthE() && nPosY >= this.getActiveMenu().get(this.activeMenuID).getMenuElem(this.activeMenuElemeID).getPosY() + this.getActiveMenu().get(this.activeMenuID).getMenuPosY() && nPosY <= this.getActiveMenu().get(this.activeMenuID).getMenuElem(this.activeMenuElemeID).getPosY() + this.getActiveMenu().get(this.activeMenuID).getMenuElem(this.activeMenuElemeID).getHeightE() + this.getActiveMenu().get(this.activeMenuID).getMenuPosY()) {
+            if (this.activeMenuElemeID >= 0 && this.activeMenuID >= 0 && (!this.sliderMenuMode || this.iMenuActionDownPosY >= nPosY - CFG.PADD && this.iMenuActionDownPosY <= nPosY + CFG.PADD && this.iMenuActionDownPosX >= nPosX - CFG.PADD && this.iMenuActionDownPosX <= nPosX + CFG.PADD) && this.getActiveMenu().get(this.activeMenuID).getMenuElem(this.activeMenuElemeID).getIsClickable() && nPosX >= this.getActiveMenu().get(this.activeMenuID).getMenuElem(this.activeMenuElemeID).getPosXE() + this.getActiveMenu().get(this.activeMenuID).getMenuPosX() - touchPad && nPosX <= this.getActiveMenu().get(this.activeMenuID).getMenuElem(this.activeMenuElemeID).getPosXE() + this.getActiveMenu().get(this.activeMenuID).getMenuPosX() + this.getActiveMenu().get(this.activeMenuID).getMenuElem(this.activeMenuElemeID).getWidthE() + touchPad && nPosY >= this.getActiveMenu().get(this.activeMenuID).getMenuElem(this.activeMenuElemeID).getPosY() + this.getActiveMenu().get(this.activeMenuID).getMenuPosY() - touchPad && nPosY <= this.getActiveMenu().get(this.activeMenuID).getMenuElem(this.activeMenuElemeID).getPosY() + this.getActiveMenu().get(this.activeMenuID).getMenuElem(this.activeMenuElemeID).getHeightE() + this.getActiveMenu().get(this.activeMenuID).getMenuPosY() + touchPad) {
                 try {
                     CFG.SFXManager.playSound(this.getActiveMenu().get(this.activeMenuID).getMenuElem(this.activeMenuElemeID).getSFXElem());
                 }

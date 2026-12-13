@@ -2046,7 +2046,7 @@ extends Menu {
             }
         });
         nPosY += tempElemH;
-        if (CFG.ENABLE_NUKES) {
+        if (CFG.ENABLE_NUKES || age.of.civilizations2.jakowski.lukasz.MapA.Plagues.Nuke.NukeManager.hasInfiniteNukes(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId())) {
             menuElems.add(new Button_DiplomacyAction_TextRight(Images.nuke, CFG.lang.get("SendNuclearWeapon"), 0, 0, nPosY, menuW - 2, tempElemH, true, "" + CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).civGD.iNukes, Images.nuke){
 
                 @Override

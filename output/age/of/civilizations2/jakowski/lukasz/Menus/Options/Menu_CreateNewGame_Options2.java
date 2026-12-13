@@ -2090,10 +2090,10 @@ extends Menu {
         if (visible) {
             super.setVisibleM(visible);
             this.setHideAnimation(false);
-            CFG.map.getMpC().addDisableMovingMapRef();
+            CFG.map.getMpC().addDisableMovingMapRef(this);
         } else {
             this.setHideAnimation(true);
-            CFG.map.getMpC().removeDisableMovingMapRef();
+            CFG.map.getMpC().removeDisableMovingMapRef(this);
         }
     }
 

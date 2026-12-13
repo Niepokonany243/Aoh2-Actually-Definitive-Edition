@@ -15,7 +15,9 @@ public class MapCoords {
     private boolean secondSideOfMap = false;
     private int iSecondSideOfMap_TranslateX = 0;
     private boolean disableMovingTheMap = false;
-    private int disableMovingMapRefCount = 0;
+    // Owner-keyed instead of a raw count: a menu that is shown twice (or rebuilt
+    // while visible) can no longer leak a reference and lock map dragging forever.
+    private final java.util.IdentityHashMap<Object, Boolean> disableMovingMapOwners = new java.util.IdentityHashMap<Object, Boolean>();
     private int iMinPosY;
     private int iMaxPosY;
     private int iMinPosScaledY;
@@ -398,21 +400,29 @@ public class MapCoords {
     }
 
     public final boolean getDisableMovingMap() {
-        return this.disableMovingTheMap || (CFG.isAndroid() && this.disableMovingMapRefCount > 0);
+        if (this.disableMovingTheMap) return true;
+        // Menus register a blocker while they are open. On mobile that made the map
+        // immovable behind every popup; there, touches are routed by hit testing
+        // instead, so only explicit blockers (e.g. diplomacy pick mode) count.
+        if (CFG.isAndroid()) return false;
+        return !this.disableMovingMapOwners.isEmpty();
     }
 
     public final void setDisableMovingMap(boolean disableMovingTheMap) {
         this.disableMovingTheMap = disableMovingTheMap;
     }
 
-    public final void addDisableMovingMapRef() {
-        ++this.disableMovingMapRefCount;
+    public final void addDisableMovingMapRef(Object owner) {
+        this.disableMovingMapOwners.put(owner, Boolean.TRUE);
     }
 
-    public final void removeDisableMovingMapRef() {
-        if (this.disableMovingMapRefCount > 0) {
-            --this.disableMovingMapRefCount;
-        }
+    public final void removeDisableMovingMapRef(Object owner) {
+        this.disableMovingMapOwners.remove(owner);
+    }
+
+    /** Safety valve: drop every blocker (e.g. when returning to the main menu). */
+    public final void clearDisableMovingMapRefs() {
+        this.disableMovingMapOwners.clear();
     }
 
     private static interface WorldMap {
