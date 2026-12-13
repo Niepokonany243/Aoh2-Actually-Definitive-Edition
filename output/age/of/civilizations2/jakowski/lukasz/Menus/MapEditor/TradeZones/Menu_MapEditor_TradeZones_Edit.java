@@ -55,7 +55,7 @@ extends Menu {
     @Override
     public void updateLang() {
         this.sName = CFG.lang.get("TheNameOfTradeZone");
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.sName + ": ");
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.sName + ": ");
         this.iNameWidth = (int)CFG.glyphLay.width;
         this.getMenuElem(0).setTextE(CFG.lang.get("Back"));
         this.getMenuElem(2).setTextE(CFG.lang.get("Save"));

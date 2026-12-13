@@ -28,9 +28,9 @@ extends Text {
         this.sText2 = sText;
         this.sText_Progress = sText_Progress;
         this.sText_ProgressPerc = sText_ProgressPerc;
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.sText2);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.sText2);
         this.iText2Width = (int)(CFG.glyphLay.width * 0.7f);
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.sText_Progress);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.sText_Progress);
         this.iText_ProgressWidth = (int)(CFG.glyphLay.width * 0.7f);
     }
 

@@ -39,7 +39,7 @@ extends ButtonM {
         super.init("", iTextPositionX, iPosX, iPosY, iWidth, iHeight, isClickable, true, false, false);
         this.iCivID = nCivID;
         this.sImprovingRelations = CFG.lang.get("ImprovingRelations") + ": ";
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sImprovingRelations);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sImprovingRelations);
         this.iImprovingRelationsWidth = (int)CFG.glyphLay.width;
         this.iImprovingRelationsHeight = (int)CFG.glyphLay.height;
         this.sImprovingRelations2 = CFG.lang.get("TurnsX", nNumOfTurns);

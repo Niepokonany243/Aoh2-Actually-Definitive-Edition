@@ -9,13 +9,13 @@ public class TextD {
 
     public TextD(String nText) {
         this.text = nText;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.text);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.text);
         this.textW = (int)CFG.glyphLay.width;
     }
 
     public TextD(String nText, int fontID) {
         this.text = nText;
-        CFG.glyphLay.setText(CFG.fontMain.get(fontID), this.text);
+        CFG.setGlyphLayText(CFG.fontMain.get(fontID), this.text);
         this.textW = (int)CFG.glyphLay.width;
     }
 }

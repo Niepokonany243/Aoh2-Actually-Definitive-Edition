@@ -128,7 +128,7 @@ extends Menu {
 
     public Menu_InGame_ProvInfo() {
         ArrayList<MenuElemUI> menuElements = new ArrayList<MenuElemUI>();
-        CFG.glyphLay.setText(CFG.fontMain.get(0), CFG.lang.get("NextTurn"));
+        CFG.setGlyphLayText(CFG.fontMain.get(0), CFG.lang.get("NextTurn"));
         int tempWidth = CFG.glyphLay.width + (float)(CFG.PADD * 4) > (float)CFG.BUTTON_W ? (int)(CFG.glyphLay.width + (float)(CFG.PADD * 4)) : CFG.BUTTON_W;
         int menuHeight = CFG.map.getMpB().getMinimapHeight();
         int infoLeftWidth = IMGManager.getIMG(Images.terrainUnknown).getWidth();

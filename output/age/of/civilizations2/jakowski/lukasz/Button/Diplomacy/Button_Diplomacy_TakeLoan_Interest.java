@@ -26,7 +26,7 @@ extends ButtonStats {
     public Button_Diplomacy_TakeLoan_Interest(String sText, String nDiploCost, int iPosX, int iPosY, int iWidth) {
         super(sText, 0, iPosX, iPosY, iWidth, Math.max(CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4, CFG.BUTTON_H * 4 / 5), CFG.FONT_BOLD_SMALL);
         this.sDiploCost = nDiploCost;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sDiploCost);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sDiploCost);
         this.iDiploCostWidth = (int)CFG.glyphLay.width;
         this.setCurr(0);
         this.setMin(0);
@@ -110,14 +110,14 @@ extends ButtonStats {
     @Override
     public void setCurr(int nCurrent) {
         this.sInterest = "" + (float)nCurrent / 100.0f + "% ";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sInterest);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sInterest);
         this.iInterestWidth = (int)CFG.glyphLay.width;
     }
 
     @Override
     public void setMin(int iMin) {
         this.sInterestGold = " [+" + CFG.getNumberWthSpaces("" + iMin) + " ";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sInterestGold);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sInterestGold);
         this.iInterestGoldWidth = (int)CFG.glyphLay.width;
     }
 }

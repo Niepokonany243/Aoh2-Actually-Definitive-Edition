@@ -37,9 +37,9 @@ extends ButtonM {
         this.iCivID = iCivID;
         this.sTextCostGold = "" + (float)((int)(CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)iCivID).getIdeology()).CIVILIZE_TECH_LEVEL * 100.0f)) / 100.0f;
         this.sTextCostDiplomacy = "" + (float)GameValues.gvCivilize.COST_CIVILIZE_DIPLOMACY_POINTS / 10.0f;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sTextCostGold);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sTextCostGold);
         this.iTextCostGoldWidth = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sTextCostDiplomacy);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sTextCostDiplomacy);
         this.iTextCostDiplomacyWidth = (int)CFG.glyphLay.width;
     }
 

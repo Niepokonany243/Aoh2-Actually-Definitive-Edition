@@ -17,9 +17,9 @@ public class Button_Stats_WarDetails_Right
 extends Button_Stats_WarDetails {
     public Button_Stats_WarDetails_Right(int iCivID, long iCasualties, long iCivilianDeaths, long iEconomicLosses, int iParticipation, int iProvinces, int iProvincesTotal, int iPosX, int iPosY, int iWidth, boolean canPeaceOut) {
         super(iCivID, iCasualties, iCivilianDeaths, iEconomicLosses, iParticipation, iProvinces, iProvincesTotal, iPosX, iPosY, iWidth, canPeaceOut);
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), "" + this.sProvinces);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), "" + this.sProvinces);
         this.iCivilianDeathsWidth = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), "" + iParticipation + "%");
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), "" + iParticipation + "%");
         this.iEconomicLossesWidth = (int)CFG.glyphLay.width;
     }
 

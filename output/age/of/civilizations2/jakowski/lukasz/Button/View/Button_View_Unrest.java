@@ -50,7 +50,7 @@ extends ButtonM {
         }
         nArmy = Math.max(50, nArmy);
         this.sPopulation = "" + (int)(risk * 100.0f) + "% [" + nArmy + "]";
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), "" + this.sPopulation);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), "" + this.sPopulation);
         this.iPopulationWidth = (int)CFG.glyphLay.width;
     }
 

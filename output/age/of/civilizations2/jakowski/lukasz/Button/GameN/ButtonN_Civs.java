@@ -263,7 +263,7 @@ extends ButtonM {
             this.text = nText;
             try {
                 if (this.text != null && this.text.length() > 0) {
-                    CFG.glyphLay.setText(CFG.fontMain.get(ButtonN_Civs.this.fontID), this.text);
+                    CFG.setGlyphLayText(CFG.fontMain.get(ButtonN_Civs.this.fontID), this.text);
                     this.iTextW = (int)CFG.glyphLay.width;
                     this.iTextH = (int)CFG.glyphLay.height;
                 } else {
@@ -280,7 +280,7 @@ extends ButtonM {
             this.text = nText;
             try {
                 if (this.text != null && this.text.length() > 0) {
-                    CFG.glyphLay.setText(CFG.fontMain.get(nFont), this.text);
+                    CFG.setGlyphLayText(CFG.fontMain.get(nFont), this.text);
                     this.iTextW = (int)CFG.glyphLay.width;
                     this.iTextH = (int)CFG.glyphLay.height;
                 } else {

@@ -27,7 +27,7 @@ public class Editor {
 
     public void draw(SpriteBatch oSB) {
         CFG.fontMain.get(0).getData().setScale(0.9f);
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.toString());
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.toString());
         oSB.setColor(0.08f, 0.012f, 0.038f, 0.95f);
         IMGManager.getIMG(Images.sliderGradient).drawO(oSB, 0, -IMGManager.getIMG(Images.sliderGradient).getHeight(), (int)CFG.glyphLay.width + CFG.PADD * 6, (int)CFG.glyphLay.height + CFG.PADD * 4);
         oSB.setColor(CFG.COLOR_FLAG_FRAME);

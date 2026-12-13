@@ -22,9 +22,9 @@ extends Slider {
         this.initSlider(sText, iPosX, iPosY, iWidth, iHeight, iMin, iMax, iCurrent);
         this.fModifier = fModifier;
         this.sPoints = "+" + (int)((float)iCurrent * fModifier) + "%";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sPoints);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sPoints);
         this.iPointsWidth = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), sText);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), sText);
         this.iTextWidth = (int)CFG.glyphLay.width;
     }
 

@@ -39,13 +39,13 @@ extends ButtonStats {
         this.iCivB = nDefender;
         this.sCivBName = CFG.core.getCiv(nDefender).getCivName();
         this.sDiploCost = "" + (float)GameValues.gvRelationImprove.COST_OFFER_IMPROVE_RELATIONS_DIPLOMACY_POINTS / 10.0f;
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.sDiploCost);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.sDiploCost);
         this.iDiploCostWidth = (int)(CFG.glyphLay.width * 0.7f);
         this.sRelation = "";
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.sRelation);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.sRelation);
         this.iRelationWidth = (int)(CFG.glyphLay.width * 0.7f);
         this.sCurrentRelation = "" + (CFG.core.getCivRelationOfCivB(this.iCivB, this.iCivA) > 0.0f ? "+" : "") + (float)((int)(CFG.core.getCivRelationOfCivB(this.iCivB, this.iCivA) * 10.0f)) / 10.0f + " ";
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.sCurrentRelation);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.sCurrentRelation);
         this.iCurrentRelationWidth = (int)(CFG.glyphLay.width * 0.7f);
     }
 

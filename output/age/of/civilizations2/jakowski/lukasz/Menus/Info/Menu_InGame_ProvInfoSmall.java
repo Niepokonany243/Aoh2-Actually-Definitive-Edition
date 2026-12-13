@@ -73,7 +73,7 @@ extends Menu {
         int tier3Width = (int)((float)CFG.BUTTON_W * 0.88f);
         terrainW = CFG.terrainTypesManager.getIcon(0).getWidth() / 2;
         terrainH = CFG.terrainTypesManager.getIcon(0).getHeight() / 2;
-        CFG.glyphLay.setText(CFG.fontMain.get(0), CFG.lang.get("NextTurn"));
+        CFG.setGlyphLayText(CFG.fontMain.get(0), CFG.lang.get("NextTurn"));
         int tempWidth = CFG.glyphLay.width + (float)(CFG.PADD * 4) > (float)CFG.BUTTON_W ? (int)(CFG.glyphLay.width + (float)(CFG.PADD * 4)) : CFG.BUTTON_W;
         if (!CFG.getIsDesktop()) {
             tempWidth = CFG.BUTTON_W * 2;

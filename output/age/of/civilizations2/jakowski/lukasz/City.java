@@ -72,7 +72,7 @@ implements Serializable {
     }
 
     public final void updateCityNameWidth() {
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.sCityName);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.sCityName);
         this.iWidth = (int)(CFG.glyphLay.width * CFG.settingsGD.CITIES_FONT_SCALE);
     }
 

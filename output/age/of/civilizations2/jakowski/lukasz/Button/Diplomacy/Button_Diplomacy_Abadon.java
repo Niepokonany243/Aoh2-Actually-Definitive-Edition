@@ -24,10 +24,10 @@ extends ButtonStats {
         super(sText, 0, iPosX, iPosY, iWidth, Math.max(CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4, CFG.BUTTON_H * 3 / 4));
         this.iCivA = nAggressor;
         this.sDiploCost = nDiploCost;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sDiploCost);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sDiploCost);
         this.iDiploCostWidth = (int)CFG.glyphLay.width;
         this.sCurrentRelation = "" + (CFG.core.getProv(nProvinceID).getName().length() > 0 ? CFG.core.getProv(nProvinceID).getName() : CFG.lang.get("Province"));
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sCurrentRelation);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sCurrentRelation);
         this.iCurrentRelationWidth = (int)CFG.glyphLay.width;
     }
 

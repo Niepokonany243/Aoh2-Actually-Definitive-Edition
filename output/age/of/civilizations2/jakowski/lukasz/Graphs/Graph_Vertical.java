@@ -440,7 +440,7 @@ extends MenuElemUI {
         this.sTextX = sTextX;
         this.sTextY = sTextY;
         CFG.fontMain.get(0).getData().setScale(0.7f);
-        CFG.glyphLay.setText(CFG.fontMain.get(0), sTextY);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), sTextY);
         this.iWidthTextY = (int)CFG.glyphLay.width;
         CFG.fontMain.get(0).getData().setScale(1.0f);
         this.lValues = nValues;

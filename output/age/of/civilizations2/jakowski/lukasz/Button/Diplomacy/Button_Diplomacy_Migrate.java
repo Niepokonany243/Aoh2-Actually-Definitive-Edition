@@ -32,10 +32,10 @@ extends ButtonStats {
         this.iCivA = nCivA;
         this.toProvinceID = toProvinceID;
         this.sDiploCost = "" + (float)CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)this.iCivA).getIdeology()).COST_OF_MOVE / 10.0f;
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.sDiploCost);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.sDiploCost);
         this.iDiploCostWidth = (int)(CFG.glyphLay.width * 0.7f);
         this.sToProvinceID = "" + (CFG.core.getProv(toProvinceID).getName().length() > 0 ? CFG.core.getProv(toProvinceID).getName() : CFG.lang.get("NewLand"));
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.sToProvinceID);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.sToProvinceID);
         this.iToProvinceIDWidth = (int)(CFG.glyphLay.width * 0.7f);
     }
 

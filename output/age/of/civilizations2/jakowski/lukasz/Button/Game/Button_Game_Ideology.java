@@ -21,7 +21,7 @@ extends Button_Game {
         super(sText, iTextPositionX, iPosX, iPosY, nWidth, isClickable);
         this.iIdeologyID = nIdeologyID;
         CFG.fontMain.get(0).getData().setScale(0.8f);
-        CFG.glyphLay.setText(CFG.fontMain.get(0), CFG.ideologiesMgr.getIdeologyID(this.iIdeologyID).getName());
+        CFG.setGlyphLayText(CFG.fontMain.get(0), CFG.ideologiesMgr.getIdeologyID(this.iIdeologyID).getName());
         this.iIdeologyTextWidth = (int)CFG.glyphLay.width;
         CFG.fontMain.get(0).getData().setScale(1.0f);
     }

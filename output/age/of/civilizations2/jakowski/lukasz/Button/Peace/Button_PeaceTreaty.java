@@ -27,7 +27,7 @@ extends ButtonM {
         super.init(nText, -1, iPosX, iPosY, iWidth, iHeight, isClickable, true, true, checkbox, null);
         int tempScore = CFG.core.getWar(nWarID).getWarScore_PeaceTreaty();
         this.sDate = "" + (tempScore == 0 ? CFG.lang.get("Balanced") : (tempScore < 0 ? CFG.lang.get("XInFavorOfAggressors", Math.abs(tempScore) + "%") : CFG.lang.get("XInFavorOfDefenders", Math.abs(tempScore) + "%")));
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sDate);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sDate);
         this.iDateWidth = (int)CFG.glyphLay.width;
     }
 

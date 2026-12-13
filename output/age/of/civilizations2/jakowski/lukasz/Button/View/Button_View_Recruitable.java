@@ -39,7 +39,7 @@ extends ButtonM {
         this.row = iRow % 2 == 0;
         this.iProvinceID = nProvinceID;
         this.sPopulationPerc = "" + CFG.getNumberWthSpaces("" + CFG.gameAction.gMARY(this.iProvinceID));
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sPopulationPerc);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sPopulationPerc);
         this.iPopulationPercWidth = (int)CFG.glyphLay.width;
         this.cColorStability = CFG.COLOR_POSITIVE;
         this.drawSupply = CFG.core.getProv(this.iProvinceID).getLvlOfArmoury() > 0;

@@ -54,7 +54,7 @@ extends ButtonM {
         this.drawLordFlag = drawLordFlag;
         this.typeOfMenuElemUI = MenuElemUI.TypeOfMenuElemUI.BUTTON_FLAG;
         this.provinces = CFG.lang.get("Provinces") + ": " + CFG.getNumberWthSpaces("" + CFG.core.getCiv(civID).getNumOfProvs());
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.provinces);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.provinces);
         this.provinceW = (int)CFG.glyphLay.width;
         this.updateLanguage();
     }

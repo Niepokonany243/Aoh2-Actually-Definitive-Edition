@@ -139,10 +139,10 @@ extends Slider {
 
     public final void updateTexts() {
         this.sDate = GameCalendar.getDate_ByTurnID(GameCalendar.TURNID + (int)this.getCurr());
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sDate);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sDate);
         this.iDateWidth = (int)CFG.glyphLay.width;
         this.sTruns = "" + CFG.lang.get("TurnsX", this.getCurr()) + "";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sTruns);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sTruns);
         this.iTurnsWidth = (int)CFG.glyphLay.width;
     }
 }

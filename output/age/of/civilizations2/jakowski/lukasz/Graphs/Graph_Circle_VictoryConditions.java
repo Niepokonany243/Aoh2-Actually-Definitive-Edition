@@ -49,20 +49,20 @@ extends Graph_Circle {
         this.iImageID = iImageID;
         this.iCivID = nCivID;
         this.sTitle = nTitle;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID2), this.sTitle);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID2), this.sTitle);
         this.iTitleWidth = (int)CFG.glyphLay.width;
         this.colorTitle = colorTitle;
         this.sTopLeft = nTopLeft;
         this.sTopRight = nTopRight;
         this.sBot = nBot;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID2), this.sTopLeft);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID2), this.sTopLeft);
         this.iTopLeftWidth = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID2), this.sTopRight);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID2), this.sTopRight);
         this.iTopRightWidth = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID2), this.sBot);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID2), this.sBot);
         this.iBotWidth = (int)CFG.glyphLay.width;
         this.sDisabled = CFG.lang.get("Disabled");
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID2), this.sDisabled);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID2), this.sDisabled);
         this.iDisabledWidth = (int)CFG.glyphLay.width;
     }
 

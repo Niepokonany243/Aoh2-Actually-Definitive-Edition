@@ -28,7 +28,7 @@ extends ButtonM {
         int nPoints = CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).civGD.techPoints.getPointsLeft(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
         this.colorTech = nPoints > 0 ? CFG.COLOR_TEXT_NUM_OF_PROVINCES : CFG.COLOR_NEUTRAL;
         this.sTechPoints = "" + nPoints;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sTechPoints);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sTechPoints);
         this.iTechPointsWidth = (int)CFG.glyphLay.width;
     }
 

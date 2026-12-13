@@ -49,7 +49,7 @@ extends ButtonStats {
         this.oColorCasualtiesTotal = tempCas == 0 ? CFG.COLOR_NEUTRAL2 : CFG.COLOR_NEGATIVE_2;
         this.sCasualtiesTotal = CFG.getNumber_SHORT(tempCas);
         this.sWarDate = GameCalendar.getDate_ByTurnID(CFG.core.getWar(this.iWarID).getWarTurnID());
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sWarDate);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sWarDate);
         this.iWarDateWidth = (int)CFG.glyphLay.width;
         this.fAttackersPerc = 0.5f - 0.5f * ((float)CFG.core.getWar(this.iWarID).getWarScore() / 100.0f);
         lTime = System.currentTimeMillis();

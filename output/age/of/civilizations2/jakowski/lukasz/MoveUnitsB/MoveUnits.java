@@ -58,7 +58,7 @@ implements Serializable {
     public final void setNumberOfUnits(long iNumOfUnits) {
         this.numOfUnits = iNumOfUnits;
         try {
-            CFG.glyphLay.setText(CFG.fontArmy, CFG.getNumber_SHORT_ARMY(iNumOfUnits));
+            CFG.setGlyphLayText(CFG.fontArmy, CFG.getNumber_SHORT_ARMY(iNumOfUnits));
             this.iNumOfUnitsWidth = (int)CFG.glyphLay.width;
         }
         catch (Exception ex) {

@@ -472,7 +472,7 @@ extends Menu {
                 public void drawTextE(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive) {
                     int relation = (int)CFG.core.getCiv(civID).getRelationD(targetCivID);
                     String relationText = (relation > 0 ? "+" : "") + relation;
-                    CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), relationText);
+                    CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), relationText);
                     int relationW = (int)CFG.glyphLay.width;
                     Core.drawFlagRect(oSB, this.getPosXE() + CFG.PADD * 2 + iTranslateX, this.getPosY() + this.getHeightE() / 2 - IMGManager.getIMG(Images.flagRect2).getHeight() / 2 + iTranslateY, targetCivID);
                     Renderer.drawTextWithShadow(oSB, CFG.FONT_BOLD_SMALL, this.label, this.getPosXE() + CFG.PADD * 3 + IMGManager.getIMG(Images.flagRect2).getWidth() + iTranslateX, this.getPosY() + this.getHeightE() / 2 - CFG.TEXT_HEIGHT_DEFAULT / 2 + iTranslateY, this.getColorE(isActive));

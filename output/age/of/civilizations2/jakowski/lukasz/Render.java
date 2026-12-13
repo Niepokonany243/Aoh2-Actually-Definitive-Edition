@@ -39,8 +39,10 @@ public class Render {
     public static float CIVILIZATION_NAMES_ALPHA;
     private static long CIVILIZATIONS_NAMES_TIME;
     private static RendererCivRegionNames rendererCivRegionNames;
-    private static List<Integer> lRegions_Civs;
-    private static List<List<Integer>> lRegions_Civs_RegionsID;
+    // Primitive arrays: this is rebuilt every frame and boxed Integers were a steady
+    // source of garbage on mobile.
+    private static com.badlogic.gdx.utils.IntArray lRegions_Civs;
+    private static List<com.badlogic.gdx.utils.IntArray> lRegions_Civs_RegionsID;
     public static List<DiploAnimation> diploAnimations;
     public static int iDiploAnimationsSize;
     public static Matrix4 oldTransformMatrix = new Matrix4();
@@ -75,27 +77,27 @@ public class Render {
                 if (tempIdx > 0) {
                     int regionID = CFG.core.getProv(CFG.core.getPIV(i)).getCivRegionID();
                     boolean tempAdd = true;
-                    List<Integer> regionList = lRegions_Civs_RegionsID.get(tempIdx - 1);
-                    for (int j = regionList.size() - 1; j >= 0; --j) {
-                        if (regionList.get(j).intValue() == regionID) { tempAdd = false; break; }
+                    com.badlogic.gdx.utils.IntArray regionList = lRegions_Civs_RegionsID.get(tempIdx - 1);
+                    for (int j = regionList.size - 1; j >= 0; --j) {
+                        if (regionList.get(j) == regionID) { tempAdd = false; break; }
                     }
                     if (!tempAdd) continue;
                     regionList.add(regionID);
                     continue;
                 }
                 lRegions_Civs.add(provCivId);
-                tempCivs[provCivId] = lRegions_Civs.size();
-                int regionListIndex = lRegions_Civs.size() - 1;
-                List<Integer> newRegionList;
+                tempCivs[provCivId] = lRegions_Civs.size;
+                int regionListIndex = lRegions_Civs.size - 1;
+                com.badlogic.gdx.utils.IntArray newRegionList;
                 if (regionListIndex < lRegions_Civs_RegionsID.size()) {
                     newRegionList = lRegions_Civs_RegionsID.get(regionListIndex);
                 } else {
-                    newRegionList = new ArrayList<Integer>();
+                    newRegionList = new com.badlogic.gdx.utils.IntArray();
                     lRegions_Civs_RegionsID.add(newRegionList);
                 }
                 newRegionList.add(CFG.core.getProv(CFG.core.getPIV(i)).getCivRegionID());
             }
-            CFG.NUM_OF_REGIONS_IN_VIEW = lRegions_Civs.size();
+            CFG.NUM_OF_REGIONS_IN_VIEW = lRegions_Civs.size;
         }
         catch (Exception exception) {}
     }
@@ -205,9 +207,9 @@ public class Render {
             if (!DISABLE_CIVS_NAMES || Core.DRAW_PROVINCE_NAMES_ALPHA < 0.99f) {
                 for (int i = 0; i < CFG.NUM_OF_REGIONS_IN_VIEW; ++i) {
                     try {
-                        for (int j = lRegions_Civs_RegionsID.get(i).size() - 1; j >= 0; --j) {
+                        for (int j = lRegions_Civs_RegionsID.get(i).size - 1; j >= 0; --j) {
                             try {
-                                if (!CFG.core.getCiv((int)Render.lRegions_Civs.get((int)i).intValue()).getCivRegion((int)Render.lRegions_Civs_RegionsID.get((int)i).get((int)j).intValue()).drawName || !(CFG.core.getCiv(lRegions_Civs.get(i)).getCivRegion(lRegions_Civs_RegionsID.get(i).get(j)).getFontScale() * (GameValues.gvInGame.DISABLE_DRAW_CIV_NAMES_SCALE_BASE + GameValues.gvInGame.DISABLE_DRAW_CIV_NAMES_SCALE_CURR_SCALE * CFG.map.getMpS().getCurrSc()) > CFG.settingsGD.CIV_NAMES_MIN_SCALE_OF_FONT)) continue;
+                                if (!CFG.core.getCiv((int)Render.lRegions_Civs.get((int)i)).getCivRegion((int)Render.lRegions_Civs_RegionsID.get((int)i).get((int)j)).drawName || !(CFG.core.getCiv(lRegions_Civs.get(i)).getCivRegion(lRegions_Civs_RegionsID.get(i).get(j)).getFontScale() * (GameValues.gvInGame.DISABLE_DRAW_CIV_NAMES_SCALE_BASE + GameValues.gvInGame.DISABLE_DRAW_CIV_NAMES_SCALE_CURR_SCALE * CFG.map.getMpS().getCurrSc()) > CFG.settingsGD.CIV_NAMES_MIN_SCALE_OF_FONT)) continue;
                                 if (CFG.map.getMpC().getSecondSideOfMap()) {
                                     CFG.core.getCiv(lRegions_Civs.get(i)).getCivRegion(lRegions_Civs_RegionsID.get(i).get(j)).drawCivilizationName(oSB, CFG.core.getCiv(lRegions_Civs.get(i)).getCivRegion(lRegions_Civs_RegionsID.get(i).get(j)).getProvince(CFG.core.getCiv(lRegions_Civs.get(i)).getCivRegion(lRegions_Civs_RegionsID.get(i).get(j)).getShortestPath().get(0)), CFG.core.getCiv(lRegions_Civs.get(i)).getCivRegion(lRegions_Civs_RegionsID.get(i).get(j)).getFontScale());
                                     CFG.core.getCiv(lRegions_Civs.get(i)).getCivRegion(lRegions_Civs_RegionsID.get(i).get(j)).drawCivilizationName_SecondSideOfMap(oSB, CFG.core.getCiv(lRegions_Civs.get(i)).getCivRegion(lRegions_Civs_RegionsID.get(i).get(j)).getProvince(CFG.core.getCiv(lRegions_Civs.get(i)).getCivRegion(lRegions_Civs_RegionsID.get(i).get(j)).getShortestPath().get(0)), CFG.core.getCiv(lRegions_Civs.get(i)).getCivRegion(lRegions_Civs_RegionsID.get(i).get(j)).getFontScale());
@@ -2749,8 +2751,8 @@ public class Render {
         CIV_NAMES_START_DRAWING_NAMES_MAP_SCALE = 1.0f;
         CIVILIZATION_NAMES_ALPHA = 1.0f;
         CIVILIZATIONS_NAMES_TIME = 0L;
-        lRegions_Civs = new ArrayList<Integer>();
-        lRegions_Civs_RegionsID = new ArrayList<List<Integer>>();
+        lRegions_Civs = new com.badlogic.gdx.utils.IntArray();
+        lRegions_Civs_RegionsID = new ArrayList<com.badlogic.gdx.utils.IntArray>();
         diploAnimations = new ArrayList<DiploAnimation>();
         iDiploAnimationsSize = 0;
     }

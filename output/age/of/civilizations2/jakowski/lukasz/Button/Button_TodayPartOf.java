@@ -31,7 +31,7 @@ extends ButtonM {
         super.init("" + (nCivID < 0 ? CFG.lang.get("Undiscovered") : CFG.core.getCiv(nCivID).getCivName()), 0, iPosX, iPosY, iWidth, iHeight, isClickable, true, false, false, null);
         this.iCivID = nCivID;
         this.sPerc = "[" + nPerc + "%]";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sPerc);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sPerc);
         this.iPercWidth = (int)CFG.glyphLay.width;
     }
 

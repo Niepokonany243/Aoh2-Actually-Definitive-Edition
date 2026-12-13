@@ -34,7 +34,7 @@ extends ButtonM {
         this.iProvinceID = nProvinceID;
         this.iLargestNationality = CFG.core.getProv(this.iProvinceID).getCivId();
         this.sPopulation = "" + totalPop;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), "" + this.sPopulation);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), "" + this.sPopulation);
         this.iPopulationWidth = (int)CFG.glyphLay.width;
         this.isAssimiliate = isAssimiliate;
     }

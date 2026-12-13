@@ -69,7 +69,7 @@ extends TextActionInfo {
         this.iNumOfUnits = nCurrent;
         int tempNewBalance = (int)((float)this.iBalance - CFG.gameUpdate.getMilitaryUpkeep_WithAllRecruitmentsInProcess(CFG.core.getActiveProvID(), this.iNumOfUnits, CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()));
         this.sBalance = CFG.getNumberWthSpaces("" + tempNewBalance);
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.sBalance);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.sBalance);
         this.iBalanceWidth = (int)(CFG.glyphLay.width * 0.8f);
         this.oColorBalance = tempNewBalance > 0 ? CFG.COLOR_POSITIVE : (tempNewBalance == 0 ? CFG.COLOR_NEUTRAL : CFG.COLOR_NEGATIVE_2);
     }

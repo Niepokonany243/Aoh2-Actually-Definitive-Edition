@@ -45,11 +45,11 @@ extends ButtonStats {
         this.sPopulation = CFG.getNumberWthSpaces("" + iPopulation);
         this.iRevolutionaryRisk = iRevolutionaryRisk;
         this.iProvinces = nProvinces;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sPopulation);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sPopulation);
         this.iPopulationWidth = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), "" + this.iProvinces);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), "" + this.iProvinces);
         this.iProvincesWidth = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), "" + iRevolutionaryRisk + "%");
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), "" + iRevolutionaryRisk + "%");
         this.iRevolutionaryRiskWidth = (int)CFG.glyphLay.width;
     }
 

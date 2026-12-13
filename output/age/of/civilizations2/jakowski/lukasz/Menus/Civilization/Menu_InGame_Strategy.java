@@ -27,12 +27,12 @@ public class Menu_InGame_Strategy extends Menu {
             return;
         }
 
-        menuElements.add(new Text_Static("-------------------", -1, CFG.PADD, tY, fixedStrategyWidth - CFG.PADD * 2, CFG.BUTTON_H / 2));
+        menuElements.add(new Text_Static("-------------------", -1, CFG.PADD, tY, tempWidth - CFG.PADD * 2, CFG.BUTTON_H / 2));
         tY += CFG.BUTTON_H / 2 + CFG.PADD;
 
         if (MilitaryRealism.isEnabled()) {
             String currName = civ.civGD.mobilizationManualLevel <= 0 ? "Auto" : GameValues.gvMilitaryRealism.MOBILIZATION_NAME[civ.civGD.mobilizationManualLevel - 1];
-            menuElements.add(new Button_Game_Checkbox("Mobilisation: " + currName, CFG.PADD, CFG.PADD, tY, fixedStrategyWidth - CFG.PADD * 2, true, Menu_InGame_Strategy.mobilizationExpanded) {
+            menuElements.add(new Button_Game_Checkbox("Mobilisation: " + currName, CFG.PADD, CFG.PADD, tY, tempWidth - CFG.PADD * 2, true, Menu_InGame_Strategy.mobilizationExpanded) {
                 @Override
                 public void actionElem(int iID) {
                     Menu_InGame_Strategy.mobilizationExpanded = !Menu_InGame_Strategy.mobilizationExpanded;
@@ -102,7 +102,7 @@ public class Menu_InGame_Strategy extends Menu {
                     float atk = mobIdx < 0 ? 0.0f : (mobIdx < GameValues.gvMilitaryRealism.MOBILIZATION_ATTACK_BONUS.length ? GameValues.gvMilitaryRealism.MOBILIZATION_ATTACK_BONUS[mobIdx] : 0.0f);
                     float def = mobIdx < 0 ? 0.0f : (mobIdx < GameValues.gvMilitaryRealism.MOBILIZATION_DEFENSE_BONUS.length ? GameValues.gvMilitaryRealism.MOBILIZATION_DEFENSE_BONUS[mobIdx] : 0.0f);
                     String label = mobIdx < 0 ? "Auto" : GameValues.gvMilitaryRealism.MOBILIZATION_NAME[mobIdx];
-                    menuElements.add(new Button_Game_Checkbox(label, CFG.PADD, CFG.PADD, tY, fixedStrategyWidth - CFG.PADD * 2, true, isSelected) {
+                    menuElements.add(new Button_Game_Checkbox(label, CFG.PADD, CFG.PADD, tY, tempWidth - CFG.PADD * 2, true, isSelected) {
                         @Override
                         public void actionElem(int iID) {
                             MilitaryRealism.setManualMobilization(civ.getCivId(), mobIdx);
@@ -154,7 +154,7 @@ public class Menu_InGame_Strategy extends Menu {
         }
 
         
-        menuElements.add(new Button_Game_Checkbox("Auto-Assimilation", CFG.PADD, CFG.PADD, tY, fixedStrategyWidth - CFG.PADD * 2, true, civ.civGD.autoAssimilation) {
+        menuElements.add(new Button_Game_Checkbox("Auto-Assimilation", CFG.PADD, CFG.PADD, tY, tempWidth - CFG.PADD * 2, true, civ.civGD.autoAssimilation) {
             @Override
             public void actionElem(int iID) { 
                 civ.civGD.autoAssimilation = !civ.civGD.autoAssimilation; 
@@ -163,7 +163,7 @@ public class Menu_InGame_Strategy extends Menu {
         });
         tY += CFG.BUTTON_H + CFG.PADD;
 
-        menuElements.add(new Button_Game_Checkbox("Auto-Happiness", CFG.PADD, CFG.PADD, tY, fixedStrategyWidth - CFG.PADD * 2, true, civ.civGD.autoHappiness) {
+        menuElements.add(new Button_Game_Checkbox("Auto-Happiness", CFG.PADD, CFG.PADD, tY, tempWidth - CFG.PADD * 2, true, civ.civGD.autoHappiness) {
             @Override
             public void actionElem(int iID) { 
                 civ.civGD.autoHappiness = !civ.civGD.autoHappiness; 
@@ -172,7 +172,7 @@ public class Menu_InGame_Strategy extends Menu {
         });
         tY += CFG.BUTTON_H + CFG.PADD;
 
-        menuElements.add(new Button_Game_Checkbox("Auto-Investment", CFG.PADD, CFG.PADD, tY, fixedStrategyWidth - CFG.PADD * 2, true, civ.civGD.autoInvest) {
+        menuElements.add(new Button_Game_Checkbox("Auto-Investment", CFG.PADD, CFG.PADD, tY, tempWidth - CFG.PADD * 2, true, civ.civGD.autoInvest) {
             @Override
             public void actionElem(int iID) { 
                 civ.civGD.autoInvest = !civ.civGD.autoInvest; 
@@ -181,7 +181,7 @@ public class Menu_InGame_Strategy extends Menu {
         });
         tY += CFG.BUTTON_H + CFG.PADD;
 
-        menuElements.add(new Button_Game_Checkbox("Auto-Building", CFG.PADD, CFG.PADD, tY, fixedStrategyWidth - CFG.PADD * 2, true, civ.civGD.autoBuild) {
+        menuElements.add(new Button_Game_Checkbox("Auto-Building", CFG.PADD, CFG.PADD, tY, tempWidth - CFG.PADD * 2, true, civ.civGD.autoBuild) {
             @Override
             public void actionElem(int iID) { 
                 civ.civGD.autoBuild = !civ.civGD.autoBuild; 
@@ -192,7 +192,7 @@ public class Menu_InGame_Strategy extends Menu {
         tY += CFG.BUTTON_H + CFG.PADD;
 
         if (civ.civGD.autoBuild) {
-            int subW = (fixedStrategyWidth - CFG.PADD * 4) / 4;
+            int subW = (tempWidth - CFG.PADD * 4) / 4;
             menuElements.add(new Button_Game_Checkbox("Farm", CFG.PADD, CFG.PADD, tY, subW, true, civ.civGD.autoBuild_Farm) {
                 @Override
                 public void actionElem(int iID) { civ.civGD.autoBuild_Farm = !civ.civGD.autoBuild_Farm; this.setCheckboxSt(civ.civGD.autoBuild_Farm); }
@@ -211,7 +211,7 @@ public class Menu_InGame_Strategy extends Menu {
             });
             tY += CFG.BUTTON_H + CFG.PADD;
 
-            menuElements.add(new Slider(CFG.PADD, tY, fixedStrategyWidth - CFG.PADD * 2, CFG.BUTTON_H / 2, 1, 100, civ.civGD.autoBuildTurns) {
+            menuElements.add(new Slider(CFG.PADD, tY, tempWidth - CFG.PADD * 2, CFG.BUTTON_H / 2, 1, 100, civ.civGD.autoBuildTurns) {
                 @Override
                 public void updateSlider(int nX) {
                     super.updateSlider(nX);
@@ -223,11 +223,11 @@ public class Menu_InGame_Strategy extends Menu {
             tY += CFG.BUTTON_H / 2 + CFG.PADD;
         }
 
-        menuElements.add(new Text_Static("---------", -1, CFG.PADD, tY, fixedStrategyWidth - CFG.PADD * 2, CFG.BUTTON_H / 2));
+        menuElements.add(new Text_Static("---------", -1, CFG.PADD, tY, tempWidth - CFG.PADD * 2, CFG.BUTTON_H / 2));
         tY += CFG.BUTTON_H / 2 + CFG.PADD;
 
         
-        menuElements.add(new Slider(CFG.PADD, tY, fixedStrategyWidth - CFG.PADD * 2, CFG.BUTTON_H / 2, 1, 100, (int)(civ.civGD.autoHappinessMaxMoney * 100)) {
+        menuElements.add(new Slider(CFG.PADD, tY, tempWidth - CFG.PADD * 2, CFG.BUTTON_H / 2, 1, 100, (int)(civ.civGD.autoHappinessMaxMoney * 100)) {
             @Override
             public void updateSlider(int nX) {
                 super.updateSlider(nX);
@@ -239,7 +239,7 @@ public class Menu_InGame_Strategy extends Menu {
         });
         tY += CFG.BUTTON_H / 2 + CFG.PADD;
 
-        menuElements.add(new Slider(CFG.PADD, tY, fixedStrategyWidth - CFG.PADD * 2, CFG.BUTTON_H / 2, 1, 100, civ.civGD.autoHappinessTurns) {
+        menuElements.add(new Slider(CFG.PADD, tY, tempWidth - CFG.PADD * 2, CFG.BUTTON_H / 2, 1, 100, civ.civGD.autoHappinessTurns) {
             @Override
             public void updateSlider(int nX) {
                 super.updateSlider(nX);
@@ -251,7 +251,7 @@ public class Menu_InGame_Strategy extends Menu {
         });
         tY += CFG.BUTTON_H / 2 + CFG.PADD;
 
-        menuElements.add(new Slider(CFG.PADD, tY, fixedStrategyWidth - CFG.PADD * 2, CFG.BUTTON_H / 2, 1, 100, (int)(civ.civGD.autoHappinessThreshold * 100)) {
+        menuElements.add(new Slider(CFG.PADD, tY, tempWidth - CFG.PADD * 2, CFG.BUTTON_H / 2, 1, 100, (int)(civ.civGD.autoHappinessThreshold * 100)) {
             @Override
             public void updateSlider(int nX) {
                 super.updateSlider(nX);
@@ -263,7 +263,7 @@ public class Menu_InGame_Strategy extends Menu {
         tY += CFG.BUTTON_H / 2 + CFG.PADD;
 
 
-        menuElements.add(new Slider(CFG.PADD, tY, fixedStrategyWidth - CFG.PADD * 2, CFG.BUTTON_H / 2, 1, 100, (int)(civ.civGD.autoAssimilationThreshold * 100)) {
+        menuElements.add(new Slider(CFG.PADD, tY, tempWidth - CFG.PADD * 2, CFG.BUTTON_H / 2, 1, 100, (int)(civ.civGD.autoAssimilationThreshold * 100)) {
             @Override
             public void updateSlider(int nX) {
                 super.updateSlider(nX);

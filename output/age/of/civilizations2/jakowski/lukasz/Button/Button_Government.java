@@ -24,7 +24,7 @@ extends Button_Build {
         super(sText, nImageID, nCost, nMovementCost, iPosX, iPosY, iWidth, true, false, 0, 0.0f);
         this.sProvinceName = sProvinceID;
         this.sDate = CFG.lang.get("RequiredTechnologyLevel") + ": ";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sDate);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sDate);
         this.iDateWidth = (int)CFG.glyphLay.width;
         this.setMin((int)(GameValues.gvGovernment.CHANGE_GOV_REQUIRED_TECH * 100.0f));
     }
@@ -56,7 +56,7 @@ extends Button_Build {
     public void setMin(int iMin) {
         this.sEconomy = "" + (float)iMin / 100.0f;
         this.oColor = (float)iMin / 100.0f <= CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getTechLevel() ? CFG.COLOR_TECHNOLOGY : CFG.COLOR_NEGATIVE_2;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sEconomy);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sEconomy);
         this.iEconomyWidth = (int)CFG.glyphLay.width;
     }
 }

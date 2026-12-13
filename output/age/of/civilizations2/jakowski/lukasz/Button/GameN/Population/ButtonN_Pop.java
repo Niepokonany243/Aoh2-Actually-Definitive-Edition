@@ -43,10 +43,10 @@ extends ButtonM {
         this.iImageID = iImageID;
         this.textColor = textColor;
         this.sDeaths = nPop;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID2), this.sDeaths);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID2), this.sDeaths);
         this.iDeathsWidth = (int)CFG.glyphLay.width;
         this.sDeathsTEXT = sTextLeft;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID2), this.sDeathsTEXT);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID2), this.sDeathsTEXT);
         this.iDeathsTEXTWidth = (int)CFG.glyphLay.width;
     }
 
@@ -215,7 +215,7 @@ extends ButtonM {
     @Override
     public void setMin(int iMin) {
         this.sDeaths = CFG.getNumberWthSpaces("" + iMin);
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID2), this.sDeaths);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID2), this.sDeaths);
         this.iDeathsWidth = (int)CFG.glyphLay.width;
     }
 }

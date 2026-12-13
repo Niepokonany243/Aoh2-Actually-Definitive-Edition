@@ -261,13 +261,13 @@ extends Menu {
         this.getMenuElem(5).setTextE(CFG.lang.get("ExitGame"));
         CFG.sTOTAL = CFG.lang.get("Total");
         CFG.sTOTAL_WORLDS_POPULATION = CFG.lang.get("WorldsPopulation");
-        CFG.glyphLay.setText(CFG.fontMain.get(0), CFG.sLoading);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), CFG.sLoading);
         CFG.iLoadingWidth = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), CFG.gLG());
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), CFG.gLG());
         CFG.iJGW = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(0), "presents");
+        CFG.setGlyphLayText(CFG.fontMain.get(0), "presents");
         CFG.iJGPW = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(0), "Age of History 2: Definitive Edition");
+        CFG.setGlyphLayText(CFG.fontMain.get(0), "Age of History 2: Definitive Edition");
         CFG.iAgeOfCivilizationsWidth = (int)CFG.glyphLay.width;
         this.getMenuElem(6).setTextE("Age of History 2: Definitive Edition");
     }

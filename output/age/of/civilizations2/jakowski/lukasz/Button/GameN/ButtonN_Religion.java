@@ -45,17 +45,17 @@ extends ButtonM {
         super.init(sText, 0, iPosX, iPosY, iWidth, CFG.BUTTON_H, true, true, false, false);
         this.civID = civID > 0 ? civID : -1;
         this.sPopulation = population;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sPopulation);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sPopulation);
         this.iPopulationWidth = (int)CFG.glyphLay.width;
         this.religionID = nReligionID;
         this.oColor = nColor;
         this.iImageID = iImageID;
         this.textColor = textColor;
         this.sDeaths = nPop;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sDeaths);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sDeaths);
         this.iDeathsWidth = (int)CFG.glyphLay.width;
         this.sDeathsTEXT = sTextLeft;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sDeathsTEXT);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sDeathsTEXT);
         this.iDeathsTEXTWidth = (int)CFG.glyphLay.width;
     }
 

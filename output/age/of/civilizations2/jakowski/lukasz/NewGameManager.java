@@ -743,7 +743,7 @@ public class NewGameManager {
                             }
                             if (ownsAllAtStart) {
                                 CFG.core.getCiv(k).addBlockedFormable(CFG.formableCivs_GameData.getFormableCivTag());
-                                if (CFG.LOGs) {
+                                if (CFG.DEBUG_FORM_CIV) {
                                     System.out.println("[FORM_CIV] New game: blocked formable " + CFG.formableCivs_GameData.getFormableCivTag() + " for civilization " + k + " (" + CFG.core.getCiv(k).getCivTag() + ") - owns all its provinces at start");
                                 }
                             }

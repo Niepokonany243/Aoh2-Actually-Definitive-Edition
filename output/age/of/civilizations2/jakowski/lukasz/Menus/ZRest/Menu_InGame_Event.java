@@ -222,7 +222,7 @@ extends Menu {
             } else {
                 this.sEventDate = GameCalendar.getCurrDate();
             }
-            CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sEventDate);
+            CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sEventDate);
             this.iEventDateWidth = (int)CFG.glyphLay.width;
         }
         catch (Exception exception) {

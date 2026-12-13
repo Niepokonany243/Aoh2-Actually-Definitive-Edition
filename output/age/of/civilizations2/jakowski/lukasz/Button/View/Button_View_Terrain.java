@@ -23,7 +23,7 @@ extends ButtonM {
         this.row = iRow % 2 == 0;
         this.iTerrainID = nTerrainID;
         this.sPopulation = "" + nNum;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), "" + this.sPopulation);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), "" + this.sPopulation);
         this.iPopulationWidth = (int)CFG.glyphLay.width;
     }
 

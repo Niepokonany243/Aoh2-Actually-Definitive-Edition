@@ -55,6 +55,23 @@ public final class PerfAnalyzer {
         "main"        // Android main UI thread fallback
     };
 
+    // GPU strings are captured once on the GL thread (see captureGlInfo): querying
+    // GL from any other thread - like the PerfAnalyzer sampler - segfaults the driver.
+    public static volatile String glRenderer = "?";
+    public static volatile String glVendor = "?";
+    public static volatile String glVersion = "?";
+
+    /** Must be called on the OpenGL thread, once, after the renderer is initialized. */
+    public static void captureGlInfo() {
+        try {
+            if (Gdx.gl == null) return;
+            glRenderer = Gdx.gl.glGetString(com.badlogic.gdx.graphics.GL20.GL_RENDERER);
+            glVendor = Gdx.gl.glGetString(com.badlogic.gdx.graphics.GL20.GL_VENDOR);
+            glVersion = Gdx.gl.glGetString(com.badlogic.gdx.graphics.GL20.GL_VERSION);
+        } catch (Throwable ignore) {
+        }
+    }
+
     private static boolean isAndroid() {
         try {
             return Gdx.app != null && Gdx.app.getType() == com.badlogic.gdx.Application.ApplicationType.Android;

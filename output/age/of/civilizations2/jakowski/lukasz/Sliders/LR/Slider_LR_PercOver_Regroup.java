@@ -57,7 +57,7 @@ extends Slider_LR_PercOver {
     }
 
     public final void updateProvinces() {
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sProvinces);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sProvinces);
         this.provincesW = (int)CFG.glyphLay.width;
         this.provincesH = (int)CFG.glyphLay.height;
     }

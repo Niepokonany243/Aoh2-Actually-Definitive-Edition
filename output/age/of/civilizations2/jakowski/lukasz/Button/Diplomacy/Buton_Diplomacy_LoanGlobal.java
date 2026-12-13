@@ -42,13 +42,13 @@ extends ButtonStats {
         this.iCivA = iCivA;
         this.iMoneyPerTurn = iMoneyPerTurn;
         this.sTurnLeft = CFG.lang.get("TurnsX", iTurnsLeft) + " ";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sTurnLeft);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sTurnLeft);
         this.iTurnLeftWidth = (int)CFG.glyphLay.width;
         this.sCivName = CFG.core.getCiv(iCivA).getCivName() + ": ";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sCivName);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sCivName);
         this.iCivNameWidth = (int)CFG.glyphLay.width;
         this.sTurnLeftDate = "[" + GameCalendar.getDate_ByTurnID(GameCalendar.TURNID + iTurnsLeft) + "]";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sTurnLeftDate);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sTurnLeftDate);
         this.iTurnLeftDateWidth = (int)CFG.glyphLay.width;
     }
 

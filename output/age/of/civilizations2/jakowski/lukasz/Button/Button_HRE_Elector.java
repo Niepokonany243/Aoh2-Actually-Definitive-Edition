@@ -38,7 +38,7 @@ extends ButtonM {
         this.iCivID = nCivID;
         this.iVotesFor = votesFor;
         this.sPopulation = CFG.lang.get("VotesFor") + ":";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), "" + this.sPopulation);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), "" + this.sPopulation);
         this.iPopulationWidth = (int)CFG.glyphLay.width;
     }
 

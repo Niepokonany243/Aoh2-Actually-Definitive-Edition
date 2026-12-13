@@ -27,7 +27,7 @@ extends Button_Diplomacy_Opinion {
     public Button_Diplomacy_Opinion2(int nCivID, int nOpinion, int nOpinion2, int iTextPositionX, int iPosX, int iPosY, int iWidth, int iHeight, boolean isClickable) {
         super(nCivID, nOpinion, iTextPositionX, iPosX, iPosY, iWidth, iHeight, isClickable);
         this.sText2 = "" + nOpinion2;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sText2);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sText2);
         this.iText2Width = (int)CFG.glyphLay.width;
         this.textColor2 = this.getOpinionColor(nOpinion2);
     }

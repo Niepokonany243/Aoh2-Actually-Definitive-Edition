@@ -55,7 +55,7 @@ extends Menu {
             tPosX += IMGManager.getIMG(Images.topFlagFrame).getWidth() + CFG.PADD;
             this.lCivsTags.add(CFG.core.getCiv(i).getCivTag());
         }
-        CFG.glyphLay.setText(CFG.fontMain.get(0), CFG.lang.get("SelectCivilization"));
+        CFG.setGlyphLayText(CFG.fontMain.get(0), CFG.lang.get("SelectCivilization"));
         tPosX = 0;
         tPosX = CFG.glyphLay.width + (float)(CFG.PADD * 4) > (float)CFG.BUTTON_W ? (int)(CFG.glyphLay.width + (float)(CFG.PADD * 4)) : CFG.BUTTON_W + CFG.PADD * 4;
         menuElements.add(new Button_Transparent(0, 0, ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getPosXE() + ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getWidthE(), CFG.BUTTON_H + CFG.PADD * 2, true));

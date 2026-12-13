@@ -80,7 +80,7 @@ extends Menu {
             public void setTextE(String sText) {
                 super.setTextE(sText);
                 this.sKey = "Q";
-                CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sKey);
+                CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sKey);
                 this.iKeyWidth = (int)CFG.glyphLay.width;
             }
 
@@ -166,7 +166,7 @@ extends Menu {
             public void setTextE(String sText) {
                 super.setTextE(sText);
                 this.sKey = "W";
-                CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sKey);
+                CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sKey);
                 this.iKeyWidth = (int)CFG.glyphLay.width;
             }
 
@@ -185,7 +185,7 @@ extends Menu {
                         this.iTextBWidth = 0;
                     } else {
                         this.textB = CFG.getNumber_SHORT(CFG.gameAction.gMARY(CFG.core.getActiveProvID(), CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()));
-                        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID2), this.textB);
+                        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID2), this.textB);
                         this.iTextBWidth = (int)CFG.glyphLay.width;
                     }
                 }
@@ -329,7 +329,7 @@ extends Menu {
             public void setTextE(String sText) {
                 super.setTextE(sText);
                 this.sKey = "E";
-                CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sKey);
+                CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sKey);
                 this.iKeyWidth = (int)CFG.glyphLay.width;
             }
 
@@ -395,7 +395,7 @@ extends Menu {
             public void setTextE(String sText) {
                 super.setTextE(sText);
                 this.sKey = "R";
-                CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sKey);
+                CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sKey);
                 this.iKeyWidth = (int)CFG.glyphLay.width;
             }
 
@@ -461,7 +461,7 @@ extends Menu {
             public void setTextE(String sText) {
                 super.setTextE(sText);
                 this.sKey = "T";
-                CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sKey);
+                CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sKey);
                 this.iKeyWidth = (int)CFG.glyphLay.width;
             }
 
@@ -643,7 +643,7 @@ extends Menu {
             public void setTextE(String sText) {
                 super.setTextE(sText);
                 this.sKey = "Y";
-                CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sKey);
+                CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sKey);
                 this.iKeyWidth = (int)CFG.glyphLay.width;
             }
 
@@ -1273,7 +1273,7 @@ extends Menu {
                 this.getMenuElem(5).setClickable(Core.uncivilizedCanMigrate_FromProv(CFG.core.getActiveProvID(), CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()));
                 if (!this.getMenuElem(5).getIsClickable()) {
                     this.sMigration = CFG.lang.get("TurnsX", CFG.core.uncivilizedCanMigrate_FromProvince_NumOfTurns(CFG.core.getActiveProvID(), CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()));
-                    CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sMigration);
+                    CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sMigration);
                     this.iMigrationWidth = (int)CFG.glyphLay.width;
                 }
             }

@@ -38,13 +38,13 @@ extends Text {
         this.sText_Progress = sText_Progress;
         this.sText_ProgressPerc = sText_ProgressPerc;
         this.sText_CurrentProgress = sText_CurrentProgress;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sText2);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sText2);
         this.iText2Width = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sText_Progress);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sText_Progress);
         this.iText_ProgressWidth = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sText_CurrentProgress);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sText_CurrentProgress);
         this.iText_CurrentProgressWidth = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sText_ProgressPerc);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sText_ProgressPerc);
         this.iText_ProgressPercWidth = (int)CFG.glyphLay.width;
     }
 
@@ -112,7 +112,7 @@ extends Text {
         }
         this.sText_Spendings = " + " + CFG.getNumberWthSpaces("" + iMin) + percText;
         this.colorSpendings = iMin <= 0 ? CFG.COLOR_NEUTRAL : CFG.COLOR_NEUTRAL2;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sText_Spendings);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sText_Spendings);
         this.iText_SpendingsWidth = (int)CFG.glyphLay.width;
     }
 }

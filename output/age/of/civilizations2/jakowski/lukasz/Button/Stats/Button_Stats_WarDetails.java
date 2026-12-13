@@ -57,9 +57,9 @@ extends ButtonStats {
         this.iCivilianDeaths = CFG.getNumberWthSpaces("" + iCivilianDeaths);
         this.iEconomicLosses = CFG.getNumberWthSpaces("" + iEconomicLosses);
         this.iParticipation = iParticipation;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.iCivilianDeaths);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.iCivilianDeaths);
         this.iCivilianDeathsWidth = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.iEconomicLosses);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.iEconomicLosses);
         this.iEconomicLossesWidth = (int)CFG.glyphLay.width;
         this.sProvinces = CFG.lang.get("Provinces") + ": " + iProvinces + "/" + iProvincesTotal + (iProvinces != iProvincesTotal ? (iProvinces > iProvincesTotal ? " [" + (iProvinces - iProvincesTotal) + " " + CFG.lang.get("Occupied") + "]" : " [" + (iProvincesTotal - iProvinces) + " " + CFG.lang.get("Lost") + "]") : "");
         this.oColorParticipation = iParticipation == 0 ? CFG.COLOR_TEXT_GRAY_NS : CFG.COLOR_NEUTRAL;

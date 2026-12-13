@@ -38,7 +38,7 @@ extends ButtonM {
         this.iReleaseCivID = iReleaseCivID;
         this.toReleaseByCivID = toReleaseByCivID;
         this.sValue = "" + costRelease;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sValue);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sValue);
         this.iValueWidth = (int)CFG.glyphLay.width;
         MAX_WDITH_LEFT = Math.max((int)((float)IMGManager.getIMG(Images.city).getWidth() * this.getImageScale(IMGManager.getIMG(Images.city).getHeight())), (int)((float)IMGManager.getIMG(Images.flagRectSmall).getWidth() * this.getImageScale2(Images.flagRectSmall))) + CFG.PADD * 4;
     }

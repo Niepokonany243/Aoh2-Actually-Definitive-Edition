@@ -7074,9 +7074,9 @@ lbl94:
     public final void drawProvinceArmyWithFlag_Recruit(SpriteBatch oSB, int tCenterX, int tCenterY, int nCivID, long nArmy, int nArmyWidth, int nTurns) {
         int tFlagWidth = (int)((float)IMGManager.getIMG(Images.armyLeft).getWidth() * CFG.armyDrawScale);
         String sArmy = CFG.getNumber_SHORT_ARMY(nArmy);
-        CFG.glyphLay.setText(CFG.fontArmy, sArmy);
+        CFG.setGlyphLayText(CFG.fontArmy, sArmy);
         nArmyWidth = (int)(CFG.glyphLay.width * CFG.armyDrawScale);
-        CFG.glyphLay.setText(CFG.fontArmy, "" + nTurns);
+        CFG.setGlyphLayText(CFG.fontArmy, "" + nTurns);
         int nTurnsWidth = (int)(CFG.glyphLay.width * CFG.armyDrawScale);
         float tIconScale = (float)CFG.ARMY_HEIGHT * 0.7f / (float)IMGManager.getIMG(Images.time).getHeight();
         int tIconWidth = (int)((float)IMGManager.getIMG(Images.time).getWidth() * tIconScale);
@@ -7105,9 +7105,9 @@ lbl94:
     public final void drawProvinceArmyWithFlag_Recruit2(SpriteBatch oSB, int tCenterX, int tCenterY, int nCivID, long nArmy, int nArmyWidth, int nTurns) {
         int tFlagWidth = (int)((float)IMGManager.getIMG(Images.armyLeft).getWidth() * CFG.armyDrawScale);
         String sArmy = CFG.getNumber_SHORT_ARMY(nArmy);
-        CFG.glyphLay.setText(CFG.fontArmy, sArmy);
+        CFG.setGlyphLayText(CFG.fontArmy, sArmy);
         nArmyWidth = (int)(CFG.glyphLay.width * CFG.armyDrawScale);
-        CFG.glyphLay.setText(CFG.fontArmy, "" + nTurns);
+        CFG.setGlyphLayText(CFG.fontArmy, "" + nTurns);
         int nTurnsWidth = (int)(CFG.glyphLay.width * CFG.armyDrawScale);
         float tIconScale = (float)CFG.ARMY_HEIGHT * 0.7f / (float)IMGManager.getIMG(Images.time).getHeight();
         int tIconWidth = (int)((float)IMGManager.getIMG(Images.time).getWidth() * tIconScale);
@@ -9957,7 +9957,7 @@ lbl94:
                             }
                             if (Menu_InGame_Plunder.iProvinceID >= 0) {
                                 int tempCurrArmy = (int)CFG.menus.getInGame_Plunder().getMenuElem(1).getCurrLong();
-                                CFG.glyphLay.setText(CFG.fontArmy, "" + tempCurrArmy);
+                                CFG.setGlyphLayText(CFG.fontArmy, "" + tempCurrArmy);
                                 tArmyWidth = (int)CFG.glyphLay.width;
                                 Core.this.drawProvinceArmyWithFlag_Plunder(oSB, (int)((float)(Core.this.getProv(Menu_InGame_Plunder.iProvinceID).getCeX() + Core.this.getProv(Menu_InGame_Plunder.iProvinceID).getShPX() + Core.this.getProv(Menu_InGame_Plunder.iProvinceID).getTranslateProvPosX()) * nScale), Core.this.getDrawProvinceArmy_EndPosY(Menu_InGame_Plunder.iProvinceID, nScale) + (CFG.ARMY_HEIGHT + CFG.ARMY_BG_EXTRA_HEIGHT * 2) / 2 + CFG.ARMY_BG_EXTRA_HEIGHT, CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), tempCurrArmy, tArmyWidth);
                             }
@@ -9991,13 +9991,13 @@ lbl94:
                                 for (int a = AMRCT.size() - 1; a >= 0; --a) {
                                     if (!Core.this.getProv(Core.AMRCT.get((int)a).OBC).getDrawProv()) continue;
                                     long tempCurrArmy = Core.AMRCT.get((int)a).SPR;
-                                    CFG.glyphLay.setText(CFG.fontArmy, "" + tempCurrArmy);
+                                    CFG.setGlyphLayText(CFG.fontArmy, "" + tempCurrArmy);
                                     int tArmyWidth2 = (int)CFG.glyphLay.width;
                                     Core.this.drawProvinceArmyWithFlag_Recruit2(oSB, (int)((float)(Core.this.getProv(Core.AMRCT.get((int)a).OBC).getCeX() + Core.this.getProv(Core.AMRCT.get((int)a).OBC).getShPX() + Core.this.getProv(Core.AMRCT.get((int)a).OBC).getTranslateProvPosX()) * nScale), Core.this.getDrawProvinceArmy_EndPosY(Core.AMRCT.get((int)a).OBC, nScale) + (CFG.ARMY_HEIGHT + CFG.ARMY_BG_EXTRA_HEIGHT * 2) / 2 + CFG.ARMY_BG_EXTRA_HEIGHT, CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), tempCurrArmy, tArmyWidth2, Core.this.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getRecruitmentTurns());
                                 }
                             } else if (CFG.menus.getInGame_ProvinceRecruit_Instantly().getVisibleM() && Core.this.getProv(Core.this.getActiveProvID()).getDrawProv()) {
                                 int tempCurrArmy = (int)CFG.menus.getInGame_ProvinceRecruit_Instantly().getMenuElem(2).getCurrLong();
-                                CFG.glyphLay.setText(CFG.fontArmy, "" + tempCurrArmy);
+                                CFG.setGlyphLayText(CFG.fontArmy, "" + tempCurrArmy);
                                 tArmyWidth = (int)CFG.glyphLay.width;
                                 Core.this.drawProvinceArmyWithFlag_Recruit(oSB, (int)((float)(Core.this.getProv(Core.this.getActiveProvID()).getCeX() + Core.this.getProv(Core.this.getActiveProvID()).getShPX() + Core.this.getProv(Core.this.getActiveProvID()).getTranslateProvPosX()) * nScale), Core.this.getDrawProvinceArmy_EndPosY(Core.this.getActiveProvID(), nScale) + (CFG.ARMY_HEIGHT + CFG.ARMY_BG_EXTRA_HEIGHT * 2) / 2 + CFG.ARMY_BG_EXTRA_HEIGHT, CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), tempCurrArmy, tArmyWidth, 0);
                             }

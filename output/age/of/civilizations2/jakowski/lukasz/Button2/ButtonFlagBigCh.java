@@ -60,7 +60,7 @@ extends ButtonM {
             this.init(CFG.lang.getCiv(nCivTag), this.iTextPositionX, iPosX, iPosY, ButtonFlagBigCh.getButtonW(), ButtonFlagBigCh.getButtonH(), isClickable, true, false, false);
             try {
                 this.sPlayAs = CFG.lang.getCiv(ChallengesManager.challengeList.get((int)id).PLAY_AS);
-                CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sPlayAs);
+                CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sPlayAs);
                 this.iPlayAsW = (int)CFG.glyphLay.width;
             }
             catch (Exception ex) {
@@ -76,7 +76,7 @@ extends ButtonM {
         tWMax = 0;
         while (this.iPlayAsW > this.getWidthE() - CFG.PADD && this.sPlayAs.length() > 5 && ++tWMax < 100) {
             this.sPlayAs = this.sPlayAs.substring(0, Math.max(1, this.sPlayAs.length() - 3)) + "..";
-            CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sPlayAs);
+            CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sPlayAs);
             this.iPlayAsW = (int)CFG.glyphLay.width;
         }
     }
@@ -206,7 +206,7 @@ extends ButtonM {
             String iYear = "";
             int iYearW = 0;
             iYear = "" + CFG.gameAges.getYear(CFG.core.getGameScenars().getScenarioYearID(scenarioID));
-            CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD), iYear);
+            CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD), iYear);
             iYearW = (int)CFG.glyphLay.width;
             Renderer.drawTextWithShadow(oSB, CFG.FONT_BOLD, iYear, pX + IMGManager.getIMG(Images.flagBigOver).getWidth() / 2 - iYearW / 2, pY + IMGManager.getIMG(Images.flagBigOver).getHeight() - CFG.PADD * 2 - CFG.TEXT_HEIGHT_DEFAULT, CFG.COLOR_TEXT_NUM_OF_PROVINCES);
         }

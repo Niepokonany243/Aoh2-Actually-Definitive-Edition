@@ -65,7 +65,7 @@ extends Menu {
         ArrayList<MenuElemUI> menuElements = new ArrayList<MenuElemUI>();
         this.box = new Menu_InGame_ProvInfoSmall.Box();
         this.box.iProvinceName = CFG.XXXHDPI ? 6 : (CFG.XXHDPI ? 6 : (CFG.XHDPI ? 5 : 4));
-        CFG.glyphLay.setText(CFG.fontMain.get(0), CFG.lang.get("NextTurn"));
+        CFG.setGlyphLayText(CFG.fontMain.get(0), CFG.lang.get("NextTurn"));
         int tempWidth = CFG.glyphLay.width + (float)(CFG.PADD * 4) > (float)CFG.BUTTON_W ? (int)(CFG.glyphLay.width + (float)(CFG.PADD * 4)) : CFG.BUTTON_W;
         menuElements.add(new Button_GameNextTurn(null, -1, CFG.GAMEWIDTH - tempWidth - CFG.PADD - CFG.map.getMpB().getMinimapWidth(), CFG.PADD, tempWidth, true){
 

@@ -117,6 +117,8 @@ public class GameLogger {
         public void error(String tag, String message) {
             delegate.error(tag, message);
             appendLine(tag, message);
+            // Errors are rare and may be the last thing before a crash: get them on disk now.
+            flush();
         }
 
         @Override
@@ -124,6 +126,7 @@ public class GameLogger {
             delegate.error(tag, message, exception);
             appendLine(tag, message);
             appendThrowable(exception);
+            flush();
         }
 
         @Override
@@ -151,6 +154,7 @@ public class GameLogger {
                     writeUtf8(stack);
                 }
             }
+            flush();
         } catch (Throwable ignore) {
         }
     }
@@ -172,10 +176,6 @@ public class GameLogger {
             if (lastLineRepeats > 0) {
                 sb.append("    (previous line repeated ").append(lastLineRepeats).append(" times)\n");
                 lastLineRepeats = 0;
-            }
-            if (suppressedLines > 0) {
-                sb.append("[logger] ").append(suppressedLines).append(" lines suppressed by rate limit\n");
-                suppressedLines = 0;
             }
             lastLine = line;
             if (takeLogToken()) {
@@ -256,7 +256,22 @@ public class GameLogger {
     public static void flush() {
         String chunk;
         int chunkBytes;
+        // Summarize rate-limited lines at most once per flush (never per line).
+        String summary = null;
+        synchronized (logLimiterLock) {
+            if (suppressedLines > 0) {
+                summary = "[logger] " + suppressedLines + " lines suppressed by rate limit\n";
+                suppressedLines = 0;
+            }
+        }
         synchronized (pendingBytes) {
+            if (summary != null) {
+                try {
+                    byte[] s = summary.getBytes("UTF-8");
+                    pendingBytes.write(s, 0, s.length);
+                } catch (java.io.UnsupportedEncodingException ignore) {
+                }
+            }
             if (pendingBytes.size() == 0) return;
             byte[] data = pendingBytes.toByteArray();
             pendingBytes.reset();

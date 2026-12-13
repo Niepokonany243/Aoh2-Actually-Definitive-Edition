@@ -61,7 +61,7 @@ extends MenuElemUI {
         try {
             float nMaxWidth = 0.0f;
             for (int i2 = 0; i2 < this.iDataSize; ++i2) {
-                CFG.glyphLay.setText(CFG.fontMain.get(0), "" + this.getPercentage(this.lData.get(i2).getPercentage(), 4) + "%");
+                CFG.setGlyphLayText(CFG.fontMain.get(0), "" + this.getPercentage(this.lData.get(i2).getPercentage(), 4) + "%");
                 if (!(nMaxWidth < CFG.glyphLay.width)) continue;
                 nMaxWidth = CFG.glyphLay.width;
             }

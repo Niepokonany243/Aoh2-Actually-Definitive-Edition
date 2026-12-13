@@ -45,16 +45,16 @@ extends ButtonM {
         this.drawSupply = CFG.core.getProv(this.iProvinceID).getLvlOfSupply() > 0;
         this.iPopulation = CFG.core.getProv(this.iProvinceID).getArmyCivID1((int)iCivID) + (long)CFG.core.getCiv(iCivID).getMoveUnits_NumFromProvince(this.iProvinceID);
         this.sPopulation = CFG.getNumberWthSpaces("" + this.iPopulation);
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sPopulation);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sPopulation);
         this.iPopulationWidth = (int)CFG.glyphLay.width;
         this.iPopulationPerc = upkeepCost;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), "" + this.iPopulationPerc);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), "" + this.iPopulationPerc);
         this.iPopulationPercWidth = (int)CFG.glyphLay.width;
         this.defensivePos = "" + CFG.core.getProv(this.iProvinceID).getDefensivePosition();
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.defensivePos);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.defensivePos);
         this.iDefensivePosWidth = (int)CFG.glyphLay.width;
         this.perUnit = "" + (float)((int)((float)this.iPopulationPerc / (float)this.iPopulation * 100.0f)) / 100.0f;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.perUnit);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.perUnit);
         this.iPerUnitWidth = (int)CFG.glyphLay.width;
     }
 

@@ -40,10 +40,10 @@ extends ButtonM {
         this.iImageID = iImageID;
         this.textColor = textColor;
         this.sDeaths = nPop;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID2), this.sDeaths);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID2), this.sDeaths);
         this.iDeathsWidth = (int)CFG.glyphLay.width;
         this.sDeathsTEXT = sTextLeft;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sDeathsTEXT);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sDeathsTEXT);
         this.iDeathsTEXTWidth = (int)CFG.glyphLay.width;
     }
 

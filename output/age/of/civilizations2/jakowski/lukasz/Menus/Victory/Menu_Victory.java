@@ -49,10 +49,10 @@ extends Menu {
     public Menu_Victory(boolean VICTORIOUS) {
         Menu_Victory.VICTORIOUS = VICTORIOUS;
         this.sTopText = VICTORIOUS ? CFG.lang.get("Victory") : CFG.lang.get("Defeat");
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD), this.sTopText);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD), this.sTopText);
         this.iTopTextWidth = (int)CFG.glyphLay.width;
         this.sTopTextDate = GameCalendar.getDate_ByTurnID(1) + " - " + GameCalendar.getCurrDate();
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sTopTextDate);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sTopTextDate);
         this.iTopTextDateWidth = (int)CFG.glyphLay.width;
         this.topColorBG = VICTORIOUS ? Color.WHITE : CFG.COLOR_NEGATIVE_2;
         this.backAnimation = false;

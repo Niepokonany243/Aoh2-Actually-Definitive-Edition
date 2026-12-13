@@ -305,7 +305,7 @@ extends Menu {
                 this.shiftAction();
             }
         }
-        CFG.glyphLay.setText(CFG.fontMain.get(0), CFG.keybMess);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), CFG.keybMess);
         this.iTextW = (int)CFG.glyphLay.width;
         this.iTextH = (int)CFG.glyphLay.height;
         this.barTime = System.currentTimeMillis();
@@ -421,14 +421,14 @@ extends Menu {
 
     @Override
     public void onMenuPressed() {
-        CFG.glyphLay.setText(CFG.fontMain.get(0), CFG.keybMess);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), CFG.keybMess);
         this.iTextW = (int)CFG.glyphLay.width;
     }
 
     @Override
     public final void setVisibleM(boolean visible) {
         if (visible) {
-            CFG.glyphLay.setText(CFG.fontMain.get(0), CFG.keybMess);
+            CFG.setGlyphLayText(CFG.fontMain.get(0), CFG.keybMess);
             this.iTextW = (int)CFG.glyphLay.width;
             this.iTextH = (int)CFG.glyphLay.height;
             this.barTime = System.currentTimeMillis();

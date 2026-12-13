@@ -18,7 +18,7 @@ extends Button_Diplomacy_War {
     public Button_Diplomacy_War_Cost(int nAggressor, int nDefender, int iPosX, int iPosY, int iWidth) {
         super(nAggressor, nDefender, iPosX, iPosY, iWidth);
         this.sDiploCost = "" + (float)GameValues.gvUltimatum.COST_ULTIMATUM_DIPLOMACY_POINTS / 10.0f;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sDiploCost);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sDiploCost);
         this.iDiploCostWidth = (int)CFG.glyphLay.width;
     }
 

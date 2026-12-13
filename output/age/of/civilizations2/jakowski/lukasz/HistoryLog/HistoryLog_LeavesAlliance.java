@@ -32,10 +32,10 @@ extends HistoryLog {
     @Override
     public void updateLanguage() {
         this.sMess = CFG.lang.get("CivAIsNoLongerAMemberOf");
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.sMess);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.sMess);
         this.iMessWidth = (int)(CFG.glyphLay.width * 0.7f);
         try {
-            CFG.glyphLay.setText(CFG.fontMain.get(0), CFG.core.getCiv(this.iCivA).getCivName() + " ");
+            CFG.setGlyphLayText(CFG.fontMain.get(0), CFG.core.getCiv(this.iCivA).getCivName() + " ");
             this.iCivAWidth = (int)(CFG.glyphLay.width * 0.7f);
         }
         catch (IndexOutOfBoundsException ex) {

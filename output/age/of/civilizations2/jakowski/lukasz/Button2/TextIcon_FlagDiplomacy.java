@@ -48,7 +48,7 @@ extends ButtonM {
             this.sText = sText;
             try {
                 if (sText != null && sText.length() > 0) {
-                    CFG.glyphLay.setText(CFG.fontMain.get(0), this.getTextE());
+                    CFG.setGlyphLayText(CFG.fontMain.get(0), this.getTextE());
                     this.iTextWidth = (int)CFG.glyphLay.width;
                     this.iTextHeight = (int)CFG.glyphLay.height;
                 }
@@ -120,7 +120,7 @@ extends ButtonM {
         this.sText = sText;
         try {
             if (sText != null && sText.length() > 0) {
-                CFG.glyphLay.setText(CFG.fontMain.get(0), this.getTextE());
+                CFG.setGlyphLayText(CFG.fontMain.get(0), this.getTextE());
                 this.iTextWidth = (int)CFG.glyphLay.width;
                 this.iTextHeight = (int)CFG.glyphLay.height;
             } else {

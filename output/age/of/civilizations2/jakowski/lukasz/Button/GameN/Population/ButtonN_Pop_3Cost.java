@@ -47,19 +47,19 @@ extends ButtonM {
         this.iImageID = iImageID;
         this.textColor = textColor;
         this.sCost = cost;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sCost);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sCost);
         this.iCostWidth = (int)CFG.glyphLay.width;
         this.iCostHeight = (int)CFG.glyphLay.height;
         this.sDeaths = nPop;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID2), this.sDeaths);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID2), this.sDeaths);
         this.iDeathsWidth = (int)CFG.glyphLay.width;
         this.sDeathsTEXT = sTextLeft;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sDeathsTEXT);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sDeathsTEXT);
         this.iDeathsTEXTWidth = (int)CFG.glyphLay.width;
         this.img2 = img2;
         this.sText2 = sText2;
         this.text2Color = text2Color;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), sText2);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), sText2);
         this.iText2Width = (int)CFG.glyphLay.width;
     }
 

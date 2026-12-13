@@ -70,7 +70,7 @@ extends Menu_CreateScenario {
     @Override
     public void updateLang() {
         this.sTopText = CFG.lang.get("TechnologyLevels");
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.sTopText);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.sTopText);
         this.iStepWidth = (int)CFG.glyphLay.width;
         this.getMenuElem(4).setTextE(": ");
         super.updateLang();

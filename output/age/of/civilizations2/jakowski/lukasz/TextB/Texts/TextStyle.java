@@ -119,7 +119,7 @@ extends MenuElemUI {
             public void update() {
                 try {
                     if (s != null && s.length() > 0) {
-                        CFG.glyphLay.setText(CFG.fontMain.get(0), s);
+                        CFG.setGlyphLayText(CFG.fontMain.get(0), s);
                         int iTextWidth = (int)CFG.glyphLay.width;
                         int iTextHeight = (int)CFG.glyphLay.height;
                         ArrayList<String> i = new ArrayList<String>();
@@ -158,7 +158,7 @@ extends MenuElemUI {
         this.sText = sText;
         try {
             if (sText != null && sText.length() > 0) {
-                CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), sText);
+                CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), sText);
                 this.iTextWidth = (int)CFG.glyphLay.width;
                 this.iTextHeight = (int)CFG.glyphLay.height;
                 if (super.getWidthE() < this.iTextWidth) {

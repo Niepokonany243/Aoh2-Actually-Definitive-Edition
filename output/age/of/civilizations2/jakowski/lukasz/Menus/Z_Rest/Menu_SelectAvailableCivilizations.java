@@ -35,7 +35,7 @@ extends Menu {
         this.getMenuElem(1).setTextE(CFG.lang.get("Save"));
         this.getMenuElem(3).setTextE(CFG.lang.get("Disable"));
         this.selectAvailableCivilizations = CFG.lang.get("SelectAvailableCivilizations");
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.selectAvailableCivilizations + " [XX]");
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.selectAvailableCivilizations + " [XX]");
         this.iTitleWidth = (int)CFG.glyphLay.width;
     }
 

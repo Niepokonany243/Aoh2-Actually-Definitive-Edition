@@ -34,7 +34,7 @@ extends ButtonM {
         this.oColor = nColor;
         this.sProvinces = sProvinces;
         this.sPopulationPerc = CFG.getNumberWthSpaces("" + nDeaths);
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.sPopulationPerc);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.sPopulationPerc);
         this.iPopulationPercWidth = (int)(CFG.glyphLay.width * 0.6f);
     }
 

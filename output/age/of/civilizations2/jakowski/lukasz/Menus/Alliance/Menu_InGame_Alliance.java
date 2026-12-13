@@ -46,7 +46,7 @@ extends Menu {
         int tElemHeight = CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4;
         int tElemHeight2 = Math.max(CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4, IMGManager.getIMG(Images.flagRect2).getHeight() + CFG.PADD * 4);
         this.sFormDate = GameCalendar.getDate_ByTurnID(CFG.core.getAlliance(ALLIANCE_ID).getFormationTurnID());
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sFormDate);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sFormDate);
         this.iFormDateWidth = (int)CFG.glyphLay.width;
         menuElements.add(new Button_Stats_Title(CFG.lang.get("Members"), CFG.PADD * 2, 2, 0, CFG.BUTTON_W * 2, tElemHeight){
 

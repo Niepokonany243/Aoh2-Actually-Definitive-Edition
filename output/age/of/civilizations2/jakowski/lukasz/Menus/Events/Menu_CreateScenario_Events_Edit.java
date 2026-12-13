@@ -427,16 +427,16 @@ extends Menu {
     public void updateLang() {
         this.getTitleM().setText(CFG.lang.get("AddNewEvent"));
         this.sEventTitle = CFG.lang.get("EventTitle") + ": ";
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sEventTitle);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sEventTitle);
         this.iEventTitleWidth = (int)CFG.glyphLay.width;
         this.sPicture = CFG.lang.get("Picture") + ": ";
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sPicture);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sPicture);
         this.iPictureWidth = (int)CFG.glyphLay.width;
         this.sSFX = CFG.lang.get("Audio") + ": ";
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sSFX);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sSFX);
         this.iSFXWidth = (int)CFG.glyphLay.width;
         this.sMissionDesc = CFG.lang.get("Mission") + ", " + CFG.lang.get("Description") + ": ";
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sMissionDesc);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sMissionDesc);
         this.iMissionDescWidth = (int)CFG.glyphLay.width;
         this.getMenuElem(0).setTextE(CFG.lang.get("Back"));
         this.getMenuElem(1).setTextE(CFG.lang.get("SaveEvent"));

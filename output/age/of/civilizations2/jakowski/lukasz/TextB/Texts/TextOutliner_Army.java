@@ -135,7 +135,7 @@ extends Text {
     public void setTextE(String sText) {
         this.sText = sText;
         try {
-            CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), sText);
+            CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), sText);
             this.iTextWidth = (int)CFG.glyphLay.width;
             this.iTextHeight = (int)CFG.glyphLay.height;
             this.colorText = CFG.COLOR_TEXT_GRAY_NS;

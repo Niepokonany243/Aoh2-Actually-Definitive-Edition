@@ -8,15 +8,27 @@ public class BetterUI_Manager {
     public static final int THEME_PURPLE = 1;
     public static final int THEME_RED = 2;
 
+    // These getters are called several times per UI element per frame; allocating
+    // a new Color each time was a major source of GC churn. Return shared
+    // instances instead - callers only read the values (oSB.setColor(...)).
+    private static final Color PRIMARY_DARK = new Color(0.0f, 1.0f, 1.0f, 1.0f);
+    private static final Color PRIMARY_PURPLE = new Color(0.7f, 0.2f, 1.0f, 1.0f);
+    private static final Color PRIMARY_RED = new Color(1.0f, 0.1f, 0.1f, 1.0f);
+    private static final Color SECONDARY_DARK = new Color(0.0f, 0.6f, 0.8f, 1.0f);
+    private static final Color SECONDARY_PURPLE = new Color(0.4f, 0.0f, 0.8f, 1.0f);
+    private static final Color SECONDARY_RED = new Color(0.8f, 0.0f, 0.0f, 1.0f);
+    private static final Color TEXT_COLOR = new Color();
+    private static final Color BACKGROUND_COLOR = new Color();
+
     public static Color getPrimaryColor() {
         if (!CFG.settingsGD.BETTER_UI) return Color.WHITE;
         switch (CFG.settingsGD.UI_THEME) {
             case THEME_PURPLE:
-                return new Color(0.7f, 0.2f, 1.0f, 1.0f);
+                return PRIMARY_PURPLE;
             case THEME_RED:
-                return new Color(1.0f, 0.1f, 0.1f, 1.0f);
+                return PRIMARY_RED;
             default:
-                return new Color(0.0f, 1.0f, 1.0f, 1.0f);
+                return PRIMARY_DARK;
         }
     }
 
@@ -24,30 +36,30 @@ public class BetterUI_Manager {
         if (!CFG.settingsGD.BETTER_UI) return Color.GRAY;
         switch (CFG.settingsGD.UI_THEME) {
             case THEME_PURPLE:
-                return new Color(0.4f, 0.0f, 0.8f, 1.0f);
+                return SECONDARY_PURPLE;
             case THEME_RED:
-                return new Color(0.8f, 0.0f, 0.0f, 1.0f);
+                return SECONDARY_RED;
             default:
-                return new Color(0.0f, 0.6f, 0.8f, 1.0f);
+                return SECONDARY_DARK;
         }
     }
 
     public static Color getBackgroundColor(float alpha) {
-        if (!CFG.settingsGD.BETTER_UI) return new Color(0,0,0, alpha);
+        if (!CFG.settingsGD.BETTER_UI) return BACKGROUND_COLOR.set(0.0f, 0.0f, 0.0f, alpha);
         switch (CFG.settingsGD.UI_THEME) {
             case THEME_PURPLE:
-                return new Color(0.18f, 0.02f, 0.35f, alpha);
+                return BACKGROUND_COLOR.set(0.18f, 0.02f, 0.35f, alpha);
             case THEME_RED:
-                return new Color(0.25f, 0.01f, 0.01f, alpha);
+                return BACKGROUND_COLOR.set(0.25f, 0.01f, 0.01f, alpha);
             default:
-                return new Color(0.01f, 0.05f, 0.12f, alpha);
+                return BACKGROUND_COLOR.set(0.01f, 0.05f, 0.12f, alpha);
         }
     }
 
     public static Color getTextColor() {
         if (!CFG.settingsGD.BETTER_UI) return Color.WHITE;
         Color c = getPrimaryColor();
-        return new Color(Math.max(0.8f, c.r), Math.max(0.8f, c.g), Math.max(0.8f, c.b), 1.0f);
+        return TEXT_COLOR.set(Math.max(0.8f, c.r), Math.max(0.8f, c.g), Math.max(0.8f, c.b), 1.0f);
     }
 
     public static void drawAdvancedBackground(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean clearBG) {

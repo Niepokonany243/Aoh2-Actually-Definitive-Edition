@@ -43,18 +43,18 @@ extends ButtonM {
         this.row = iRow % 2 == 0;
         this.iProvinceID = nProvinceID;
         this.sTaxation = CFG.getNumberWthSpaces("" + (int)CFG.gameUpdate.getProvIncomeTaxation(nProvinceID));
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), "" + this.sTaxation);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), "" + this.sTaxation);
         this.iTaxationWidth = (int)CFG.glyphLay.width;
         this.sProduction = CFG.getNumberWthSpaces("" + (int)CFG.gameUpdate.getProvIncomeProduction(nProvinceID));
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), "" + this.sProduction);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), "" + this.sProduction);
         this.iProductionWidth = (int)CFG.glyphLay.width;
         this.iBalance = (int)CFG.gameUpdate.getProvIncomeAndExpenses_Total(nProvinceID);
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), (this.iBalance > 0 ? "+" : "") + this.iBalance);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), (this.iBalance > 0 ? "+" : "") + this.iBalance);
         this.iPopulationPercWidth = (int)CFG.glyphLay.width;
         this.isFestivalOrganized = isFestivalOrganized;
         if (CFG.core.getProv(nProvinceID).getLvlOfWorkshop() > 0) {
             this.sLevel = "" + CFG.core.getProv(nProvinceID).getLvlOfWorkshop();
-            CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sLevel);
+            CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sLevel);
             this.iLevelWidth = (int)CFG.glyphLay.width;
         }
     }

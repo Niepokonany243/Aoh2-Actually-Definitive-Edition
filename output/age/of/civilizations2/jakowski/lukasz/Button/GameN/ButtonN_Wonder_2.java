@@ -37,10 +37,10 @@ extends ButtonM {
         this.imgPop = imgPop;
         this.colorPop = colorPop;
         this.sDeathsTEXT = CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(nProvinceID) ? (CFG.core.getProv(nProvinceID).getName().length() > 0 ? CFG.core.getProv(nProvinceID).getName() : CFG.core.getCiv(CFG.core.getProv(nProvinceID).getCivId()).getCivName()) : CFG.lang.get("Undiscovered");
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID2), this.sDeathsTEXT);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID2), this.sDeathsTEXT);
         this.iDeathsTEXTWidth = (int)CFG.glyphLay.width;
         this.sPop = textPop;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID2), this.sPop);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID2), this.sPop);
         this.iPopWidth = (int)CFG.glyphLay.width;
     }
 

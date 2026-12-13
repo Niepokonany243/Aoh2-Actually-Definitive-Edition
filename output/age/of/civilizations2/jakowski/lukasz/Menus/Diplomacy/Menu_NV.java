@@ -490,7 +490,7 @@ extends Menu {
                 ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setMax(j);
             }
         }
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD), "A");
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD), "A");
         int tAW = (int)CFG.glyphLay.width;
         for (i = 0; i < this.oP1.Map.length; ++i) {
             menuElements.add(new Text(i + 1 + "", -1, this.leftBoardX + this.partW * i, this.paddingY - CFG.PADD * 3 - CFG.TEXT_HEIGHT_DEFAULT, this.partW, CFG.TEXT_HEIGHT_DEFAULT));
@@ -538,7 +538,7 @@ extends Menu {
         });
         menuElements.add(new Text("Shoot here", -1, this.rightBoardX, this.paddingY + this.boardHeight + CFG.PADD * 5 + CFG.TEXT_HEIGHT_DEFAULT, this.boardHeight, CFG.TEXT_HEIGHT_DEFAULT));
         this.initMenu(null, 0, 0, CFG.GAMEWIDTH, CFG.GAMEHEIGHT, menuElements);
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD), "All ships deployed, the battle is on!");
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD), "All ships deployed, the battle is on!");
         this.ingameW = (int)CFG.glyphLay.width;
     }
 

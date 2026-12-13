@@ -50,9 +50,9 @@ extends ButtonM {
         this.sCivTag = nTag;
         this.sTextCostGold = "" + GameValues.gvFormCiv.COST_OF_FORM_CIVILIZATION_GOLD;
         this.sTextCostDiplomacy = "" + (float)GameValues.gvFormCiv.COST_OF_FORM_CIVILIZATION_DIPLOMACY_POINTS / 10.0f;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sTextCostGold);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sTextCostGold);
         this.iTextCostGoldWidth = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sTextCostDiplomacy);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sTextCostDiplomacy);
         this.iTextCostDiplomacyWidth = (int)CFG.glyphLay.width;
         this.loadFlag(this.sCivTag);
     }

@@ -118,10 +118,10 @@ extends Text {
             }
         }
         this.sLevel = CFG.lang.get("Level") + ": ";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sLevel);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sLevel);
         this.iLevelWidth = (int)CFG.glyphLay.width;
         this.sLevel2 = "" + (this.iLevelID + 1);
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sLevel2);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sLevel2);
         this.iLevelWidth2 = (int)CFG.glyphLay.width;
     }
 

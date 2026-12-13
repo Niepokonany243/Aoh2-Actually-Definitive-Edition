@@ -35,10 +35,10 @@ extends ButtonM {
         this.row = iRow % 2 == 0;
         this.iProvinceID = nProvinceID;
         this.sPopulation = "" + CFG.getNumberWthSpaces("" + CFG.core.getProv(this.iProvinceID).getPop().getPops());
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), "" + this.sPopulation);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), "" + this.sPopulation);
         this.iPopulationWidth = (int)CFG.glyphLay.width;
         this.sEconomy = CFG.getNumberWthSpaces("" + CFG.core.getProv(this.iProvinceID).getEco());
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sEconomy);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sEconomy);
         this.iEconomyWidth = (int)CFG.glyphLay.width;
     }
 

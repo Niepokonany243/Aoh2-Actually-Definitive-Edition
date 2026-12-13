@@ -37,10 +37,10 @@ extends Menu {
         this.initMenu(null, 0, 0, CFG.GAMEWIDTH, CFG.GAMEHEIGHT, menuElements);
         this.iCivA = nCivID;
         this.sWar = CFG.core.getProv(nProvinceID).getCitSize() > 0 ? CFG.lang.get("CityHasBeenFounded", CFG.core.getProv(nProvinceID).getCit(0).getCityName()) : CFG.lang.get("CityHasBeenFounded", CFG.core.getProv(nProvinceID).getName());
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sWar);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sWar);
         this.iWarWidth = (int)CFG.glyphLay.width;
         this.sDate = GameCalendar.getCurrDate();
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sDate);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sDate);
         this.iDateWidth = (int)CFG.glyphLay.width;
         this.lTime = System.currentTimeMillis();
     }

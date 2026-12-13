@@ -43,14 +43,16 @@ extends ButtonM {
         }
     }
 
+    private static final Color COLOR_NOT_CLICKABLE = new Color(0.5f, 0.5f, 0.5f, 0.5f);
+
     @Override
     public Color getColorE(boolean isActive) {
         if (CFG.settingsGD.BETTER_UI) {
-            Color primary = BetterUI_Manager.getPrimaryColor();
             if (isActive) return Color.WHITE;
-            if (!this.getIsClickable()) return new Color(0.5f, 0.5f, 0.5f, 0.5f);
+            if (!this.getIsClickable()) return COLOR_NOT_CLICKABLE;
             if (this.getIsHovered()) return Color.WHITE;
-            return new Color(primary.r, primary.g, primary.b, 1.0f);
+            // Shared instance from BetterUI_Manager - no allocation per element per frame.
+            return BetterUI_Manager.getPrimaryColor();
         }
         return isActive ? CFG.COLOR_BUTTON_MENU_TEXT_ACTIVE : (this.getIsClickable() ? (this.getIsHovered() ? CFG.COLOR_BUTTON_MENU_TEXT_HOVERED : CFG.COLOR_BUTTON_MENU_TEXT) : CFG.COLOR_BUTTON_MENU_TEXT_NOT_CLICKABLE);
     }

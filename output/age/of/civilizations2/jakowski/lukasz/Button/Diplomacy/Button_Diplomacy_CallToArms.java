@@ -27,7 +27,7 @@ extends ButtonStats {
         this.iCivA = warAgainstCivID;
         this.iImageID = iImageID;
         this.sDiploCost = "" + (float)nCOST / 10.0f;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sDiploCost);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sDiploCost);
         this.iDiploCostWidth = (int)CFG.glyphLay.width;
     }
 

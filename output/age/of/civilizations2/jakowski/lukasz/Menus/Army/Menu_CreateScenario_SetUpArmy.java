@@ -63,7 +63,7 @@ extends Menu {
     @Override
     public void updateLang() {
         this.sSetUpArmy = CFG.lang.get("SetUpArmy");
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.sSetUpArmy);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.sSetUpArmy);
         this.iStepWidth = (int)CFG.glyphLay.width;
         this.getMenuElem(0).setTextE(CFG.lang.get("Back"));
         this.getMenuElem(2).setTextE(CFG.lang.get("Brush"));

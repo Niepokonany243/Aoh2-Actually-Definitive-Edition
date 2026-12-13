@@ -27,13 +27,13 @@ public class InitGame {
         CFG.map.getMpB().updateWorldMap_Shaders();
         CFG.menus.initExtraMenus();
         CFG.toastM = new Toast();
-        CFG.glyphLay.setText(CFG.fontMain.get(0), "Age of History 2: Definitive Edition");
+        CFG.setGlyphLayText(CFG.fontMain.get(0), "Age of History 2: Definitive Edition");
         CFG.iAgeOfCivilizationsWidth = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), CFG.gLG());
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), CFG.gLG());
         CFG.iJGW = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(0), "presents");
+        CFG.setGlyphLayText(CFG.fontMain.get(0), "presents");
         CFG.iJGPW = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(0), "Age of History 2: Definitive Edition");
+        CFG.setGlyphLayText(CFG.fontMain.get(0), "Age of History 2: Definitive Edition");
         CFG.iDXW = (int)CFG.glyphLay.width;
         CFG.map.getMpS().initDefinedScales();
         CFG.loadRandomProvinceNames();

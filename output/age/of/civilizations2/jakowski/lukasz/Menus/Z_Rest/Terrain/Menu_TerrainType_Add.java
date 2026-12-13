@@ -493,7 +493,7 @@ extends Menu {
     @Override
     public void updateLang() {
         this.sName = CFG.lang.get("TerrainTypeName");
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.sName + ": ");
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.sName + ": ");
         this.iNameWidth = (int)CFG.glyphLay.width;
         this.sIconFileName = CFG.lang.get("IconName");
         this.getMenuElem(0).setTextE(CFG.lang.get("Back"));

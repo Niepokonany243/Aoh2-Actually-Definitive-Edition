@@ -30,7 +30,7 @@ extends ButtonM {
         long tempCas = CFG.core.getWar(WAR_ID).getCasualties_Aggressors() + CFG.core.getWar(WAR_ID).getCasualties_Defenders();
         this.oColorCasualtiesTotal = tempCas == 0 ? CFG.COLOR_NEUTRAL2 : CFG.COLOR_NEGATIVE_2;
         this.sPopulation = "" + CFG.getNumber_SHORT(tempCas);
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sPopulation);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sPopulation);
         this.iPopulationWidth = (int)CFG.glyphLay.width;
     }
 

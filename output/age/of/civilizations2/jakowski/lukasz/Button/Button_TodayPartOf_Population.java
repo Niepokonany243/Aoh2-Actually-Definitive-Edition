@@ -31,9 +31,9 @@ extends ButtonM {
         super.init(CFG.lang.get("Population") + " ", 0, iPosX, iPosY, iWidth, iHeight, isClickable, true, false, false, null);
         this.sPopulation = nPop + " ";
         this.sPerc = "" + nPerc + "%";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), "[" + this.sPerc + "]");
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), "[" + this.sPerc + "]");
         this.iPercWidth = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sPopulation);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sPopulation);
         this.iPopulationWidth = (int)CFG.glyphLay.width;
     }
 

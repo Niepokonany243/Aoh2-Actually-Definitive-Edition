@@ -13,7 +13,7 @@ public class TutorialBox {
 
     public TutorialBox(String sText) {
         this.sText = sText;
-        CFG.glyphLay.setText(CFG.fontMain.get(0), sText);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), sText);
         this.iTextWidth = (int)CFG.glyphLay.width;
     }
 

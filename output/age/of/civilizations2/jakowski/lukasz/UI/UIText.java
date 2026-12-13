@@ -21,7 +21,7 @@ public class UIText extends UIComponent {
         if (!visible || text == null || text.length() == 0) return;
         int ax = x + pX;
         int ay = y + pY;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), text);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), text);
         float tw = CFG.glyphLay.width;
         float tx = style.centerX ? ax + ((width > 0 ? width : computedW) - tw) / 2f : ax;
         float ty = ay + (height > 0 ? height : computedH) / 2f + CFG.glyphLay.height / 2f;

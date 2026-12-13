@@ -22,7 +22,7 @@ extends Text {
         this.sText2 = sText2;
         try {
             if (sText2 != null && sText2.length() > 0) {
-                CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), sText2);
+                CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), sText2);
                 this.iText2W = (int)CFG.glyphLay.width;
             }
         }

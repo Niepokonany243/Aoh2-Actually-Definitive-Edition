@@ -54,16 +54,16 @@ extends ButtonM {
         this.textColor = textColor;
         this.costColor = costColor;
         this.sProvinceNumText = nPop;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID2), this.sProvinceNumText);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID2), this.sProvinceNumText);
         this.iProvincesNumTextWidth = (int)CFG.glyphLay.width;
         this.sProvincesText = sTextLeft;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID2), this.sProvincesText);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID2), this.sProvincesText);
         this.iProvincesTextWidth = (int)CFG.glyphLay.width;
         this.sCostText = nCost;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID2), this.sCostText);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID2), this.sCostText);
         this.iCostTextWidth = (int)CFG.glyphLay.width;
         this.sCostText2 = nCost2;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID2), this.sCostText2);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID2), this.sCostText2);
         this.iCostText2Width = (int)CFG.glyphLay.width;
         this.imgCost2 = imgCost2;
     }

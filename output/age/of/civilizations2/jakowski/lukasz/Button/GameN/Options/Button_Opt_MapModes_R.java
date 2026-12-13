@@ -31,7 +31,7 @@ extends Button_Opt {
             this.iPosIDWidth = 1;
         } else {
             this.sPosID = "#" + posID;
-            CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sPosID);
+            CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sPosID);
             this.iPosIDWidth = (int)CFG.glyphLay.width;
         }
     }

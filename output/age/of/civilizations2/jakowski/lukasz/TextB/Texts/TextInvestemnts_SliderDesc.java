@@ -29,14 +29,14 @@ extends Text {
     public TextInvestemnts_SliderDesc(String sText, String sText2, String sTextEco, int iPosX, int iPosY, int iWidth, int iHeight) {
         super(sText, CFG.PADD, iPosX, iPosY, iWidth, iHeight, CFG.FONT_BOLD_SMALL);
         this.sText2 = sText2;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), sText2);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), sText2);
         this.iText2Width = (int)CFG.glyphLay.width;
         this.sTextEco = sTextEco;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), sTextEco);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), sTextEco);
         this.iTextEcoWidth = (int)CFG.glyphLay.width;
         if (!Menu_InGame_Civ.getUseMenu_UI2()) {
             this.sEstimatedPopGrowth = CFG.lang.get("EstimatedEconomyGrowth") + ": ";
-            CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sEstimatedPopGrowth);
+            CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sEstimatedPopGrowth);
             this.estimatedPopGrowthWidth = (int)CFG.glyphLay.width;
         } else {
             this.sEstimatedPopGrowth = "";
@@ -52,7 +52,7 @@ extends Text {
                 int ecoGrowth = NewTurn.getUpdateGameData_EconomyGrowth_WithoutRandom(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
                 this.sPopGrowth = (ecoGrowth < 0 ? "-" : (ecoGrowth > 0 ? "+" : "")) + CFG.getNumberWthSpaces("" + Math.abs(ecoGrowth));
                 this.popGrowthColor = ecoGrowth < 0 ? CFG.COLOR_NEGATIVE_1 : (ecoGrowth > 0 ? CFG.COLOR_POSITIVE : CFG.COLOR_NEUTRAL);
-                CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sPopGrowth);
+                CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sPopGrowth);
                 this.popGrowthWidth = (int)CFG.glyphLay.width;
             }
         }

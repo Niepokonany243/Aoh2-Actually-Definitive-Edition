@@ -46,13 +46,13 @@ extends Button_Build {
         super(CFG.core.getCiv(nCivID).getCivName(), Images.technology, 0, 0, iPosX, iPosY, iWidth, true, false, 0, 0.0f);
         this.iCivID = nCivID;
         this.sDate = CFG.lang.get("TechnologyLevel") + ": ";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sDate);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sDate);
         this.iDateWidth = (int)CFG.glyphLay.width;
         this.sEconomy = "" + (float)((int)(CFG.core.getCiv(nCivID).getTechLevel() * 100.0f)) / 100.0f;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sEconomy);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sEconomy);
         this.iEconomyWidth = (int)CFG.glyphLay.width;
         this.sTechMax = " / " + (float)((int)(GameValues.gvTechnology.MAX_TECHNOLOGY_LEVEL * 100.0f)) / 100.0f;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sTechMax);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sTechMax);
         this.iTechMaxWidth = (int)CFG.glyphLay.width;
         this.setMin(CFG.core.getCiv((int)nCivID).civGD.techPoints.getPointsLeft(nCivID));
         this.attack = new TextD("+" + CFG.getPrecision2(CFG.gameAction.getAttackersBonusFromTechnology(nCivID), 100) + "%", CFG.FONT_BOLD_SMALL);
@@ -196,7 +196,7 @@ extends Button_Build {
     @Override
     public void setMin(int iMin) {
         this.sPoints = "" + iMin;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD), this.sPoints);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD), this.sPoints);
         this.iPointsWidth = (int)CFG.glyphLay.width;
         this.oColor = iMin > 0 ? CFG.COLOR_TEXT_NUM_OF_PROVINCES : CFG.COLOR_NEUTRAL;
     }

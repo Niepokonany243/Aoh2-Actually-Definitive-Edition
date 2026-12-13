@@ -156,7 +156,7 @@ extends MenuElemUI {
     }
 
     public void updateTextWidth() {
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.getDrawText());
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.getDrawText());
         this.iTextWidth = (int)CFG.glyphLay.width;
         this.iTextHeight = (int)CFG.glyphLay.height;
     }

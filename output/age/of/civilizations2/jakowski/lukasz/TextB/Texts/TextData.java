@@ -9,7 +9,7 @@ public class TextData {
 
     public TextData(String sText) {
         this.sText = sText;
-        CFG.glyphLay.setText(CFG.fontMain.get(0), sText);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), sText);
         this.iWidth = (int)CFG.glyphLay.width;
     }
 

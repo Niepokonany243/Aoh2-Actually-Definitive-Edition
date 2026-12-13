@@ -231,6 +231,8 @@ public class AoCGame {
         cameraOrt.setToOrtho(false, CFG.GAMEWIDTH, -CFG.GAMEHEIGHT);
         viewport = new FitViewport(CFG.GAMEWIDTH, (float)CFG.GAMEHEIGHT, cameraOrt);
         Renderer.init();
+        // GPU strings must be read on the GL thread; the profiler thread later only reads the cache.
+        try { PerfAnalyzer.captureGlInfo(); } catch (Throwable ignore) {}
         this.updateRequestRendering(true);
         CFG.loadSettings();
         if (CFG.isAndroid()) {
@@ -350,7 +352,9 @@ public class AoCGame {
             CFG.LOG("[UI]", "screen=" + CFG.GAMEWIDTH + "x" + CFG.GAMEHEIGHT + " density=" + CFG.DENSITY
                     + " tier=" + uiTier + " row=" + CFG.BUTTON_H + "x" + CFG.BUTTON_W
                     + " guiScale=" + CFG.GUI_SCALE + " font=" + CFG.settingsGD.FONT_MAIN_SIZEX
-                    + " mobileFontScale=" + CFG.getMobileFontScale());
+                    + " boost=" + CFG.getMobileFontScale()
+                    + " effectiveFont=" + (int)((float)Math.max(CFG.settingsGD.FONT_MAIN_SIZEX,
+                            CFG.XXXHDPI ? 36 : (CFG.XXHDPI ? 32 : (CFG.XHDPI ? 24 : 18))) * CFG.getMobileFontScale()));
         }
         Images.gameLogo = IMGManager.addIMG2("UI/" + CFG.getResPath() + "game_logo.png");
         CFG.menus = new MenuManager();
@@ -532,26 +536,34 @@ public class AoCGame {
             }
             if (CFG.isAndroid()) AndroidPerfTracer.beginPhase();
             long phase4Start = System.currentTimeMillis();
-            cameraOrt.setToOrtho(false, CFG.GAMEWIDTH, -CFG.GAMEHEIGHT);
-            viewport.setWorldSize(CFG.GAMEWIDTH, CFG.GAMEHEIGHT);
-            viewport.apply();
-            this.oSB.oSBR.setProjectionMatrix(AoCGame.cameraOrt.combined);
-            Renderer.oSBBorder2.oSBR.setProjectionMatrix(AoCGame.cameraOrt.combined);
-            this.oSB.begin();
-            this.oSB.oSBR.setColor(Color.WHITE);
-            CFG.menus.drawMM(this.oSB.oSBR);
-            CFG.editorManager.draw(this.oSB.oSBR);
-            if (drawFPS) { try { CFG.drawTextDefaultWithShadow(this.oSB.oSBR, "FPS: " + CFG.iNumOfFPS, CFG.PADD * 2, CFG.PADD * 2, Color.WHITE); } catch (Exception ex) {} }
             try {
-                if (CFG.isAndroid() && CFG.settingsGD != null && CFG.settingsGD.SHOW_PERF_OVERLAY) {
-                    Class<?> perfCls = Class.forName("age.of.civilizations2.jakowski.lukasz.PerformanceOverlay");
-                    perfCls.getMethod("draw", com.badlogic.gdx.graphics.g2d.SpriteBatch.class).invoke(null, this.oSB.oSBR);
-                }
-            } catch (Throwable t) {}
-            this.oSB.oSBR.setColor(Color.WHITE);
-            this.oSB.end();
+                cameraOrt.setToOrtho(false, CFG.GAMEWIDTH, -CFG.GAMEHEIGHT);
+                viewport.setWorldSize(CFG.GAMEWIDTH, CFG.GAMEHEIGHT);
+                viewport.apply();
+                this.oSB.oSBR.setProjectionMatrix(AoCGame.cameraOrt.combined);
+                Renderer.oSBBorder2.oSBR.setProjectionMatrix(AoCGame.cameraOrt.combined);
+                this.oSB.begin();
+                this.oSB.oSBR.setColor(Color.WHITE);
+                CFG.menus.drawMM(this.oSB.oSBR);
+                CFG.editorManager.draw(this.oSB.oSBR);
+                if (drawFPS) { try { CFG.drawTextDefaultWithShadow(this.oSB.oSBR, "FPS: " + CFG.iNumOfFPS, CFG.PADD * 2, CFG.PADD * 2, Color.WHITE); } catch (Exception ex) {} }
+                try {
+                    if (CFG.isAndroid() && CFG.settingsGD != null && CFG.settingsGD.SHOW_PERF_OVERLAY) {
+                        Class<?> perfCls = Class.forName("age.of.civilizations2.jakowski.lukasz.PerformanceOverlay");
+                        perfCls.getMethod("draw", com.badlogic.gdx.graphics.g2d.SpriteBatch.class).invoke(null, this.oSB.oSBR);
+                    }
+                } catch (Throwable t) {}
+                this.oSB.oSBR.setColor(Color.WHITE);
+                this.oSB.end();
+            } catch (Throwable ex) {
+                // A failing menu must not kill the GL thread (and the app).
+                CFG.exceptionStack(ex);
+                try { if (this.oSB.oSBR.isDrawing()) this.oSB.end(); } catch (Throwable ignore) {}
+            }
             if (CFG.isAndroid()) {
-                AndroidPerfTracer.recordBatchStats(this.oSB.oSBR.renderCalls, this.oSB.oSBR.totalRenderCalls, this.oSB.oSBR.maxSpritesInBatch);
+                try {
+                    AndroidPerfTracer.recordBatchStats(this.oSB.oSBR.renderCalls, this.oSB.oSBR.totalRenderCalls, this.oSB.oSBR.maxSpritesInBatch);
+                } catch (Throwable ignore) {}
                 AndroidPerfTracer.endPhase("MenuMM");
             }
             perfPhase4 = System.currentTimeMillis() - phase4Start;

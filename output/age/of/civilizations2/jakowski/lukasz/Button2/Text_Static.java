@@ -16,6 +16,13 @@ extends MenuElemUI {
     protected int iTextHeight = -1;
     protected int iTextPositionX;
     protected TextPosition textPosition;
+    private GlyphLayout glyphLayoutCache;
+
+    // Shared instances: getColor() is called every frame for every element.
+    private static final Color COLOR_ACTIVE = new Color(0.56f, 0.56f, 0.56f, 1.0f);
+    private static final Color COLOR_HOVERED = new Color(0.68f, 0.68f, 0.68f, 1.0f);
+    private static final Color COLOR_NORMAL = new Color(0.82f, 0.82f, 0.82f, 1.0f);
+    private static final Color COLOR_NOT_CLICKABLE = new Color(0.78f, 0.78f, 0.78f, 0.7f);
 
     protected Text_Static() {
     }
@@ -119,7 +126,7 @@ extends MenuElemUI {
     }
 
     protected Color getColor(boolean isActive) {
-        return isActive ? new Color(0.56f, 0.56f, 0.56f, 1.0f) : (this.getIsClickable() ? (this.getIsHovered() ? new Color(0.68f, 0.68f, 0.68f, 1.0f) : new Color(0.82f, 0.82f, 0.82f, 1.0f)) : new Color(0.78f, 0.78f, 0.78f, 0.7f));
+        return isActive ? COLOR_ACTIVE : (this.getIsClickable() ? (this.getIsHovered() ? COLOR_HOVERED : COLOR_NORMAL) : COLOR_NOT_CLICKABLE);
     }
 
     @Override
@@ -130,20 +137,49 @@ extends MenuElemUI {
     @Override
     public void setTextE(String sText) {
         this.sText = sText;
+        if (sText == null) {
+            this.iTextWidth = 0;
+            this.iTextHeight = 0;
+            return;
+        }
+        if (CFG.fontMain == null || this.fontID < 0 || this.fontID >= CFG.fontMain.size()) {
+            return;
+        }
+        com.badlogic.gdx.graphics.g2d.BitmapFont font = CFG.fontMain.get(this.fontID);
+        if (font == null || font.getData() == null) {
+            return;
+        }
         try {
-            GlyphLayout glyphLayout = new GlyphLayout();
-            glyphLayout.setText(CFG.fontMain.get(this.fontID), sText);
-            this.iTextWidth = (int)glyphLayout.width;
-            this.iTextHeight = (int)glyphLayout.height;
-            if (super.getWidthE() < this.iTextWidth) {
-                this.setWidthE(this.iTextWidth);
+            if (this.glyphLayoutCache == null) {
+                this.glyphLayoutCache = new GlyphLayout();
             }
-            if (this.getHeightE() < this.iTextHeight) {
-                this.setHeightE(this.iTextHeight);
+            this.glyphLayoutCache.setText(font, sText);
+        } catch (Throwable first) {
+            // libGDX shares one static GlyphRun pool between all GlyphLayouts.
+            // A corrupted entry makes setText throw; retry once with a fresh
+            // layout, then fall back to an estimated width so the menu still
+            // lays out instead of losing the element.
+            try {
+                this.glyphLayoutCache = new GlyphLayout();
+                this.glyphLayoutCache.setText(font, sText);
+            } catch (Throwable second) {
+                CFG.exceptionStack(second);
+                this.glyphLayoutCache = null;
+                this.iTextWidth = Math.max(1, (int)((float)sText.length() * font.getData().spaceXadvance * 0.55f));
+                this.iTextHeight = CFG.TEXT_HEIGHT_DEFAULT;
+                if (super.getWidthE() < this.iTextWidth) {
+                    this.setWidthE(this.iTextWidth);
+                }
+                return;
             }
         }
-        catch (Exception ex) {
-            CFG.exceptionStack(ex);
+        this.iTextWidth = (int)this.glyphLayoutCache.width;
+        this.iTextHeight = (int)this.glyphLayoutCache.height;
+        if (super.getWidthE() < this.iTextWidth) {
+            this.setWidthE(this.iTextWidth);
+        }
+        if (this.getHeightE() < this.iTextHeight) {
+            this.setHeightE(this.iTextHeight);
         }
     }
 

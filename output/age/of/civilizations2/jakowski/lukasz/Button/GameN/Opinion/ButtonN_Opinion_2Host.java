@@ -47,16 +47,16 @@ extends ButtonM {
         this.iImageID = nImageID;
         this.sCivBName = CFG.core.getCiv(iCivB).getCivName();
         this.sCurrentRelation = "" + (CFG.core.getCivRelationOfCivB(iCivB, iCivA) > 0.0f ? "+" : "") + (float)((int)(CFG.core.getCivRelationOfCivB(iCivB, iCivA) * 10.0f)) / 10.0f + " ";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sCurrentRelation);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sCurrentRelation);
         this.iCurrentRelationWidth = (int)CFG.glyphLay.width;
         this.relationColor = CFG.core.getCivRelationOfCivB(iCivB, iCivA) > 0.0f ? CFG.COLOR_POSITIVE : (CFG.core.getCivRelationOfCivB(iCivB, iCivA) == 0.0f ? CFG.COLOR_NEUTRAL2 : CFG.COLOR_NEGATIVE_2);
         this.canBuild_MoneyCost = CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getGold() >= (long)nCost;
         this.sCost = nCost > 0 ? "" + nCost : "";
         this.canBuild_Movement = CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getDiploPoints() >= nDiploCost;
         this.sMovementCost = nDiploCost > 0 ? "+" + (float)nDiploCost / 10.0f : "";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), "" + this.sCost);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), "" + this.sCost);
         this.iCostWidth = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), "" + this.sMovementCost);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), "" + this.sMovementCost);
         this.iMovementCostWidth = (int)CFG.glyphLay.width;
     }
 

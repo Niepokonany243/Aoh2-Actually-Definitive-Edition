@@ -36,10 +36,10 @@ extends ButtonM {
         this.row = iRow % 2 == 0;
         this.civID = nCivID;
         this.sPopulation = CFG.getNumberWthSpaces("" + totalPop);
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), "" + this.sPopulation);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), "" + this.sPopulation);
         this.iPopulationWidth = (int)CFG.glyphLay.width;
         this.sPopulationPerc = nPopulationPerc;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sPopulationPerc);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sPopulationPerc);
         this.iPopulationPercWidth = (int)CFG.glyphLay.width;
     }
 

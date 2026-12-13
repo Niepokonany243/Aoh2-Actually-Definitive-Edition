@@ -80,9 +80,9 @@ extends MenuElemUI {
         this.sTextX = sTextX;
         this.sTextY = sTextY;
         CFG.fontMain.get(0).getData().setScale(0.7f);
-        CFG.glyphLay.setText(CFG.fontMain.get(0), sTextX);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), sTextX);
         this.iWidthTextX = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(0), sTextY);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), sTextY);
         this.iWidthTextY = (int)CFG.glyphLay.width;
         CFG.fontMain.get(0).getData().setScale(1.0f);
         this.setPosX(iPosX);
@@ -526,9 +526,9 @@ extends MenuElemUI {
         }
         CFG.fontMain.get(0).getData().setScale(POINTS_TEXT_SCALE);
         try {
-            CFG.glyphLay.setText(CFG.fontMain.get(0), "" + this.lData.get(this.iWorstDescDataID).getPointY(this.iDescOfTurnID - this.lData.get(this.iWorstDescDataID).getBeginTurnID()));
+            CFG.setGlyphLayText(CFG.fontMain.get(0), "" + this.lData.get(this.iWorstDescDataID).getPointY(this.iDescOfTurnID - this.lData.get(this.iWorstDescDataID).getBeginTurnID()));
             this.iWorstDescDataTextWidth = (int)CFG.glyphLay.width;
-            CFG.glyphLay.setText(CFG.fontMain.get(0), "" + this.lData.get(this.iBestDescDataID).getPointY(this.iDescOfTurnID - this.lData.get(this.iBestDescDataID).getBeginTurnID()));
+            CFG.setGlyphLayText(CFG.fontMain.get(0), "" + this.lData.get(this.iBestDescDataID).getPointY(this.iDescOfTurnID - this.lData.get(this.iBestDescDataID).getBeginTurnID()));
             this.iBestDescDataTextWidth = (int)CFG.glyphLay.width;
         }
         catch (Exception i) {
@@ -539,9 +539,9 @@ extends MenuElemUI {
         tempRealTurnID = this.iPointsPosXSize < GameCalendar.TURNID ? GameCalendar.TURNID - this.iPointsPosXSize - 1 + (this.iDescOfTurnID + 1) : this.iDescOfTurnID + 1;
         this.sTextX = GameCalendar.getDate_ByTurnID(tempRealTurnID);
         this.sTextX2 = " [" + CFG.lang.get("Turn") + ": " + tempRealTurnID + "]";
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.sTextX);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.sTextX);
         this.iWidthTextX = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.sTextX2);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.sTextX2);
         this.iWidthTextX2 = (int)CFG.glyphLay.width;
         this.updateMoveTurnTime();
         CFG.setRenderO(true);
@@ -612,9 +612,9 @@ extends MenuElemUI {
         }
         CFG.fontMain.get(0).getData().setScale(POINTS_TEXT_SCALE);
         try {
-            CFG.glyphLay.setText(CFG.fontMain.get(0), "" + this.iMinPoint);
+            CFG.setGlyphLayText(CFG.fontMain.get(0), "" + this.iMinPoint);
             this.iMinTextWidth = (int)CFG.glyphLay.width;
-            CFG.glyphLay.setText(CFG.fontMain.get(0), "" + this.iMaxPoint);
+            CFG.setGlyphLayText(CFG.fontMain.get(0), "" + this.iMaxPoint);
             this.iMaxTextWidth = (int)CFG.glyphLay.width;
         }
         catch (Exception exception) {

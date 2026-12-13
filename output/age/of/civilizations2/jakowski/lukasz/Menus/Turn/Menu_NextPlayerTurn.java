@@ -85,7 +85,7 @@ extends Menu {
         oSB.setColor(new Color(1.0f, 1.0f, 1.0f, 0.125f));
         IMGManager.getIMG(Images.gameLogo).drawO(oSB, this.getPosX() + this.getWidthM() - CFG.PADD - IMGManager.getIMG(Images.gameLogo).getWidth() + iTranslateX, this.getPosY() + this.getHeightM() - CFG.PADD - IMGManager.getIMG(Images.gameLogo).getHeight());
         if (this.getMenuElem(0).getVisibleE()) {
-            CFG.glyphLay.setText(CFG.fontMain.get(0), CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getCivName());
+            CFG.setGlyphLayText(CFG.fontMain.get(0), CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getCivName());
             int iCivNameWidth = (int)CFG.glyphLay.width;
             oSB.setColor(CFG.COLOR_GRADIENT_DARK_BLUE);
             IMGManager.getIMG(Images.sliderGradient).drawO(oSB, this.getPosX() + iTranslateX, this.getPosY() + this.getHeightM() / 2 - CFG.BUTTON_H - IMGManager.getIMG(Images.sliderGradient).getHeight() + iTranslateY, iCivNameWidth + IMGManager.getIMG(Images.topFlagFrame).getWidth() + CFG.CIV_FLAG_WIDTH + CFG.PADD * 2, CFG.BUTTON_H * 2);

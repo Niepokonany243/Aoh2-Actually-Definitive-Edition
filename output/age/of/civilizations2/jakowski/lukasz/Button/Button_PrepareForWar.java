@@ -29,16 +29,16 @@ extends Button_Build {
         this.warAgainstCivID = warAgainstCivID;
         this.iFromCivID = iFromCivID;
         this.sFromCivName = CFG.core.getCiv(iFromCivID).getCivName();
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sFromCivName);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sFromCivName);
         this.iFromCivNameWidth = (int)CFG.glyphLay.width;
         this.sProvinceName = CFG.core.getCiv(warAgainstCivID).getCivName();
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sProvinceName);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sProvinceName);
         this.iProvinceNameWidth = (int)CFG.glyphLay.width;
         this.sDate = CFG.lang.get("PreparationTime") + ": ";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sDate);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sDate);
         this.iDateWidth = (int)CFG.glyphLay.width;
         this.sEconomy = CFG.lang.get("TurnsX", numOfTurns);
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sEconomy);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sEconomy);
         this.iEconomyWidth = (int)CFG.glyphLay.width;
     }
 

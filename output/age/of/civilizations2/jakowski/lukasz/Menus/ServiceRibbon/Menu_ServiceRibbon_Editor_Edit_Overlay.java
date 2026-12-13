@@ -44,7 +44,7 @@ extends Menu {
         this.getMenuElem(3).setTextE(CFG.lang.get("Position") + ": " + CFG.editorServiceRibbon_GameData.getServiceRibbon_Overlay(CFG.MANAGE_DIPLOMACY_CUSTOMIZE_RELATIONS_CIV_ID).getPosX());
         this.getMenuElem(6).setTextE(CFG.lang.get("Width") + ": " + CFG.editorServiceRibbon_GameData.getServiceRibbon_Overlay(CFG.MANAGE_DIPLOMACY_CUSTOMIZE_RELATIONS_CIV_ID).getWidth());
         this.getMenuElem(8).setTextE(CFG.lang.get("Reflected"));
-        CFG.glyphLay.setText(CFG.fontMain.get(0), "" + CFG.SERVICE_RIBBON_WIDTH);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), "" + CFG.SERVICE_RIBBON_WIDTH);
         CFG.MANAGE_DIPLOMACY_CUSTOMIZE_ALLIANCE_ID = (int)CFG.glyphLay.width;
     }
 

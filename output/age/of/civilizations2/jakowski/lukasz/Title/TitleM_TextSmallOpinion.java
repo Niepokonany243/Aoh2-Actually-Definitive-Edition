@@ -18,7 +18,7 @@ extends TitleM {
         super(sText, iHeight, moveable, resizable);
         this.sDiplomacy = sDiplomacy;
         this.sOpinion = iOpinion == GameValues.gvDiplomacy.RELATION_AT_WAR ? CFG.lang.get("AtWar") : "" + (iOpinion > 0 ? "+" : "") + iOpinion;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sOpinion);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sOpinion);
         this.iOpinionWidth = (int)CFG.glyphLay.width;
         this.opinionColor = iOpinion == 0 ? CFG.COLOR_NEUTRAL : (iOpinion > 0 ? CFG.COLOR_POSITIVE : CFG.COLOR_NEGATIVE_2);
     }
@@ -32,7 +32,7 @@ extends TitleM {
         this.sText = sText;
         this.setTextWidth(-1);
         if (sText != null && this.getTextWidth() < 0) {
-            CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), sText);
+            CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), sText);
             this.setTextWidth((int)CFG.glyphLay.width);
             this.setTextHeight((int)CFG.glyphLay.height);
         }

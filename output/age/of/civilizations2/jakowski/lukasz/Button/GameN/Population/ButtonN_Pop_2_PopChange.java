@@ -45,14 +45,14 @@ extends ButtonM {
         this.iImageID2 = iImageID;
         this.textColor = textColor;
         this.sDeaths = nPop;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID2), this.sDeaths);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID2), this.sDeaths);
         this.iDeathsWidth = (int)CFG.glyphLay.width;
         this.sDeathsTEXT = sTextLeft;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sDeathsTEXT);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sDeathsTEXT);
         this.iDeathsTEXTWidth = (int)CFG.glyphLay.width;
         this.popChangeColor = popChange > 0L ? CFG.COLOR_POSITIVE : (popChange < 0L ? CFG.COLOR_NEGATIVE_1 : CFG.COLOR_NEUTRAL);
         this.sPopChange = (popChange < 0L ? "-" : (popChange > 0L ? "+" : "")) + CFG.getNumberWthSpaces("" + Math.abs(popChange));
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sPopChange);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sPopChange);
         this.iPopChangeWidth = (int)CFG.glyphLay.width;
     }
 
@@ -66,14 +66,14 @@ extends ButtonM {
         this.iImageID2 = iImageID2;
         this.textColor = textColor;
         this.sDeaths = nPop;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID2), this.sDeaths);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID2), this.sDeaths);
         this.iDeathsWidth = (int)CFG.glyphLay.width;
         this.sDeathsTEXT = sTextLeft;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sDeathsTEXT);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sDeathsTEXT);
         this.iDeathsTEXTWidth = (int)CFG.glyphLay.width;
         this.popChangeColor = popChange == 0L ? CFG.COLOR_NEUTRAL : CFG.COLOR_NEGATIVE_2;
         this.sPopChange = CFG.getNumberWthSpaces("" + Math.abs(popChange));
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sPopChange);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sPopChange);
         this.iPopChangeWidth = (int)CFG.glyphLay.width;
     }
 
@@ -87,14 +87,14 @@ extends ButtonM {
         this.iImageID2 = img2;
         this.textColor = textColor;
         this.sDeaths = nPop;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID2), this.sDeaths);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID2), this.sDeaths);
         this.iDeathsWidth = (int)CFG.glyphLay.width;
         this.sDeathsTEXT = sTextLeft;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sDeathsTEXT);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sDeathsTEXT);
         this.iDeathsTEXTWidth = (int)CFG.glyphLay.width;
         this.popChangeColor = color2;
         this.sPopChange = CFG.getNumberWthSpaces("" + Math.abs(popChange));
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sPopChange);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sPopChange);
         this.iPopChangeWidth = (int)CFG.glyphLay.width;
     }
 

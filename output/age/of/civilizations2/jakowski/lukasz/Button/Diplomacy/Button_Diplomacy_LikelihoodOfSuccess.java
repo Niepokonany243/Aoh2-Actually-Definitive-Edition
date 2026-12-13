@@ -27,10 +27,10 @@ extends ButtonStats {
     public Button_Diplomacy_LikelihoodOfSuccess(String sText, String sText2, String sDiploCost, int iPosX, int iPosY, int iWidth) {
         super(sText, 0, iPosX, iPosY, iWidth, CFG.BUTTON_H * 3 / 4);
         this.sDiploCost = sDiploCost;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), sDiploCost);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), sDiploCost);
         this.iDiploCostWidth = (int)CFG.glyphLay.width;
         this.sText2 = sText2;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), sText2);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), sText2);
         this.iText2Width = (int)CFG.glyphLay.width;
     }
 
@@ -94,7 +94,7 @@ extends ButtonStats {
     public void setText2(String sText) {
         try {
             this.sText2 = sText;
-            CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sText2);
+            CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sText2);
             this.iText2Width = (int)CFG.glyphLay.width;
         }
         catch (Exception exception) {

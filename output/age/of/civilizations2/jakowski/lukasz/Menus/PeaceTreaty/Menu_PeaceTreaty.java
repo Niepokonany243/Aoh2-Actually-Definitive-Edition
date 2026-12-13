@@ -128,7 +128,7 @@ extends Menu {
             tempCityName = " - " + CFG.core.getProv(tempProvinceID).getName();
         }
         this.sScore = GameCalendar.getCurrDate() + tempCityName;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sScore);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sScore);
         this.iScoreWidth = (int)CFG.glyphLay.width;
         this.updateLang();
     }

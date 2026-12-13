@@ -38,10 +38,10 @@ extends Menu {
         this.initMenu(null, 0, 0, CFG.GAMEWIDTH, CFG.GAMEHEIGHT, menuElements);
         this.iCivA = nCivID;
         this.sWar = CFG.lang.get("Vassal") + ": " + CFG.core.getCiv(nCivID).getCivName();
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.sWar);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.sWar);
         this.iWarWidth = (int)(CFG.glyphLay.width * 0.8f);
         this.sDate = GameCalendar.getCurrDate();
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.sDate);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.sDate);
         this.iDateWidth = (int)(CFG.glyphLay.width * 0.7f);
         this.lTime = System.currentTimeMillis();
     }

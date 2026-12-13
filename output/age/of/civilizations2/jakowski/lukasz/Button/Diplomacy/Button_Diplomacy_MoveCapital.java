@@ -24,7 +24,7 @@ extends ButtonStats {
         super(sText, 0, iPosX, iPosY, iWidth, CFG.BUTTON_H * 3 / 4, CFG.FONT_BOLD_SMALL);
         this.iCivA = nCivID;
         this.sCost = "" + CFG.getNumberWthSpaces("" + nCost);
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sCost);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sCost);
         this.iCostWidth = (int)CFG.glyphLay.width;
         this.sProvinceName = "" + (CFG.core.getProv(nProvinceID).getCitSize() > 0 ? CFG.core.getProv(nProvinceID).getCit(0).getCityName() : CFG.core.getProv(nProvinceID).getName());
     }

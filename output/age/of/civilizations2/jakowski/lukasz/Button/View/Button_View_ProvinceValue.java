@@ -42,7 +42,7 @@ extends ButtonM {
         this.row = iRow % 2 == 0;
         this.iProvinceID = nProvinceID;
         this.sPopulation = "" + CFG.core.getProvinceValue(this.iProvinceID);
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), "" + this.sPopulation);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), "" + this.sPopulation);
         this.iPopulationWidth = (int)CFG.glyphLay.width;
         this.growth = new TextD("" + (int)(CFG.core.getProv(nProvinceID).getGrowthRate_Pop_WithFarm_WithTerrain() * 100.0f) + "%", CFG.FONT_REGULAR_SMALL);
         this.development = new TextD("" + CFG.getPrecision2(CFG.core.getProv(nProvinceID).getDeveLvl(), 100), CFG.FONT_REGULAR_SMALL);

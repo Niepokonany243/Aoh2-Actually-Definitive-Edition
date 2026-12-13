@@ -41,15 +41,15 @@ extends ButtonM {
         this.row = iRow % 2 == 0;
         this.iProvinceID = nProvinceID;
         this.sPopulation = "" + (int)(CFG.core.getProv(this.iProvinceID).getGrowthRate_Pop_WithFarm_WithTerrain() * 100.0f) + "%";
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), "" + this.sPopulation);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), "" + this.sPopulation);
         this.iPopulationWidth = (int)CFG.glyphLay.width;
         this.sPopulationPerc = CFG.getNumberWthSpaces("" + CFG.core.getProv(this.iProvinceID).getPop().getPops());
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sPopulationPerc);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sPopulationPerc);
         this.iPopulationPercWidth = (int)CFG.glyphLay.width;
         this.isAssimiliate = isAssimiliate;
         if (CFG.core.getProv(nProvinceID).getLvlOfFarm() > 0) {
             this.sLevel = "" + CFG.core.getProv(nProvinceID).getLvlOfFarm();
-            CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sLevel);
+            CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sLevel);
             this.iLevelWidth = (int)CFG.glyphLay.width;
         }
     }

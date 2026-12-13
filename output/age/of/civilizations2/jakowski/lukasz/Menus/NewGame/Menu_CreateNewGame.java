@@ -133,7 +133,7 @@ extends Menu {
                 if (this.lastActiveProvinceID != 50) {
                     this.lastActiveProvinceID = 50;
                     this.textB = "" + Menu_CreateNewGame_Options2.NUM_OF_OPTIONS;
-                    CFG.glyphLay.setText(CFG.fontMain.get(this.fontID2), this.textB);
+                    CFG.setGlyphLayText(CFG.fontMain.get(this.fontID2), this.textB);
                     this.iTextBWidth = (int)CFG.glyphLay.width;
                 }
             }

@@ -102,15 +102,15 @@ extends Menu {
     @Override
     public void updateLang() {
         this.sLeft = "" + CFG.gameAction.diceAggressors;
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.sLeft);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.sLeft);
         this.iLeftWidth = (int)(CFG.glyphLay.width * 1.0f);
         this.sRight = "" + CFG.gameAction.diceDefenders;
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.sRight);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.sRight);
         this.iRightWidth = (int)(CFG.glyphLay.width * 1.0f);
         float tBonus = CFG.gameAction.diceRollBonus(false);
         if (tBonus > 0.0f) {
             this.sLeftBonus = "+" + (float)((int)(tBonus * 100.0f)) / 100.0f + "% " + CFG.lang.get("Bonus");
-            CFG.glyphLay.setText(CFG.fontMain.get(0), this.sLeftBonus);
+            CFG.setGlyphLayText(CFG.fontMain.get(0), this.sLeftBonus);
             this.iLeftBonusWidth = (int)(CFG.glyphLay.width * 0.8f);
         } else {
             this.sLeftBonus = "";
@@ -119,7 +119,7 @@ extends Menu {
         tBonus = CFG.gameAction.diceRollBonus(true);
         if (tBonus > 0.0f) {
             this.sRightBonus = "+" + (float)((int)(tBonus * 100.0f)) / 100.0f + "% " + CFG.lang.get("Bonus");
-            CFG.glyphLay.setText(CFG.fontMain.get(0), this.sRightBonus);
+            CFG.setGlyphLayText(CFG.fontMain.get(0), this.sRightBonus);
             this.iRightBonusWidth = (int)(CFG.glyphLay.width * 0.8f);
         } else {
             this.sRightBonus = "";

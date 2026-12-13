@@ -143,7 +143,7 @@ extends Text {
         block5: {
             this.sText = sText;
             try {
-                CFG.glyphLay.setText(CFG.fontMain.get(0), sText);
+                CFG.setGlyphLayText(CFG.fontMain.get(0), sText);
                 this.iTextWidth = (int)CFG.glyphLay.width;
                 this.iTextHeight = (int)CFG.glyphLay.height;
                 if (this.getHeightE() < this.iTextHeight) {

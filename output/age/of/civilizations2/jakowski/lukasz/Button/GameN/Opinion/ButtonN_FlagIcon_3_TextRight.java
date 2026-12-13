@@ -47,10 +47,10 @@ extends ButtonM {
         this.iconBot = iconBot;
         this.colorBot = colorBot;
         this.textTop = textTop;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.textTop);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.textTop);
         this.iTopWidth = (int)CFG.glyphLay.width;
         this.textBot = textBot;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.textBot);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.textBot);
         this.iBotWidth = (int)CFG.glyphLay.width;
     }
 

@@ -37,7 +37,7 @@ extends ButtonStats {
         this.iCivB = nDefender;
         this.sCivBName = CFG.core.getCiv(nDefender).getCivName();
         this.sDiploCost = "" + (float)GameValues.gvAllianceOffer.COST_OFFER_ALLIANCE_DIPLOMACY_POINTS / 10.0f;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sDiploCost);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sDiploCost);
         this.iDiploCostWidth = (int)CFG.glyphLay.width;
     }
 

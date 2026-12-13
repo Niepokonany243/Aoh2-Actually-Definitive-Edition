@@ -26,9 +26,9 @@ extends ButtonStats {
         super(sText, CFG.PADD * 2, iPosX, iPosY, iWidth, iHeight, false, false);
         this.sText2 = sText2;
         this.sText3 = sText3;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), sText2);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), sText2);
         this.iText2Width = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), sText3);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), sText3);
         this.iText3Width = (int)CFG.glyphLay.width;
     }
 

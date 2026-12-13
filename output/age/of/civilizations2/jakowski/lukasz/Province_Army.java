@@ -19,7 +19,7 @@ implements Serializable {
 
     public final void updateArmyWidth_Just(int nProvinceID) {
         try {
-            CFG.glyphLay.setText(CFG.fontArmy, this.sArmy);
+            CFG.setGlyphLayText(CFG.fontArmy, this.sArmy);
             this.iArmyWidth = (int)CFG.glyphLay.width;
         }
         catch (Exception ex) {
@@ -30,7 +30,7 @@ implements Serializable {
 
     public final void updateArmyWidth(long nValue) {
         try {
-            CFG.glyphLay.setText(CFG.fontArmy, "" + nValue);
+            CFG.setGlyphLayText(CFG.fontArmy, "" + nValue);
             this.iArmyWidth = (int)CFG.glyphLay.width;
         }
         catch (Exception ex) {
@@ -45,7 +45,7 @@ implements Serializable {
 
     public final void updateArmyWidth(String nValue) {
         try {
-            CFG.glyphLay.setText(CFG.fontArmy, "" + nValue);
+            CFG.setGlyphLayText(CFG.fontArmy, "" + nValue);
             this.iArmyWidth = (int)CFG.glyphLay.width;
         }
         catch (Exception ex) {
@@ -56,7 +56,7 @@ implements Serializable {
 
     public final void updateArmyWidth(float nValue) {
         try {
-            CFG.glyphLay.setText(CFG.fontArmy, "" + nValue);
+            CFG.setGlyphLayText(CFG.fontArmy, "" + nValue);
             this.iArmyWidth = (int)CFG.glyphLay.width;
         }
         catch (Exception ex) {

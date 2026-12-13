@@ -30,7 +30,7 @@ extends ButtonStats {
         super(sText, 0, iPosX, iPosY, iWidth, Math.max(CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4, CFG.BUTTON_H * 3 / 4), CFG.FONT_BOLD_SMALL);
         this.iCivA = nAggressor;
         this.sRight = sRight;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), sRight);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), sRight);
         this.iRightWidth = (int)CFG.glyphLay.width;
         this.iImageID = nImageID;
     }

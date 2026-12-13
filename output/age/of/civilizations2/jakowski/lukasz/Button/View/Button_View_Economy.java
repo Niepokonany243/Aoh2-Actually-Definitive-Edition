@@ -35,20 +35,20 @@ extends ButtonM {
         this.iProvinceID = nProvinceID;
         this.fPerc = CFG.core.getProv(this.iProvinceID).getCivId() == 0 ? -1.0f : Math.min(1.0f, (float)CFG.core.getProv(this.iProvinceID).getEco() / CFG.gameUpdate.getMaxProvEconomy(this.iProvinceID));
         this.sPopulation = "" + CFG.getNumberWthSpaces("" + CFG.core.getProv(this.iProvinceID).getEco());
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), "" + this.sPopulation);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), "" + this.sPopulation);
         this.iPopulationWidth = (int)CFG.glyphLay.width;
         this.sPopulationPerc = totalPop == 0 ? "" : "" + Math.max(0.0f, Math.min(100.0f, (float)((int)((float)CFG.core.getProv(this.iProvinceID).getEco() / (float)totalPop * 10000.0f)) / 100.0f)) + "%";
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sPopulationPerc);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sPopulationPerc);
         this.iPopulationPercWidth = (int)CFG.glyphLay.width;
         long difference = CFG.core.getProv(this.iProvinceID).getEco() - CFG.core.getProv((int)this.iProvinceID).provGD.startingEconomy;
         this.sPopulationDiff = (difference > 0L ? "+" : "") + CFG.getNumberWthSpaces("" + difference);
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), "" + this.sPopulationDiff);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), "" + this.sPopulationDiff);
         this.iPopulationDiffWidth = (int)CFG.glyphLay.width;
         this.differenceColor = difference > 0L ? CFG.COLOR_POSITIVE : (difference < 0L ? CFG.COLOR_NEGATIVE_1 : CFG.COLOR_NEUTRAL);
         this.isFestivalOrganized = isFestivalOrganized;
         if (CFG.core.getProv(nProvinceID).getLvlOfWorkshop() > 0) {
             this.sLevel = "" + CFG.core.getProv(nProvinceID).getLvlOfWorkshop();
-            CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sLevel);
+            CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sLevel);
             this.iLevelWidth = (int)CFG.glyphLay.width;
         }
     }

@@ -54,7 +54,7 @@ extends Button_Game {
         try {
             this.iProvinceID = nProvinceID;
             this.sTerrain = CFG.terrainTypesManager.getName(CFG.core.getProv(nProvinceID).getTerrainTypeID());
-            CFG.glyphLay.setText(CFG.fontMain.get(0), this.sTerrain);
+            CFG.setGlyphLayText(CFG.fontMain.get(0), this.sTerrain);
             this.iTerrainWidth = (int)(CFG.glyphLay.width * 0.8f);
             this.iLeftWidth = (int)(Math.max((float)super.getTextWidthU() * 0.9f, (float)this.iTerrainWidth) + (float)(CFG.PADD * 7) + (float)CFG.CIV_FLAG_WIDTH);
             for (TEXT_COST_SCALE = 0.7f; TEXT_COST_SCALE > 0.25f && !((float)(this.getHeightE() - CFG.PADD * 2) >= (float)CFG.TEXT_HEIGHT_DEFAULT * TEXT_COST_SCALE * 3.0f + (float)(CFG.PADD * 2)); TEXT_COST_SCALE -= 0.01f) {
@@ -65,13 +65,13 @@ extends Button_Game {
             this.colorDiplomacy = CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getDiploPoints() >= CFG.gameAges.getAge((int)GameCalendar.CURRENT_AGEID).COLONIZE_COST_DIPLOMACY_POINTS ? CFG.COLOR_DIPLOMACY_POINTS : CFG.COLOR_NEGATIVE_2;
             this.colorMovement = CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getMovemPoints() >= tempCostMovement ? CFG.COLOR_MOVEMENT : CFG.COLOR_NEGATIVE_2;
             this.sGold = CFG.getNumberWthSpaces("" + tempCostGold);
-            CFG.glyphLay.setText(CFG.fontMain.get(0), this.sGold);
+            CFG.setGlyphLayText(CFG.fontMain.get(0), this.sGold);
             this.iGoldWidth = (int)(CFG.glyphLay.width * TEXT_COST_SCALE);
             this.sMovement = "" + (float)tempCostMovement / 10.0f;
-            CFG.glyphLay.setText(CFG.fontMain.get(0), this.sMovement);
+            CFG.setGlyphLayText(CFG.fontMain.get(0), this.sMovement);
             this.iMovementWidth = (int)(CFG.glyphLay.width * TEXT_COST_SCALE);
             this.sDiplomacy = "" + (float)CFG.gameAges.getAge((int)GameCalendar.CURRENT_AGEID).COLONIZE_COST_DIPLOMACY_POINTS / 10.0f;
-            CFG.glyphLay.setText(CFG.fontMain.get(0), this.sDiplomacy);
+            CFG.setGlyphLayText(CFG.fontMain.get(0), this.sDiplomacy);
             this.iDiplomacyWidth = (int)(CFG.glyphLay.width * TEXT_COST_SCALE);
             this.iRightIconWidth = (int)Math.max(Math.max((float)IMGManager.getIMG(Images.topGold()).getWidth() * this.getImageScale(Images.topGold(), TEXT_COST_SCALE), (float)IMGManager.getIMG(Images.topDiplomacyPoints).getWidth() * this.getImageScale(Images.topDiplomacyPoints, TEXT_COST_SCALE)), (float)IMGManager.getIMG(Images.topMovementPoints).getWidth() * this.getImageScale(Images.topMovementPoints, TEXT_COST_SCALE));
             this.iRightWidth = Math.max(Math.max(this.iGoldWidth, this.iMovementWidth), this.iDiplomacyWidth) + CFG.PADD * 3 + this.iRightIconWidth;

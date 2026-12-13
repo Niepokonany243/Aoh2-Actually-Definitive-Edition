@@ -40,20 +40,20 @@ extends ButtonM {
             }
             this.iLargestNationality = CFG.core.getProv(this.iProvinceID).getPop().getCivID(this.iLargestNationality);
             this.sPopulationPerc = "" + (float)((int)(CFG.core.getProv(this.iProvinceID).getProviStability() * 10000.0f)) / 100.0f + "%";
-            CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sPopulationPerc);
+            CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sPopulationPerc);
             this.iPopulationPercWidth = (int)CFG.glyphLay.width;
             this.cColorStability = (int)(CFG.core.getProv(this.iProvinceID).getProviStability() * 100.0f) == 0 ? CFG.COLOR_PROVINCE_STABILITY_MAX : CFG.getColorStep(CFG.COLOR_PROVINCE_STABILITY_MIN, CFG.COLOR_PROVINCE_STABILITY_MAX, (int)(CFG.core.getProv(this.iProvinceID).getProviStability() * 100.0f), 100, 1.0f);
             this.isAssimiliate = isAssimiliate;
             if (CFG.core.getCiv(CFG.core.getProv(nProvinceID).getCivId()).isAssimilateOrganized_TurnsLeft(nProvinceID) > 0) {
                 this.sLevel = "" + CFG.core.getCiv(CFG.core.getProv(nProvinceID).getCivId()).isAssimilateOrganized_TurnsLeft(nProvinceID);
-                CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sLevel);
+                CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sLevel);
                 this.iLevelWidth = (int)CFG.glyphLay.width;
             }
             this.sPop = CFG.getNumber_SHORT(CFG.core.getProv(nProvinceID).getPop().getPops());
-            CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sPop);
+            CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sPop);
             this.iPopWidth = (int)CFG.glyphLay.width;
             this.sRevRisk = (int)(CFG.core.getProv(nProvinceID).getRevRisk() * 100.0f) + "%";
-            CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sRevRisk);
+            CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sRevRisk);
             this.iRevRiskWidth = (int)CFG.glyphLay.width;
         }
         catch (IllegalArgumentException illegalArgumentException) {

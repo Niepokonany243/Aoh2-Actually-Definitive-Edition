@@ -3133,7 +3133,7 @@ public class TutorialManager {
         int iSize = tempLine.length;
         int last = 0;
         for (int i = 0; i < iSize; ++i) {
-            CFG.glyphLay.setText(CFG.fontMain.get(0), tempLine[i] + " ");
+            CFG.setGlyphLayText(CFG.fontMain.get(0), tempLine[i] + " ");
             if ((currentW += (int)CFG.glyphLay.width) < CFG.GAMEWIDTH - this.iDrawPosX - CFG.PADD * 8 && (i != iSize - 1 || currentW >= CFG.GAMEWIDTH - this.iDrawPosX - CFG.PADD * 8)) continue;
             String addLine = "";
             for (int j = last; j < (i == iSize - 1 && currentW < CFG.GAMEWIDTH - this.iDrawPosX - CFG.PADD * 8 ? iSize : i); ++j) {

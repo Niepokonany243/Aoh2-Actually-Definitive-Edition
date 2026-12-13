@@ -29,7 +29,7 @@ extends Menu_CreateScenario {
     @Override
     public void updateLang() {
         this.sTopText = CFG.lang.get("PalletCivColors");
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.sTopText);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.sTopText);
         this.iStepWidth = (int)CFG.glyphLay.width;
         super.updateLang();
         this.getMenuElem(1).setTextE(CFG.lang.get("Save"));

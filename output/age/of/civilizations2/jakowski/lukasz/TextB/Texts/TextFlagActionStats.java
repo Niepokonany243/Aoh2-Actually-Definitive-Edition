@@ -70,9 +70,9 @@ extends Text {
     public void setTextE(String sText) {
         this.sText = sText;
         try {
-            CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.s2);
+            CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.s2);
             this.iS2Width = (int)CFG.glyphLay.width;
-            CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), sText);
+            CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), sText);
             this.iTextWidth = (int)CFG.glyphLay.width;
             this.iTextHeight = (int)CFG.glyphLay.height;
             if (super.getWidthE() < this.iTextWidth) {

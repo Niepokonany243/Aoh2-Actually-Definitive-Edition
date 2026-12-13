@@ -44,11 +44,11 @@ extends ButtonM {
             this.sPopulation = "---";
             this.sEconomy = "---";
         }
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), "" + this.sCivName);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), "" + this.sCivName);
         this.iCivNameWidth = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), "" + this.sPopulation);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), "" + this.sPopulation);
         this.iPopulationWidth = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), "" + this.sEconomy);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), "" + this.sEconomy);
         this.iEconomyWidth = (int)CFG.glyphLay.width;
     }
 

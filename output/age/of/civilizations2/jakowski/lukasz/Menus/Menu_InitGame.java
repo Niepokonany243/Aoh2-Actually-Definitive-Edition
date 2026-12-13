@@ -255,7 +255,7 @@ extends Menu {
         block105: {
             try {
                 if (this.iStepID == 0) {
-                    CFG.glyphLay.setText(CFG.fontMain.get(0), CFG.sLoading);
+                    CFG.setGlyphLayText(CFG.fontMain.get(0), CFG.sLoading);
                     CFG.iLoadingWidth = (int)CFG.glyphLay.width;
                     CFG.sLoading = CFG.lang.get("LoadingMap");
                     ++this.iStepID;
@@ -354,7 +354,7 @@ extends Menu {
                     CFG.RANDOM_CIVILIZATION = CFG.lang.get("RandomCivilization");
                     CFG.sVERSION = CFG.lang.get("Version");
                     CFG.sAUTHOR = CFG.lang.get("Author");
-                    CFG.glyphLay.setText(CFG.fontMain.get(0), CFG.sLoading);
+                    CFG.setGlyphLayText(CFG.fontMain.get(0), CFG.sLoading);
                     CFG.iLoadingWidth = (int)CFG.glyphLay.width;
                     CFG.sLoading = CFG.lang.get("LoadingGraphics");
                     if (Menu_LoadMap.loadMapOverlays()) {

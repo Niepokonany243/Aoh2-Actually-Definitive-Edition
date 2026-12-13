@@ -22,7 +22,7 @@ extends Button_Stats_Flag {
     public Button_Stats_Flag_HREPrince(int iCivID, String sText, int iTextPosX, int iPosX, int iPosY, int iWidth, int iHeight) {
         super(iCivID, sText, iTextPosX, iPosX, iPosY, iWidth, iHeight);
         this.sPopulation = iCivID >= 0 ? CFG.getNumberWthSpaces("" + CFG.core.getCiv(iCivID).countPop()) : "---";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), "" + this.sPopulation);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), "" + this.sPopulation);
         this.iPopulationWidth = (int)CFG.glyphLay.width;
     }
 

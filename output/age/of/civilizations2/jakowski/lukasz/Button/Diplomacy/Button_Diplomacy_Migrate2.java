@@ -41,9 +41,9 @@ extends ButtonM {
         this.toProvinceID = toProvinceID;
         this.sTextCostGold = "" + (float)CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)iCivID).getIdeology()).COST_OF_MOVE / 10.0f;
         this.sTextCostDiplomacy = "+" + (int)((CFG.core.getProv(fromProvinceID).isCapital() ? GameValues.gvMigrate.MIGRATE_RESEARCH_PROGRESS : GameValues.gvMigrate.MIGRATE_RESEARCH_PROGRESS_NOT_CAPITAL) * 100.0f) + "%";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sTextCostGold);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sTextCostGold);
         this.iTextCostGoldWidth = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sTextCostDiplomacy);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sTextCostDiplomacy);
         this.iTextCostDiplomacyWidth = (int)CFG.glyphLay.width;
         this.sToProvinceID = "" + (CFG.core.getProv(toProvinceID).getName().length() > 0 ? CFG.core.getProv(toProvinceID).getName() : CFG.lang.get("NewLand"));
     }

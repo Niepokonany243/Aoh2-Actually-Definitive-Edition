@@ -15,7 +15,7 @@ extends Button_Game {
         super(sText, iTextPositionX, iPosX, iPosY, nWidth, isClickable);
         this.sTextBot = sTextBot;
         CFG.fontMain.get(0).getData().setScale(0.8f);
-        CFG.glyphLay.setText(CFG.fontMain.get(0), sTextBot);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), sTextBot);
         this.iTextBotWidth = (int)CFG.glyphLay.width;
         CFG.fontMain.get(0).getData().setScale(1.0f);
     }

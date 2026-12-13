@@ -110,7 +110,7 @@ public class Menu_InGame_ChangeGovernment extends Menu {
                             this.getPosY() + this.getHeightE() / 2 - this.iTextHeight / 2 + iTranslateY, this.getColorE(isActive));
                         if (isCurrent) {
                             String label = "[" + CFG.lang.get("Current") + "]";
-                            CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), label);
+                            CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), label);
                             int labelW = (int)CFG.glyphLay.width;
                             int labelH = (int)CFG.glyphLay.height;
                             Renderer.drawTextWithShadow(oSB, CFG.FONT_REGULAR_SMALL, label,
@@ -118,7 +118,7 @@ public class Menu_InGame_ChangeGovernment extends Menu {
                                 this.getPosY() + this.getHeightE() / 2 - labelH / 2 + iTranslateY, CFG.COLOR_TEXT_GREEN);
                         } else if (selectedGovID == govID) {
                             String label = "[" + CFG.lang.get("Selected") + "]";
-                            CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), label);
+                            CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), label);
                             int labelW = (int)CFG.glyphLay.width;
                             int labelH = (int)CFG.glyphLay.height;
                             Renderer.drawTextWithShadow(oSB, CFG.FONT_REGULAR_SMALL, label,

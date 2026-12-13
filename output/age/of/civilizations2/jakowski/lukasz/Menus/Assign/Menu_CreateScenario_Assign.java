@@ -100,7 +100,7 @@ extends Menu_CreateScenario {
         this.getMenuElem(3).setTextE(CFG.lang.get("SelectCivilization"));
         this.updatedButtonsWidthFromToID(3, 4, CFG.PADD, CFG.BUTTON_W);
         this.assignProvinces = CFG.lang.get("AssignProvinces");
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.assignProvinces);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.assignProvinces);
         this.iStepWidth = (int)CFG.glyphLay.width;
         this.getMenuElem(4).setTextE(CFG.lang.get("Brush"));
         this.getMenuElem(6).setTextE(CFG.lang.get("Undo"));

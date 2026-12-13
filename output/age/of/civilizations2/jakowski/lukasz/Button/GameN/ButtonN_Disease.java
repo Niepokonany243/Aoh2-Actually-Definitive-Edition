@@ -49,10 +49,10 @@ extends ButtonM {
         this.fontID = CFG.FONT_BOLD_SMALL;
         this.fontID2 = CFG.FONT_BOLD_SMALL;
         this.sDeaths = CFG.getNumberWthSpaces("" + nDeaths);
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID2), this.sDeaths);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID2), this.sDeaths);
         this.iDeathsWidth = (int)CFG.glyphLay.width;
         this.sDeathsTEXT = CFG.lang.get("Deaths") + ": ";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID2), this.sDeathsTEXT);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID2), this.sDeathsTEXT);
         this.iDeathsTEXTWidth = (int)CFG.glyphLay.width;
         this.relationColor = nDeaths > 0 ? CFG.COLOR_NEGATIVE_2 : CFG.COLOR_NEUTRAL2;
         this.sProvinces = sProvinces;

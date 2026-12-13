@@ -23,7 +23,7 @@ extends ButtonM {
         this.colorRight = colorRight;
         this.iImageID = iImageID;
         this.sPopulation = sLeft;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sPopulation);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sPopulation);
         this.iPopulationWidth = (int)CFG.glyphLay.width;
     }
 

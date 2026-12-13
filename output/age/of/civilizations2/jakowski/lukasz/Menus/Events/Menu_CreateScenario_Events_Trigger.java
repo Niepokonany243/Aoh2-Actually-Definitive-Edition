@@ -67,7 +67,7 @@ extends Menu_CreateScenario {
         this.getMenuElem(0).setTextE(CFG.lang.get("Back"));
         this.getMenuElem(1).setTextE(CFG.lang.get("Save"));
         this.assignProvinces = CFG.lang.get("Conditions");
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.assignProvinces);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.assignProvinces);
         this.iStepWidth = (int)CFG.glyphLay.width;
         this.getMenuElem(2).setTextE(CFG.lang.get("AddNewCondition"));
     }

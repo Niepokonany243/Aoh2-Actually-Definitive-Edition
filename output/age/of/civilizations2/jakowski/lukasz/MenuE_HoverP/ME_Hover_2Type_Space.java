@@ -15,7 +15,7 @@ implements ME_Hover_2Type {
     private int iTextWidth;
 
     public ME_Hover_2Type_Space() {
-        CFG.glyphLay.setText(CFG.fontMain.get(0), sText);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), sText);
         this.iTextWidth = (int)CFG.glyphLay.width;
     }
 

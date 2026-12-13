@@ -20,7 +20,7 @@ extends Text {
 
     public TextEconomy_SliderDesc_Taxes(String sText, int iPosX, int iPosY, int iWidth, int iHeight) {
         super(sText, CFG.PADD, iPosX, iPosY, iWidth, iHeight);
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.sText2);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.sText2);
         this.iText2Width = (int)(CFG.glyphLay.width * 0.7f);
     }
 

@@ -29,7 +29,7 @@ extends ButtonM {
         this.colorTech = CFG.COLOR_NEUTRAL;
         this.sTechPoints = numberRight;
         this.sparksAnimation = new SparksAnimation();
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sTechPoints);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sTechPoints);
         this.iTechPointsWidth = (int)CFG.glyphLay.width;
     }
 

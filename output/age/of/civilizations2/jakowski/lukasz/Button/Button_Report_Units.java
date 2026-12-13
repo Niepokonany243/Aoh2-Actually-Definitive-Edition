@@ -36,7 +36,7 @@ extends ButtonM {
         long tempArmies_Total = CFG.reportData.getTotalArmy();
         this.iAttackers = CFG.reportData.getAttackersArmy();
         this.iDefenders = CFG.reportData.getDefendersArmy();
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), "" + this.iDefenders);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), "" + this.iDefenders);
         this.iDefendersWidth = (int)CFG.glyphLay.width;
         for (i2 = 0; i2 < CFG.reportData.lAttackers_Armies.size(); ++i2) {
             this.lCivID.add(CFG.reportData.lAttackers_IDs.get(i2));

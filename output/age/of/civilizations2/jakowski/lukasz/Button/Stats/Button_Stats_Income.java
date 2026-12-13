@@ -49,15 +49,15 @@ extends ButtonStats {
         lTime = System.currentTimeMillis();
         this.incomeLeft = CFG.getNumberWthSpaces("" + CFG.core.getCiv((int)this.civLeft).incomeTaxation);
         this.incomeRight = CFG.getNumberWthSpaces("" + CFG.core.getCiv((int)this.civRight).incomeTaxation);
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.incomeRight);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.incomeRight);
         this.incomeRightWidth = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.incomeLeft);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.incomeLeft);
         this.incomeLeftWidth = (int)CFG.glyphLay.width;
         float impactCivLeft = GameManager.getSanctionsImpact(this.civRight, this.civLeft);
         float impactCivRight = GameManager.getSanctionsImpact(this.civLeft, this.civRight);
         this.impactLeft = "-" + CFG.getPrecision2(impactCivLeft * 100.0f, 100) + "%";
         this.impactRight = "-" + CFG.getPrecision2(impactCivRight * 100.0f, 100) + "%";
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.impactRight);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.impactRight);
         this.impactRightWidth = (int)CFG.glyphLay.width;
     }
 

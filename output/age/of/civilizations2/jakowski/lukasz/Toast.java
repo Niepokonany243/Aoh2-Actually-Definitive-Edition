@@ -87,7 +87,7 @@ public class Toast {
         this.lMessageWidth.clear();
         this.lMessageColor.clear();
         this.lMessage.add(sMessage);
-        CFG.glyphLay.setText(CFG.fontMain.get(0), sMessage);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), sMessage);
         this.lMessageWidth.add((int)CFG.glyphLay.width);
         this.iMaxWidth = this.lMessageWidth.get(0);
         this.iMessagesSize = this.lMessage.size();
@@ -103,12 +103,12 @@ public class Toast {
             this.lMessage.add(sMessage);
             this.lMessageColor.add(tColor);
             try {
-                CFG.glyphLay.setText(CFG.fontMain.get(0), sMessage);
+                CFG.setGlyphLayText(CFG.fontMain.get(0), sMessage);
                 this.lMessageWidth.add((int)CFG.glyphLay.width);
             }
             catch (Exception ex) {
                 try {
-                    CFG.glyphLay.setText(CFG.fontMain.get(0), sMessage);
+                    CFG.setGlyphLayText(CFG.fontMain.get(0), sMessage);
                     this.lMessageWidth.add((int)CFG.glyphLay.width);
                 }
                 catch (Exception exception) {
@@ -133,13 +133,13 @@ public class Toast {
         for (i = 0; i < nMessages.size(); ++i) {
             this.lMessage.add(nMessages.get(i));
             try {
-                CFG.glyphLay.setText(CFG.fontMain.get(0), nMessages.get(i));
+                CFG.setGlyphLayText(CFG.fontMain.get(0), nMessages.get(i));
                 this.lMessageWidth.add((int)CFG.glyphLay.width);
                 continue;
             }
             catch (Exception ex) {
                 try {
-                    CFG.glyphLay.setText(CFG.fontMain.get(0), nMessages.get(i));
+                    CFG.setGlyphLayText(CFG.fontMain.get(0), nMessages.get(i));
                     this.lMessageWidth.add((int)CFG.glyphLay.width);
                     continue;
                 }
@@ -166,13 +166,13 @@ public class Toast {
         for (i = 0; i < nMessages.size(); ++i) {
             this.lMessage.add(nMessages.get(i));
             try {
-                CFG.glyphLay.setText(CFG.fontMain.get(0), nMessages.get(i));
+                CFG.setGlyphLayText(CFG.fontMain.get(0), nMessages.get(i));
                 this.lMessageWidth.add((int)CFG.glyphLay.width);
                 continue;
             }
             catch (Exception ex) {
                 try {
-                    CFG.glyphLay.setText(CFG.fontMain.get(0), nMessages.get(i));
+                    CFG.setGlyphLayText(CFG.fontMain.get(0), nMessages.get(i));
                     this.lMessageWidth.add((int)CFG.glyphLay.width);
                     continue;
                 }

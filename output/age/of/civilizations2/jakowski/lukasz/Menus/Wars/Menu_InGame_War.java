@@ -36,13 +36,13 @@ extends Menu {
         menuElements.add(new Button_Transparent(0, 0, 1, 1, false));
         this.initMenu(null, 0, 0, CFG.GAMEWIDTH, CFG.GAMEHEIGHT, menuElements);
         this.sWar = CFG.lang.get("War") + "!";
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD), this.sWar);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD), this.sWar);
         this.iWarWidth = (int)CFG.glyphLay.width;
         this.iAggressorID = nCivA;
         this.iDefenderID = nCivB;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD), CFG.core.getCiv(this.iAggressorID).getCivName());
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD), CFG.core.getCiv(this.iAggressorID).getCivName());
         this.iAggressorWidth = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD), CFG.core.getCiv(this.iDefenderID).getCivName());
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD), CFG.core.getCiv(this.iDefenderID).getCivName());
         this.iDefenderWidth = (int)CFG.glyphLay.width;
         this.lTime = System.currentTimeMillis();
     }

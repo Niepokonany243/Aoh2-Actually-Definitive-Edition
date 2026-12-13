@@ -18,14 +18,14 @@ extends Button_Classic_LR_Main {
     public Button_NG(String sDesc, String sText, int iTextPositionX, int iPosX, int iPosY, int iWidth, int iHeight, boolean isClickable) {
         super(sText, iTextPositionX, iPosX, iPosY, iWidth, iHeight, isClickable);
         this.sDesc = sDesc;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), sDesc);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), sDesc);
         this.iDescWidth = (int)CFG.glyphLay.width;
     }
 
     public Button_NG(String sDesc, String sText, int iTextPositionX, int iPosX, int iPosY, int iWidth, int iHeight, boolean isClickable, boolean checkboxState) {
         super(sText, iTextPositionX, iPosX, iPosY, iWidth, iHeight, isClickable, checkboxState);
         this.sDesc = sDesc;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), sDesc);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), sDesc);
         this.iDescWidth = (int)CFG.glyphLay.width;
     }
 

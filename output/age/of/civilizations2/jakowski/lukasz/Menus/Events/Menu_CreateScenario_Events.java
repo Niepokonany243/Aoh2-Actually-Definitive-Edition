@@ -68,10 +68,10 @@ extends Menu_CreateScenario {
         this.getMenuElem(0).setTextE(CFG.lang.get("Back"));
         this.getMenuElem(1).setTextE(CFG.lang.get("Save"));
         this.assignProvinces = CFG.lang.get("SetEvents");
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.assignProvinces);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.assignProvinces);
         this.iStepWidth = (int)CFG.glyphLay.width;
         this.assignProvinces2 = CFG.gameAges.getAge(CFG.CREATE_SCENARIO_AGE).getName() + " - " + GameCalendar.currDay + " " + GameCalendar.getMonthName(GameCalendar.currMonth) + " " + CFG.gameAges.getYear(GameCalendar.currYear) + "";
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.assignProvinces2);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.assignProvinces2);
         this.iStepWidth2 = (int)CFG.glyphLay.width;
     }
 

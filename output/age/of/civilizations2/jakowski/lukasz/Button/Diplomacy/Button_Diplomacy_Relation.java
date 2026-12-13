@@ -35,10 +35,10 @@ extends ButtonStats {
         this.iCivB = nDefender;
         this.sCivBName = CFG.core.getCiv(nDefender).getCivName();
         this.sDiploCost = nDiploCost;
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.sDiploCost);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.sDiploCost);
         this.iDiploCostWidth = (int)(CFG.glyphLay.width * 0.7f);
         this.sCurrentRelation = "" + (CFG.core.getCivRelationOfCivB(this.iCivB, this.iCivA) > 0.0f ? "+" : "") + (float)((int)(CFG.core.getCivRelationOfCivB(this.iCivB, this.iCivA) * 10.0f)) / 10.0f + " ";
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.sCurrentRelation);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.sCurrentRelation);
         this.iCurrentRelationWidth = (int)(CFG.glyphLay.width * 0.7f);
     }
 

@@ -74,7 +74,7 @@ extends Menu_CreateScenario {
         tempX = tempX - this.getMenuElem(5).getWidthE() - CFG.PADD;
         this.getMenuElem(5).setPosX(tempX);
         this.assignProvinces = CFG.lang.get("SetUpCores");
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.assignProvinces);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.assignProvinces);
         this.iStepWidth = (int)CFG.glyphLay.width;
     }
 

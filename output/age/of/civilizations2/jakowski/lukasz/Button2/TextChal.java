@@ -34,7 +34,7 @@ extends Text {
         this.setHeightE(nH);
         this.setTextE(this.sText);
         this.sT2 = CFG.getNumberWthSpaces("" + Math.min(ChallengesManager.challengesCompleted.size(), ChallengesManager.challengeList.size())) + " / " + CFG.getNumberWthSpaces("" + ChallengesManager.challengeList.size());
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sT2);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sT2);
         this.iT2W = (int)CFG.glyphLay.width;
         this.iT2H = (int)CFG.glyphLay.height;
         this.textPosition = new Text.TextPosition(){

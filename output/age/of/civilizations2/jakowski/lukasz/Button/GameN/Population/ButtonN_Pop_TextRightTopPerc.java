@@ -21,7 +21,7 @@ extends ButtonN_Pop {
         this.imageRight = imageRight;
         this.fPerc = fPerc;
         this.sTime = textRight;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID2), this.sTime);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID2), this.sTime);
         this.iTimeWidth = (int)CFG.glyphLay.width;
     }
 

@@ -31,19 +31,19 @@ extends ButtonStats {
     public Button_Diplomacy_Plunder(String nDiploCost, long nPopulation, long nIncome, int iPosX, int iPosY, int iWidth) {
         super(CFG.lang.get("Population") + ": ", 0, iPosX, iPosY, iWidth, Math.max(CFG.BUTTON_H, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4 + CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD), CFG.FONT_BOLD_SMALL);
         this.sDiploCost = nDiploCost;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sDiploCost);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sDiploCost);
         this.iDiploCostWidth = (int)CFG.glyphLay.width;
         this.iPopulation = nPopulation;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), "" + this.iPopulation);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), "" + this.iPopulation);
         this.iPopulationWidth = (int)CFG.glyphLay.width;
         this.sIncome = CFG.lang.get("ProvinceIncome") + ": ";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), "" + this.sIncome);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), "" + this.sIncome);
         this.iIncomeWidth = (int)CFG.glyphLay.width;
         this.iIncome = nIncome;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), "" + this.iIncome);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), "" + this.iIncome);
         this.iIncomeWidth2 = (int)CFG.glyphLay.width;
         this.sEfficiency = CFG.lang.get("Plunder") + ": ";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), "" + this.sEfficiency);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), "" + this.sEfficiency);
         this.iEfficiencyWidth = (int)CFG.glyphLay.width;
         this.setCurr(0);
     }
@@ -106,7 +106,7 @@ extends ButtonStats {
     @Override
     public void setCurr(int nCurrent) {
         this.sEfficiencyPerc = "" + nCurrent + "%";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), "" + this.sEfficiencyPerc);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), "" + this.sEfficiencyPerc);
         this.iEfficiencyPercWidth = (int)CFG.glyphLay.width;
     }
 }

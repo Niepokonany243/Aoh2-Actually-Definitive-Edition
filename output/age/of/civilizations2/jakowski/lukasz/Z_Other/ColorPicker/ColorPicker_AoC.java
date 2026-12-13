@@ -587,7 +587,7 @@ public class ColorPicker_AoC {
     }
 
     public ColorPicker_AoC() {
-        CFG.glyphLay.setText(CFG.fontMain.get(0), "G 255");
+        CFG.setGlyphLayText(CFG.fontMain.get(0), "G 255");
         this.iRGBTextWidth = (int)CFG.glyphLay.width;
         this.updateRGBWidth();
         this.lRGBBoxes.add(new Box(CFG.PADD, IMGManager.getIMG(Images.btnClose).getHeight() + IMGManager.getIMG(Images.btnClose).getHeight() / 2, this.iRGBTextWidth + CFG.PADD * 2, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 2));
@@ -972,11 +972,11 @@ public class ColorPicker_AoC {
     }
 
     public final void updateRGBWidth() {
-        CFG.glyphLay.setText(CFG.fontMain.get(0), "" + (int)(this.activeColor.r * 255.0f));
+        CFG.setGlyphLayText(CFG.fontMain.get(0), "" + (int)(this.activeColor.r * 255.0f));
         this.iRTextWidth = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(0), "" + (int)(this.activeColor.g * 255.0f));
+        CFG.setGlyphLayText(CFG.fontMain.get(0), "" + (int)(this.activeColor.g * 255.0f));
         this.iGTextWidth = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(0), "" + (int)(this.activeColor.b * 255.0f));
+        CFG.setGlyphLayText(CFG.fontMain.get(0), "" + (int)(this.activeColor.b * 255.0f));
         this.iBTextWidth = (int)CFG.glyphLay.width;
     }
 

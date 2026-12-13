@@ -58,7 +58,7 @@ public class Menu_InGameProvinceActionForeign extends Menu {
             public void setTextE(String sText) {
                 super.setTextE(sText);
                 try {
-                    CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sKey);
+                    CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sKey);
                     this.iKeyWidth = (int)CFG.glyphLay.width;
                 } catch (Exception e) { this.iKeyWidth = 0; }
             }
@@ -82,7 +82,7 @@ public class Menu_InGameProvinceActionForeign extends Menu {
             public void setTextE(String sText) {
                 super.setTextE(sText);
                 try {
-                    CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sKey);
+                    CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sKey);
                     this.iKeyWidth = (int)CFG.glyphLay.width;
                 } catch (Exception e) { this.iKeyWidth = 0; }
             }

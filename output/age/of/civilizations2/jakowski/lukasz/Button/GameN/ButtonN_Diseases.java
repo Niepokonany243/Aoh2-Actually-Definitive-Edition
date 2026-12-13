@@ -41,10 +41,10 @@ extends ButtonM {
             tempDeaths += CFG.core.getProv((int)i).provGD.iPlaguesDeaths;
         }
         this.sDeaths = CFG.getNumberWthSpaces("" + tempDeaths);
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sDeaths);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sDeaths);
         this.iDeathsWidth = (int)CFG.glyphLay.width;
         this.sDeathsTEXT = CFG.lang.get("Deaths") + ": ";
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sDeathsTEXT);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sDeathsTEXT);
         this.iDeathsTEXTWidth = (int)CFG.glyphLay.width;
         this.relationColor = tempDeaths > 0 ? CFG.COLOR_NEGATIVE_2 : CFG.COLOR_NEUTRAL2;
     }

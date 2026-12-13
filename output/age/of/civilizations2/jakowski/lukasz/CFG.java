@@ -164,6 +164,8 @@ public class CFG {
     public static boolean LOGs;
     public static boolean LOG_PERF;
     public static boolean LOG_PERF_VERBOSE;
+    /** Very verbose per-candidate formable civilization tracing; off by default. */
+    public static boolean DEBUG_FORM_CIV = false;
     public static boolean DEBUG_MODE;
     public static String sDEBUG;
     public static boolean LANDSCAPE;
@@ -780,6 +782,18 @@ public class CFG {
     }
 
     public static GlyphLayout glyphLay = new GlyphLayout();
+    private static final Object GLYPH_LAYOUT_LOCK = new Object();
+
+    /**
+     * Serialized GlyphLayout access. libGDX shares one static GlyphRun pool between all
+     * GlyphLayout instances, so using this one from the GL thread and from an AI worker
+     * at the same time corrupts the pool and later throws NPE in GlyphLayout.setText.
+     */
+    public static void setGlyphLayText(BitmapFont font, CharSequence text) {
+        synchronized (GLYPH_LAYOUT_LOCK) {
+            glyphLay.setText(font, text);
+        }
+    }
 
     public static void logText(String source, String text) {}
 
@@ -812,7 +826,7 @@ public class CFG {
     public static void glyphLayoutSetText(BitmapFont font, String text) {
         if (font == null) return;
         synchronized (font.getData()) {
-            glyphLay.setText(font, text == null ? "" : text);
+            setGlyphLayText(font, text == null ? "" : text);
         }
     }
     public static GlyphLayout glyphLayoutMoveUnits2;
@@ -1659,7 +1673,7 @@ public class CFG {
                 try {
                     sLoadingText = lang.getLOA("L" + oR.nextInt(CFG.lang.iLNOT)) + "..";
                     loadingTime = System.currentTimeMillis();
-                    glyphLay.setText(fontMain.get(0), sLoadingText);
+                    setGlyphLayText(fontMain.get(0), sLoadingText);
                     iLoadingTextWidth = (int)(CFG.glyphLay.width * LOADING_TEXT_FONT_SCALE);
                 }
                 catch (IllegalArgumentException ex) {
@@ -2493,7 +2507,7 @@ public class CFG {
             try {
                 sLOATXT = lang.getLOA("L" + oR.nextInt(CFG.lang.iLNOT)) + "..";
                 loaTM = System.currentTimeMillis();
-                glyphLay.setText(fontMain.get(FONT_BOLD), sLOATXT);
+                setGlyphLayText(fontMain.get(FONT_BOLD), sLOATXT);
                 iLOADW = (int)CFG.glyphLay.width;
                 iLOAH = (int)CFG.glyphLay.height;
             }
@@ -3114,11 +3128,11 @@ public class CFG {
     }
 
     public static final boolean canFormACiv(int nCivID, String nCivTag, boolean bDisposeData) {
-        if (LOGs) {
+        if (CFG.DEBUG_FORM_CIV) {
             System.out.println("[FORM_CIV] --- canFormACiv: civID=" + nCivID + " tag=" + nCivTag + " disposeData=" + bDisposeData);
         }
         if (!CFG.doesNotExists_FormableCiv(nCivTag)) {
-            if (LOGs) {
+            if (CFG.DEBUG_FORM_CIV) {
                 System.out.println("[FORM_CIV] FAIL doesNotExists_FormableCiv: a civilization with tag " + nCivTag + " already exists in the world");
             }
             return false;
@@ -3130,35 +3144,35 @@ public class CFG {
             }
             catch (Exception ignored) {}
             if (!isPlayerCiv) {
-                if (LOGs) {
+                if (CFG.DEBUG_FORM_CIV) {
                     System.out.println("[FORM_CIV] FAIL isFormableBlocked: " + nCivTag + " is blocked for civilization " + nCivID);
                 }
                 return false;
             }
-            if (LOGs) {
+            if (CFG.DEBUG_FORM_CIV) {
                 System.out.println("[FORM_CIV] WARN isFormableBlocked: " + nCivTag + " is blocked for civilization " + nCivID + " but it is the player - ignoring the block");
             }
         }
         if (!core.isAtPeace(nCivID)) {
-            if (LOGs) {
+            if (CFG.DEBUG_FORM_CIV) {
                 System.out.println("[FORM_CIV] FAIL isAtPeace: civilization " + nCivID + " is at war");
             }
             return false;
         }
         if (core.getCiv(nCivID).getGold() < (long)GameValues.gvFormCiv.COST_OF_FORM_CIVILIZATION_GOLD) {
-            if (LOGs) {
+            if (CFG.DEBUG_FORM_CIV) {
                 System.out.println("[FORM_CIV] FAIL gold: have " + core.getCiv(nCivID).getGold() + ", need " + GameValues.gvFormCiv.COST_OF_FORM_CIVILIZATION_GOLD);
             }
             return false;
         }
         if (core.getCiv(nCivID).getDiploPoints() < GameValues.gvFormCiv.COST_OF_FORM_CIVILIZATION_DIPLOMACY_POINTS) {
-            if (LOGs) {
+            if (CFG.DEBUG_FORM_CIV) {
                 System.out.println("[FORM_CIV] FAIL diplomacy points: have " + core.getCiv(nCivID).getDiploPoints() + ", need " + GameValues.gvFormCiv.COST_OF_FORM_CIVILIZATION_DIPLOMACY_POINTS);
             }
             return false;
         }
         if (core.getCiv(nCivID).getCivId() != core.getCiv(nCivID).getPuppetOfCiv()) {
-            if (LOGs) {
+            if (CFG.DEBUG_FORM_CIV) {
                 System.out.println("[FORM_CIV] FAIL vassal/puppet check: civID=" + core.getCiv(nCivID).getCivId() + " puppetOfCiv=" + core.getCiv(nCivID).getPuppetOfCiv());
             }
             return false;
@@ -3167,7 +3181,7 @@ public class CFG {
             CFG.loadFormableCiv_GameData(nCivTag);
         }
         if (!FormableRestrictions.canFormInCurrentYear(nCivTag)) {
-            if (LOGs) {
+            if (CFG.DEBUG_FORM_CIV) {
                 System.out.println("[FORM_CIV] FAIL year restriction: currentYear=" + GameCalendar.currYear + " maxYear=" + FormableRestrictions.getMaxFormYear(nCivTag) + " restrictionEnabled=" + GameValues.gvFormCiv.RESTRICT_FORMABLES_BY_YEAR);
             }
             if (bDisposeData) {
@@ -3176,7 +3190,7 @@ public class CFG {
             return false;
         }
         if (!CFG.ownAllProvinces_FormableCiv(nCivID)) {
-            if (LOGs) {
+            if (CFG.DEBUG_FORM_CIV) {
                 System.out.println("[FORM_CIV] FAIL ownAllProvinces: owned=" + CFG.ownAllProvinces_FormableCiv_ControlsProvinces(nCivID) + " total=" + CFG.ownAllProvinces_FormableCiv_NumOfProvinces(nCivID) + " requiredPerc=" + (formableCivs_GameData == null ? "NO DATA" : Float.valueOf(formableCivs_GameData.getRequiredPerc())));
             }
             if (bDisposeData) {
@@ -3187,7 +3201,7 @@ public class CFG {
         if (bDisposeData) {
             formableCivs_GameData = null;
         }
-        if (LOGs) {
+        if (CFG.DEBUG_FORM_CIV) {
             System.out.println("[FORM_CIV] PASS: all requirements met for " + nCivTag);
         }
         return true;
@@ -3408,9 +3422,9 @@ public class CFG {
             }
             ++iNumOfAvailableProvinces;
         }
-        glyphLay.setText(fontMain.get(0), "" + iNumOfAvailableProvinces);
+        setGlyphLayText(fontMain.get(0), "" + iNumOfAvailableProvinces);
         iNumOfAvailableProvincesWidth = (int)CFG.glyphLay.width;
-        glyphLay.setText(fontMain.get(0), "" + iNumOfWastelandProvinces);
+        setGlyphLayText(fontMain.get(0), "" + iNumOfWastelandProvinces);
         iNumOfWastelandProvincesWidth = (int)CFG.glyphLay.width;
     }
 
@@ -3441,8 +3455,9 @@ public class CFG {
      */
     public static float getMobileFontScale() {
         if (!isAndroid()) return 1.0f;
-        float density = DENSITY > 0.0f ? DENSITY : 1.0f;
-        float scale = 1.0f + (density - 2.0f) * 0.2f;
+        // Based on rendered height, not Gdx density (density is in dp units and
+        // was only 2.27 on a 2340x1080 phone). 1080 is the reference height.
+        float scale = (float)GAMEHEIGHT / 1080.0f;
         return Math.max(1.0f, Math.min(1.5f, scale));
     }
 
@@ -3464,7 +3479,7 @@ public class CFG {
         FONT_BOLD_SMALL = fontMain.size() - 1;
         CFG.loadFont(lang.get("font2"), lang.get("charset"), smallFontSize);
         FONT_REGULAR_SMALL = fontMain.size() - 1;
-        glyphLay.setText(fontMain.get(FONT_BOLD_SMALL), "Ay\u04cfdZOP38901ERLj");
+        setGlyphLayText(fontMain.get(FONT_BOLD_SMALL), "Ay\u04cfdZOP38901ERLj");
         TEXT_HEIGHT_DEFAULT_SMALL = (int)CFG.glyphLay.height;
     }
 
@@ -3488,7 +3503,7 @@ public class CFG {
         fontMain.add(generator.generateFont(params));
         generator.dispose();
         if (fontMain.size() == 1) {
-            glyphLay.setText(fontMain.get(0), "Ay\u04cfdZOP38901ERLj");
+            setGlyphLayText(fontMain.get(0), "Ay\u04cfdZOP38901ERLj");
             TEXT_HEIGHT_DEFAULT = (int)CFG.glyphLay.height;
         }
         settingsGD.updateCitiesFontScale();
@@ -3518,7 +3533,7 @@ public class CFG {
         paramsArmy.characters = "0123456789+-.,%?!ABCDEFGHIJKLMNOPQRSTUVWXYZ";
         fontArmy = genaratorArmy.generateFont(paramsArmy);
         genaratorArmy.dispose();
-        glyphLay.setText(fontArmy, "-+1234567890");
+        setGlyphLayText(fontArmy, "-+1234567890");
         ARMY_HEIGHT = (int)CFG.glyphLay.height;
     }
 
@@ -5529,7 +5544,7 @@ public class CFG {
         }
     }
 
-    public static boolean DEBUG_LOG_AI = true;
+    public static boolean DEBUG_LOG_AI = false;
 
     public static void aiLog(String tag, String message) {
         if (!DEBUG_LOG_AI) {

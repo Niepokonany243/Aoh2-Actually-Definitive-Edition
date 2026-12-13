@@ -33,9 +33,9 @@ extends ButtonM {
         this.iCivID = nCivID;
         this.iArmy = nArmy;
         this.iArmyLost = nArmyLost;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.iArmyLost > 0 ? "-" + this.iArmyLost : "" + this.iArmyLost);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.iArmyLost > 0 ? "-" + this.iArmyLost : "" + this.iArmyLost);
         this.iArmyLostWidth = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), "" + (this.iArmy - this.iArmyLost));
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), "" + (this.iArmy - this.iArmyLost));
         this.iArmyResultWidth = (int)CFG.glyphLay.width;
         super.init("", 0, iPosX, iPosY, iWidth, CFG.PADD + IMGManager.getIMG(Images.flagRectSmall).getHeight() / 2 - CFG.TEXT_HEIGHT_DEFAULT / 2 + CFG.TEXT_HEIGHT_DEFAULT * 2 + CFG.PADD * 4, true, true, false, false, null);
     }

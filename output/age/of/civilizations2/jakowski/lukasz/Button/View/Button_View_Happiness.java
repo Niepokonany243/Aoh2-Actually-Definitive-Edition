@@ -46,7 +46,7 @@ extends ButtonM {
         this.iLargestNationality = CFG.core.getProv(this.iProvinceID).getPop().getCivID(this.iLargestNationality);
         if (CFG.core.isPropagandaOrganized(this.iProvinceID) > 0) {
             this.sPropaganda = "" + CFG.core.isPropagandaOrganized(this.iProvinceID);
-            CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sPropaganda);
+            CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sPropaganda);
             this.iPropagandaWidth = (int)CFG.glyphLay.width;
         } else {
             this.sPropaganda = "";
@@ -54,7 +54,7 @@ extends ButtonM {
         }
         this.sPopulationPerc = "" + (float)((int)(CFG.core.getProv(this.iProvinceID).getHappi() * 10000.0f)) / 100.0f + "%";
         this.imgHapp = CFG.getHappinessImage((int)(CFG.core.getProv(this.iProvinceID).getHappi() * 100.0f));
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sPopulationPerc);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sPopulationPerc);
         this.iPopulationPercWidth = (int)CFG.glyphLay.width;
         this.cColorStability = CFG.getColorStep(CFG.COLOR_HAPPINESS_MIN, CFG.COLOR_HAPPINESS_MAX, (int)(CFG.core.getProv(this.iProvinceID).getHappi() * 100.0f), 100, 1.0f);
     }
@@ -124,7 +124,7 @@ extends ButtonM {
             } else {
                 try {
                     this.sPropaganda = "" + CFG.core.isPropagandaOrganized(this.iProvinceID);
-                    CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sPropaganda);
+                    CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sPropaganda);
                     this.iPropagandaWidth = (int)CFG.glyphLay.width;
                 }
                 catch (Exception exception) {

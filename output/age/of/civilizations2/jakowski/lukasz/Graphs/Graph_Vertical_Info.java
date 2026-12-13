@@ -59,7 +59,7 @@ public class Graph_Vertical_Info {
         this.lTextWidths = new ArrayList<Integer>();
         CFG.fontMain.get(0).getData().setScale(0.7f);
         for (i = 0; i < this.iTextsSize; ++i) {
-            CFG.glyphLay.setText(CFG.fontMain.get(0), this.lTexts.get(i));
+            CFG.setGlyphLayText(CFG.fontMain.get(0), this.lTexts.get(i));
             this.iTextWidth += (int)CFG.glyphLay.width;
             this.lTextWidths.add((int)CFG.glyphLay.width);
         }

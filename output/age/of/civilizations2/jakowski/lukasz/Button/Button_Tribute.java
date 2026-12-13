@@ -24,7 +24,7 @@ extends Button_Build {
     public Button_Tribute(String sText, int nImageID, int iPosX, int iPosY, int iWidth) {
         super(sText, nImageID, 0, 0, iPosX, iPosY, iWidth, true, false, 0, 0.0f);
         this.sDate = CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getCivName();
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sDate);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sDate);
         this.iDateWidth = (int)CFG.glyphLay.width;
         this.setMin((int)(GameValues.gvGovernment.CHANGE_GOV_REQUIRED_TECH * 100.0f));
     }
@@ -43,7 +43,7 @@ extends Button_Build {
     public void setMin(int iMin) {
         this.sEconomy = (iMin > 0 ? "+" : "") + CFG.getNumberWthSpaces("" + iMin);
         this.oColor = iMin > 0 ? CFG.COLOR_GOLD : CFG.COLOR_NEUTRAL;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sEconomy);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sEconomy);
         this.iEconomyWidth = (int)CFG.glyphLay.width;
     }
 }

@@ -23,7 +23,7 @@ extends Menu {
         menuElements.add(new Button_Transparent(0, 0, 1, 1, false));
         this.initMenu(null, 0, 0, CFG.GAMEWIDTH, CFG.GAMEHEIGHT, menuElements);
         this.sUncolonized = CFG.lang.get("UncolonizedProvince");
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sUncolonized);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sUncolonized);
         this.iUncolonizedWidth = (int)CFG.glyphLay.width;
         this.iUncolonizedHeight = (int)CFG.glyphLay.height;
     }

@@ -142,7 +142,7 @@ extends Menu {
     public void updateLang() {
         this.getTitleM().setText(CFG.lang.get("History"));
         this.sNumofDays = GameCalendar.TURNID == 1 ? GameCalendar.getCurrDate() : GameCalendar.getNumOfDatesByTurnID(1);
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sNumofDays);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sNumofDays);
         this.iNumofDaysWidth = (int)CFG.glyphLay.width;
     }
 

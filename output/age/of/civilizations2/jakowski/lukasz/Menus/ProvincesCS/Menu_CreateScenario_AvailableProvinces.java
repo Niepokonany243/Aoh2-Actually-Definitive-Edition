@@ -112,10 +112,10 @@ extends Menu_CreateScenario {
     public void updateLang() {
         super.updateLang();
         this.selectMapOfAvailableProvinces = CFG.lang.get("CustomizeWasteland");
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.selectMapOfAvailableProvinces);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.selectMapOfAvailableProvinces);
         this.iStepWidth = (int)CFG.glyphLay.width;
         this.selectMapOfAvailableProvinces2 = CFG.lang.get("SetWhichProvincesOfTheWorldAreWasteland") + ".";
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.selectMapOfAvailableProvinces2);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.selectMapOfAvailableProvinces2);
         this.iStepWidth2 = (int)CFG.glyphLay.width;
         this.getMenuElem(4).setTextE(CFG.lang.get("Wasteland"));
         this.getMenuElem(5).setTextE(CFG.lang.get("Brush"));
@@ -128,10 +128,10 @@ extends Menu_CreateScenario {
         this.updatedButtonsWidthFromToID(8, 9, CFG.PADD, CFG.BUTTON_W);
         this.getMenuElem(8).setPosX(this.getMenuElem(7).getPosXE() + this.getMenuElem(7).getWidthE() + CFG.PADD);
         this.sPlayableProvinces = CFG.lang.get("Playable");
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.sPlayableProvinces + ": ");
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.sPlayableProvinces + ": ");
         this.iPlayableProvincesWidth = (int)CFG.glyphLay.width;
         this.sWastelandProvinces = CFG.lang.get("Wasteland");
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.sWastelandProvinces + ": ");
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.sWastelandProvinces + ": ");
         this.iWastelandProvincesWidth = (int)CFG.glyphLay.width;
         int tempX = CFG.GAMEWIDTH - this.getMenuElem(4).getWidthE() - CFG.PADD;
         this.getMenuElem(4).setPosX(tempX);

@@ -25,7 +25,7 @@ implements Serializable {
     public final void setArmy(long iArmy) {
         this.iArmy = iArmy;
         try {
-            CFG.glyphLay.setText(CFG.fontArmy, "" + iArmy);
+            CFG.setGlyphLayText(CFG.fontArmy, "" + iArmy);
             this.iArmyWidth = (int)CFG.glyphLay.width;
         }
         catch (Exception ex) {

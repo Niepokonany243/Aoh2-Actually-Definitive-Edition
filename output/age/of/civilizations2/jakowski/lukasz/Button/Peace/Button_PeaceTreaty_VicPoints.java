@@ -27,7 +27,7 @@ extends ButtonM {
         super.init("" + nPointsLeft, 0, iPosX, iPosY, iWidth, iHeight, isClickable, true, false, false);
         this.iCivID = nCivID;
         this.sVicPoints = CFG.lang.get("VictoryPoints") + ": ";
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.sVicPoints);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.sVicPoints);
         this.iVicPointsWidth = (int)(CFG.glyphLay.width * 0.6f);
     }
 

@@ -43,7 +43,7 @@ extends ButtonStats {
             this.iCallAllyWidth = 0;
         } else {
             this.sCallAll = this.iCivID == CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId() ? CFG.lang.get("JoinAWar") : CFG.lang.get("CallAlly");
-            CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sCallAll);
+            CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sCallAll);
             this.iCallAllyWidth = (int)CFG.glyphLay.width;
         }
     }

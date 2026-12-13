@@ -40,13 +40,13 @@ extends ButtonM {
             }
             this.fTEXT_SCALE = 1.0f;
             for (int i = 0; i < 70; ++i) {
-                CFG.glyphLay.setText(CFG.fontArmy, "" + nPlayersCivRankPosition);
+                CFG.setGlyphLayText(CFG.fontArmy, "" + nPlayersCivRankPosition);
                 if ((float)((int)CFG.glyphLay.width) <= (float)IMGManager.getIMG(Images.top_circle).getWidth() - 10.0f * CFG.GUI_SCALE) break;
                 this.fTEXT_SCALE -= 0.01f;
                 CFG.fontArmy.getData().setScale(this.fTEXT_SCALE);
             }
             if (Integer.parseInt(sText) < 10) {
-                CFG.glyphLay.setText(CFG.fontArmy, "" + sText);
+                CFG.setGlyphLayText(CFG.fontArmy, "" + sText);
             }
             this.iTextWidth = (int)CFG.glyphLay.width;
             this.iTextHeight = (int)CFG.glyphLay.height;

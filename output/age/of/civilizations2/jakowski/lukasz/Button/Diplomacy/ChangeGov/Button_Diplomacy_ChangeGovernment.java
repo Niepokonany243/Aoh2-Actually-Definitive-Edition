@@ -30,7 +30,7 @@ extends ButtonStats {
         this.iIdeologyID = nIdeologyID;
         this.row = i % 2 == 0;
         this.sAgeName = CFG.gameAges.getAge(CFG.ideologiesMgr.getIdeologyID((int)this.iIdeologyID).AVAILABLE_SINCE_AGE_ID).getName();
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sAgeName);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sAgeName);
         this.iAgeNameWidth = (int)CFG.glyphLay.width;
         this.loadFlag(CFG.ideologiesMgr.getRealTag(CFG.core.getCiv(iCivA).getCivTag()) + CFG.ideologiesMgr.getIdeologyID(nIdeologyID).getExtraTag());
     }

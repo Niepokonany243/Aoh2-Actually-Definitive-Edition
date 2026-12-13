@@ -3742,7 +3742,7 @@ public class Province {
     public final int getArmyWi(int i) {
         int out = Math.max(1, (int)((float)this.provGD.armiesC.get(i).getArmyWidth() * CFG.armyDrawScale));
         if (i == 0 && this.getDisplayTimerTurns() > 0) {
-            CFG.glyphLay.setText(CFG.fontArmy, "" + this.getDisplayTimerTurns());
+            CFG.setGlyphLayText(CFG.fontArmy, "" + this.getDisplayTimerTurns());
             float tIconScale = (float)CFG.ARMY_HEIGHT * 0.7f / (float)IMGManager.getIMG(Images.time).getHeight();
             int tIconWidth = (int)((float)IMGManager.getIMG(Images.time).getWidth() * tIconScale);
             out += tIconWidth + Math.max(1, (int)((float)CFG.glyphLay.width * CFG.armyDrawScale)) + CFG.ARMY_BG_EXTRA_WIDTH;

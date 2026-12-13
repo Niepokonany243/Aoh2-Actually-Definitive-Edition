@@ -44,14 +44,16 @@ public class ProvinceAtlas {
                 Gdx.app.log("ProvinceAtlas", "Adaptive Mali/4096 2048 page (was 4096) renderer=" + renderer + " maxTex=" + maxTex);
             } else if (CFG.isAndroid()) {
                 pageSize = 4096;
-                padding = 8;
+                // duplicateBorder + Nearest filtering means 4 px of padding is
+                // enough; 8 wasted ~25% of the VRAM (8 pages x 4096^2 RGBA).
+                padding = 4;
             } else {
                 pageSize = 2048;
                 padding = 16;
             }
         } catch (Throwable ignore) {
-            pageSize = CFG.isAndroid() ? 2048 : 2048;
-            padding = 8;
+            pageSize = 2048;
+            padding = CFG.isAndroid() ? 4 : 8;
         }
         packer = new PixmapPacker(pageSize, pageSize, Pixmap.Format.RGBA8888, padding, true);
         provinceRegions.clear();

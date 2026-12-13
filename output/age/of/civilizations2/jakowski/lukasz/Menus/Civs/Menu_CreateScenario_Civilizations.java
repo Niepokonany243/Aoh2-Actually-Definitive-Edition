@@ -191,7 +191,7 @@ extends Menu_CreateScenario {
     public void updateLang() {
         super.updateLang();
         this.selectAProvince = CFG.lang.get("ManageCivilizations");
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.selectAProvince);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.selectAProvince);
         this.iStepWidth = (int)CFG.glyphLay.width;
         this.getMenuElem(3).setTextE(CFG.lang.get("AddCivilization"));
         this.getMenuElem(4).setTextE(CFG.lang.get("Remove"));
@@ -209,7 +209,7 @@ extends Menu_CreateScenario {
         CFG.drawTextDefaultWithShadow(oSB, this.selectAProvince, CFG.GAMEWIDTH / 2 - this.iStepWidth / 2 + iTranslateX, CFG.PADD + CFG.BUTTON_H / 2 - CFG.TEXT_HEIGHT_DEFAULT - CFG.PADD / 2 + this.getMenuPosY() + iTranslateY, new Color(CFG.COLOR_TEXT_CNG_TOP_SCENARIO_NAME.r, CFG.COLOR_TEXT_CNG_TOP_SCENARIO_NAME.g, CFG.COLOR_TEXT_CNG_TOP_SCENARIO_NAME.b, 0.95f));
 
         if (this.iLastKnownNumOfCivs != CFG.core.getCivsSize()) {
-            CFG.glyphLay.setText(CFG.fontMain.get(0), this.sCivilizations + ": " + (CFG.core.getCivsSize() - 1));
+            CFG.setGlyphLayText(CFG.fontMain.get(0), this.sCivilizations + ": " + (CFG.core.getCivsSize() - 1));
             this.iCivilizationsWidth = (int)CFG.glyphLay.width;
             this.iLastKnownNumOfCivs = CFG.core.getCivsSize();
         }

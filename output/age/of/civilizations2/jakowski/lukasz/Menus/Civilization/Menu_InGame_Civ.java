@@ -262,7 +262,7 @@ extends Menu {
         }
         this.getMenuElem(3).setTextE(CFG.lang.get("Provinces") + ": ");
         this.sGreatPower = CFG.lang.get("GreatPower");
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sGreatPower);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sGreatPower);
         this.iGreatPowerWidth = (int)CFG.glyphLay.width;
     }
 

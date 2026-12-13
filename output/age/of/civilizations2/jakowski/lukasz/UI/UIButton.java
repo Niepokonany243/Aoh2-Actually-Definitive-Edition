@@ -31,7 +31,7 @@ public class UIButton extends UIComponent {
         BetterUIDraw.fillRect(oSB, ax, ay, cw, ch);
         oSB.setColor(Color.WHITE);
         if (text != null && text.length() > 0) {
-            CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), text);
+            CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), text);
             float tw = CFG.glyphLay.width;
             float tx = ax + (cw - tw) / 2f;
             float ty = ay + ch / 2f + CFG.glyphLay.height / 2f;

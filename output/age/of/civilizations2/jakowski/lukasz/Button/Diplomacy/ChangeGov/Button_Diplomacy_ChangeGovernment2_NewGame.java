@@ -204,7 +204,7 @@ extends ButtonM {
 
         public TextD(String nText) {
             this.text = nText;
-            CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.text);
+            CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.text);
             this.textW = (int)CFG.glyphLay.width;
         }
     }

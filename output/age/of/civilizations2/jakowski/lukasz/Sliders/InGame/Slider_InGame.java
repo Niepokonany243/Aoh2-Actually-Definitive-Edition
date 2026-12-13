@@ -137,7 +137,7 @@ extends Slider {
         int tempSpend = (int)CFG.gameUpdate.getResearchSpending(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).iBudget);
         this.drawSpendings = tempSpend != 0;
         this.sSpendings = CFG.getNumberWthSpaces("" + tempSpend);
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sSpendings);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sSpendings);
         this.iSpendingsWidth = (int)CFG.glyphLay.width;
     }
 

@@ -1238,7 +1238,7 @@ extends Menu {
                 }
                 if (CFG.menus.getInGame_MapModes().getPosX() < 0) {
                     if (CFG.isAndroid()) {
-                        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), "+100% ");
+                        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), "+100% ");
                         int tempMaxTextW = (int)CFG.glyphLay.width;
                         int tMenuWidth = IMGManager.getIMG(Images.diploWar).getWidth() / 2 + CFG.PADD + CFG.CIV_FLAG_WIDTH + CFG.PADD + tempMaxTextW + CFG.PADD;
                         CFG.menus.getInGame_MapModes().setPosX_Force(CFG.GAMEWIDTH - CFG.menus.getInGame_MapModes().getWidthM() - CFG.PADD - tMenuWidth);

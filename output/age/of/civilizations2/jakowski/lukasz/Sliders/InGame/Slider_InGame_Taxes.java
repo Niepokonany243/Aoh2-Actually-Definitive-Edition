@@ -32,14 +32,14 @@ extends Slider {
         this.initSlider(sText, iPosX, iPosY, iWidth, iHeight, iMin, iMax, iCurrent);
         this.setTextE(sText);
         this.sText2 = " " + CFG.lang.get("PerTurn");
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sText2);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sText2);
         this.iText2Width = (int)CFG.glyphLay.width;
         this.sTextLeft = nTextLeft;
         this.sText3 = " " + CFG.lang.get("Happiness") + ": ";
         this.sText4 = "" + CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getHappiness() + "%";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sText3);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sText3);
         this.iText3Width = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sText4);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sText4);
         this.iText4Width = (int)CFG.glyphLay.width;
         int nIMGID = Images.topGold();
         float iconScale = Slider_InGame_Taxes.getImageScale(nIMGID);
@@ -147,11 +147,11 @@ extends Slider {
         this.sTextLeft = sText;
         super.setTextE(sText);
         if (this.sText3 != null) {
-            CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sText3);
+            CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sText3);
             this.iText3Width = (int)CFG.glyphLay.width;
         }
         if (this.sText4 != null) {
-            CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sText4);
+            CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sText4);
             this.iText4Width = (int)CFG.glyphLay.width;
         }
     }

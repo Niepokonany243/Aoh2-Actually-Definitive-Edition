@@ -31,10 +31,10 @@ extends ButtonM {
         this.fPerc = fPerc;
         this.lTime = System.currentTimeMillis();
         this.sLikelihood = CFG.lang.get("LikelihoodOfSuccess") + ": ";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sLikelihood);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sLikelihood);
         this.iLikelihoodwidth = (int)CFG.glyphLay.width;
         this.sRes = fPerc > 0.5f ? CFG.lang.get("High") : CFG.lang.get("Low");
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sRes);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sRes);
         this.iResWidth = (int)CFG.glyphLay.width;
     }
 

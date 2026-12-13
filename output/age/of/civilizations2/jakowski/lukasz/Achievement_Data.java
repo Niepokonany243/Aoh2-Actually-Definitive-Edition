@@ -43,9 +43,9 @@ public class Achievement_Data {
             this.sText = nText;
             this.sTextNum = nTextNum;
             this.iLevelID = nLevelID;
-            CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sText);
+            CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sText);
             this.iTextWidth = (int)CFG.glyphLay.width;
-            CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sTextNum);
+            CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sTextNum);
             this.iTextNumWidth = (int)CFG.glyphLay.width;
             this.lColors = new ArrayList<Color>();
             tempSR = null;

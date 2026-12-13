@@ -48,14 +48,14 @@ extends ButtonM {
         this.iLargestNationality = CFG.core.getProv(this.iProvinceID).getPop().getCivID(this.iLargestNationality);
         long tempTotalPop = CFG.core.getProv(this.iProvinceID).getPop().getPops();
         this.sPopulation = "" + CFG.getNumberWthSpaces("" + tempTotalPop);
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), "" + this.sPopulation);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), "" + this.sPopulation);
         this.iPopulationWidth = (int)CFG.glyphLay.width;
         this.sPopulationPerc = "" + (tempTotalPop - (long)CFG.core.getProv((int)this.iProvinceID).provGD.startingPopulation > 0L ? "+" : "") + CFG.getPercentage2Old(tempTotalPop - (long)CFG.core.getProv((int)this.iProvinceID).provGD.startingPopulation, (float)CFG.core.getProv((int)this.iProvinceID).provGD.startingPopulation, 100) + "%";
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sPopulationPerc);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sPopulationPerc);
         this.iPopulationPercWidth = (int)CFG.glyphLay.width;
         long difference = tempTotalPop - (long)CFG.core.getProv((int)this.iProvinceID).provGD.startingPopulation;
         this.sPopulationDiff = (difference > 0L ? "+" : "") + CFG.getNumberWthSpaces("" + difference);
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), "" + this.sPopulationDiff);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), "" + this.sPopulationDiff);
         this.iPopulationDiffWidth = (int)CFG.glyphLay.width;
         this.differenceColor = difference > 0L ? CFG.COLOR_POSITIVE : (difference < 0L ? CFG.COLOR_NEGATIVE_1 : CFG.COLOR_NEUTRAL);
         this.isAssimiliate = isAssimiliate;

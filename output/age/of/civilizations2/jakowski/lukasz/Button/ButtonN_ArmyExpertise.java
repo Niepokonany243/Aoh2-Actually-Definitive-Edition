@@ -36,23 +36,23 @@ extends ButtonM {
         super.init(CFG.lang.get("MilitaryExpertise") + ": ", 0, iPosX, iPosY, iWidth, iHeight, true, true, false, false);
         this.fontID2 = CFG.FONT_REGULAR_SMALL;
         this.sLevel = CFG.core.getCiv((int)this.civID).civGD.armyExpertiseLevel + " / " + GameValues.gvMilitary.MILITARY_EXPERTISE_MAX_LEVEL;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sLevel);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sLevel);
         this.iLevelWidth = (int)CFG.glyphLay.width;
         this.sAttack = CFG.lang.get("Attack") + ": ";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID2), this.sAttack);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID2), this.sAttack);
         this.iAttackWidth = (int)CFG.glyphLay.width;
         this.sAttackNum = "+" + CFG.getPrecision2(CFG.gameAction.getAttackBonusFromMilitaryExpertise(this.civID), 100) + "%";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID2), this.sAttackNum);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID2), this.sAttackNum);
         this.iAttackNumWidth = (int)CFG.glyphLay.width;
         this.sDefense = CFG.lang.get("Defense") + ": ";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID2), this.sDefense);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID2), this.sDefense);
         this.iDefenseWidth = (int)CFG.glyphLay.width;
         this.sDefenseNum = "+" + CFG.getPrecision2(CFG.gameAction.getDefenseBonusFromMilitaryExpertise(this.civID), 100) + "%";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID2), this.sDefenseNum);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID2), this.sDefenseNum);
         this.iDefenseNumWidth = (int)CFG.glyphLay.width;
         this.sTextRight = textRight;
         if (this.sTextRight.length() > 0) {
-            CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sTextRight);
+            CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sTextRight);
             this.iTextRightWidth = (int)CFG.glyphLay.width;
         }
     }
@@ -146,7 +146,7 @@ extends ButtonM {
         super.setMin(iMin);
         this.sTextRight = "" + CFG.core.armyExpertisePointsLeft(this.civID);
         if (this.sTextRight.length() > 0) {
-            CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sTextRight);
+            CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sTextRight);
             this.iTextRightWidth = (int)CFG.glyphLay.width;
         }
     }

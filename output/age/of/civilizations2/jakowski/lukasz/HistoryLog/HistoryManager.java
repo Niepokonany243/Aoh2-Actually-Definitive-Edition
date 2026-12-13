@@ -60,7 +60,7 @@ public class HistoryManager {
         lHistoryDates.add(GameCalendar.getCurrDate());
         int iSize = lHistoryDates.size();
         for (i = 0; i < iSize; ++i) {
-            CFG.glyphLay.setText(CFG.fontMain.get(0), lHistoryDates.get(i) + ": ");
+            CFG.setGlyphLayText(CFG.fontMain.get(0), lHistoryDates.get(i) + ": ");
             lHistoryDatesWidth.add((int)(CFG.glyphLay.width * 0.7f));
         }
     }

@@ -24,7 +24,7 @@ public class MoveUnits_Plunder {
     public final void setNumOfUnits(long iNumOfUnits) {
         try {
             this.iNumOfUnits = iNumOfUnits;
-            CFG.glyphLay.setText(CFG.fontArmy, CFG.getNumber_SHORT_ARMY(iNumOfUnits));
+            CFG.setGlyphLayText(CFG.fontArmy, CFG.getNumber_SHORT_ARMY(iNumOfUnits));
             this.iNumOfUnitsWidth = (int)CFG.glyphLay.width;
         }
         catch (IllegalArgumentException illegalArgumentException) {

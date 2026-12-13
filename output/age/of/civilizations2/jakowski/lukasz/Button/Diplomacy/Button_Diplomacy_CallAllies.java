@@ -34,11 +34,11 @@ extends ButtonStats {
         this.onCivID = onCivID;
         this.row = i % 2 == 0;
         this.sOpinion = CFG.lang.get("Opinion") + ": ";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sOpinion);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sOpinion);
         this.iOpinionWidth = (int)CFG.glyphLay.width;
         int nOpinion = (int)CFG.core.getCivRelationOfCivB(iCivA, onCivID);
         this.sOpinionNum = "" + (nOpinion > 0 ? "+" + nOpinion : Integer.valueOf(nOpinion));
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sOpinionNum);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sOpinionNum);
         this.iOpinionNumWidth = (int)CFG.glyphLay.width;
         this.opinionColor = nOpinion > 0 ? CFG.COLOR_POSITIVE : (nOpinion == 0 ? CFG.COLOR_NEUTRAL : CFG.COLOR_NEGATIVE_2);
     }

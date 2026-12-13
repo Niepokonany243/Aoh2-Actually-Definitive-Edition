@@ -87,14 +87,14 @@ extends ButtonStats {
     @Override
     public void setCurr(int nCurrent) {
         this.sInterest = "" + CFG.getPrecision2((float)nCurrent / 100.0f, 100) + "% ";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sInterest);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sInterest);
         this.iInterestWidth = (int)CFG.glyphLay.width;
     }
 
     @Override
     public void setMin(int iMin) {
         this.sInterestGold = " " + CFG.lang.get("Profit") + ": " + iMin + "";
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sInterestGold);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sInterestGold);
         this.iInterestGoldWidth = (int)CFG.glyphLay.width;
     }
 }

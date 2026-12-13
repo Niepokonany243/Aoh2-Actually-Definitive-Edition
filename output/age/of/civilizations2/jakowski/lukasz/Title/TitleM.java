@@ -57,7 +57,7 @@ public class TitleM {
         this.sText = sText;
         this.setTextWidth(-1);
         if (sText != null && this.getTextWidth() < 0) {
-            CFG.glyphLay.setText(CFG.fontMain.get(0), sText);
+            CFG.setGlyphLayText(CFG.fontMain.get(0), sText);
             this.setTextWidth((int)CFG.glyphLay.width);
             this.setTextHeight((int)CFG.glyphLay.height);
         }

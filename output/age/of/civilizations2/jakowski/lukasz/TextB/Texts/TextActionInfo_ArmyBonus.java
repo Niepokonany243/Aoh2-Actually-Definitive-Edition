@@ -16,7 +16,7 @@ extends TextActionInfo {
     public TextActionInfo_ArmyBonus(String sText, String sValue, int iPosX, int iPosY) {
         super(sText, iPosX, iPosY);
         this.sValue = sValue;
-        CFG.glyphLay.setText(CFG.fontMain.get(0), sValue);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), sValue);
         this.iValueWidth = (int)(CFG.glyphLay.width * 0.8f);
     }
 

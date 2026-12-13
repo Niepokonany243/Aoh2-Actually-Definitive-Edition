@@ -56,7 +56,7 @@ extends Menu {
         ArrayList<MenuElemUI> menuElements = new ArrayList<MenuElemUI>();
         int tempMaxTextW = 1;
         try {
-            CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), "+100% ");
+            CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), "+100% ");
             tempMaxTextW = (int)CFG.glyphLay.width;
         }
         catch (NullPointerException nullPointerException) {

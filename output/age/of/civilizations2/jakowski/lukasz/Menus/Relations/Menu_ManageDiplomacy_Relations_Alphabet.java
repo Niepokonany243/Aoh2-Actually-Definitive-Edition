@@ -21,7 +21,7 @@ extends Menu {
         int i;
         ArrayList<MenuElemUI> menuElements = new ArrayList<MenuElemUI>();
         String sSelectOnMap = CFG.lang.get("SelectOnMap");
-        CFG.glyphLay.setText(CFG.fontMain.get(0), sSelectOnMap);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), sSelectOnMap);
         int iSelectOnMapWidth = (int)CFG.glyphLay.width + CFG.PADD * 4;
         menuElements.add(new Button_Classic_Classic(null, -1, 0, CFG.PADD, iSelectOnMapWidth, CFG.BUTTON_H, true));
         if (CFG.chosenAlphabetCharachter == null) {

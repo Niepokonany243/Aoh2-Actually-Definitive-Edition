@@ -49,16 +49,16 @@ extends ButtonM {
         this.iImageID = Images.battle;
         this.setCurr(id % 2);
         this.attackersArmy = "" + iAttackersArmy;
-        CFG.glyphLay.setText(CFG.fontMain.get(fontID2), this.attackersArmy);
+        CFG.setGlyphLayText(CFG.fontMain.get(fontID2), this.attackersArmy);
         this.attackersArmyWidth = (int)CFG.glyphLay.width;
         this.defendersArmy = "" + iDefendersArmy;
-        CFG.glyphLay.setText(CFG.fontMain.get(fontID2), this.defendersArmy);
+        CFG.setGlyphLayText(CFG.fontMain.get(fontID2), this.defendersArmy);
         this.defendersArmyWidth = (int)CFG.glyphLay.width;
         this.attackersArmyDeaths = "" + iAttackersArmyDeaths;
-        CFG.glyphLay.setText(CFG.fontMain.get(fontID2), this.attackersArmyDeaths);
+        CFG.setGlyphLayText(CFG.fontMain.get(fontID2), this.attackersArmyDeaths);
         this.attackersArmyDeathsWidth = (int)CFG.glyphLay.width;
         this.defendersArmyDeaths = "" + iDefendersArmyDeaths;
-        CFG.glyphLay.setText(CFG.fontMain.get(fontID2), this.defendersArmyDeaths);
+        CFG.setGlyphLayText(CFG.fontMain.get(fontID2), this.defendersArmyDeaths);
         this.defendersArmyDeathsWidth = (int)CFG.glyphLay.width;
     }
 

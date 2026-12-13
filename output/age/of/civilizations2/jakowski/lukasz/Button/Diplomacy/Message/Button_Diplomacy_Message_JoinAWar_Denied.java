@@ -22,7 +22,7 @@ extends ButtonStats {
         this.iCivA = nFromCivID;
         this.warAgainstCivID = warAgainstCivID;
         this.iCivB = iCivB;
-        CFG.glyphLay.setText(CFG.fontMain.get(0), CFG.core.getCiv(warAgainstCivID).getCivName());
+        CFG.setGlyphLayText(CFG.fontMain.get(0), CFG.core.getCiv(warAgainstCivID).getCivName());
         this.warAgainstCivIDWidth = (int)CFG.glyphLay.width;
     }
 

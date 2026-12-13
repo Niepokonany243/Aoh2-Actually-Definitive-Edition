@@ -60,7 +60,7 @@ extends ButtonM {
         this.sText = sText;
         try {
             if (sText != null && sText.length() > 0) {
-                CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), sText);
+                CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), sText);
                 this.iTextWidth = (int)CFG.glyphLay.width;
                 this.iTextHeight = (int)CFG.glyphLay.height;
                 if (super.getWidthE() < this.iTextWidth) {

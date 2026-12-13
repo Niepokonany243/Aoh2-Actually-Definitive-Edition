@@ -35,7 +35,7 @@ extends ButtonStats {
         this.iCivA = iCivA;
         this.row = i % 2 == 0;
         this.sPopulation = CFG.getNumberWthSpaces("" + iPopulation);
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), this.sPopulation);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), this.sPopulation);
         this.iPopulationWidth = (int)CFG.glyphLay.width;
     }
 

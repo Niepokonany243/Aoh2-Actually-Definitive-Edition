@@ -128,7 +128,7 @@ extends Text {
     public void setTextE(String sText) {
         this.sText = sText;
         try {
-            CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), sText);
+            CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), sText);
             this.iTextWidth = (int)CFG.glyphLay.width;
             this.iTextHeight = (int)CFG.glyphLay.height;
             this.colorText = CFG.getColorStep(CFG.COLOR_HAPPINESS_MIN, CFG.COLOR_HAPPINESS_MAX, CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getHappiness(), 100, 1.0f);

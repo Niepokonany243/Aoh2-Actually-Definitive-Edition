@@ -62,10 +62,10 @@ extends Menu_CreateScenario {
     public void updateLang() {
         super.updateLang();
         this.selectMapOfAvailableProvinces = CFG.lang.get("SelectRegions");
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.selectMapOfAvailableProvinces);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.selectMapOfAvailableProvinces);
         this.iStepWidth = (int)CFG.glyphLay.width;
         this.selectMapOfAvailableProvinces2 = CFG.lang.get("SetWhichRegionsOfTheWorldAreWasteland") + ".";
-        CFG.glyphLay.setText(CFG.fontMain.get(0), this.selectMapOfAvailableProvinces2);
+        CFG.setGlyphLayText(CFG.fontMain.get(0), this.selectMapOfAvailableProvinces2);
         this.iStepWidth2 = (int)CFG.glyphLay.width;
     }
 

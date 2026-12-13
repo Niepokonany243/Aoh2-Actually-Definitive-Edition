@@ -188,11 +188,20 @@ public final class PerfAnalyzer {
         return MobileReportStorage.getReportFolder();
     }
 
-    private static String glString(int what) {
+    // GPU strings are captured once on the GL thread (captureGlInfo): querying GL
+    // from the sampler thread segfaults the driver (SIGSEGV in the PerfAnalyzer thread).
+    public static volatile String glRenderer = "?";
+    public static volatile String glVendor = "?";
+    public static volatile String glVersion = "?";
+
+    /** Must be called on the OpenGL thread, once, after the renderer is initialized. */
+    public static void captureGlInfo() {
         try {
-            return Gdx.gl != null ? Gdx.gl.glGetString(what) : "?";
-        } catch (Throwable t) {
-            return "?";
+            if (Gdx.gl == null) return;
+            glRenderer = Gdx.gl.glGetString(com.badlogic.gdx.graphics.GL20.GL_RENDERER);
+            glVendor = Gdx.gl.glGetString(com.badlogic.gdx.graphics.GL20.GL_VENDOR);
+            glVersion = Gdx.gl.glGetString(com.badlogic.gdx.graphics.GL20.GL_VERSION);
+        } catch (Throwable ignore) {
         }
     }
 
@@ -208,23 +217,38 @@ public final class PerfAnalyzer {
     private static void appendDeviceInfo(StringBuilder sb) {
         try {
             if (Gdx.graphics != null) {
+                float refresh = -1f;
+                try {
+                    com.badlogic.gdx.Graphics.DisplayMode mode = Gdx.graphics.getDisplayMode();
+                    if (mode != null) refresh = mode.refreshRate;
+                } catch (Throwable ignore) {
+                }
                 sb.append("  screen          : ").append(Gdx.graphics.getWidth()).append("x").append(Gdx.graphics.getHeight())
                         .append("  density=").append(String.format(java.util.Locale.US, "%.2f", Gdx.graphics.getDensity()))
-                        .append("  ppi=").append((int) Gdx.graphics.getPpiX()).append("x").append((int) Gdx.graphics.getPpiY())
-                        .append("  refresh=").append(String.format(java.util.Locale.US, "%.1f", Gdx.graphics.getDisplayMode().refreshRate)).append("Hz\n");
+                        .append("  ppi=").append((int) Gdx.graphics.getPpiX()).append("x").append((int) Gdx.graphics.getPpiY());
+                if (refresh > 0f) {
+                    sb.append("  refresh=").append(String.format(java.util.Locale.US, "%.1f", refresh)).append("Hz");
+                }
+                sb.append("\n");
             }
-            sb.append("  gpu             : ").append(glString(com.badlogic.gdx.graphics.GL20.GL_RENDERER))
-                    .append(" [").append(glString(com.badlogic.gdx.graphics.GL20.GL_VENDOR)).append("]\n");
-            sb.append("  glVersion       : ").append(glString(com.badlogic.gdx.graphics.GL20.GL_VERSION)).append("\n");
+        } catch (Throwable ignore) {
+        }
+        try {
+            sb.append("  gpu             : ").append(glRenderer)
+                    .append(" [").append(glVendor).append("]\n");
+            sb.append("  glVersion       : ").append(glVersion).append("\n");
+        } catch (Throwable ignore) {
+        }
+        try {
             if (isAndroid()) {
                 sb.append("  device          : ").append(androidBuildField("MANUFACTURER")).append(" ")
                         .append(androidBuildField("MODEL")).append(" (").append(androidBuildField("DEVICE")).append(")\n");
                 sb.append("  android         : SDK ").append(getAndroidSdkInt())
                         .append(" ").append(androidBuildField("RELEASE")).append("\n");
             }
-            sb.append("\n");
         } catch (Throwable ignore) {
         }
+        sb.append("\n");
     }
 
     private static FileHandle getReportFileHandle() {
@@ -465,32 +489,17 @@ public final class PerfAnalyzer {
         Map<String, MethodSamples> cpuSamples = new HashMap<String, MethodSamples>();
         int sampleCount = 0;
         long nextReport = 0L;
-        // Lightweight stack sampling using Thread.getAllStackTraces (works on Android)
+        // NO stack walking on Android: Thread.getAllStackTraces() (and other
+        // native stack dumps) can SIGSEGV inside ART - this crashed the app in
+        // the PerfAnalyzer thread. CPU data comes from AndroidPerfTracer's
+        // phase timings instead; here we only track heap usage.
         while (System.nanoTime() < deadline) {
             long used = (rt.totalMemory() - rt.freeMemory());
             if (used > peakUsed) peakUsed = used;
-            java.util.Map<Thread, StackTraceElement[]> all = Thread.getAllStackTraces();
-            for (Map.Entry<Thread, StackTraceElement[]> e : all.entrySet()) {
-                Thread t = e.getKey();
-                if (t == null || !isTargetThread(t.getName())) continue;
-                StackTraceElement[] stack = e.getValue();
-                if (stack == null || stack.length == 0) continue;
-                sampleCount++;
-                for (int i = 0; i < stack.length; i++) {
-                    StackTraceElement f = stack[i];
-                    String key = frameKey(f);
-                    MethodSamples ms = cpuSamples.get(key);
-                    if (ms == null) { ms = new MethodSamples(f); cpuSamples.put(key, ms); }
-                    ms.hits++;
-                    if (i == 0) ms.topHits++;
-                }
-            }
             if (System.currentTimeMillis() >= nextReport) {
                 nextReport = System.currentTimeMillis() + 1000L;
-                liveLog.append("[live] usedHeap=").append(used / 1048576L).append("MB samples=").append(sampleCount).append('\n');
+                liveLog.append("[live] usedHeap=").append(used / 1048576L).append("MB\n");
             }
-            // Thread.getAllStackTraces() suspends every thread; 500 ms still yields
-            // ~60 samples per 30 s session at 5x less overhead than 100 ms.
             Thread.sleep(500L);
         }
         writeReportLightweight(durationMs, sampleCount, peakUsed, cpuSamples, liveLog.toString());
@@ -652,8 +661,9 @@ public final class PerfAnalyzer {
           .append(rt.maxMemory()/1048576L).append(" MB\n");
         sb.append("  heap peak used (session): ").append(peakUsedBytes / 1048576L).append(" MB\n");
         sb.append("  stack samples collected : ").append(sampleCount).append("\n\n");
-        sb.append("[TOP CPU FUNCTIONS (from Thread.getAllStackTraces)]\n");
-        sb.append("  topHits = times the function was the CURRENTLY EXECUTING frame.\n");
+        sb.append("[TOP CPU FUNCTIONS]\n");
+        sb.append("  Stack sampling is disabled on Android: native stack dumps can crash ART.\n");
+        sb.append("  Use the AndroidPerfTracer [PERF] phase timings for CPU attribution.\n");
         java.util.List<Map.Entry<String, MethodSamples>> cpuList = new java.util.ArrayList<Map.Entry<String, MethodSamples>>(cpuSamples.entrySet());
         Collections.sort(cpuList, new Comparator<Map.Entry<String, MethodSamples>>() {
             @Override public int compare(Map.Entry<String, MethodSamples> a, Map.Entry<String, MethodSamples> b) {
@@ -671,8 +681,8 @@ public final class PerfAnalyzer {
         }
         sb.append("\n[LIVE 1-SEC SAMPLES]\n").append(liveLog);
         sb.append("\n[NOTES]\n");
-        sb.append("  - Lightweight mode: no ManagementFactory (Android compatible), uses Thread.getAllStackTraces.\n");
-        sb.append("  - For full RAM per-thread allocation, run on Desktop JVM.\n");
+        sb.append("  - Lightweight mode: heap sampling only, no native stack dumping (it can SIGSEGV ART).\n");
+        sb.append("  - For full per-thread CPU/RAM attribution, run on Desktop JVM.\n");
         // Try MediaStore first on Android 29+ for public Download visibility (no permission needed)
         if (isAndroid()) {
             try {

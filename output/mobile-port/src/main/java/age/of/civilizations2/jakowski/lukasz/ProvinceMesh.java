@@ -51,6 +51,9 @@ public class ProvinceMesh {
     private static float lastDiscoveryFade = -1f;
     private static boolean[] dirtyFlags;
     private static int[] dirtyList;
+    /** Membership guard: a province may be re-marked after the sweep cleared its flag
+     *  while its old list entry is still pending - without this the list overflows. */
+    private static boolean[] dirtyListMarked;
     private static int dirtyListSize;
     private static int dirtyCount;
     private static int dirtyArraySize;
@@ -407,6 +410,7 @@ public class ProvinceMesh {
         dirtyArraySize = numProvinces;
         dirtyFlags = new boolean[numProvinces];
         dirtyList = new int[numProvinces];
+        dirtyListMarked = new boolean[numProvinces];
         dirtyListSize = 0;
         java.util.Arrays.fill(dirtyFlags, true);
         dirtyCount = numProvinces;
@@ -421,7 +425,10 @@ public class ProvinceMesh {
         if (!initialized) return;
         if (provinceID >= 0 && provinceID < dirtyArraySize && !dirtyFlags[provinceID]) {
             dirtyFlags[provinceID] = true;
-            dirtyList[dirtyListSize++] = provinceID;
+            if (dirtyListMarked != null && !dirtyListMarked[provinceID] && dirtyListSize < dirtyList.length) {
+                dirtyListMarked[provinceID] = true;
+                dirtyList[dirtyListSize++] = provinceID;
+            }
             dirtyCount++;
             if (provinceID < dirtyMin) dirtyMin = provinceID;
             if (provinceID > dirtyMax) dirtyMax = provinceID;
@@ -434,6 +441,7 @@ public class ProvinceMesh {
         if (dirtyCount == dirtyArraySize && dirtySweepCursor == 0) return;
         java.util.Arrays.fill(dirtyFlags, true);
         dirtyListSize = 0;
+        if (dirtyListMarked != null) java.util.Arrays.fill(dirtyListMarked, false);
         dirtyCount = dirtyArraySize;
         dirtyMin = 0;
         dirtyMax = dirtyArraySize - 1;
@@ -455,6 +463,7 @@ public class ProvinceMesh {
         }
         java.util.Arrays.fill(dirtyFlags, true);
         dirtyListSize = 0;
+        if (dirtyListMarked != null) java.util.Arrays.fill(dirtyListMarked, false);
         dirtyCount = dirtyArraySize;
         dirtyMin = 0;
         dirtyMax = dirtyArraySize - 1;
@@ -637,6 +646,14 @@ public class ProvinceMesh {
                 if (spanStart >= 0) {
                     if (colorTexHeight > 1) updateTexture(); else uploadDirtyTextures(spanStart, spanEnd);
                 }
+                if (dirtyListMarked != null) {
+                    for (int i = 0; i < toProcess; ++i) {
+                        int id = dirtyList[i];
+                        if (id >= 0 && id < dirtyListMarked.length) {
+                            dirtyListMarked[id] = false;
+                        }
+                    }
+                }
                 if (toProcess < dirtyListSize) {
                     System.arraycopy(dirtyList, toProcess, dirtyList, 0, dirtyListSize - toProcess);
                 }
@@ -711,9 +728,15 @@ public class ProvinceMesh {
 
     public static int getDirtyCount() {
         synchronized (ProvinceMesh.class) {
-            if (!initialized) return 0;
-            int pendingSweep = dirtySweepCursor >= 0 ? (dirtyArraySize - dirtySweepCursor) : 0;
-            return dirtyCount + dirtyListSize + pendingSweep;
+            if (!initialized || dirtyFlags == null) return 0;
+            // Report the true number of not-yet-processed provinces: the old
+            // formula added the pending sweep range on top of dirtyCount (which
+            // already contains it), so the perf overlay showed 2x the real value.
+            int n = 0;
+            for (int i = 0; i < dirtyArraySize; ++i) {
+                if (dirtyFlags[i]) ++n;
+            }
+            return n;
         }
     }
 
@@ -969,6 +992,7 @@ public class ProvinceMesh {
         lastDiscoveryFade = -1f;
         dirtyFlags = null;
         dirtyList = null;
+        dirtyListMarked = null;
         dirtyListSize = 0;
         dirtyCount = 0;
         dirtyArraySize = 0;

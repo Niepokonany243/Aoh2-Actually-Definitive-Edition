@@ -45,21 +45,21 @@ extends ButtonM {
         this.iProvinceID = nProvinceID;
         this.fPerc = CFG.core.getProv(this.iProvinceID).getCivId() == 0 ? -1.0f : Math.min(1.0f, CFG.core.getProv(this.iProvinceID).getDeveLvl() / CFG.core.getCiv(CFG.core.getProv(this.iProvinceID).getCivId()).getTechLevel());
         this.sPopulation = "" + (float)((int)(CFG.core.getProv(this.iProvinceID).getDeveLvl() * 100.0f)) / 100.0f;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), "" + this.sPopulation);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), "" + this.sPopulation);
         this.iPopulationWidth = (int)CFG.glyphLay.width;
         this.sPopulationPerc = "" + (float)((int)(CFG.core.getProv(this.iProvinceID).getDeveLvl() / CFG.core.getCiv(CFG.core.getProv(this.iProvinceID).getCivId()).getTechLevel() * 10000.0f)) / 100.0f + "%";
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sPopulationPerc);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sPopulationPerc);
         this.iPopulationPercWidth = (int)CFG.glyphLay.width;
         this.isAssimiliate = isAssimiliate;
         this.sEconomy = CFG.getNumberWthSpaces("" + CFG.core.getProv(nProvinceID).getEco());
         this.sPop = CFG.getNumberWthSpaces("" + CFG.core.getProv(nProvinceID).getPop().getPops());
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sEconomy);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sEconomy);
         this.iEconomyWidth = (int)CFG.glyphLay.width;
-        CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sPop);
+        CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), this.sPop);
         this.iPopWidth = (int)CFG.glyphLay.width;
         if (CFG.core.getProv(nProvinceID).getLvlOfWorkshop() > 0) {
             this.sLevel = "" + CFG.core.getProv(nProvinceID).getLvlOfWorkshop();
-            CFG.glyphLay.setText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sLevel);
+            CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_BOLD_SMALL), this.sLevel);
             this.iLevelWidth = (int)CFG.glyphLay.width;
         }
     }

@@ -20,7 +20,7 @@ public class TextSlider_Line {
         int iSize = tempLine.length;
         int last = 0;
         for (int i = 0; i < iSize; ++i) {
-            CFG.glyphLay.setText(CFG.fontMain.get(0), tempLine[i] + " ");
+            CFG.setGlyphLayText(CFG.fontMain.get(0), tempLine[i] + " ");
             if ((currentW += (int)(CFG.glyphLay.width * nFONT_SCALE)) < nWidth && (i != iSize - 1 || currentW >= nWidth)) continue;
             String addLine = "";
             for (int j = last; j < (i == iSize - 1 && currentW < nWidth ? iSize : i); ++j) {

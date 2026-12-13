@@ -32,7 +32,7 @@ extends Text {
         block6: {
             this.sText = sText;
             try {
-                CFG.glyphLay.setText(CFG.fontArmy, sText);
+                CFG.setGlyphLayText(CFG.fontArmy, sText);
                 this.iTextWidth = (int)CFG.glyphLay.width;
                 this.iTextHeight = (int)CFG.glyphLay.height;
                 if (super.getWidthE() < this.iTextWidth) {

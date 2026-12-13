@@ -26,7 +26,7 @@ extends ButtonM {
         this.fontID = CFG.FONT_BOLD_SMALL;
         this.iPopulationLosses = nPopulationLosses;
         this.iEconomyLosses = nEconomyLosses;
-        CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), "-" + this.iEconomyLosses);
+        CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), "-" + this.iEconomyLosses);
         this.iEconomyLossesWidth = (int)CFG.glyphLay.width;
         super.init("", 0, iPosX, iPosY, iWidth, Math.max(CFG.TEXT_HEIGHT_DEFAULT, Math.max(IMGManager.getIMG(Images.economy).getHeight(), IMGManager.getIMG(Images.pop).getHeight())) + CFG.PADD * 4, true, true, false, false, null);
     }

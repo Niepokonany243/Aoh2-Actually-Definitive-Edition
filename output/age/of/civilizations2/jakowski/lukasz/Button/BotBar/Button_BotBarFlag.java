@@ -46,7 +46,7 @@ extends Button_BotBar {
         try {
             this.sText = sText;
             this.setWidthE(this.iMinWidth);
-            CFG.glyphLay.setText(CFG.fontMain.get(this.fontID), sText);
+            CFG.setGlyphLayText(CFG.fontMain.get(this.fontID), sText);
             this.iTextWidth = (int)CFG.glyphLay.width;
             this.iTextHeight = (int)CFG.glyphLay.height;
             if (super.getWidthE() < this.iTextWidth + CFG.PADD * 2 + 2 + (int)((float)CFG.CIV_FLAG_WIDTH * this.getImageScale()) + CFG.PADD) {

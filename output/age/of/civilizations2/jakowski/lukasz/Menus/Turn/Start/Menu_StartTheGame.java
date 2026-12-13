@@ -31,7 +31,7 @@ extends Menu {
         this.initMenu(null, 0, 0, CFG.GAMEWIDTH, CFG.GAMEHEIGHT, menuElements);
         try {
             this.s1 = CFG.EDITOR_ACTIVE_GAMEDATA_TAG;
-            CFG.glyphLay.setText(CFG.fontMain.get(0), this.s1);
+            CFG.setGlyphLayText(CFG.fontMain.get(0), this.s1);
             this.iWidth1 = (int)CFG.glyphLay.width;
         }
         catch (Exception ex) {
@@ -39,7 +39,7 @@ extends Menu {
         }
         try {
             this.s2 = GameCalendar.getCurrDate();
-            CFG.glyphLay.setText(CFG.fontMain.get(0), this.s2);
+            CFG.setGlyphLayText(CFG.fontMain.get(0), this.s2);
             this.iWidth2 = (int)CFG.glyphLay.width;
         }
         catch (Exception ex) {
