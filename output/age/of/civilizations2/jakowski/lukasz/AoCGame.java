@@ -236,7 +236,9 @@ public class AoCGame {
         this.updateRequestRendering(true);
         CFG.loadSettings();
         if (CFG.isAndroid()) {
-            Gdx.graphics.setForegroundFPS(0);
+            // Cap the frame rate: uncapped rendering heats the phone up and the
+            // resulting thermal throttling is what makes long sessions slow down.
+            Gdx.graphics.setForegroundFPS(60);
             // Performance overlay: respect setting SHOW_PERF_OVERLAY (default false for One UI 1-9 / Android 9-17) – via reflection so core compiles on JDK
             try {
                 Class<?> perfCls = Class.forName("age.of.civilizations2.jakowski.lukasz.PerformanceOverlay");

@@ -15,6 +15,25 @@ import java.util.List;
 
 public class IMGManager {
     public static List<Image> images = new ArrayList<Image>();
+    // The image list is append-only for the whole session, so the same asset being
+    // loaded again (every menu rebuild) used to leak a new texture each time.
+    // Cache by resolved path + texture parameters and reuse the existing entry.
+    private static final java.util.HashMap<String, Integer> IMAGE_CACHE = new java.util.HashMap<String, Integer>();
+
+    private static int addCached(com.badlogic.gdx.files.FileHandle file, Pixmap.Format nFormat, Texture.TextureFilter nTextureFilter, Texture.TextureWrap nTextureWrap, boolean useMipMaps) {
+        String key = file.path() + "|" + nFormat + "|" + nTextureFilter + "|" + nTextureWrap + "|" + useMipMaps;
+        Integer cached = IMAGE_CACHE.get(key);
+        if (cached != null) {
+            return cached.intValue();
+        }
+        Image img = nTextureWrap == null
+                ? new Image(new Texture(file, nFormat, useMipMaps), nTextureFilter)
+                : new Image(new Texture(file, nFormat, useMipMaps), nTextureFilter, nTextureWrap);
+        images.add(img);
+        int id = images.size() - 1;
+        IMAGE_CACHE.put(key, Integer.valueOf(id));
+        return id;
+    }
 
     public static final int addIMG(String imageName) {
         return IMGManager.addIMG(imageName, Texture.TextureFilter.Linear);
@@ -25,8 +44,7 @@ public class IMGManager {
     }
 
     public static final int addIMG(String imageName, Pixmap.Format nFormat, Texture.TextureFilter nTextureFilter) {
-        images.add(new Image(new Texture(FileManager.loadFile(imageName), nFormat, true), nTextureFilter));
-        return images.size() - 1;
+        return addCached(FileManager.loadFile(imageName), nFormat, nTextureFilter, null, true);
     }
 
     public static final int addIMG2(String imageName) {
@@ -38,8 +56,7 @@ public class IMGManager {
     }
 
     public static final int addIMG2(String imageName, Pixmap.Format nFormat, Texture.TextureFilter nTextureFilter) {
-        images.add(new Image(new Texture(FileManager.loadFile(imageName), nFormat, true), nTextureFilter));
-        return images.size() - 1;
+        return addCached(FileManager.loadFile(imageName), nFormat, nTextureFilter, null, true);
     }
 
     public static final int addIMG(String imageName, Pixmap.Format nFormat, Texture.TextureFilter nTextureFilter, Texture.TextureWrap nTextureWrap) {
@@ -50,20 +67,17 @@ public class IMGManager {
                 if (FileManager.IS_MAC) {
                     for (i = 0; i < sUM.sUFS; ++i) {
                         if (!Gdx.files.external(sUM.sUF.get(i) + imageName).exists()) continue;
-                        images.add(new Image(new Texture(Gdx.files.external(sUM.sUF.get(i) + imageName), nFormat, false), nTextureFilter, nTextureWrap));
-                        return images.size() - 1;
+                        return addCached(Gdx.files.external(sUM.sUF.get(i) + imageName), nFormat, nTextureFilter, nTextureWrap, false);
                     }
                 } else {
                     for (i = 0; i < sUM.sUFS; ++i) {
                         if (!FileManager.loadFile(sUM.sUF.get(i) + imageName).exists()) continue;
-                        images.add(new Image(new Texture(FileManager.loadFile(sUM.sUF.get(i) + imageName), nFormat, false), nTextureFilter, nTextureWrap));
-                        return images.size() - 1;
+                        return addCached(FileManager.loadFile(sUM.sUF.get(i) + imageName), nFormat, nTextureFilter, nTextureWrap, false);
                     }
                 }
                 for (i = 0; i < sUM.sUIIS; ++i) {
                     if (!Gdx.files.absolute(sUM.sUII.get(i).getFolder() + "/" + imageName).exists()) continue;
-                    images.add(new Image(new Texture(Gdx.files.absolute(sUM.sUII.get(i).getFolder() + "/" + imageName), nFormat, false), nTextureFilter, nTextureWrap));
-                    return images.size() - 1;
+                    return addCached(Gdx.files.absolute(sUM.sUII.get(i).getFolder() + "/" + imageName), nFormat, nTextureFilter, nTextureWrap, false);
                 }
             }
             catch (Exception ex) {
@@ -71,11 +85,9 @@ public class IMGManager {
             }
         }
         if (FileManager.IS_MAC && Gdx.files.external(imageName).exists()) {
-            images.add(new Image(new Texture(Gdx.files.external(imageName), nFormat, false), nTextureFilter, nTextureWrap));
-            return images.size() - 1;
+            return addCached(Gdx.files.external(imageName), nFormat, nTextureFilter, nTextureWrap, false);
         }
-        images.add(new Image(new Texture(FileManager.loadFile(imageName), nFormat, true), nTextureFilter, nTextureWrap));
-        return images.size() - 1;
+        return addCached(FileManager.loadFile(imageName), nFormat, nTextureFilter, nTextureWrap, true);
     }
 
     public static Image getIMG(int ID) {
