@@ -864,7 +864,13 @@ public class ProvinceMesh {
             }
             // Recompute the color texture from live data on the GL thread in batches.
             // (The old parallel pre-color raced with turn workers and could lose updates.)
-            markAllDirtyImmediate(true);
+            // If the diplomacy map view is active it draws provinces through its own
+            // sprite path, so the mesh palette is not visible - skip the full recolor.
+            boolean diplomacyViewActive = active && CFG.mapModesManager != null
+                    && CFG.mapModesManager.getActiveMapModeID() == age.of.civilizations2.jakowski.lukasz.MapA.Mode.MapModesManager.VIEW_DIPLOMACY_MODE;
+            if (!diplomacyViewActive) {
+                markAllDirtyImmediate(true);
+            }
             if (CFG.LOGs) CFG.LOG("[dip]", "setDiplomacyMode: active=" + active + " playerCivID=" + playerCivID + " total=" + ((System.nanoTime() - t0) / 1000000L) + "ms");
         }
     }

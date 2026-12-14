@@ -783,11 +783,14 @@ public class CFG {
 
     public static GlyphLayout glyphLay = new GlyphLayout();
     public static final Object GLYPH_LAYOUT_LOCK = new Object();
-    // Per-thread memo of the last layout: the UI re-measures the same strings every
-    // frame, and GlyphLayout.setText is expensive. Only width/height are consumed.
-    private static final ThreadLocal<String> GLYPH_LAST_TEXT = new ThreadLocal<String>();
-    private static final ThreadLocal<Integer> GLYPH_LAST_FONT = new ThreadLocal<Integer>();
-    private static final ThreadLocal<float[]> GLYPH_LAST_SIZE = new ThreadLocal<float[]>();
+    // Small direct-mapped memo of measurements: the UI re-measures the same strings
+    // every frame and GlyphLayout.setText is expensive. Only width/height are consumed.
+    // Guarded by GLYPH_LAYOUT_LOCK, so it can be shared between threads.
+    private static final int GLYPH_CACHE_SIZE = 64;
+    private static final String[] GLYPH_CACHE_TEXT = new String[GLYPH_CACHE_SIZE];
+    private static final int[] GLYPH_CACHE_FONT = new int[GLYPH_CACHE_SIZE];
+    private static final float[] GLYPH_CACHE_W = new float[GLYPH_CACHE_SIZE];
+    private static final float[] GLYPH_CACHE_H = new float[GLYPH_CACHE_SIZE];
 
     /**
      * Serialized GlyphLayout access. libGDX shares one static GlyphRun pool between all
@@ -797,25 +800,19 @@ public class CFG {
     public static void setGlyphLayText(BitmapFont font, CharSequence text) {
         if (text == null) text = "";
         synchronized (GLYPH_LAYOUT_LOCK) {
-            String lastText = GLYPH_LAST_TEXT.get();
-            Integer lastFont = GLYPH_LAST_FONT.get();
-            float[] lastSize = GLYPH_LAST_SIZE.get();
-            if (lastText != null && lastFont != null && lastSize != null
-                    && lastFont.intValue() == System.identityHashCode(font)
-                    && lastText.contentEquals(text)) {
-                glyphLay.width = lastSize[0];
-                glyphLay.height = lastSize[1];
+            int fontKey = System.identityHashCode(font);
+            int slot = (fontKey * 31 + text.hashCode()) & (GLYPH_CACHE_SIZE - 1);
+            String cachedText = GLYPH_CACHE_TEXT[slot];
+            if (cachedText != null && GLYPH_CACHE_FONT[slot] == fontKey && cachedText.contentEquals(text)) {
+                glyphLay.width = GLYPH_CACHE_W[slot];
+                glyphLay.height = GLYPH_CACHE_H[slot];
                 return;
             }
             glyphLay.setText(font, text);
-            GLYPH_LAST_TEXT.set(text.toString());
-            GLYPH_LAST_FONT.set(Integer.valueOf(System.identityHashCode(font)));
-            if (lastSize == null) {
-                lastSize = new float[2];
-                GLYPH_LAST_SIZE.set(lastSize);
-            }
-            lastSize[0] = glyphLay.width;
-            lastSize[1] = glyphLay.height;
+            GLYPH_CACHE_TEXT[slot] = text.toString();
+            GLYPH_CACHE_FONT[slot] = fontKey;
+            GLYPH_CACHE_W[slot] = glyphLay.width;
+            GLYPH_CACHE_H[slot] = glyphLay.height;
         }
     }
 
