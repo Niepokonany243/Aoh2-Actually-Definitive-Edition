@@ -1431,11 +1431,9 @@ public class AoCGame {
                     }
                     CFG.map.getMpSl().setScrollPos(screenX, screenY);
                     Touch.setMousePosXY(screenX, screenY);
-                    if (Gdx.input.isTouched(1) && pointer == 0 && !CFG.getIsDesktop()) {
-                        AoCGame.this.touch.actionMove(Gdx.input.getX(0), Gdx.input.getY(0), Gdx.input.getX(1), Gdx.input.getY(1));
-                    } else {
-                        AoCGame.this.touch.actionMove(screenX, screenY, pointer);
-                    }
+                    // Multi-touch is routed per pointer inside Touch: a second finger
+                    // turns the drag into a native pinch (zoom + pan).
+                    AoCGame.this.touch.actionMove(screenX, screenY, pointer);
                     CFG.editorManager.touchDragged(screenX, screenY, pointer);
                 }
                 catch (Exception ex) {

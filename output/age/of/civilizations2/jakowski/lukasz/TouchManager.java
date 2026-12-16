@@ -173,6 +173,58 @@ public class TouchManager {
         }
     }
 
+    // Native two-finger pinch (Android). The world point under the initial midpoint
+    // stays under the current midpoint, so zoom and two-finger pan combine without
+    // drift, and both fingers drive the gesture (the old path only tracked finger 0).
+    private boolean nativePinchActive = false;
+    private float pinchStartDist = 1.0f;
+    private float pinchStartScale = 1.0f;
+    private float pinchAnchorWorldX;
+    private float pinchAnchorWorldY;
+
+    public final void startNativePinch(int nX0, int nY0, int nX1, int nY1) {
+        if (CFG.map == null) return;
+        float dx = (float)(nX1 - nX0);
+        float dy = (float)(nY1 - nY0);
+        this.pinchStartDist = Math.max(1.0f, (float)Math.sqrt(dx * dx + dy * dy));
+        this.pinchStartScale = CFG.map.getMpS().getCurrSc();
+        int midX = (nX0 + nX1) / 2;
+        int midY = (nY0 + nY1) / 2;
+        // Screen = world * scale + pos (both axes, matching the pan code), so the
+        // world point under the midpoint is world = screen / scale - pos.
+        this.pinchAnchorWorldX = (float)midX / this.pinchStartScale - (float)CFG.map.getMpC().getNewPosX();
+        this.pinchAnchorWorldY = (float)midY / this.pinchStartScale - (float)CFG.map.getMpC().getNewPosY();
+        this.nativePinchActive = true;
+    }
+
+    public final void updateNativePinch(int nX0, int nY0, int nX1, int nY1) {
+        if (!this.nativePinchActive || CFG.map == null) return;
+        float dx = (float)(nX1 - nX0);
+        float dy = (float)(nY1 - nY0);
+        float dist = Math.max(1.0f, (float)Math.sqrt(dx * dx + dy * dy));
+        float newScale = this.pinchStartScale * (dist / this.pinchStartDist);
+        if (newScale < MapScale.MINSCALE) {
+            newScale = MapScale.MINSCALE;
+        } else if (newScale > 500.0f) {
+            newScale = 500.0f;
+        }
+        CFG.map.getMpS().setCurrScale(newScale);
+        int midX = (nX0 + nX1) / 2;
+        int midY = (nY0 + nY1) / 2;
+        CFG.map.getMpC().setNewPosX(Math.round((float)midX / newScale - this.pinchAnchorWorldX));
+        CFG.map.getMpC().setNewPosY(Math.round((float)midY / newScale - this.pinchAnchorWorldY));
+        CFG.map.getMpC().checkPositionOfMapY();
+        CFG.map.getMpC().checkPositionOfMapX();
+        CFG.map.getMpC().updateSecondSideOfMap();
+    }
+
+    public final void endNativePinch() {
+        this.nativePinchActive = false;
+        // Re-anchor single finger panning at the remaining finger's position.
+        this.setUpdateStartMovePosX(true);
+        this.setUpdateStartMovePosY(true);
+    }
+
     public final void actionUp(int nPosX, int nPosY, int nPointer, int button) {
         if (CFG.MISSILE_STRIKE_MODE && button == 2 && CFG.menus.getInGameView()) {
             bSMD = false;
