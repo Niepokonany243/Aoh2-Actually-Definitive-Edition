@@ -214,6 +214,10 @@ public class Core {
     private int iProvincesSize = 0;
     private static Province_GameData2[] provCache = null;
     private static boolean provCacheLoaded = false;
+    // Cached reflection handle for the mobile flag renderer: Class.forName+getMethod
+    // on every frame allocated a Method copy and showed up in the frame budget.
+    private static java.lang.reflect.Method mobileFlagRenderMethod;
+    private static boolean mobileFlagRenderMethodReady = false;
     private static final int APS_ASSIMILATE = 0;
     private static final int APS_INVEST_ECO = 1;
     private static final int APS_INVEST_DEV = 2;
@@ -420,7 +424,9 @@ public class Core {
     private List<Region> lRegions = new ArrayList<Region>();
     private int iRegionsSize = 0;
     private boolean uPRV = true;
-    private List<Integer> pSIV = new ArrayList<Integer>();
+    // Primitive arrays: these are refilled every frame while the camera moves and
+    // boxed Integers were a steady source of garbage on mobile.
+    private com.badlogic.gdx.utils.IntArray pSIV = new com.badlogic.gdx.utils.IntArray();
     private List<Civilization> lCivs = null;
     private int iCivsSize = 0;
     private final BitSet aliveCivs = new BitSet();
@@ -456,7 +462,7 @@ public class Core {
     private long lTIME_ACTIVE_CITIES = 0L;
     private long lTIME_HIGHLIGHTED_CITIES = 0L;
     private boolean HIGHLIGHTED_CITIES_DISABLE_ANIMATION = false;
-    private List<Integer> wPIV = new ArrayList<Integer>();
+    private com.badlogic.gdx.utils.IntArray wPIV = new com.badlogic.gdx.utils.IntArray();
     public static List<AMR> AMRCT = new ArrayList<AMR>();
     public RegroupArmy currentRegroupArmy = null;
     private List<MoveUnits_Line> currentRegroupArmyLine = new ArrayList<MoveUnits_Line>();
@@ -483,8 +489,8 @@ public class Core {
         public void extraAction(int newActiveProvinceID) {
         }
     };
-    public List<Integer> prIV = new ArrayList<Integer>();
-    public List<Integer> sortedPIV = new ArrayList<Integer>();
+    public com.badlogic.gdx.utils.IntArray prIV = new com.badlogic.gdx.utils.IntArray();
+    public com.badlogic.gdx.utils.IntArray sortedPIV = new com.badlogic.gdx.utils.IntArray();
     public boolean updateSortedPIV = true;
     private int[] provinceTextureHash;
     public float fDashedLine_Percentage_HighlitedProvinceBorder = 0.0f;
@@ -4447,11 +4453,11 @@ lbl94:
             if (!this.lRegions.get(i).getBelowZero() || !this.inViewXBelowZero(this.lRegions.get(i).getMinX(), this.lRegions.get(i).getMaxX())) continue;
             this.updateDrawRegionProvinces(i);
         }
-        CFG.NUM_OF_PROVINCES_IN_VIEW = this.prIV.size();
-        CFG.NUM_OF_SEA_PROVINCES_IN_VIEW = this.pSIV.size();
-        CFG.NUM_OF_WASTELAND_PROVINCES_IN_VIEW = this.wPIV.size();
+        CFG.NUM_OF_PROVINCES_IN_VIEW = this.prIV.size;
+        CFG.NUM_OF_SEA_PROVINCES_IN_VIEW = this.pSIV.size;
+        CFG.NUM_OF_WASTELAND_PROVINCES_IN_VIEW = this.wPIV.size;
         
-        if (this.updateSortedPIV || CFG.NUM_OF_PROVINCES_IN_VIEW != this.sortedPIV.size()) {
+        if (this.updateSortedPIV || CFG.NUM_OF_PROVINCES_IN_VIEW != this.sortedPIV.size) {
             this.sortedPIV.clear();
             this.sortedPIV.addAll(this.prIV);
             int totalProv = CFG.core.getProvinSize();
@@ -4465,20 +4471,65 @@ lbl94:
                 } catch (Exception e) { }
             }
             try {
-                this.sortedPIV.sort((a, b) -> {
-                    if (a < 0 || b < 0 || a >= this.provinceTextureHash.length || b >= this.provinceTextureHash.length) return Integer.compare(a, b);
-                    int texCompare = Integer.compare(this.provinceTextureHash[a], this.provinceTextureHash[b]);
-                    if (texCompare != 0) return texCompare;
-                    int civA = this.getProv(a).getCivId();
-                    int civB = this.getProv(b).getCivId();
-                    if (civA != civB) return Integer.compare(civA, civB);
-                    boolean metA = CFG.getMetProv(a);
-                    boolean metB = CFG.getMetProv(b);
-                    if (metA != metB) return metA ? -1 : 1;
-                    return Integer.compare(a, b);
-                });
+                // Primitive in-place sort (same ordering as the old boxed comparator:
+                // texture page, then owner civ, then discovered first, then id).
+                sortProvincesInView(this.sortedPIV.items, 0, this.sortedPIV.size - 1);
             } catch (Exception e) { }
             this.updateSortedPIV = false;
+        }
+    }
+
+    private int compareProvincesInView(int a, int b) {
+        int[] hash = this.provinceTextureHash;
+        if (a < 0 || b < 0 || a >= hash.length || b >= hash.length) return Integer.compare(a, b);
+        int texCompare = Integer.compare(hash[a], hash[b]);
+        if (texCompare != 0) return texCompare;
+        int civA = this.getProv(a).getCivId();
+        int civB = this.getProv(b).getCivId();
+        if (civA != civB) return Integer.compare(civA, civB);
+        boolean metA = CFG.getMetProv(a);
+        boolean metB = CFG.getMetProv(b);
+        if (metA != metB) return metA ? -1 : 1;
+        return Integer.compare(a, b);
+    }
+
+    /** Quicksort over primitive province ids - no boxing, no comparator objects. */
+    private void sortProvincesInView(int[] a, int lo, int hi) {
+        while (lo < hi) {
+            if (hi - lo < 16) {
+                for (int i = lo + 1; i <= hi; ++i) {
+                    int v = a[i];
+                    int j = i - 1;
+                    while (j >= lo && this.compareProvincesInView(a[j], v) > 0) {
+                        a[j + 1] = a[j];
+                        --j;
+                    }
+                    a[j + 1] = v;
+                }
+                return;
+            }
+            int mid = (lo + hi) >>> 1;
+            int pivot = a[mid];
+            int i = lo;
+            int j = hi;
+            while (i <= j) {
+                while (this.compareProvincesInView(a[i], pivot) < 0) ++i;
+                while (this.compareProvincesInView(a[j], pivot) > 0) --j;
+                if (i <= j) {
+                    int t = a[i];
+                    a[i] = a[j];
+                    a[j] = t;
+                    ++i;
+                    --j;
+                }
+            }
+            if (j - lo < hi - i) {
+                this.sortProvincesInView(a, lo, j);
+                lo = i;
+            } else {
+                this.sortProvincesInView(a, i, hi);
+                hi = j;
+            }
         }
     }
 
@@ -4495,89 +4546,97 @@ lbl94:
     }
 
     private final void updateDrawRegionProvinces(int iID) {
-        if (this.inViewY_WholeRegion(this.lRegions.get(iID).getMinY(), this.lRegions.get(iID).getMaxY())) {
-            if (this.inViewX_WholeRegion(this.lRegions.get(iID).getMinX(), this.lRegions.get(iID).getMaxX())) {
-                for (int i = 0; i < this.lRegions.get(iID).getProvincesSize(); ++i) {
-                    this.getProv(this.lRegions.get(iID).getProvince(i)).setTranslateProvPosX(CFG.map.getMpC().getSecondSideOfMap_MoveX() + CFG.map.getMpC().getPX());
-                    this.getProv(this.lRegions.get(iID).getProvince(i)).setDrawProv(true);
-                    if (this.getProv(this.lRegions.get(iID).getProvince(i)).getWastelandLvl() >= 0) {
-                        this.wPIV.add(this.lRegions.get(iID).getProvince(i));
+        Region region = this.lRegions.get(iID);
+        if (this.inViewY_WholeRegion(region.getMinY(), region.getMaxY())) {
+            if (this.inViewX_WholeRegion(region.getMinX(), region.getMaxX())) {
+                int translateX = CFG.map.getMpC().getSecondSideOfMap_MoveX() + CFG.map.getMpC().getPX();
+                for (int i = 0; i < region.getProvincesSize(); ++i) {
+                    int provID = region.getProvince(i);
+                    Province province = this.getProv(provID);
+                    province.setTranslateProvPosX(translateX);
+                    province.setDrawProv(true);
+                    if (province.getWastelandLvl() >= 0) {
+                        this.wPIV.add(provID);
                         continue;
                     }
-                    if (this.getProv(this.lRegions.get(iID).getProvince(i)).getSeaProv()) {
-                        this.pSIV.add(this.lRegions.get(iID).getProvince(i));
+                    if (province.getSeaProv()) {
+                        this.pSIV.add(provID);
                         continue;
                     }
-                    this.prIV.add(this.lRegions.get(iID).getProvince(i));
+                    this.prIV.add(provID);
                 }
                 return;
             }
-            if (this.inViewX_WholeRegion2(this.lRegions.get(iID).getMinX(), this.lRegions.get(iID).getMaxX())) {
-                for (int i = 0; i < this.lRegions.get(iID).getProvincesSize(); ++i) {
-                    this.getProv(this.lRegions.get(iID).getProvince(i)).setTranslateProvPosX(CFG.map.getMpC().getPX());
-                    this.getProv(this.lRegions.get(iID).getProvince(i)).setDrawProv(true);
-                    if (this.getProv(this.lRegions.get(iID).getProvince(i)).getWastelandLvl() >= 0) {
-                        this.wPIV.add(this.lRegions.get(iID).getProvince(i));
+            if (this.inViewX_WholeRegion2(region.getMinX(), region.getMaxX())) {
+                int translateX = CFG.map.getMpC().getPX();
+                for (int i = 0; i < region.getProvincesSize(); ++i) {
+                    int provID = region.getProvince(i);
+                    Province province = this.getProv(provID);
+                    province.setTranslateProvPosX(translateX);
+                    province.setDrawProv(true);
+                    if (province.getWastelandLvl() >= 0) {
+                        this.wPIV.add(provID);
                         continue;
                     }
-                    if (this.getProv(this.lRegions.get(iID).getProvince(i)).getSeaProv()) {
-                        this.pSIV.add(this.lRegions.get(iID).getProvince(i));
+                    if (province.getSeaProv()) {
+                        this.pSIV.add(provID);
                         continue;
                     }
-                    this.prIV.add(this.lRegions.get(iID).getProvince(i));
+                    this.prIV.add(provID);
                 }
                 return;
             }
         }
-        for (int i = 0; i < this.lRegions.get(iID).getProvincesSize(); ++i) {
-            this.updateDrawProvince(this.lRegions.get(iID).getProvince(i));
+        for (int i = 0; i < region.getProvincesSize(); ++i) {
+            this.updateDrawProvince(region.getProvince(i));
         }
     }
 
     public final void updateDrawProvince(int nProvinceID) {
+        Province province = this.getProv(nProvinceID);
         if (this.inViewY(nProvinceID)) {
             if (this.inViewX(nProvinceID)) {
-                this.getProv(nProvinceID).setTranslateProvPosX(CFG.map.getMpC().getSecondSideOfMap_MoveX() + CFG.map.getMpC().getPX());
-                this.getProv(nProvinceID).setDrawProv(true);
-                if (this.getProv(nProvinceID).getWastelandLvl() >= 0) {
+                province.setTranslateProvPosX(CFG.map.getMpC().getSecondSideOfMap_MoveX() + CFG.map.getMpC().getPX());
+                province.setDrawProv(true);
+                if (province.getWastelandLvl() >= 0) {
                     this.wPIV.add(nProvinceID);
-                } else if (this.getProv(nProvinceID).getSeaProv()) {
+                } else if (province.getSeaProv()) {
                     this.pSIV.add(nProvinceID);
                 } else {
                     this.prIV.add(nProvinceID);
                 }
             } else if (this.inViewX2(nProvinceID)) {
-                this.getProv(nProvinceID).setTranslateProvPosX(CFG.map.getMpC().getPX());
-                this.getProv(nProvinceID).setDrawProv(true);
-                if (this.getProv(nProvinceID).getWastelandLvl() >= 0) {
+                province.setTranslateProvPosX(CFG.map.getMpC().getPX());
+                province.setDrawProv(true);
+                if (province.getWastelandLvl() >= 0) {
                     this.wPIV.add(nProvinceID);
-                } else if (this.getProv(nProvinceID).getSeaProv()) {
+                } else if (province.getSeaProv()) {
                     this.pSIV.add(nProvinceID);
                 } else {
                     this.prIV.add(nProvinceID);
                 }
-            } else if (this.getProv(nProvinceID).getIsBelowZero()) {
+            } else if (province.getIsBelowZero()) {
                 if (this.inViewXBelowZero(nProvinceID)) {
-                    this.getProv(nProvinceID).setTranslateProvPosX(CFG.map.getMpB().getWidthM() + CFG.map.getMpC().getPX());
-                    this.getProv(nProvinceID).setDrawProv(true);
-                    if (this.getProv(nProvinceID).getWastelandLvl() >= 0) {
+                    province.setTranslateProvPosX(CFG.map.getMpB().getWidthM() + CFG.map.getMpC().getPX());
+                    province.setDrawProv(true);
+                    if (province.getWastelandLvl() >= 0) {
                         this.wPIV.add(nProvinceID);
-                    } else if (this.getProv(nProvinceID).getSeaProv()) {
+                    } else if (province.getSeaProv()) {
                         this.pSIV.add(nProvinceID);
                     } else {
                         this.prIV.add(nProvinceID);
                     }
                 } else {
-                    this.getProv(nProvinceID).setTranslateProvPosX(CFG.map.getMpC().getPX());
-                    this.getProv(nProvinceID).setDrawProv(false);
+                    province.setTranslateProvPosX(CFG.map.getMpC().getPX());
+                    province.setDrawProv(false);
                 }
             } else {
-                this.getProv(nProvinceID).setTranslateProvPosX(CFG.map.getMpC().getPX());
-                this.getProv(nProvinceID).setDrawProv(false);
+                province.setTranslateProvPosX(CFG.map.getMpC().getPX());
+                province.setDrawProv(false);
             }
         } else {
-            this.getProv(nProvinceID).setTranslateProvPosX(CFG.map.getMpC().getPX());
-            this.getProv(nProvinceID).setDrawProv(false);
+            province.setTranslateProvPosX(CFG.map.getMpC().getPX());
+            province.setDrawProv(false);
         }
     }
 
@@ -7219,7 +7278,7 @@ lbl94:
             VisibleProvinceCache.rebuildIfNeeded();
             int n = VisibleProvinceCache.getVisibleCapitalCount();
             if (n <= 0) return;
-            java.util.List<Integer> caps = VisibleProvinceCache.getVisibleCapitals();
+            com.badlogic.gdx.utils.IntArray caps = VisibleProvinceCache.getVisibleCapitals();
             for (int j = 0; j < n; j++) {
                 int pid = caps.get(j);
                 if (pid < 0 || pid >= this.getProvinSize()) continue;
@@ -7235,20 +7294,31 @@ lbl94:
     }
 
     public final void drawAllCivilizations_Flag_InCapitals_WithCrown(SpriteBatch oSB, float nScale) {
-        if (ProvinceMesh.isDiplomacyActive()) { if (Math.random()<0.01) com.badlogic.gdx.Gdx.app.log("CoreFlags", "[DEBUG] WithCrown skip diplomacyActive"); return; }
+        if (ProvinceMesh.isDiplomacyActive()) return;
         if (CFG.isAndroid()) {
             // FIXED: Uncapped mobile path. Atlas batching fixes engine API stall; capping was hiding flags not fixing GPU stall.
             // CapitalFlagRenderer now batches all visible capitals in 1 draw call (single texture).
             if (CapitalFlagRenderer.isInitialized()) {
                 // Mobile GPU path: single mesh draw for all flags, no per-flag frame/crown (those are extra 8 binds per flag -> 120->5 fps)
                 // Flags alone are batched; crowns/frames are skipped on mobile for 100x gain (optional, can be re-enabled via settings)
-                try { Class.forName("age.of.civilizations2.jakowski.lukasz.MobileCapitalFlagRenderer").getMethod("render", com.badlogic.gdx.graphics.g2d.SpriteBatch.class).invoke(null, oSB); } catch (Throwable t) { com.badlogic.gdx.Gdx.app.log("CoreFlags", "[DEBUG][ERROR] Mobile render failed " + t.getMessage()); CapitalFlagRenderer.drawFlags(oSB); }
+                if (!mobileFlagRenderMethodReady) {
+                    mobileFlagRenderMethodReady = true;
+                    try {
+                        mobileFlagRenderMethod = Class.forName("age.of.civilizations2.jakowski.lukasz.MobileCapitalFlagRenderer").getMethod("render", com.badlogic.gdx.graphics.g2d.SpriteBatch.class);
+                    } catch (Throwable t) {
+                        mobileFlagRenderMethod = null;
+                    }
+                }
+                try {
+                    if (mobileFlagRenderMethod != null) mobileFlagRenderMethod.invoke(null, oSB);
+                    else CapitalFlagRenderer.drawFlags(oSB);
+                } catch (Throwable t) { CapitalFlagRenderer.drawFlags(oSB); }
                 return;
             }
             VisibleProvinceCache.rebuildIfNeeded();
             int n2 = VisibleProvinceCache.getVisibleCapitalCount();
             if (n2 <= 0) return;
-            java.util.List<Integer> caps2 = VisibleProvinceCache.getVisibleCapitals();
+            com.badlogic.gdx.utils.IntArray caps2 = VisibleProvinceCache.getVisibleCapitals();
             for (int j = 0; j < n2; j++) {
                 int pid = caps2.get(j);
                 if (pid < 0 || pid >= this.getProvinSize()) continue;
@@ -7274,8 +7344,27 @@ lbl94:
         }
     }
 
+    /** Cached reflective call to the mobile flag mesh renderer. Returns true on success. */
+    private static boolean renderMobileFlags(SpriteBatch oSB) {
+        if (!mobileFlagRenderMethodReady) {
+            mobileFlagRenderMethodReady = true;
+            try {
+                mobileFlagRenderMethod = Class.forName("age.of.civilizations2.jakowski.lukasz.MobileCapitalFlagRenderer").getMethod("render", com.badlogic.gdx.graphics.g2d.SpriteBatch.class);
+            } catch (Throwable t) {
+                mobileFlagRenderMethod = null;
+            }
+        }
+        if (mobileFlagRenderMethod == null) return false;
+        try {
+            mobileFlagRenderMethod.invoke(null, oSB);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     public final void drawAllCivilizations_Flag_InCapitals_WithCrown_Timeline(SpriteBatch oSB, float nScale) {
-        if (CFG.isAndroid()) { try { Class.forName("age.of.civilizations2.jakowski.lukasz.MobileCapitalFlagRenderer").getMethod("render", com.badlogic.gdx.graphics.g2d.SpriteBatch.class).invoke(null, oSB); return; } catch (Throwable t) {} }
+        if (CFG.isAndroid() && renderMobileFlags(oSB)) return;
         for (int i = CFG.timelapseManager.timelineOwners_Capitals.size() - 1; i >= 0; --i) {
             if (CFG.timelapseManager.timelineOwners_Capitals.get(i) < 0 || !this.getProv(CFG.timelapseManager.timelineOwners_Capitals.get(i)).getDrawProv()) continue;
             this.drawProvinceFlag_Capital_FlagCivID(oSB, CFG.timelapseManager.timelineOwners_Capitals.get(i), CFG.COLOR_ARMYBG, CFG.COLOR_ARMY_TEXT, nScale, i + 1);
@@ -7283,7 +7372,7 @@ lbl94:
     }
 
     public final void drawAllCivilizations_Flag_InCapitals_WithCrown_Timeline_FogOfWar(SpriteBatch oSB, float nScale) {
-        if (CFG.isAndroid()) { try { Class.forName("age.of.civilizations2.jakowski.lukasz.MobileCapitalFlagRenderer").getMethod("render", com.badlogic.gdx.graphics.g2d.SpriteBatch.class).invoke(null, oSB); return; } catch (Throwable t) {} }
+        if (CFG.isAndroid() && renderMobileFlags(oSB)) return;
         for (int i = CFG.timelapseManager.timelineOwners_Capitals.size() - 1; i >= 0; --i) {
             if (CFG.timelapseManager.timelineOwners_Capitals.get(i) < 0 || !this.getProv(CFG.timelapseManager.timelineOwners_Capitals.get(i)).getDrawProv() || !CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.timelapseManager.timelineOwners_Capitals.get(i))) continue;
             this.drawProvinceFlag_Capital_FlagCivID(oSB, CFG.timelapseManager.timelineOwners_Capitals.get(i), CFG.COLOR_ARMYBG, CFG.COLOR_ARMY_TEXT, nScale, i + 1);
@@ -7291,7 +7380,7 @@ lbl94:
     }
 
     public final void drawAllCivilizations_Flag_InCapitals_WithCrown_FogOfWarDiscovery(SpriteBatch oSB, float nScale) {
-        if (CFG.isAndroid()) { try { Class.forName("age.of.civilizations2.jakowski.lukasz.MobileCapitalFlagRenderer").getMethod("render", com.badlogic.gdx.graphics.g2d.SpriteBatch.class).invoke(null, oSB); return; } catch (Throwable t) {} }
+        if (CFG.isAndroid() && renderMobileFlags(oSB)) return;
         for (int i = 1; i < this.getCivsSize(); ++i) {
             if (this.getCiv(i).getCapitalProvID() < 0 || !this.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(this.getCiv(i).getCapitalProvID()) || this.getProv(this.getCiv(i).getCapitalProvID()).getCivId() != i || !this.getProv(this.getCiv(i).getCapitalProvID()).getDrawProv()) continue;
             this.drawProvinceFlag_Capital(oSB, this.getCiv(i).getCapitalProvID(), CFG.COLOR_ARMYBG, CFG.COLOR_ARMY_TEXT, nScale);
@@ -7299,7 +7388,7 @@ lbl94:
     }
 
     public final void drawAllCivilizations_Flag_InCapitals_WithCrown_FogOfWarDiscovery_Sea(SpriteBatch oSB, float nScale) {
-        if (CFG.isAndroid()) { try { Class.forName("age.of.civilizations2.jakowski.lukasz.MobileCapitalFlagRenderer").getMethod("render", com.badlogic.gdx.graphics.g2d.SpriteBatch.class).invoke(null, oSB); return; } catch (Throwable t) {} }
+        if (CFG.isAndroid() && renderMobileFlags(oSB)) return;
         for (int i = 1; i < this.getCivsSize(); ++i) {
             if (this.getCiv(i).getCapitalProvID() < 0 || !this.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(this.getCiv(i).getCapitalProvID()) || this.getProv(this.getCiv(i).getCapitalProvID()).getCivId() != i || !this.getProv(this.getCiv(i).getCapitalProvID()).getDrawProv()) continue;
             this.drawProvinceFlag_Capital(oSB, this.getCiv(i).getCapitalProvID(), CFG.COLOR_ARMYBG, CFG.COLOR_ARMY_TEXT, nScale);

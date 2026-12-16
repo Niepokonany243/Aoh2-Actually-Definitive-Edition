@@ -9,10 +9,18 @@ public class Distance {
         try {
             Province provinceTo = CFG.core.getProv(toProvinceID);
             Province provinceCapital = CFG.core.getProv(nCapital);
+            double dx = (double)provinceTo.getCeXR() - provinceCapital.getCeXR();
+            double dy = (double)provinceTo.getCeYR() - provinceCapital.getCeYR();
+            // x*x instead of Math.pow(x, 2.0): this runs O(civs^2) times per AI turn
+            // and pow is far more expensive than a multiply.
             if (CFG.map.getIsMapWorldMap(CFG.map.getActiveMapIDN())) {
-                return Math.min(Math.min((float)Math.sqrt(Math.pow(provinceTo.getCeXR() + CFG.map.getMpB().getWidthReal() - provinceCapital.getCeXR(), 2.0) + Math.pow(provinceTo.getCeYR() - provinceCapital.getCeYR(), 2.0)), (float)Math.sqrt(Math.pow(provinceTo.getCeXR() - (provinceCapital.getCeXR() + CFG.map.getMpB().getWidthReal()), 2.0) + Math.pow(provinceTo.getCeYR() - provinceCapital.getCeYR(), 2.0))), (float)Math.sqrt(Math.pow(provinceTo.getCeXR() - provinceCapital.getCeXR(), 2.0) + Math.pow(provinceTo.getCeYR() - provinceCapital.getCeYR(), 2.0)));
+                double width = CFG.map.getMpB().getWidthReal();
+                double direct = Math.sqrt(dx * dx + dy * dy);
+                double wrappedLeft = Math.sqrt((dx + width) * (dx + width) + dy * dy);
+                double wrappedRight = Math.sqrt((dx - width) * (dx - width) + dy * dy);
+                return (float)Math.min(Math.min(wrappedLeft, wrappedRight), direct);
             }
-            return (float)Math.sqrt(Math.pow(provinceTo.getCeXR() - provinceCapital.getCeXR(), 2.0) + Math.pow(provinceTo.getCeYR() - provinceCapital.getCeYR(), 2.0));
+            return (float)Math.sqrt(dx * dx + dy * dy);
         }
         catch (Exception ex) {
             return CFG.map.getMpB().getMaxDistance();

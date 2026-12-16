@@ -2211,8 +2211,11 @@ public class Civilization {
 
     public final float getRelationD(int i) {
         try {
-            if (this.civGD.relation.containsKey(i)) {
-                return this.civGD.relation.get(i).floatValue();
+            // Single map lookup: containsKey + get was two hashes on a hot path
+            // (getCivsAtWar is called for every province while recolouring).
+            Float relation = this.civGD.relation.get(i);
+            if (relation != null) {
+                return relation.floatValue();
             }
         }
         catch (Exception ex) {

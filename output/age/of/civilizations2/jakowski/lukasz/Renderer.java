@@ -42,6 +42,10 @@ public class Renderer {
     public static int iANSS;
     public static final Vector3 textRotatedVector3;
     private static final Matrix4 tmpMatrix;
+    private static final Matrix4 tmpOldMatrix;
+    private static final Matrix4 tmpRotMatrix;
+    private static final Matrix4 tmpRotOldMatrix;
+    private static final Vector3 tmpRotAxis;
     private static final Vector3 tmpRotationAxis;
     private static int numOfScissors;
     public static Rectangle peekBounds;
@@ -207,15 +211,16 @@ public class Renderer {
     
     public static final void drawTextWithShadowRotated(SpriteBatch oSB, int fontID, String sText, int nPosX, int nPosY, Color color, float rotate) {
         if (sText != null && CFG.fontMain.size() > fontID) {
-            Matrix4 oldTransformMatrix = oSB.getTransformMatrix().cpy();
+            // Scratch matrices instead of two Matrix4 allocations per label per frame.
+            tmpRotOldMatrix.set(oSB.getTransformMatrix());
             try {
                 BitmapFont font = CFG.fontMain.get(fontID);
                 synchronized (font.getData()) {
                     try {
-                        Matrix4 mx4Font = new Matrix4();
-                        mx4Font.rotate(textRotatedVector3, rotate);
-                        mx4Font.setTranslation(nPosX, -nPosY, 0.0f);
-                        oSB.setTransformMatrix(mx4Font);
+                        tmpRotMatrix.idt();
+                        tmpRotMatrix.rotate(textRotatedVector3, rotate);
+                        tmpRotMatrix.setTranslation(nPosX, -nPosY, 0.0f);
+                        oSB.setTransformMatrix(tmpRotMatrix);
                         font.setColor(0.0f, 0.0f, 0.0f, 0.7f * color.a);
                         font.draw((Batch)oSB, sText, -1.0f, -1.0f);
                         font.setColor(color);
@@ -226,7 +231,7 @@ public class Renderer {
             }
             catch (Exception exception) {}
             finally {
-                oSB.setTransformMatrix(oldTransformMatrix);
+                oSB.setTransformMatrix(tmpRotOldMatrix);
             }
         }
     }
@@ -238,15 +243,15 @@ public class Renderer {
     
     public static final void drawTextRotated(SpriteBatch oSB, int fontID, String sText, int nPosX, int nPosY, Color color, float rotate) {
         if (sText != null && CFG.fontMain.size() > fontID) {
-            Matrix4 oldTransformMatrix = oSB.getTransformMatrix().cpy();
+            tmpRotOldMatrix.set(oSB.getTransformMatrix());
             try {
                 BitmapFont font = CFG.fontMain.get(fontID);
                 synchronized (font.getData()) {
                     try {
-                        Matrix4 mx4Font = new Matrix4();
-                        mx4Font.rotate(new Vector3(0.0f, 0.0f, 1.0f), rotate);
-                        mx4Font.setTranslation(nPosX, -nPosY, 0.0f);
-                        oSB.setTransformMatrix(mx4Font);
+                        tmpRotMatrix.idt();
+                        tmpRotMatrix.rotate(tmpRotAxis, rotate);
+                        tmpRotMatrix.setTranslation(nPosX, -nPosY, 0.0f);
+                        oSB.setTransformMatrix(tmpRotMatrix);
                         font.setColor(color);
                         font.draw((Batch)oSB, sText, 0.0f, 0.0f);
                     } catch (Throwable ex) {}
@@ -254,7 +259,7 @@ public class Renderer {
             }
             catch (Exception exception) {}
             finally {
-                oSB.setTransformMatrix(oldTransformMatrix);
+                oSB.setTransformMatrix(tmpRotOldMatrix);
             }
         }
     }
@@ -313,18 +318,20 @@ public class Renderer {
     
     public static final synchronized void drawTextRotatedBorder(SpriteBatch oSB, String sText, int nPosX, int nPosY, Color color, float rotate) {
         if (sText != null && CFG.fontBorder != null) {
-            Matrix4 oldTransformMatrix = oSB.getTransformMatrix().cpy();
+            // Reuse scratch matrices: this runs once per province name label every frame
+            // and used to allocate two Matrix4 per label.
+            tmpOldMatrix.set(oSB.getTransformMatrix());
             try {
-                Matrix4 mx4Font = new Matrix4();
-                mx4Font.rotate(textRotatedVector3, rotate);
-                mx4Font.setTranslation(nPosX, -nPosY, 0.0f);
-                oSB.setTransformMatrix(mx4Font);
+                tmpMatrix.idt();
+                tmpMatrix.rotate(textRotatedVector3, rotate);
+                tmpMatrix.setTranslation(nPosX, -nPosY, 0.0f);
+                oSB.setTransformMatrix(tmpMatrix);
                 CFG.fontBorder.setColor(color);
                 CFG.fontBorder.draw((Batch)oSB, sText, 0.0f, 0.0f);
             }
             catch (Exception exception) {}
             finally {
-                oSB.setTransformMatrix(oldTransformMatrix);
+                oSB.setTransformMatrix(tmpOldMatrix);
             }
         }
     }
@@ -381,9 +388,23 @@ public class Renderer {
         }
     }
 
+    // Depth-indexed pool: scissor rectangles stay referenced by ScissorStack until
+    // popped (LIFO), so reusing the one at the current depth is safe - and avoids
+    // allocating a Rectangle for every clipped element every frame.
+    private static Rectangle[] clipBoundsPool = new Rectangle[0];
+
     public static final boolean clipView_Start(SpriteBatch oSB, int nPosX, int nPosY, int nWidth, int nHeight) {
         try {
-            Rectangle clipBounds = new Rectangle(nPosX, nPosY, nWidth, nHeight);
+            int depth = numOfScissors;
+            if (depth >= clipBoundsPool.length) {
+                Rectangle[] grown = new Rectangle[Math.max(8, depth + 8)];
+                for (int i = 0; i < grown.length; ++i) {
+                    grown[i] = i < clipBoundsPool.length ? clipBoundsPool[i] : new Rectangle();
+                }
+                clipBoundsPool = grown;
+            }
+            Rectangle clipBounds = clipBoundsPool[depth];
+            clipBounds.set(nPosX, nPosY, nWidth, nHeight);
             oSB.flush();
             ++numOfScissors;
             return ScissorStack.pushScissors(clipBounds);
@@ -421,6 +442,10 @@ public class Renderer {
         iANSS = 0;
         textRotatedVector3 = new Vector3(0.0f, 0.0f, 1.0f);
         tmpMatrix = new Matrix4();
+        tmpOldMatrix = new Matrix4();
+        tmpRotMatrix = new Matrix4();
+        tmpRotOldMatrix = new Matrix4();
+        tmpRotAxis = new Vector3(0.0f, 0.0f, 1.0f);
         tmpRotationAxis = new Vector3(0.0f, 0.0f, 1.0f);
         numOfScissors = 0;
         peekBounds = null;

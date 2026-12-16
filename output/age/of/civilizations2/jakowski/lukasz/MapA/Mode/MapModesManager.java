@@ -417,7 +417,7 @@ public class MapModesManager {
                 int lastCivID = -1;
                 boolean lastMet = false;
                 float[] discoC = CFG.settingsGD.COLOR_DISCOVERY_FLOAT;
-                for (int i = 0; i < CFG.core.sortedPIV.size(); ++i) {
+                for (int i = 0; i < CFG.core.sortedPIV.size; ++i) {
                     int provinceID = CFG.core.sortedPIV.get(i);
                     Province province = CFG.core.getProv(provinceID);
                     boolean met = CFG.getMetProv(provinceID);
@@ -469,7 +469,7 @@ public class MapModesManager {
                     lastMet = met;
                 }
                 oSB.setShader(AoCGame.shaderAlpha3);
-                for (int i = 0; i < CFG.core.sortedPIV.size(); ++i) {
+                for (int i = 0; i < CFG.core.sortedPIV.size; ++i) {
                     int provinceID = CFG.core.sortedPIV.get(i);
                     Province province = CFG.core.getProv(provinceID);
                     if (province.getCivId() <= 0 || !CFG.getMetProv(provinceID)) continue;
@@ -483,7 +483,7 @@ public class MapModesManager {
             public void drawProvinces(SpriteBatch oSB) {
                 int nActiveCivID = CFG.core.getActiveProvID() >= 0 && !CFG.core.getProv(CFG.core.getActiveProvID()).getSeaProv() && CFG.core.getProv(CFG.core.getActiveProvID()).getCivId() > 0 ? CFG.core.getProv(CFG.core.getActiveProvID()).getCivId() : CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId();
                 int lastCivID = -1;
-                for (int i = 0; i < CFG.core.sortedPIV.size(); ++i) {
+                for (int i = 0; i < CFG.core.sortedPIV.size; ++i) {
                     int provinceID = CFG.core.sortedPIV.get(i);
                     Province province = CFG.core.getProv(provinceID);
                     int civID = province.getCivId();
@@ -524,7 +524,7 @@ public class MapModesManager {
                     province.drawLandProv(oSB);
                 }
                 oSB.setShader(AoCGame.shaderAlpha3);
-                for (int i = 0; i < CFG.core.sortedPIV.size(); ++i) {
+                for (int i = 0; i < CFG.core.sortedPIV.size; ++i) {
                     int provinceID = CFG.core.sortedPIV.get(i);
                     Province province = CFG.core.getProv(provinceID);
                     if (province.getCivId() <= 0) continue;
@@ -708,7 +708,7 @@ public class MapModesManager {
                 int lastColorIndex = -1;
                 boolean lastMet = false;
                 float[] discoC = CFG.settingsGD.COLOR_DISCOVERY_FLOAT;
-                for (int i = 0; i < CFG.core.sortedPIV.size(); ++i) {
+                for (int i = 0; i < CFG.core.sortedPIV.size; ++i) {
                     int provinceID = CFG.core.sortedPIV.get(i);
                     Province province = CFG.core.getProv(provinceID);
                     boolean met = CFG.getMetProv(provinceID);
@@ -734,7 +734,7 @@ public class MapModesManager {
             @Override
             public void drawProvinces(SpriteBatch oSB) {
                 int lastColorIndex = -1;
-                for (int i = 0; i < CFG.core.sortedPIV.size(); ++i) {
+                for (int i = 0; i < CFG.core.sortedPIV.size; ++i) {
                     int provinceID = CFG.core.sortedPIV.get(i);
                     Province province = CFG.core.getProv(provinceID);
                     int colorIndex = (int)(province.getPop().getPops() / POPULATION_MAX * 100.0f);
@@ -3201,7 +3201,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                 int lastColorIndex = -1;
                 boolean lastMet = false;
                 float[] discoC = CFG.settingsGD.COLOR_DISCOVERY_FLOAT;
-                for (int i = 0; i < CFG.core.sortedPIV.size(); ++i) {
+                for (int i = 0; i < CFG.core.sortedPIV.size; ++i) {
                     int provinceID = CFG.core.sortedPIV.get(i);
                     Province province = CFG.core.getProv(provinceID);
                     boolean met = CFG.getMetProv(provinceID);
@@ -3233,7 +3233,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
             @Override
             public void drawProvinces(SpriteBatch oSB) {
                 int lastColorIndex = -1;
-                for (int i = 0; i < CFG.core.sortedPIV.size(); ++i) {
+                for (int i = 0; i < CFG.core.sortedPIV.size; ++i) {
                     int provinceID = CFG.core.sortedPIV.get(i);
                     Province province = CFG.core.getProv(provinceID);
                     int colorIndex = (int)((float)province.getEco() / (float)ECONOMY_MAX * 100.0f);
@@ -4028,7 +4028,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                 int lastColorIndex = -1;
                 boolean lastMet = false;
                 float[] discoC = CFG.settingsGD.COLOR_DISCOVERY_FLOAT;
-                for (int i = 0; i < CFG.core.sortedPIV.size(); ++i) {
+                for (int i = 0; i < CFG.core.sortedPIV.size; ++i) {
                     int provinceID = CFG.core.sortedPIV.get(i);
                     Province province = CFG.core.getProv(provinceID);
                     boolean met = CFG.getMetProv(provinceID);
@@ -4054,7 +4054,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
             @Override
             public void drawProvinces(SpriteBatch oSB) {
                 int lastColorIndex = -1;
-                for (int i = 0; i < CFG.core.sortedPIV.size(); ++i) {
+                for (int i = 0; i < CFG.core.sortedPIV.size; ++i) {
                     int provinceID = CFG.core.sortedPIV.get(i);
                     Province province = CFG.core.getProv(provinceID);
                     int colorIndex = (int)((province.getGrowthRate_Pop() + BuildingsManager.getFarm_GrowthRateBonus(province.getLvlOfFarm()) + (province.provGD.wonderBuilt ? GameValues.gvWonder.GROWTH_RATE : 0.0f)) * 100.0f);
@@ -4276,7 +4276,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                 int lastColorIndex = -1;
                 boolean lastMet = false;
                 float[] discoC = CFG.settingsGD.COLOR_DISCOVERY_FLOAT;
-                for (int i = 0; i < CFG.core.sortedPIV.size(); ++i) {
+                for (int i = 0; i < CFG.core.sortedPIV.size; ++i) {
                     int provinceID = CFG.core.sortedPIV.get(i);
                     Province province = CFG.core.getProv(provinceID);
                     boolean met = CFG.getMetProv(provinceID);
@@ -4308,7 +4308,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
             @Override
             public void drawProvinces(SpriteBatch oSB) {
                 int lastColorIndex = -1;
-                for (int i = 0; i < CFG.core.sortedPIV.size(); ++i) {
+                for (int i = 0; i < CFG.core.sortedPIV.size; ++i) {
                     int provinceID = CFG.core.sortedPIV.get(i);
                     Province province = CFG.core.getProv(provinceID);
                     int colorIndex = (int)(province.getDeveLvl() * 100.0f);
@@ -4738,7 +4738,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                 int lastColorIndex = -1;
                 boolean lastMet = false;
                 float[] discoC = CFG.settingsGD.COLOR_DISCOVERY_FLOAT;
-                for (int i = 0; i < CFG.core.sortedPIV.size(); ++i) {
+                for (int i = 0; i < CFG.core.sortedPIV.size; ++i) {
                     int provinceID = CFG.core.sortedPIV.get(i);
                     Province province = CFG.core.getProv(provinceID);
                     boolean met = CFG.getMetProv(provinceID);
@@ -4768,7 +4768,7 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
             @Override
             public void drawProvinces(SpriteBatch oSB) {
                 int lastColorIndex = -1;
-                for (int i = 0; i < CFG.core.sortedPIV.size(); ++i) {
+                for (int i = 0; i < CFG.core.sortedPIV.size; ++i) {
                     int provinceID = CFG.core.sortedPIV.get(i);
                     Province province = CFG.core.getProv(provinceID);
                     int civID = province.getCivId();

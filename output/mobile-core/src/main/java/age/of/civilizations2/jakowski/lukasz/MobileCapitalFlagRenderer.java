@@ -155,9 +155,9 @@ public class MobileCapitalFlagRenderer {
         if (zoom < 0.05f) { currentScale = newScale; updateCacheKeys(px, py, zoom); valid = true; flagCount = 0; return; }
 
         int visibleProvCount = VisibleProvinceCache.getVisibleCapitalCount();
-        List<Integer> capitals = VisibleProvinceCache.getVisibleCapitals();
+        com.badlogic.gdx.utils.IntArray capitals = VisibleProvinceCache.getVisibleCapitals();
         int newCount = 0;
-        if (visibleProvCount == 0 && capitals.size() == 0 && CFG.core.getCivsSize() > 0) {
+        if (visibleProvCount == 0 && capitals.size == 0 && CFG.core.getCivsSize() > 0) {
             ensurePool(CFG.core.getCivsSize());
             for (int civID = 1; civID < CFG.core.getCivsSize() && newCount < MAX_FLAGS; civID++) {
                 Civilization civ = CFG.core.getCiv(civID);
@@ -185,7 +185,7 @@ public class MobileCapitalFlagRenderer {
             return;
         }
         ensurePool(visibleProvCount + 16);
-        for (int i = 0; i < visibleProvCount && i < capitals.size() && newCount < MAX_FLAGS; i++) {
+        for (int i = 0; i < visibleProvCount && i < capitals.size && newCount < MAX_FLAGS; i++) {
             int provID = capitals.get(i);
             if (provID < 0 || provID >= CFG.core.getProvinSize()) continue;
             Province p = CFG.core.getProv(provID);
@@ -223,8 +223,8 @@ public class MobileCapitalFlagRenderer {
 
     // Fast path: ONE mesh draw for all flags (no SpriteBatch per-quad, no glBufferData per flag)
     public static void render(SpriteBatch oSB) {
-        if (!initialized) { if (Math.random()<0.02) Gdx.app.log("MobileFlag", "[DEBUG] render skip not initialized"); return; }
-        if (CFG.map == null) { if (Math.random()<0.02) Gdx.app.log("MobileFlag", "[DEBUG] render skip map null"); return; }
+        if (!initialized) return;
+        if (CFG.map == null) return;
         rebuildIfNeeded();
         if (flagCount == 0) return;
         FlagAtlas.flush();
@@ -235,7 +235,6 @@ public class MobileCapitalFlagRenderer {
             fallbackSpriteBatch(oSB);
             return;
         }
-        if (flagCount > 0 && Math.random() < 0.01) Gdx.app.log("MobileFlag", "[DEBUG] render start flagCount=" + flagCount + " scale=" + currentScale + " verts=" + (flagCount*4));
 
         int flagW = (int)(CFG.CIV_FLAG_WIDTH * currentScale);
         int flagH = (int)(CFG.CIV_FLAG_HEIGHT * currentScale);

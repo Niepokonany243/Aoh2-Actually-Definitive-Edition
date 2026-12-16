@@ -422,6 +422,28 @@ public class AoCGame {
         }
     }
 
+    // Cached reflection handles: Class.forName + getMethod every frame allocated a
+    // fresh Method copy each time and showed up in the frame budget on Android.
+    private static boolean perfOverlayReflectionReady = false;
+    private static java.lang.reflect.Method perfOverlayIsEnabled;
+    private static java.lang.reflect.Method perfOverlaySetEnabled;
+    private static java.lang.reflect.Method perfOverlayDraw;
+
+    private static void initPerfOverlayReflection() {
+        if (perfOverlayReflectionReady) return;
+        perfOverlayReflectionReady = true;
+        try {
+            Class<?> perfCls = Class.forName("age.of.civilizations2.jakowski.lukasz.PerformanceOverlay");
+            perfOverlayIsEnabled = perfCls.getMethod("isEnabled");
+            perfOverlaySetEnabled = perfCls.getMethod("setEnabled", boolean.class);
+            perfOverlayDraw = perfCls.getMethod("draw", com.badlogic.gdx.graphics.g2d.SpriteBatch.class);
+        } catch (Throwable t) {
+            perfOverlayIsEnabled = null;
+            perfOverlaySetEnabled = null;
+            perfOverlayDraw = null;
+        }
+    }
+
     public void update() {
         CFG.currentTimeMillis = System.currentTimeMillis();
         Renderer.shaderTime2 += Gdx.graphics.getDeltaTime();
@@ -429,10 +451,12 @@ public class AoCGame {
         // Sync perf overlay enabled state with settings (One UI 1-9 / Android 9-17) – reflection for core JDK
         try {
             if (CFG.isAndroid() && CFG.settingsGD != null) {
-                Class<?> perfCls = Class.forName("age.of.civilizations2.jakowski.lukasz.PerformanceOverlay");
-                boolean want = CFG.settingsGD.SHOW_PERF_OVERLAY;
-                boolean isEn = (Boolean) perfCls.getMethod("isEnabled").invoke(null);
-                if (want != isEn) perfCls.getMethod("setEnabled", boolean.class).invoke(null, want);
+                initPerfOverlayReflection();
+                if (perfOverlayIsEnabled != null && perfOverlaySetEnabled != null) {
+                    boolean want = CFG.settingsGD.SHOW_PERF_OVERLAY;
+                    boolean isEn = (Boolean) perfOverlayIsEnabled.invoke(null);
+                    if (want != isEn) perfOverlaySetEnabled.invoke(null, want);
+                }
             }
         } catch (Throwable t) {}
         try {
@@ -551,8 +575,8 @@ public class AoCGame {
                 if (drawFPS) { try { CFG.drawTextDefaultWithShadow(this.oSB.oSBR, "FPS: " + CFG.iNumOfFPS, CFG.PADD * 2, CFG.PADD * 2, Color.WHITE); } catch (Exception ex) {} }
                 try {
                     if (CFG.isAndroid() && CFG.settingsGD != null && CFG.settingsGD.SHOW_PERF_OVERLAY) {
-                        Class<?> perfCls = Class.forName("age.of.civilizations2.jakowski.lukasz.PerformanceOverlay");
-                        perfCls.getMethod("draw", com.badlogic.gdx.graphics.g2d.SpriteBatch.class).invoke(null, this.oSB.oSBR);
+                        initPerfOverlayReflection();
+                        if (perfOverlayDraw != null) perfOverlayDraw.invoke(null, this.oSB.oSBR);
                     }
                 } catch (Throwable t) {}
                 this.oSB.oSBR.setColor(Color.WHITE);

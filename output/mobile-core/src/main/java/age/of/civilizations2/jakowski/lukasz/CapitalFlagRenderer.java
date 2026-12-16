@@ -82,10 +82,10 @@ public class CapitalFlagRenderer {
         if (zoom < 0.05f) { valid = true; flagCount = 0; updateCacheKeys(px, py, zoom); return; }
 
         int visibleProvCount = VisibleProvinceCache.getVisibleCapitalCount();
-        List<Integer> capitals = VisibleProvinceCache.getVisibleCapitals();
+        com.badlogic.gdx.utils.IntArray capitals = VisibleProvinceCache.getVisibleCapitals();
 
         // Fast path: when VisibleProvinceCache is empty (menu), fallback to iterating all capitals but still no cap
-        if (visibleProvCount == 0 && capitals.size() == 0 && CFG.core.getCivsSize() > 0) {
+        if (visibleProvCount == 0 && capitals.size == 0 && CFG.core.getCivsSize() > 0) {
             // Fallback: iterate civs to collect capitals (one-time menu case)
             ensurePool(CFG.core.getCivsSize());
             for (int civID = 1; civID < CFG.core.getCivsSize(); civID++) {
@@ -114,7 +114,7 @@ public class CapitalFlagRenderer {
         }
 
         ensurePool(visibleProvCount + 16);
-        for (int i = 0; i < visibleProvCount && i < capitals.size(); i++) {
+        for (int i = 0; i < visibleProvCount && i < capitals.size; i++) {
             int provID = capitals.get(i);
             if (provID < 0 || provID >= CFG.core.getProvinSize()) continue;
             Province p = CFG.core.getProv(provID);
@@ -150,13 +150,27 @@ public class CapitalFlagRenderer {
         lastOwnershipStamp = VisibleProvinceCache.getOwnershipStamp();
     }
 
+    // Cached once: Class.forName + getMethod per frame allocated a Method copy each frame.
+    private static java.lang.reflect.Method mobileRenderMethod;
+    private static boolean mobileRenderMethodReady = false;
+
     public static void drawFlags(SpriteBatch oSB) {
         // Delegate to GPU mesh path (1 draw call for all flags) – 100x vs SpriteBatch per-quad
         if (CFG.isAndroid()) {
-            try {
-                Class.forName("age.of.civilizations2.jakowski.lukasz.MobileCapitalFlagRenderer").getMethod("render", com.badlogic.gdx.graphics.g2d.SpriteBatch.class).invoke(null, oSB);
-                return;
-            } catch (Throwable t) { }
+            if (!mobileRenderMethodReady) {
+                mobileRenderMethodReady = true;
+                try {
+                    mobileRenderMethod = Class.forName("age.of.civilizations2.jakowski.lukasz.MobileCapitalFlagRenderer").getMethod("render", com.badlogic.gdx.graphics.g2d.SpriteBatch.class);
+                } catch (Throwable t) {
+                    mobileRenderMethod = null;
+                }
+            }
+            if (mobileRenderMethod != null) {
+                try {
+                    mobileRenderMethod.invoke(null, oSB);
+                    return;
+                } catch (Throwable t) { }
+            }
         }
         if (!initialized || CFG.map == null) return;
         rebuildIfNeeded();

@@ -597,6 +597,14 @@ public class ProvinceMesh {
                     else uploadDirtyTextures(uploadStart, uploadEnd);
                 }
                 dirtySweepCursor = toProcess >= lim ? -1 : toProcess;
+                // The pending list is dropped here: unmark its entries too, otherwise
+                // those provinces stay marked forever and later changes never recolor.
+                if (dirtyListMarked != null) {
+                    for (int i = 0; i < dirtyListSize; ++i) {
+                        int id = dirtyList[i];
+                        if (id >= 0 && id < dirtyListMarked.length) dirtyListMarked[id] = false;
+                    }
+                }
                 dirtyListSize = 0;
             } else if (dirtySweepCursor >= 0 || dirtyCount == dirtyArraySize || dirtyListSize == 0) {
                 int batch = diplomacyActive ? ANDROID_DIRTY_BATCH_DIPLOMACY : ANDROID_DIRTY_BATCH;
@@ -626,25 +634,34 @@ public class ProvinceMesh {
                 int toProcess = Math.min(dirtyListSize, ANDROID_DIRTY_BATCH);
                 int spanStart = -1;
                 int spanEnd = -1;
+                boolean needsFullUpload = false;
                 for (int i = 0; i < toProcess; ++i) {
                     int provinceID = dirtyList[i];
                     if (provinceID < 0 || provinceID >= lim || !dirtyFlags[provinceID]) continue;
                     dirtyFlags[provinceID] = false;
                     updateProvinceColor(provinceID);
                     ++processed;
+                    if (colorTexHeight > 1) {
+                        // 2D palette: one full upload at the end of the frame instead of
+                        // re-uploading the whole pixmap for every contiguous span.
+                        needsFullUpload = true;
+                        continue;
+                    }
                     if (spanStart < 0) {
                         spanStart = provinceID;
                         spanEnd = provinceID;
-                    } else if (colorTexHeight == 1 && provinceID <= spanEnd + 16) {
+                    } else if (provinceID <= spanEnd + 16) {
                         spanEnd = provinceID;
                     } else {
-                        if (colorTexHeight > 1) updateTexture(); else uploadDirtyTextures(spanStart, spanEnd);
+                        uploadDirtyTextures(spanStart, spanEnd);
                         spanStart = provinceID;
                         spanEnd = provinceID;
                     }
                 }
-                if (spanStart >= 0) {
-                    if (colorTexHeight > 1) updateTexture(); else uploadDirtyTextures(spanStart, spanEnd);
+                if (needsFullUpload) {
+                    updateTexture();
+                } else if (spanStart >= 0) {
+                    uploadDirtyTextures(spanStart, spanEnd);
                 }
                 if (dirtyListMarked != null) {
                     for (int i = 0; i < toProcess; ++i) {
@@ -729,14 +746,9 @@ public class ProvinceMesh {
     public static int getDirtyCount() {
         synchronized (ProvinceMesh.class) {
             if (!initialized || dirtyFlags == null) return 0;
-            // Report the true number of not-yet-processed provinces: the old
-            // formula added the pending sweep range on top of dirtyCount (which
-            // already contains it), so the perf overlay showed 2x the real value.
-            int n = 0;
-            for (int i = 0; i < dirtyArraySize; ++i) {
-                if (dirtyFlags[i]) ++n;
-            }
-            return n;
+            // dirtyCount is maintained exactly by markDirty/markAllDirty and the
+            // sweep; the old full scan of all provinces ran every overlay frame.
+            return Math.max(0, dirtyCount);
         }
     }
 

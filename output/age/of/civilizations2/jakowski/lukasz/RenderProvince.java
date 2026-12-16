@@ -849,7 +849,7 @@ public class RenderProvince {
                 }
                 int lastCivID = -1;
                 boolean lastMet = false;
-                for (int i = 0; i < CFG.core.sortedPIV.size(); ++i) {
+                for (int i = 0; i < CFG.core.sortedPIV.size; ++i) {
                     int provinceID = CFG.core.sortedPIV.get(i);
                     Province province = CFG.core.getProv(provinceID);
                     boolean met = CFG.getMetProv(provinceID);
@@ -883,7 +883,7 @@ public class RenderProvince {
                     return;
                 }
                 int lastCivID = -1;
-                for (int i = 0; i < CFG.core.sortedPIV.size(); ++i) {
+                for (int i = 0; i < CFG.core.sortedPIV.size; ++i) {
                     int provinceID = CFG.core.sortedPIV.get(i);
                     Province province = CFG.core.getProv(provinceID);
                     int civID = province.getCivId();

@@ -14,11 +14,11 @@ public class VisibleProvinceCache {
     private static int lastProvinSize = -1;
     private static long lastOwnershipStamp = 0L;
 
-    private static final List<Integer> visibleProvinces = new ArrayList<Integer>(1024);
-    private static final List<Integer> visibleCapitals = new ArrayList<Integer>(256);
-    private static final List<Integer> visibleArmies = new ArrayList<Integer>(512);
-    private static final List<Integer> visibleLabels = new ArrayList<Integer>(512);
-    private static final List<Integer> visibleCityIcons = new ArrayList<Integer>(256);
+    private static final com.badlogic.gdx.utils.IntArray visibleProvinces = new com.badlogic.gdx.utils.IntArray(1024);
+    private static final com.badlogic.gdx.utils.IntArray visibleCapitals = new com.badlogic.gdx.utils.IntArray(256);
+    private static final com.badlogic.gdx.utils.IntArray visibleArmies = new com.badlogic.gdx.utils.IntArray(512);
+    private static final com.badlogic.gdx.utils.IntArray visibleLabels = new com.badlogic.gdx.utils.IntArray(512);
+    private static final com.badlogic.gdx.utils.IntArray visibleCityIcons = new com.badlogic.gdx.utils.IntArray(256);
 
     private static int visibleProvinceCount;
     private static int visibleCapitalCount;
@@ -132,10 +132,10 @@ public class VisibleProvinceCache {
             }
         }
 
-        visibleProvinceCount = visibleProvinces.size();
-        visibleCapitalCount = visibleCapitals.size();
-        visibleArmyCount = visibleArmies.size();
-        visibleCityIconCount = visibleCityIcons.size();
+        visibleProvinceCount = visibleProvinces.size;
+        visibleCapitalCount = visibleCapitals.size;
+        visibleArmyCount = visibleArmies.size;
+        visibleCityIconCount = visibleCityIcons.size;
 
         lastCameraPX = px;
         lastCameraPY = py;
@@ -150,7 +150,7 @@ public class VisibleProvinceCache {
         return valid;
     }
 
-    public static List<Integer> getVisibleProvinces() {
+    public static com.badlogic.gdx.utils.IntArray getVisibleProvinces() {
         return visibleProvinces;
     }
 
@@ -158,7 +158,7 @@ public class VisibleProvinceCache {
         return visibleProvinceCount;
     }
 
-    public static List<Integer> getVisibleCapitals() {
+    public static com.badlogic.gdx.utils.IntArray getVisibleCapitals() {
         return visibleCapitals;
     }
 
@@ -166,7 +166,7 @@ public class VisibleProvinceCache {
         return visibleCapitalCount;
     }
 
-    public static List<Integer> getVisibleArmies() {
+    public static com.badlogic.gdx.utils.IntArray getVisibleArmies() {
         return visibleArmies;
     }
 
@@ -174,7 +174,7 @@ public class VisibleProvinceCache {
         return visibleArmyCount;
     }
 
-    public static List<Integer> getVisibleLabels() {
+    public static com.badlogic.gdx.utils.IntArray getVisibleLabels() {
         return visibleLabels;
     }
 
@@ -182,7 +182,7 @@ public class VisibleProvinceCache {
         return visibleLabelCount;
     }
 
-    public static List<Integer> getVisibleCityIcons() {
+    public static com.badlogic.gdx.utils.IntArray getVisibleCityIcons() {
         return visibleCityIcons;
     }
 
