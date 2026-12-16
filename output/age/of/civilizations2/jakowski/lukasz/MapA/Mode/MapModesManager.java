@@ -413,6 +413,14 @@ public class MapModesManager {
 
             @Override
             public void drawProvinces(SpriteBatch oSB) {
+                // Android: the province mesh draws the whole diplomacy palette in a
+                // single draw call instead of one sprite per visible province.
+                if (CFG.isAndroid() && CFG.menus.getInGameView()
+                        && age.of.civilizations2.jakowski.lukasz.ProvinceMesh.canRenderWithColors()
+                        && age.of.civilizations2.jakowski.lukasz.ProvinceMesh.isDiplomacyActive()) {
+                    age.of.civilizations2.jakowski.lukasz.ProvinceMesh.draw(oSB);
+                    return;
+                }
                 int nActiveCivID = CFG.core.getActiveProvID() >= 0 && !CFG.core.getProv(CFG.core.getActiveProvID()).getSeaProv() && CFG.core.getProv(CFG.core.getActiveProvID()).getCivId() > 0 && CFG.getMetProv(CFG.core.getActiveProvID()) ? CFG.core.getProv(CFG.core.getActiveProvID()).getCivId() : CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId();
                 int lastCivID = -1;
                 boolean lastMet = false;
@@ -481,6 +489,14 @@ public class MapModesManager {
 
             @Override
             public void drawProvinces(SpriteBatch oSB) {
+                // Android: the province mesh draws the whole diplomacy palette in a
+                // single draw call instead of one sprite per visible province.
+                if (CFG.isAndroid() && CFG.menus.getInGameView()
+                        && age.of.civilizations2.jakowski.lukasz.ProvinceMesh.canRenderWithColors()
+                        && age.of.civilizations2.jakowski.lukasz.ProvinceMesh.isDiplomacyActive()) {
+                    age.of.civilizations2.jakowski.lukasz.ProvinceMesh.draw(oSB);
+                    return;
+                }
                 int nActiveCivID = CFG.core.getActiveProvID() >= 0 && !CFG.core.getProv(CFG.core.getActiveProvID()).getSeaProv() && CFG.core.getProv(CFG.core.getActiveProvID()).getCivId() > 0 ? CFG.core.getProv(CFG.core.getActiveProvID()).getCivId() : CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId();
                 int lastCivID = -1;
                 for (int i = 0; i < CFG.core.sortedPIV.size; ++i) {
@@ -9470,7 +9486,12 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
         try {
             boolean active = CFG.mapModesManager != null
                     && CFG.mapModesManager.getActiveMapModeID() == VIEW_DIPLOMACY_MODE;
-            if (!active && ProvinceMesh.isDiplomacyActive()) {
+            if (active && !ProvinceMesh.isDiplomacyActive()) {
+                // The diplomacy view now renders through the mesh on Android, so the
+                // mesh needs the diplomacy palette while the view is open.
+                int playerCivID = CFG.core != null ? CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId() : -1;
+                ProvinceMesh.setDiplomacyMode(true, playerCivID);
+            } else if (!active && ProvinceMesh.isDiplomacyActive()) {
                 ProvinceMesh.setDiplomacyMode(false, -1);
             }
         } catch (Throwable ignore) {

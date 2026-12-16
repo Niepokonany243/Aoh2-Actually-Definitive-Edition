@@ -5515,9 +5515,13 @@ lbl94:
                     int fh = Math.min(flagC.getHeight(), FlagAtlas.getFlagSize());
                     float inv = 1.0f / (float)FlagAtlas.getAtlasSize();
                     float u = TMP_FLAG_UV[0];
+                    // TMP_FLAG_UV[3] is the top row of the flag in the atlas (v grows downwards
+                    // in the pixmap); the bottom edge must ADD the flag height, otherwise the
+                    // quad samples empty atlas space and the flag renders as a solid color.
                     float vTop = TMP_FLAG_UV[3];
+                    float vBottom = vTop + (float)fh * inv;
                     oSB.setColor(Color.WHITE);
-                    oSB.draw(atlas, x, y, width, height, u, vTop, u + (float)fw * inv, vTop - (float)fh * inv);
+                    oSB.draw(atlas, x, y, width, height, u, vTop, u + (float)fw * inv, vBottom);
                     return;
                 }
             }

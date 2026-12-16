@@ -708,9 +708,14 @@ public class ProvinceMesh {
             boolean worldMap = CFG.map.getIsMapWorldMap(CFG.map.getActiveMapIDN());
             int pX = CFG.map.getMpC().getPX();
             int pY = CFG.map.getMpC().getPY();
-            boolean skipWrap = false;
             if (worldMap) {
                 float widthM = CFG.map.getMpB().getWidthM();
+                // Render the wrapped copies of the map only when they can actually be
+                // on screen. Drawing all 3 copies unconditionally tripled the vertex
+                // load of the whole map every frame.
+                float viewW = (float)CFG.GAMEWIDTH / Math.max(0.0001f, CFG.map.getMpS().getCurrSc());
+                boolean drawLeftWrap = pX >= 0 && (float)pX <= viewW + widthM;
+                boolean drawRightWrap = (float)pX <= viewW - widthM && (float)pX >= -2.0f * widthM;
                 int totalIndices = 0;
                 for (int p = 0; p < pageMeshes.size(); ++p) {
                     TexturePageMesh tpm = pageMeshes.get(p);
@@ -720,9 +725,11 @@ public class ProvinceMesh {
                     totalIndices += tpm.indexCount;
                     shader.setUniformf("u_translateX", pX);
                     tpm.mesh.render(shader, GL20.GL_TRIANGLES);
-                    if (!skipWrap) {
+                    if (drawLeftWrap) {
                         shader.setUniformf("u_translateX", pX - widthM);
                         tpm.mesh.render(shader, GL20.GL_TRIANGLES);
+                    }
+                    if (drawRightWrap) {
                         shader.setUniformf("u_translateX", pX + widthM);
                         tpm.mesh.render(shader, GL20.GL_TRIANGLES);
                     }

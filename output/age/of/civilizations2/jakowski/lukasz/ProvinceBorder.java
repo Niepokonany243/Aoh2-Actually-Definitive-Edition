@@ -540,8 +540,12 @@ public class ProvinceBorder {
         Image image = IMGManager.getIMG(Images.pix255);
         int mapPosY = CFG.map.getMpC().getPY();
         int height = image.getHeight() * CFG.PROVINCE_BORDER_THICKNESS;
+        // At low zoom most border segments are thinner than a screen pixel; each one
+        // still costs a sprite vertex quad. Skip the invisible ones.
+        float scale = CFG.map.getMpS().getCurrSc();
         for (int i = 0; i < this.provBorderLineSize; ++i) {
             Province_Border_Line line = this.provBorderLine.get(i);
+            if ((float)line.getWidth() * scale < 0.5f) continue;
             ProvinceBorder.drawSegment(oSB, image, line, nTranslateProvincePosX, mapPosY, line.getWidth(), height, 0);
         }
     }

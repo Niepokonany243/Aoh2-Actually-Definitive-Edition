@@ -519,20 +519,20 @@ public class ProvinceMesh {
             r = c[0]; g = c[1]; b = c[2];
             a = CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA;
             fr = 1; fg = 1; fb = 1; fa = 1;
-        } else if (diplomacyActive && p.getCivId() > 0 && diplomacyPlayerCivID >= 0 && civsAtWarCache != null) {
+        } else if (diplomacyActive && p.getCivId() > 0) {
             int ownerCivID = p.getCivId();
-            Civilization ownerCiv = CFG.core.getCiv(ownerCivID);
-            Civilization playerCiv = CFG.core.getCiv(diplomacyPlayerCivID);
-            if (ownerCivID == diplomacyPlayerCivID) {
-                r = dipOwnR; g = dipOwnG; b = dipOwnB;
-            } else if (ownerCivID >= 0 && ownerCivID < civsAtWarCache.length && civsAtWarCache[ownerCivID]) {
-                r = dipWarR; g = dipWarG; b = dipWarB;
-            } else if (ownerCiv != null && playerCiv != null && ownerCiv.getAlliance() > 0 && ownerCiv.getAlliance() == playerCiv.getAlliance()) {
-                r = dipAllianceR; g = dipAllianceG; b = dipAllianceB;
+            if (diplomacyPalette != null && ownerCivID < diplomacyPaletteCivs) {
+                int o = ownerCivID * 4;
+                r = diplomacyPalette[o];
+                g = diplomacyPalette[o + 1];
+                b = diplomacyPalette[o + 2];
+                a = diplomacyPalette[o + 3];
             } else {
-                r = dipNeutralR; g = dipNeutralG; b = dipNeutralB;
+                r = 1.0f; g = 0.0f; b = 1.0f; a = CFG.ALPHA_DIPLOMACY;
             }
-            a = dipAlpha;
+            fr = 0; fg = 0;
+            fb = (ownerCivID != p.getTrueOwnerOfProv()) ? 1.0f : 0.0f;
+            fa = 0;
         } else {
             int civID = p.getCivId();
             Civilization civ = CFG.core.getCiv(civID);
@@ -807,32 +807,115 @@ public class ProvinceMesh {
     private static int diplomacyPlayerCivID = -1;
     private static int[] capitalProvinceIDs;
     private static int capitalCount = 0;
-    private static boolean[] civsAtWarCache;
-    private static float dipAlpha;
-    private static float dipOwnR, dipOwnG, dipOwnB;
-    private static float dipWarR, dipWarG, dipWarB;
-    private static float dipAllianceR, dipAllianceG, dipAllianceB;
-    private static float dipNeutralR, dipNeutralG, dipNeutralB;
 
-    private static void getDiplomacyColor(int provinceID, float[] outRGB, float[] outAlpha) {
-        int ownerCivID = CFG.core.getProv(provinceID).getCivId();
-        outAlpha[0] = CFG.ALPHA_DIPLOMACY;
-        if (ownerCivID == diplomacyPlayerCivID) {
-            outRGB[0] = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getR();
-            outRGB[1] = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getG();
-            outRGB[2] = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getB();
-        } else if (CFG.core.getCivsAtWar(ownerCivID, diplomacyPlayerCivID)) {
-            outRGB[0] = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getR();
-            outRGB[1] = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getG();
-            outRGB[2] = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getB();
-        } else if (CFG.core.getCiv(ownerCivID).getAlliance() > 0 && CFG.core.getCiv(ownerCivID).getAlliance() == CFG.core.getCiv(diplomacyPlayerCivID).getAlliance()) {
-            outRGB[0] = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_ALLIANCE.getR();
-            outRGB[1] = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_ALLIANCE.getG();
-            outRGB[2] = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_ALLIANCE.getB();
-        } else {
-            outRGB[0] = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getR();
-            outRGB[1] = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getG();
-            outRGB[2] = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getB();
+    // Per-civilization RGBA palette for the diplomacy view. The sprite path
+    // recomputed these colours for every province every frame; with the mesh one
+    // texel per province is enough, so the palette is built once per selection.
+    private static float[] diplomacyPalette;
+    private static int diplomacyPaletteCivs = 0;
+    private static int diplomacyPaletteActiveCivID = Integer.MIN_VALUE;
+    private static final Color tmpDipColor = new Color();
+    private static final Color dipStepOld = new Color();
+    private static final Color dipStepNew = new Color();
+
+    /** Blends two diplomacy colors like the sprite path and stores the result in tmpDipColor. */
+    private static float diplomacyColorStepR(Color_GameData oldC, Color_GameData newC, float alpha) {
+        dipStepOld.set(oldC.getR(), oldC.getG(), oldC.getB(), alpha);
+        dipStepNew.set(newC.getR(), newC.getG(), newC.getB(), alpha);
+        CFG.getColorStep(dipStepOld, dipStepNew, 50, 100, alpha, tmpDipColor);
+        return tmpDipColor.r;
+    }
+
+    private static int computeDiplomacyActiveCivID() {
+        try {
+            int activeProv = CFG.core.getActiveProvID();
+            int playerCiv = CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId();
+            if (activeProv >= 0) {
+                Province p = CFG.core.getProv(activeProv);
+                if (p != null && !p.getSeaProv() && p.getCivId() > 0
+                        && (CFG.FOG_OF_WAR != 2 || CFG.getMetProv(activeProv))) {
+                    return p.getCivId();
+                }
+            }
+            return playerCiv;
+        } catch (Exception ex) {
+            return diplomacyPlayerCivID;
+        }
+    }
+
+    private static void rebuildDiplomacyPalette(int activeCivID) {
+        if (CFG.core == null || CFG.diplomacyColors_GameData == null) return;
+        int nCiv = CFG.core.getCivsSize();
+        if (nCiv <= 0) return;
+        int needed = (nCiv + 1) * 4;
+        if (diplomacyPalette == null || diplomacyPalette.length < needed) {
+            diplomacyPalette = new float[needed];
+        }
+        diplomacyPaletteCivs = nCiv;
+        int playerCiv = -1;
+        try { playerCiv = CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(); } catch (Exception ignore) {}
+        float alpha = CFG.ALPHA_DIPLOMACY;
+        for (int civID = 0; civID < nCiv; ++civID) {
+            float r = 1.0f, g = 0.0f, b = 1.0f, a = alpha;
+            try {
+                if (civID == 0) {
+                    // The sprite diplomacy path does not draw unowned provinces.
+                    a = 0.0f;
+                } else if (civID == activeCivID) {
+                    Color_GameData c = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES;
+                    r = c.getR(); g = c.getG(); b = c.getB();
+                } else if ((int)CFG.core.getCivRelationOfCivB(activeCivID, civID) == age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvDiplomacy.RELATION_AT_WAR) {
+                    Color_GameData c = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR;
+                    r = c.getR(); g = c.getG(); b = c.getB();
+                } else if (CFG.core.getCiv(civID).getPuppetOfCiv() == activeCivID) {
+                    Color_GameData c = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_VASSAL;
+                    r = c.getR(); g = c.getG(); b = c.getB();
+                } else if (CFG.core.getCiv(activeCivID).getPuppetOfCiv() == civID) {
+                    r = diplomacyColorStepR(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_VASSAL, CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES, alpha);
+                    g = tmpDipColor.g; b = tmpDipColor.b;
+                } else if (CFG.core.getCiv(activeCivID).getAlliance() > 0 && CFG.core.getCiv(civID).getAlliance() == CFG.core.getCiv(activeCivID).getAlliance()) {
+                    Color_GameData c = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_ALLIANCE;
+                    r = c.getR(); g = c.getG(); b = c.getB();
+                } else if (CFG.core.getCivTruce(activeCivID, civID) > 0) {
+                    Color c = CFG.getTruceColor(alpha);
+                    r = c.r; g = c.g; b = c.b;
+                } else if (CFG.core.getDefensivePact(activeCivID, civID) > 0) {
+                    Color_GameData c = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_DEFENSIVE_PACT;
+                    r = c.getR(); g = c.getG(); b = c.getB();
+                } else if (CFG.core.getGuarantee(activeCivID, civID) > 0) {
+                    r = diplomacyColorStepR(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_INDEPENDENCE, CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES, alpha);
+                    g = tmpDipColor.g; b = tmpDipColor.b;
+                } else if (CFG.core.getGuarantee(civID, activeCivID) > 0) {
+                    Color_GameData c = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_INDEPENDENCE;
+                    r = c.getR(); g = c.getG(); b = c.getB();
+                } else if (CFG.core.getCivNonAggressionPact(civID, activeCivID) > 0) {
+                    Color c = CFG.getPactColor(CFG.core.getCivNonAggressionPact(civID, activeCivID), alpha);
+                    r = c.r; g = c.g; b = c.b;
+                } else if (CFG.core.getMilitaryAccess(activeCivID, civID) > 0) {
+                    Color_GameData c = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_MILITARY_ACCESS;
+                    r = c.getR(); g = c.getG(); b = c.getB();
+                } else {
+                    int tempRelation = playerCiv == activeCivID
+                            ? (int)CFG.core.getCivRelationOfCivB(civID, activeCivID)
+                            : (int)CFG.core.getCivRelationOfCivB(activeCivID, civID);
+                    tempRelation = Math.min(tempRelation, 99);
+                    if (tempRelation == 0) {
+                        Color_GameData c = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL;
+                        r = c.getR(); g = c.getG(); b = c.getB();
+                        a = alpha * 3.0f / 5.0f;
+                    } else {
+                        Color c = CFG.getRelationColor(tempRelation, alpha * 3.0f / 5.0f + alpha * 2.0f / 5.0f * ((float)Math.abs(tempRelation) / 100.0f));
+                        r = c.r; g = c.g; b = c.b;
+                    }
+                }
+            } catch (Exception ex) {
+                r = 1.0f; g = 0.0f; b = 1.0f; a = alpha;
+            }
+            int o = civID * 4;
+            diplomacyPalette[o] = r;
+            diplomacyPalette[o + 1] = g;
+            diplomacyPalette[o + 2] = b;
+            diplomacyPalette[o + 3] = a;
         }
     }
 
@@ -847,42 +930,14 @@ public class ProvinceMesh {
             if (active) {
                 // Rebuild on every entry: wars/alliances/owners change during a turn,
                 // and startNewTurn_End re-applies the same mode after each turn.
-                int nCiv = CFG.core.getCivsSize();
-                if (civsAtWarCache == null || civsAtWarCache.length < nCiv) civsAtWarCache = new boolean[Math.max(nCiv, 1)];
-                for (int i = 0; i < nCiv; i++) {
-                    try { civsAtWarCache[i] = CFG.core.getCivsAtWar(i, playerCivID); }
-                    catch (Exception e) { civsAtWarCache[i] = false; }
-                }
-                dipAlpha = CFG.ALPHA_DIPLOMACY;
-                try {
-                    dipOwnR = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getR();
-                    dipOwnG = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getG();
-                    dipOwnB = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getB();
-                    dipWarR = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getR();
-                    dipWarG = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getG();
-                    dipWarB = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR.getB();
-                    dipAllianceR = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_ALLIANCE.getR();
-                    dipAllianceG = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_ALLIANCE.getG();
-                    dipAllianceB = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_ALLIANCE.getB();
-                    dipNeutralR = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getR();
-                    dipNeutralG = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getG();
-                    dipNeutralB = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL.getB();
-                } catch (Exception e) {
-                    if (CFG.LOGs) CFG.LOG("[dip]", "setDiplomacyMode: failed to read diplomacy colors: " + e.getMessage());
-                }
-                if (CFG.LOGs) CFG.LOG("[dip]", "setDiplomacyMode: refreshed civsAtWar[" + nCiv + "] in " + ((System.nanoTime() - t0) / 1000000L) + "ms");
+                int activeCivID = computeDiplomacyActiveCivID();
+                diplomacyPaletteActiveCivID = activeCivID;
+                rebuildDiplomacyPalette(activeCivID);
             } else {
-                civsAtWarCache = null;
+                diplomacyPaletteActiveCivID = Integer.MIN_VALUE;
             }
-            // Recompute the color texture from live data on the GL thread in batches.
-            // (The old parallel pre-color raced with turn workers and could lose updates.)
-            // If the diplomacy map view is active it draws provinces through its own
-            // sprite path, so the mesh palette is not visible - skip the full recolor.
-            boolean diplomacyViewActive = active && CFG.mapModesManager != null
-                    && CFG.mapModesManager.getActiveMapModeID() == age.of.civilizations2.jakowski.lukasz.MapA.Mode.MapModesManager.VIEW_DIPLOMACY_MODE;
-            if (!diplomacyViewActive) {
-                markAllDirtyImmediate(true);
-            }
+            // The palette feeds the province color texture, so it must be re-uploaded.
+            markAllDirtyImmediate(true);
             if (CFG.LOGs) CFG.LOG("[dip]", "setDiplomacyMode: active=" + active + " playerCivID=" + playerCivID + " total=" + ((System.nanoTime() - t0) / 1000000L) + "ms");
         }
     }
@@ -897,6 +952,16 @@ public class ProvinceMesh {
 
     public static void draw(SpriteBatch oSB) {
         if (!canRender()) return;
+        if (diplomacyActive) {
+            // The diplomacy palette is keyed by the selected civilization, which
+            // follows the active province - refresh it when the selection changes.
+            int activeCivID = computeDiplomacyActiveCivID();
+            if (activeCivID != diplomacyPaletteActiveCivID) {
+                diplomacyPaletteActiveCivID = activeCivID;
+                rebuildDiplomacyPalette(activeCivID);
+                markAllDirtyImmediate(true);
+            }
+        }
         long drawStart = System.nanoTime();
 
         boolean wasDrawing = oSB.isDrawing();
@@ -928,9 +993,14 @@ public class ProvinceMesh {
             boolean worldMap = CFG.map.getIsMapWorldMap(CFG.map.getActiveMapIDN());
             int pX = CFG.map.getMpC().getPX();
             int pY = CFG.map.getMpC().getPY();
-            boolean skipWrap = false;
             if (worldMap) {
                 float widthM = CFG.map.getMpB().getWidthM();
+                // Render the wrapped copies of the map only when they can actually be
+                // on screen. Drawing all 3 copies unconditionally tripled the vertex
+                // load of the whole map every frame.
+                float viewW = (float)CFG.GAMEWIDTH / Math.max(0.0001f, CFG.map.getMpS().getCurrSc());
+                boolean drawLeftWrap = pX >= 0 && (float)pX <= viewW + widthM;
+                boolean drawRightWrap = (float)pX <= viewW - widthM && (float)pX >= -2.0f * widthM;
                 int totalIndices = 0;
                 for (int p = 0; p < pageMeshes.size(); ++p) {
                     TexturePageMesh tpm = pageMeshes.get(p);
@@ -940,9 +1010,11 @@ public class ProvinceMesh {
                     totalIndices += tpm.indexCount;
                     shader.setUniformf("u_translateX", pX);
                     tpm.mesh.render(shader, GL20.GL_TRIANGLES);
-                    if (!skipWrap) {
+                    if (drawLeftWrap) {
                         shader.setUniformf("u_translateX", pX - widthM);
                         tpm.mesh.render(shader, GL20.GL_TRIANGLES);
+                    }
+                    if (drawRightWrap) {
                         shader.setUniformf("u_translateX", pX + widthM);
                         tpm.mesh.render(shader, GL20.GL_TRIANGLES);
                     }

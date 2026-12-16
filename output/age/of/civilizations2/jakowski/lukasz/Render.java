@@ -49,6 +49,9 @@ public class Render {
 
     private static int[] cachedTempCivs = new int[0];
     private static int lastCivsSize = 0;
+    // Generation stamps for region de-duplication (one region belongs to one civ).
+    private static int[] regionStamp = new int[0];
+    private static int regionStampGen = 0;
 
     private static final void updateRegionsInView() {
         if (CIVILIZATIONS_NAMES_TIME == 0L) {
@@ -70,32 +73,40 @@ public class Render {
         }
         try {
             int[] tempCivs = cachedTempCivs;
+            ++regionStampGen;
+            if (regionStampGen == Integer.MAX_VALUE) {
+                java.util.Arrays.fill(regionStamp, 0);
+                regionStampGen = 1;
+            }
+            int[] stamps = regionStamp;
+            int gen = regionStampGen;
             for (int i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
-                int provCivId = CFG.core.getProv(CFG.core.getPIV(i)).getCivId();
+                Province province = CFG.core.getProv(CFG.core.getPIV(i));
+                int provCivId = province.getCivId();
                 if (provCivId <= 0) continue;
+                int regionID = province.getCivRegionID();
+                if (regionID < 0) continue;
                 int tempIdx = tempCivs[provCivId];
-                if (tempIdx > 0) {
-                    int regionID = CFG.core.getProv(CFG.core.getPIV(i)).getCivRegionID();
-                    boolean tempAdd = true;
-                    com.badlogic.gdx.utils.IntArray regionList = lRegions_Civs_RegionsID.get(tempIdx - 1);
-                    for (int j = regionList.size - 1; j >= 0; --j) {
-                        if (regionList.get(j) == regionID) { tempAdd = false; break; }
+                if (tempIdx <= 0) {
+                    lRegions_Civs.add(provCivId);
+                    tempIdx = lRegions_Civs.size;
+                    tempCivs[provCivId] = tempIdx;
+                    if (tempIdx - 1 >= lRegions_Civs_RegionsID.size()) {
+                        lRegions_Civs_RegionsID.add(new com.badlogic.gdx.utils.IntArray());
                     }
-                    if (!tempAdd) continue;
-                    regionList.add(regionID);
-                    continue;
                 }
-                lRegions_Civs.add(provCivId);
-                tempCivs[provCivId] = lRegions_Civs.size;
-                int regionListIndex = lRegions_Civs.size - 1;
-                com.badlogic.gdx.utils.IntArray newRegionList;
-                if (regionListIndex < lRegions_Civs_RegionsID.size()) {
-                    newRegionList = lRegions_Civs_RegionsID.get(regionListIndex);
-                } else {
-                    newRegionList = new com.badlogic.gdx.utils.IntArray();
-                    lRegions_Civs_RegionsID.add(newRegionList);
+                // A region belongs to exactly one civilization, so a global
+                // generation stamp replaces the linear scan of the per-civ list.
+                if (regionID >= stamps.length) {
+                    int newLen = Math.max(regionID + 64, stamps.length * 2);
+                    int[] grown = new int[newLen];
+                    System.arraycopy(stamps, 0, grown, 0, stamps.length);
+                    regionStamp = grown;
+                    stamps = grown;
                 }
-                newRegionList.add(CFG.core.getProv(CFG.core.getPIV(i)).getCivRegionID());
+                if (stamps[regionID] == gen) continue;
+                stamps[regionID] = gen;
+                lRegions_Civs_RegionsID.get(tempIdx - 1).add(regionID);
             }
             CFG.NUM_OF_REGIONS_IN_VIEW = lRegions_Civs.size;
         }
