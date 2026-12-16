@@ -3481,6 +3481,27 @@ public class CFG {
         return Math.max(1.0f, Math.min(1.5f, scale));
     }
 
+    /**
+     * Width of the standard information/menu column (the left panel and every pop-out
+     * sized from it). The desktop layout is built around an 18px font; on mobile the
+     * font is the much larger UI-tier size, so a width that only follows GUI_SCALE made
+     * every pop-out look about twice too narrow while its height still fit.
+     */
+    public static int getCivInfoMenuWidth(int base) {
+        int w = (int)((float)base * GUI_SCALE);
+        if (isAndroid()) {
+            int font = settingsGD != null && settingsGD.FONT_MAIN_SIZEX > 0 ? settingsGD.FONT_MAIN_SIZEX : 18;
+            float ratio = (float)font / 18.0f;
+            if (ratio < 1.5f) ratio = 1.5f;
+            if (ratio > 2.0f) ratio = 2.0f;
+            w = (int)((float)w * ratio);
+            // Keep "left panel + a pop-out of 2x this width" on screen.
+            int maxW = Math.max(160, (GAMEWIDTH - PADD * 8) / 3);
+            if (w > maxW) w = maxW;
+        }
+        return w;
+    }
+
     public static final void loadFontMain() {
         CFG.clearFonts();
         Renderer.charset = lang.get("charset");

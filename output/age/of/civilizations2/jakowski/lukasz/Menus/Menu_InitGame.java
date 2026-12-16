@@ -340,7 +340,7 @@ extends Menu {
                 }
                 if (this.iStepID == 7) {
                     Menu_InGame_Message_Alliance.ANIMATION_TIME = GameValues.gvInGame.MENUS_ANIMATION_TIME_TOP_DOWN;
-                    CFG.CIV_INFO_MENU_WIDTH = (int)((float)GameValues.gvInGame.MENUS_LEFT_WIDTH * CFG.GUI_SCALE);
+                    CFG.CIV_INFO_MENU_WIDTH = CFG.getCivInfoMenuWidth(GameValues.gvInGame.MENUS_LEFT_WIDTH);
                     ++this.iStepID;
                     break block105;
                 }

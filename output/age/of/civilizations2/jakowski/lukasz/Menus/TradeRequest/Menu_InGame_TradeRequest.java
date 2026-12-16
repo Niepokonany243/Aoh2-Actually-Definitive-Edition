@@ -65,7 +65,7 @@ public class Menu_InGame_TradeRequest extends Menu {
         }
         iOnCivID = onCivID;
         final int tempX = Math.max(Core.PADDING + 2, CFG.PADD * 2 + Core.PADDING);
-        final int tempWidth = Math.min(Math.max(1, CFG.GAMEWIDTH - tempX * 2), 800);
+        final int tempWidth = Math.min(Math.max(1, CFG.GAMEWIDTH - tempX * 2), CFG.CIV_INFO_MENU_WIDTH * 2);
         final int colGap = Math.max(1, CFG.PADD);
         final int colW = Math.max(1, (tempWidth - colGap * 4) / 3);
         int tY = 0;
