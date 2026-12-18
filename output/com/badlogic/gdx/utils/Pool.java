@@ -25,11 +25,14 @@ public abstract class Pool<T> {
 
     protected abstract T newObject();
 
-    public T obtain() {
+    // Pools such as GlyphLayout's GlyphRun pool are shared between the GL thread
+    // and AI worker threads; unsynchronized obtain/free corrupted the free list and
+    // produced null glyph runs (NPE in GlyphLayout.setText).
+    public synchronized T obtain() {
         return this.freeObjects.size == 0 ? this.newObject() : this.freeObjects.pop();
     }
 
-    public void free(T object) {
+    public synchronized void free(T object) {
         if (object == null) {
             throw new IllegalArgumentException("object cannot be null.");
         }
@@ -42,7 +45,7 @@ public abstract class Pool<T> {
         }
     }
 
-    public void fill(int size) {
+    public synchronized void fill(int size) {
         for (int i = 0; i < size; ++i) {
             if (this.freeObjects.size >= this.max) continue;
             this.freeObjects.add(this.newObject());
@@ -59,7 +62,7 @@ public abstract class Pool<T> {
     protected void discard(T object) {
     }
 
-    public void freeAll(Array<T> objects) {
+    public synchronized void freeAll(Array<T> objects) {
         if (objects == null) {
             throw new IllegalArgumentException("objects cannot be null.");
         }
@@ -79,14 +82,14 @@ public abstract class Pool<T> {
         this.peak = Math.max(this.peak, freeObjects.size);
     }
 
-    public void clear() {
+    public synchronized void clear() {
         for (int i = 0; i < this.freeObjects.size; ++i) {
             T obj = this.freeObjects.pop();
             this.discard(obj);
         }
     }
 
-    public int getFree() {
+    public synchronized int getFree() {
         return this.freeObjects.size;
     }
 

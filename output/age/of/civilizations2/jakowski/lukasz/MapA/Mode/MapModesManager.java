@@ -9454,7 +9454,14 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
         Render.updateRenderer();
         RenderProvince.updateDrawProvinces();
         Render.updateDrawMoveUnits();
-        ProvinceMesh.markAllDirty();
+        // Only the diplomacy view draws through the province mesh. For every other
+        // view the mesh is not drawn, so marking all provinces dirty would leave a
+        // permanent pending sweep (dirty=13892) and one big hitch when leaving.
+        if (this.iActiveMapModeID < 0 || this.iActiveMapModeID == VIEW_DIPLOMACY_MODE) {
+            ProvinceMesh.markAllDirty();
+        } else {
+            ProvinceMesh.invalidateCaches();
+        }
         syncProvinceMeshDiplomacyView();
         CFG.menus.updateBuildProvinceHoverInformation();
         if (RTS.isEnabled() && !RTS.PAUSE) {
@@ -9471,7 +9478,9 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
         Render.updateRenderer();
         RenderProvince.updateDrawProvinces();
         Render.updateDrawMoveUnits();
-        ProvinceMesh.markAllDirty();
+        // No full recolour here either: ownership changes already mark their own
+        // provinces dirty and the diplomacy palette is cleared by the sync below.
+        ProvinceMesh.invalidateCaches();
         syncProvinceMeshDiplomacyView();
         CFG.menus.updateBuildProvinceHoverInformation();
     }

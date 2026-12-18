@@ -413,6 +413,12 @@ public class ProvinceMesh {
         }
     }
 
+    /** Drops the view/flag caches without scheduling a full colour re-upload. */
+    public static synchronized void invalidateCaches() {
+        VisibleProvinceCache.markOwnershipChanged();
+        CapitalFlagRenderer.invalidate();
+    }
+
     public static synchronized void markAllDirty() {
         if (!initialized) return;
         if (dirtyCount == dirtyArraySize && dirtySweepCursor >= 0) return;

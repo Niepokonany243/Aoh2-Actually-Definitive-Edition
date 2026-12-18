@@ -5406,16 +5406,16 @@ public class GameAction {
             if (CFG.core.getCiv(i).getNumOfProvs() <= 0) continue;
             ++rankingMaxCivs;
         }
+        // O(n log n) instead of the old O(n^2) selection loop with ArrayList.remove
+        // shifting the list after every pick. Same ordering: score descending, and on
+        // equal scores the later list index first (matching the old scan).
+        tCivIDs.sort((a, b) -> {
+            int byScore = Long.compare(CFG.core.getCiv((Integer)b).getRankScore(), CFG.core.getCiv((Integer)a).getRankScore());
+            return byScore != 0 ? byScore : Integer.compare((Integer)b, (Integer)a);
+        });
         int tRank = 1;
-        int tAddID = 0;
-        while (!tCivIDs.isEmpty()) {
-            tAddID = 0;
-            for (int i2 = tCivIDs.size() - 1; i2 > 0; --i2) {
-                if (CFG.core.getCiv((Integer)tCivIDs.get(tAddID)).getRankScore() >= CFG.core.getCiv((Integer)tCivIDs.get(i2)).getRankScore()) continue;
-                tAddID = i2;
-            }
-            CFG.core.getCiv((Integer)tCivIDs.get(tAddID)).setRankPos(tRank++);
-            tCivIDs.remove(tAddID);
+        for (int i2 = 0; i2 < tCivIDs.size(); ++i2) {
+            CFG.core.getCiv((Integer)tCivIDs.get(i2)).setRankPos(tRank++);
         }
         CFG.numGold = (int)Math.min((double)GameValues.gvRankStars.GOLD_RANK_CIVS_MAX, Math.max((double)GameValues.gvRankStars.GOLD_RANK_CIVS_MIN, Math.ceil((float)rankingMaxCivs * GameValues.gvRankStars.GOLD_RANK_CIVS_PERCENT)));
         CFG.numSilver = CFG.numGold + (int)Math.min((double)GameValues.gvRankStars.SILVER_RANK_CIVS_MAX, Math.max((double)GameValues.gvRankStars.SILVER_RANK_CIVS_MIN, Math.ceil((float)rankingMaxCivs * GameValues.gvRankStars.SILVER_RANK_CIVS_PERCENT)));

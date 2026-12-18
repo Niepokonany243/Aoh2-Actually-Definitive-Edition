@@ -47,20 +47,94 @@ public class Graph_CircleDraw {
         this.setPercentage(0.0f);
     }
 
+    // The pie is drawn every frame but only changes when the underlying data does.
+    // Caching the triangulated slices avoids the polygon-batch teardown, the
+    // ear-clipping triangulation and all its garbage on unchanged frames.
+    private int cachePosX = Integer.MIN_VALUE;
+    private int cachePosY = Integer.MIN_VALUE;
+    private int cacheDataSize = -1;
+    private int cacheFirstID = Integer.MIN_VALUE;
+    private float[] cachePercentages = new float[0];
+    private int[] cacheColors = new int[0];
+    private final java.util.List<PolygonSprite> cachedSlices = new java.util.ArrayList<PolygonSprite>();
+    private final Color cacheCircle100Color = new Color();
+    private static final Color COLOR_OVERLAY_ACTIVE = new Color(1.0f, 1.0f, 1.0f, 0.335f);
+
+    private static Color civColor(int civID, Color out) {
+        try {
+            out.set((float)CFG.core.getCiv(civID).getR() / 255.0f, (float)CFG.core.getCiv(civID).getG() / 255.0f, (float)CFG.core.getCiv(civID).getB() / 255.0f, 1.0f);
+        } catch (IndexOutOfBoundsException ex) {
+            out.set(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), 1.0f);
+        }
+        return out;
+    }
+
+    private boolean isCacheValid(int nPosX, int nPosY, List<Graph_CircleData> nData) {
+        if (nPosX != this.cachePosX || nPosY != this.cachePosY) return false;
+        if (nData.size() != this.cacheDataSize || nData.size() <= 0) return false;
+        if (nData.get(0).getDataID() != this.cacheFirstID) return false;
+        for (int i = 0; i < nData.size(); ++i) {
+            if (this.cachePercentages[i] != nData.get(i).getPercentage()) return false;
+            Color c = civColor(nData.get(i).getDataID(), this.tmpCacheColor);
+            if (this.cacheColors[i] != Color.rgba8888(c)) return false;
+        }
+        return true;
+    }
+
+    private final Color tmpCacheColor = new Color();
+    private final Color tmpSliceColor = new Color();
+
+    private void rebuildCache(int nPosX, int nPosY, List<Graph_CircleData> nData) {
+        this.cachePosX = nPosX;
+        this.cachePosY = nPosY;
+        this.cacheDataSize = nData.size();
+        this.cacheFirstID = nData.get(0).getDataID();
+        if (this.cachePercentages.length < this.cacheDataSize) {
+            this.cachePercentages = new float[this.cacheDataSize + 8];
+            this.cacheColors = new int[this.cacheDataSize + 8];
+        }
+        civColor(this.cacheFirstID, this.cacheCircle100Color);
+        this.cachedSlices.clear();
+        float drawnPercentage = nData.get(0).getPercentage();
+        for (int i = 1; i < nData.size(); ++i) {
+            this.cachePercentages[i] = nData.get(i).getPercentage();
+            civColor(nData.get(i).getDataID(), this.tmpSliceColor);
+            this.cacheColors[i] = Color.rgba8888(this.tmpSliceColor);
+            this.setPercentage(drawnPercentage);
+            try {
+                this.cachedSlices.add(this.buildPolygon(nPosX, nPosY, this.tmpSliceColor));
+            } catch (Exception ignore) {
+            }
+            drawnPercentage += nData.get(i).getPercentage();
+        }
+        this.cachePercentages[0] = nData.get(0).getPercentage();
+        civColor(this.cacheFirstID, this.tmpSliceColor);
+        this.cacheColors[0] = Color.rgba8888(this.tmpSliceColor);
+    }
+
     public final void draw(SpriteBatch oSB, int nPosX, int nPosY, List<Graph_CircleData> nData, boolean isActive) {
         try {
-            try {
-                this.drawCircle100(oSB, nPosX, nPosY, new Color((float)CFG.core.getCiv(nData.get(0).getDataID()).getR() / 255.0f, (float)CFG.core.getCiv(nData.get(0).getDataID()).getG() / 255.0f, (float)CFG.core.getCiv(nData.get(0).getDataID()).getB() / 255.0f, 1.0f));
+            if (!this.isCacheValid(nPosX, nPosY, nData)) {
+                this.rebuildCache(nPosX, nPosY, nData);
             }
-            catch (IndexOutOfBoundsException ex) {
-                this.drawCircle100(oSB, nPosX, nPosY, new Color(CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getR(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getG(), CFG.settingsGD.COLOR_PROVINCE_DISCOVERY.getB(), 1.0f));
-            }
+            this.drawCircle100(oSB, nPosX, nPosY, this.cacheCircle100Color);
             oSB.end();
-            this.drawGraph(nPosX, nPosY, nData);
+            try {
+                this.oPB.begin();
+                for (int i = 0; i < this.cachedSlices.size(); ++i) {
+                    this.cachedSlices.get(i).draw(this.oPB);
+                }
+                this.oPB.end();
+            } catch (Exception ex) {
+                CFG.exceptionStack(ex);
+                if (this.oPB.isDrawing()) {
+                    this.oPB.end();
+                }
+            }
             oSB.begin();
             this.textureOver.drawO(oSB, nPosX, nPosY);
             if (isActive) {
-                oSB.setColor(new Color(1.0f, 1.0f, 1.0f, 0.335f));
+                oSB.setColor(COLOR_OVERLAY_ACTIVE);
                 this.textureOver.drawO(oSB, nPosX, nPosY);
                 oSB.setColor(Color.WHITE);
             }
@@ -69,6 +143,18 @@ public class Graph_CircleDraw {
         catch (Exception ex) {
             CFG.exceptionStack(ex);
         }
+    }
+
+    private final PolygonSprite buildPolygon(int nPosX, int nPosY, Color nColor) {
+        EarClippingTriangulator e = new EarClippingTriangulator();
+        ShortArray sv = e.computeTriangles(this.fv);
+        PolygonRegion polyReg = new PolygonRegion(this.texture, this.fv, sv.toArray());
+        PolygonSprite poly = new PolygonSprite(polyReg);
+        poly.setOrigin(0.0f, 0.0f);
+        poly.setPosition(nPosX, CFG.GAMEHEIGHT - this.texture.getRegionHeight() - nPosY);
+        poly.setRotation(0.0f);
+        poly.setColor(nColor);
+        return poly;
     }
 
     private final void drawGraph(int nPosX, int nPosY, List<Graph_CircleData> nData) {

@@ -20,6 +20,7 @@ public class MobileCapitalFlagRenderer {
     private static float lastZoom = -1f;
     private static boolean lastFogOfWar;
     private static long lastOwnershipStamp;
+    private static int lastFlagVersion;
 
     private static class FlagDrawData {
         int provinceID;
@@ -138,6 +139,7 @@ public class MobileCapitalFlagRenderer {
         if ((CFG.FOG_OF_WAR == 2) != lastFogOfWar) return true;
         long ownership = VisibleProvinceCache.getOwnershipStamp();
         if (ownership != lastOwnershipStamp) return true;
+        if (FlagAtlas.getFlagVersion() != lastFlagVersion) return true;
         return false;
     }
 
@@ -219,6 +221,7 @@ public class MobileCapitalFlagRenderer {
         lastZoom = zoom;
         lastFogOfWar = (CFG.FOG_OF_WAR == 2);
         lastOwnershipStamp = VisibleProvinceCache.getOwnershipStamp();
+        lastFlagVersion = FlagAtlas.getFlagVersion();
     }
 
     // Fast path: ONE mesh draw for all flags (no SpriteBatch per-quad, no glBufferData per flag)

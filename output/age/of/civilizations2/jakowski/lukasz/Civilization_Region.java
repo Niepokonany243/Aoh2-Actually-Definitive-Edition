@@ -735,16 +735,18 @@ public class Civilization_Region {
 
     public final synchronized void drawCivilizationName(SpriteBatch oSB, int fromProvinceID, float fontScale) {
         CFG.fontBorder.getData().setScale(fontScale);
-        for (int i = 0; i < CFG.core.getCiv(CFG.core.getProv(fromProvinceID).getCivId()).getCivNameLength(); ++i) {
-            Renderer.drawTextRotatedBorder(oSB, "" + CFG.core.getCiv(CFG.core.getProv(fromProvinceID).getCivId()).getCivNameCharacter(i), CFG.map.getMpC().getPX() + this.lPoints.get(i).getPX() - this.centerCharXY.getPX(), CFG.map.getMpC().getPY() + this.lPoints.get(i).getPY() - this.centerCharXY.getPY(), this.drawMatrix4.get(i));
+        Civilization civ = CFG.core.getCiv(CFG.core.getProv(fromProvinceID).getCivId());
+        for (int i = 0; i < civ.getCivNameLength(); ++i) {
+            Renderer.drawTextRotatedBorder(oSB, civ.getCivNameCharacterString(i), CFG.map.getMpC().getPX() + this.lPoints.get(i).getPX() - this.centerCharXY.getPX(), CFG.map.getMpC().getPY() + this.lPoints.get(i).getPY() - this.centerCharXY.getPY(), this.drawMatrix4.get(i));
         }
     }
 
     protected final synchronized void drawCivilizationName_SecondSideOfMap(SpriteBatch oSB, int fromProvinceID, float fontScale) {
         if (CFG.core.getProv(fromProvinceID).getTranslateProvPosX() > 0) {
             CFG.fontBorder.getData().setScale(fontScale);
-            for (int i = 0; i < CFG.core.getCiv(CFG.core.getProv(fromProvinceID).getCivId()).getCivNameLength(); ++i) {
-                Renderer.drawTextRotatedBorder(oSB, "" + CFG.core.getCiv(CFG.core.getProv(fromProvinceID).getCivId()).getCivNameCharacter(i), CFG.map.getMpC().getSecondSideOfMap_MoveX() + CFG.map.getMpC().getPX() + this.lPoints.get(i).getPX() - this.centerCharXY.getPX(), CFG.map.getMpC().getPY() + this.lPoints.get(i).getPY() - this.centerCharXY.getPY(), this.drawMatrix4.get(i));
+            Civilization civ = CFG.core.getCiv(CFG.core.getProv(fromProvinceID).getCivId());
+            for (int i = 0; i < civ.getCivNameLength(); ++i) {
+                Renderer.drawTextRotatedBorder(oSB, civ.getCivNameCharacterString(i), CFG.map.getMpC().getSecondSideOfMap_MoveX() + CFG.map.getMpC().getPX() + this.lPoints.get(i).getPX() - this.centerCharXY.getPX(), CFG.map.getMpC().getPY() + this.lPoints.get(i).getPY() - this.centerCharXY.getPY(), this.drawMatrix4.get(i));
             }
         }
     }

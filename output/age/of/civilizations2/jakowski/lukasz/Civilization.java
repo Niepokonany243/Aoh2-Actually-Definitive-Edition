@@ -216,6 +216,7 @@ public class Civilization {
     private int ideologyID = 0;
     public CivilizationsNeighbors civNeighbors = new CivilizationsNeighbors();
     private List<Character> lCivNameChars;
+    private String[] sCivNameChars = new String[0];
     private int iCivNameLength = 0;
     private int iCivNameWidth;
     private int iCivNameHeight;
@@ -2058,8 +2059,12 @@ public class Civilization {
         this.lCivNameChars = new ArrayList<Character>();
         this.sCivName_UpperCase = sCivName.toUpperCase();
         String sUpper = sCivName.toUpperCase();
+        // Pre-split once: drawing a civ name used to build a new String per
+        // character per region per frame (thousands of allocations every frame).
+        this.sCivNameChars = new String[sUpper.length()];
         for (int i = 0; i < sUpper.length(); ++i) {
             this.lCivNameChars.add(Character.valueOf(sUpper.charAt(i)));
+            this.sCivNameChars[i] = String.valueOf(sUpper.charAt(i));
         }
         this.iCivNameLength = this.lCivNameChars.size();
     }
@@ -2088,6 +2093,14 @@ public class Civilization {
 
     public final char getCivNameCharacter(int id) {
         return this.lCivNameChars.get(id).charValue();
+    }
+
+    public final String getCivNameCharacterString(int id) {
+        try {
+            return this.sCivNameChars[id];
+        } catch (Exception ex) {
+            return "";
+        }
     }
 
     public final int getCivNameLength() {

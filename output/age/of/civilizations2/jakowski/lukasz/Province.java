@@ -3908,7 +3908,27 @@ public class Province {
             }
         }
         this.sProvinceNameUpperCase = this.provinceName.toUpperCase();
+        this.buildProvinceNameUpperCaseChars();
+    }
+
+    private String[] sProvinceNameUpperCaseChars = new String[0];
+
+    private void buildProvinceNameUpperCaseChars() {
         this.iProvinceNameLength_Minus1 = this.sProvinceNameUpperCase.length() - 1;
+        // Pre-split once: drawing province names built a new String per character
+        // per province per frame.
+        this.sProvinceNameUpperCaseChars = new String[this.sProvinceNameUpperCase.length()];
+        for (int i = 0; i < this.sProvinceNameUpperCaseChars.length; ++i) {
+            this.sProvinceNameUpperCaseChars[i] = String.valueOf(this.sProvinceNameUpperCase.charAt(i));
+        }
+    }
+
+    public final String getProvNameUpperCaseChar(int i) {
+        try {
+            return this.sProvinceNameUpperCaseChars[i];
+        } catch (Exception ex) {
+            return "";
+        }
     }
 
     public final void setName(String sProvinceName) {
@@ -3918,7 +3938,7 @@ public class Province {
     public final void setName2(String sProvinceName) {
         this.provinceName = sProvinceName;
         this.sProvinceNameUpperCase = sProvinceName.toUpperCase();
-        this.iProvinceNameLength_Minus1 = this.sProvinceNameUpperCase.length() - 1;
+        this.buildProvinceNameUpperCaseChars();
         try {
             PNM.bPND(this.getProvID(), true);
         }

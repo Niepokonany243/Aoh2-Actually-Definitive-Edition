@@ -66,16 +66,8 @@ public class MoveUnits_DiplomacyLines {
         block7: {
             try {
                 if (this.iRouteSize <= 0) break block7;
-                Array<Vector2> nPath = new Array<Vector2>();
-                if (CFG.core.getProv(this.lRoute.get(0)).getDrawProv()) {
-                    for (int j = 0; j < (int)((float)(this.iPrecision - 2) * this.fMovingPercentage); ++j) {
-                        nPath.add(new Vector2((this.vPoints[j].x + (float)CFG.core.getProv(this.lRoute.get(0)).getTranslateProvPosX()) * nScale, (this.vPoints[j].y - (float)CFG.map.getMpC().getPY()) * nScale));
-                    }
-                } else {
-                    for (int j = 0; j < (int)((float)this.iPrecision * this.fMovingPercentage); ++j) {
-                        nPath.add(new Vector2((this.vPoints[j].x + (float)CFG.map.getMpC().getPX()) * nScale, (this.vPoints[j].y - (float)CFG.map.getMpC().getPY()) * nScale));
-                    }
-                }
+                // The path array that used to be built here was never read - it only
+                // allocated a Vector2 per point per line per frame.
                 this.ColorLine2 = CFG.getColorStep(this.mainColor, this.mainColor2, (int)(this.fMovingPercentage * 100.0f), 100, 0.4f);
                 
                 

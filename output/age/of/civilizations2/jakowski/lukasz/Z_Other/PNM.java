@@ -389,7 +389,7 @@ public class PNM {
                 CFG.fontBorder.getData().setScale(fontScale);
                 extraX = CFG.core.getProv(i).getTranslateProvPosX() + extraX;
                 for (int j = CFG.core.getProv((int)i).iProvinceNameLength_Minus1; j >= 0; --j) {
-                    Renderer.drawTextRotatedBorder(oSB, String.valueOf(CFG.core.getProv(i).getProvNameUpperCase().charAt(j)), (int)((float)(extraX + tPN.drawPoints.get(j).getPosX()) * CFG.map.getMpS().getCurrSc()), (int)((float)(CFG.map.getMpC().getPY() + tPN.drawPoints.get(j).getPosY()) * CFG.map.getMpS().getCurrSc()), tPN.drawMatrix4.get(j));
+                    Renderer.drawTextRotatedBorder(oSB, CFG.core.getProv(i).getProvNameUpperCaseChar(j), (int)((float)(extraX + tPN.drawPoints.get(j).getPosX()) * CFG.map.getMpS().getCurrSc()), (int)((float)(CFG.map.getMpC().getPY() + tPN.drawPoints.get(j).getPosY()) * CFG.map.getMpS().getCurrSc()), tPN.drawMatrix4.get(j));
                 }
             }
         }
@@ -408,7 +408,7 @@ public class PNM {
         float fontScale = PNM.pND.get((int)i).fontScale * CFG.map.getMpS().getCurrSc();
         if (fontScale > CFG.settingsGD.PROVINCE_NAMES_SCALE) {
             CFG.fontBorder.getData().setScale(fontScale);
-            Renderer.drawTextRotatedBorder_2(oSB, "" + CFG.core.getProv(i).getProvNameUpperCase(), (int)((float)(CFG.core.getProv(i).getTranslateProvPosX() + extraX + PNM.pND.get((int)i).drawPoints.get(0).getPosX()) * CFG.map.getMpS().getCurrSc()), (int)((float)(CFG.map.getMpC().getPY() + PNM.pND.get((int)i).drawPoints.get(0).getPosY()) * CFG.map.getMpS().getCurrSc()), PNM.pND.get((int)i).drawAngleLow);
+            Renderer.drawTextRotatedBorder_2(oSB, CFG.core.getProv(i).getProvNameUpperCase(), (int)((float)(CFG.core.getProv(i).getTranslateProvPosX() + extraX + PNM.pND.get((int)i).drawPoints.get(0).getPosX()) * CFG.map.getMpS().getCurrSc()), (int)((float)(CFG.map.getMpC().getPY() + PNM.pND.get((int)i).drawPoints.get(0).getPosY()) * CFG.map.getMpS().getCurrSc()), PNM.pND.get((int)i).drawAngleLow);
         }
     }
 

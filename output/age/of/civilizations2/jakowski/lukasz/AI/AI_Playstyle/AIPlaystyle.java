@@ -6277,7 +6277,8 @@ public class AIPlaystyle {
                                 message.onDecline(n);
                             } else if (civ.isAtWarC()) {
                                 message.onDecline(n);
-                            } else if (civ.isHatedCiv(message.tradeRequest.listLEFT.lFormCoalitionAgainst.get(0)) || civ.isHatedCiv(message.tradeRequest.listRight.lFormCoalitionAgainst.get(0))) {
+                            } else if ((message.tradeRequest.listLEFT.lFormCoalitionAgainst.size() > 0 && civ.isHatedCiv(message.tradeRequest.listLEFT.lFormCoalitionAgainst.get(0)))
+                || (message.tradeRequest.listRight.lFormCoalitionAgainst.size() > 0 && civ.isHatedCiv(message.tradeRequest.listRight.lFormCoalitionAgainst.get(0)))) {
                                 if (civ.isFriendlyCiv(message.fromCivID) >= 0) {
                                     message.onAccept(n);
                                 } else {

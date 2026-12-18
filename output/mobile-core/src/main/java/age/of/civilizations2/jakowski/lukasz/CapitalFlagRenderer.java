@@ -14,6 +14,7 @@ public class CapitalFlagRenderer {
     private static float lastZoom = -1f;
     private static boolean lastFogOfWar;
     private static long lastOwnershipStamp;
+    private static int lastFlagVersion;
 
     // Pool: avoid per-rebuild allocation of FlagDrawData objects (500+ per frame -> GC).
     private static final List<FlagDrawData> flagData = new ArrayList<FlagDrawData>(1024);
@@ -64,6 +65,7 @@ public class CapitalFlagRenderer {
         if ((CFG.FOG_OF_WAR == 2) != lastFogOfWar) return true;
         long ownership = VisibleProvinceCache.getOwnershipStamp();
         if (ownership != lastOwnershipStamp) return true;
+        if (FlagAtlas.getFlagVersion() != lastFlagVersion) return true;
         return false;
     }
 
@@ -148,6 +150,7 @@ public class CapitalFlagRenderer {
         lastZoom = zoom;
         lastFogOfWar = (CFG.FOG_OF_WAR == 2);
         lastOwnershipStamp = VisibleProvinceCache.getOwnershipStamp();
+        lastFlagVersion = FlagAtlas.getFlagVersion();
     }
 
     // Cached once: Class.forName + getMethod per frame allocated a Method copy each frame.

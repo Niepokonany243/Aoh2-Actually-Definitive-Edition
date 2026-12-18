@@ -15,6 +15,9 @@ import java.util.ArrayList;
 
 public class Menu_InGame_ActionInfo
 extends Menu {
+    // Reused: a new Rectangle was allocated on every drawn frame.
+    private final Rectangle clipBounds = new Rectangle();
+
     public Menu_InGame_ActionInfo() {
         ArrayList<MenuElemUI> menuElements = new ArrayList<MenuElemUI>();
         menuElements.add(new Button_Game_Decline(CFG.PADD, CFG.PADD, true));
@@ -38,7 +41,8 @@ extends Menu {
             CFG.setRenderO(true);
         }
         CFG.lMOVE_MENU_TIME = System.currentTimeMillis();
-        Rectangle clipBounds = new Rectangle(this.getPosX() + iTranslateX, CFG.GAMEHEIGHT - this.getPosY() - iTranslateY - this.getHeightM(), this.getWidthM(), this.getHeightM() + 1);
+        this.clipBounds.set(this.getPosX() + iTranslateX, CFG.GAMEHEIGHT - this.getPosY() - iTranslateY - this.getHeightM(), this.getWidthM(), this.getHeightM() + 1);
+        Rectangle clipBounds = this.clipBounds;
         oSB.flush();
         ScissorStack.pushScissors(clipBounds);
         IMGManager.getIMG(Images.bgGameAction).draw2O(oSB, this.getPosX() + iTranslateX, this.getPosY() - IMGManager.getIMG(Images.bgGameAction).getHeight() + (int)((float)this.getHeightM() * (100.0f - CFG.fMOVE_MENU_PERCENTAGE) / 100.0f) - 1 + iTranslateY, this.getMenuElem(0).getPosXE() + this.getMenuElem(0).getWidthE() + CFG.PADD + 1, this.getHeightM() + 1, true, false);

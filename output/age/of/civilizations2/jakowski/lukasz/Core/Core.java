@@ -3139,7 +3139,11 @@ public class Core {
             try {
                 for (i = 0; i < this.iCivsSize; ++i) {
                     try {
-                        this.getCiv(i).getFlagC().dispose();
+                        // Only dispose the civ's own flag: getFlagC() falls back to a
+                        // shared image, and disposing that broke every later flag.
+                        if (this.getCiv(i) != null && !this.getCiv(i).getFlag_IsNull()) {
+                            this.getCiv(i).disposeFlag();
+                        }
                         continue;
                     }
                     catch (Exception ex) {
@@ -3180,13 +3184,19 @@ public class Core {
             this.lActive_CivRegion.clear();
             this.setActiveProvID(-1);
         }
+        // The atlas keys slots by civ id, so it must not survive into another game.
+        if (CFG.isAndroid()) {
+            try { FlagAtlas.clear(); } catch (Throwable ignore) {}
+        }
     }
 
     private final void disposeCivilizations_WithoutWasteland() {
         if (this.lCivs != null) {
             int i;
             for (i = 0; i < this.iCivsSize; ++i) {
-                this.getCiv(i).getFlagC().getTexture().dispose();
+                if (this.getCiv(i) != null && !this.getCiv(i).getFlag_IsNull()) {
+                    this.getCiv(i).disposeFlag();
+                }
             }
             for (i = 0; i < this.getProvinSize(); ++i) {
                 this.getProv(i).setCivId_LoadScenario(0);
@@ -3982,7 +3992,9 @@ public class Core {
             return;
         }
         try {
-            this.getCiv(nRemoveCivID).getFlagC().getTexture().dispose();
+            if (!this.getCiv(nRemoveCivID).getFlag_IsNull()) {
+                this.getCiv(nRemoveCivID).disposeFlag();
+            }
             if (this.getCiv(nRemoveCivID).getCapitalProvID() >= 0) {
                 this.getProv(this.getCiv(nRemoveCivID).getCapitalProvID()).setIsCapital(false);
             }
@@ -5508,6 +5520,8 @@ lbl94:
             Image flagC = this.getCiv(civID).getFlagC();
             if (flagC == null) return;
             if (FlagAtlas.isInitialized()) {
+                // Make sure a slot rendered earlier this frame is actually on the GPU.
+                if (FlagAtlas.isDirty()) FlagAtlas.flush();
                 FlagAtlas.getFlagUV(civID, TMP_FLAG_UV);
                 Texture atlas = FlagAtlas.getAtlasTexture();
                 if (atlas != null && TMP_FLAG_UV[2] > TMP_FLAG_UV[0]) {
@@ -5526,7 +5540,9 @@ lbl94:
                 }
             }
             oSB.setColor(Color.WHITE);
-            flagC.draw(oSB, (int)x, (int)y, (int)width, (int)height);
+            if (flagC.getTexture() != null) {
+                flagC.draw(oSB, (int)x, (int)y, (int)width, (int)height);
+            }
         } catch (Throwable ignore) {
         }
     }
@@ -11061,8 +11077,20 @@ lbl94:
     }
 
     public final void autoBuildChooseProvinceMode(boolean force) {
-        if (CFG.gameAction.getActiveTurnStateID() == GameAction.TurnStates.INPUT_ORDERS && !CFG.chooseProvinceMode && CFG.map.getMpS().getCurrSc() >= 1.0f && (CFG.activeProvince_BEFORE != this.getActiveProvID() && !CFG.menus.getInGame_ProvincemMore_Visible() || force) && (CFG.mapModesManager.getActiveMapModeID() < 0 || CFG.mapModesManager.getActiveView().canMoveArmy()) && !this.getProv(this.getActiveProvID()).getSeaProv() && this.getProv(this.getActiveProvID()).getWastelandLvl() < 0 && CFG.gameAction.controlsArmyInProvince(this.getActiveProvID())) {
-            this.autoChooseProvinceMode(this.getActiveProvID());
+        // Mobile: entering destination-pick mode used to require zoom >= 1.0, so tapping
+        // an army while zoomed out did nothing. Enter it right away instead (the force
+        // path from other menus keeps its old meaning).
+        boolean zoomAllows = (CFG.isAndroid() && !force) || CFG.map.getMpS().getCurrSc() >= 1.0f;
+        if (CFG.gameAction.getActiveTurnStateID() == GameAction.TurnStates.INPUT_ORDERS && !CFG.chooseProvinceMode && zoomAllows && (CFG.activeProvince_BEFORE != this.getActiveProvID() && !CFG.menus.getInGame_ProvincemMore_Visible() || force) && (CFG.mapModesManager.getActiveMapModeID() < 0 || CFG.mapModesManager.getActiveView().canMoveArmy()) && !this.getProv(this.getActiveProvID()).getSeaProv() && this.getProv(this.getActiveProvID()).getWastelandLvl() < 0 && CFG.gameAction.controlsArmyInProvince(this.getActiveProvID())) {
+            if (CFG.isAndroid() && !force) {
+                // Also show the ChooseAProvince bar and hide the province action bar,
+                // exactly like pressing the Move button.
+                this.chooseProvinceMode();
+                CFG.menus.setVisible_InGame_ProvinceAction(false);
+                age.of.civilizations2.jakowski.lukasz.Menus.Action.Menu_InGameProvAction.hideMenus();
+            } else {
+                this.autoChooseProvinceMode(this.getActiveProvID());
+            }
         }
     }
 

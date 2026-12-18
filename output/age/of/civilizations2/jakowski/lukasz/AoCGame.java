@@ -337,7 +337,7 @@ public class AoCGame {
             CFG.PADD = Math.max(CFG.PADD, (int)(6.0f * CFG.GUI_SCALE));
             CFG.BUTTON_W = Math.max(CFG.BUTTON_W, (int)(96.0f * CFG.GUI_SCALE));
         }
-        CFG.CIV_INFO_MENU_WIDTH = CFG.getCivInfoMenuWidth(CFG.CIV_INFO_MENU_WIDTH);
+        CFG.CIV_INFO_MENU_WIDTH = (int)((float)CFG.CIV_INFO_MENU_WIDTH * CFG.GUI_SCALE);
         CFG.CIV_COLOR_W = (int)((float)CFG.CIV_COLOR_W * CFG.GUI_SCALE);
         CFG.SERVICE_RIBBON_WIDTH = (int)((float)CFG.SERVICE_RIBBON_WIDTH * CFG.GUI_SCALE);
         CFG.SERVICE_RIBBON_HEIGHT = (int)((float)CFG.SERVICE_RIBBON_HEIGHT * CFG.GUI_SCALE);

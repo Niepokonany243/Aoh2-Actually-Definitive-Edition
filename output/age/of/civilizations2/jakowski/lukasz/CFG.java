@@ -818,15 +818,14 @@ public class CFG {
 
     public static void logText(String source, String text) {}
 
-    private static final GlyphLayout glyphLayoutCache = new GlyphLayout();
-
     public static int getGlyphWidth(BitmapFont font, String text) {
         if (text == null || text.isEmpty() || font == null) return 0;
         // One global lock: GlyphLayout shares a static GlyphRun pool between instances.
+        // Uses the memoized layout so width+height of the same string measure once.
         synchronized (GLYPH_LAYOUT_LOCK) {
             try {
-                glyphLayoutCache.setText(font, text);
-                return (int)Math.ceil(glyphLayoutCache.width);
+                setGlyphLayText(font, text);
+                return (int)Math.ceil(glyphLay.width);
             } catch (Exception ex) {
                 return text.length() * 12;
             }
@@ -837,8 +836,8 @@ public class CFG {
         if (text == null || text.isEmpty() || font == null) return 0;
         synchronized (GLYPH_LAYOUT_LOCK) {
             try {
-                glyphLayoutCache.setText(font, text);
-                return (int)Math.ceil(glyphLayoutCache.height);
+                setGlyphLayText(font, text);
+                return (int)Math.ceil(glyphLay.height);
             } catch (Exception ex) {
                 return 14;
             }
@@ -3481,25 +3480,23 @@ public class CFG {
         return Math.max(1.0f, Math.min(1.5f, scale));
     }
 
+    /** Actual main font size on this device: UI-tier size applied and boosted. */
+    public static int getEffectiveMainFontSize() {
+        int tierFontSize = XXXHDPI ? 36 : (XXHDPI ? 32 : (XHDPI ? 24 : 18));
+        int base = settingsGD != null && settingsGD.FONT_MAIN_SIZEX > 0 ? settingsGD.FONT_MAIN_SIZEX : tierFontSize;
+        int size = Math.max(base, tierFontSize);
+        return (int)((float)size * getMobileFontScale());
+    }
+
     /**
-     * Width of the standard information/menu column (the left panel and every pop-out
-     * sized from it). The desktop layout is built around an 18px font; on mobile the
-     * font is the much larger UI-tier size, so a width that only follows GUI_SCALE made
-     * every pop-out look about twice too narrow while its height still fit.
+     * Width multiplier for elements that were hard-locked to a desktop pixel width
+     * (e.g. the trade request pop-out). 1x on desktop; on mobile it follows how much
+     * bigger the actual font is than the 18px desktop base, capped at 2x.
      */
-    public static int getCivInfoMenuWidth(int base) {
-        int w = (int)((float)base * GUI_SCALE);
-        if (isAndroid()) {
-            int font = settingsGD != null && settingsGD.FONT_MAIN_SIZEX > 0 ? settingsGD.FONT_MAIN_SIZEX : 18;
-            float ratio = (float)font / 18.0f;
-            if (ratio < 1.5f) ratio = 1.5f;
-            if (ratio > 2.0f) ratio = 2.0f;
-            w = (int)((float)w * ratio);
-            // Keep "left panel + a pop-out of 2x this width" on screen.
-            int maxW = Math.max(160, (GAMEWIDTH - PADD * 8) / 3);
-            if (w > maxW) w = maxW;
-        }
-        return w;
+    public static float getHardLockedWidthScale() {
+        if (!isAndroid()) return 1.0f;
+        float scale = (float)getEffectiveMainFontSize() / 18.0f;
+        return Math.max(1.0f, Math.min(2.0f, scale));
     }
 
     public static final void loadFontMain() {
@@ -3771,6 +3768,8 @@ public class CFG {
         }
     }
 
+    private static final Color ARMY_TEXT_SHADOW = new Color(0.0f, 0.0f, 0.0f, 0.7f);
+
     public static final void drawArmyText_WithShadow(SpriteBatch oSB, String sText, int nPosX, int nPosY, Color color) {
         block2: {
             float oldScaleX = fontArmy.getData().scaleX;
@@ -3778,7 +3777,7 @@ public class CFG {
             try {
                 sText = stripBOM(sText);
                 fontArmy.getData().setScale(oldScaleX * armyDrawScale, oldScaleY * armyDrawScale);
-                fontArmy.setColor(new Color(0.0f, 0.0f, 0.0f, 0.7f));
+                fontArmy.setColor(ARMY_TEXT_SHADOW);
                 int shadowOffset = Math.max(1, (int)armyDrawScale);
                 fontArmy.draw((Batch)oSB, sText, (float)(nPosX - shadowOffset), (float)(-nPosY - shadowOffset));
                 fontArmy.setColor(color);

@@ -26,10 +26,42 @@ public class FlagAtlas {
     private static final Map<Integer, FlagRegion> civFlagSlots = new HashMap<Integer, FlagRegion>(1024);
     private static int nextSlot = 0;
 
+    // Per-slot state. A slot is only usable when slotValid is true - a slot whose
+    // flag could not be decoded is retried lazily instead of drawing garbage.
+    private static boolean[] slotValid;
+    private static int[] slotCiv;
+    private static long[] slotLastUsed;
+    private static Image[] slotSource;
+    private static long useCounter = 0L;
+    // Bumped whenever slot content changes so the capital-flag renderers can drop
+    // their caches (they used to show stale flags forever).
+    private static int flagVersion = 0;
+
     private static class FlagRegion {
         int x, y;
         int civID;
         boolean used;
+    }
+
+    private static int slotOf(FlagRegion region) {
+        return region.x / FLAG_SIZE + (region.y / FLAG_SIZE) * FLAGS_PER_ROW;
+    }
+
+    private static int rawSlotOf(int civID) {
+        if (civToSlot != null && civID >= 0 && civID < civToSlot.length) {
+            return civToSlot[civID];
+        }
+        FlagRegion region = civFlagSlots.get(civID);
+        return region != null && region.used ? slotOf(region) : -1;
+    }
+
+    private static Image getCivFlagSafe(int civID) {
+        try {
+            Civilization civ = CFG.core != null ? CFG.core.getCiv(civID) : null;
+            return civ != null ? civ.getFlagC() : null;
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     public static void init() {
@@ -75,39 +107,20 @@ public class FlagAtlas {
         initialized = true;
         atlasDirty = true;
         nextSlot = 0;
+        useCounter = 0L;
         civFlagSlots.clear();
+        slotValid = new boolean[MAX_FLAGS];
+        slotCiv = new int[MAX_FLAGS];
+        slotLastUsed = new long[MAX_FLAGS];
+        slotSource = new Image[MAX_FLAGS];
+        for (int i = 0; i < MAX_FLAGS; i++) slotCiv[i] = -1;
+        ++flagVersion;
         Gdx.app.log("FlagAtlas", "[DEBUG] init done initialized=" + initialized + " dirty=" + atlasDirty);
         int maxCivs = 4096;
         try { if (CFG.core != null) maxCivs = Math.max(4096, CFG.core.getCivsSize() + 16); } catch (Throwable ignore) {}
         civToSlot = new int[maxCivs];
         for (int i = 0; i < civToSlot.length; i++) civToSlot[i] = -1;
         // No eager preload: slots are filled on demand by ensureCivFlag/getFlagUV.
-    }
-
-    private static void preloadAllFlags() {
-        if (CFG.core == null) return;
-        int civs = CFG.core.getCivsSize();
-        if (civs <= 1) return;
-        for (int civID = 1; civID < civs && nextSlot < MAX_FLAGS; civID++) {
-            try {
-                Civilization civ = CFG.core.getCiv(civID);
-                if (civ == null) continue;
-                if (civToSlot != null && civID < civToSlot.length && civToSlot[civID] >= 0) continue;
-                int slot = nextSlot++;
-                int fx = (slot % FLAGS_PER_ROW) * FLAG_SIZE;
-                int fy = (slot / FLAGS_PER_ROW) * FLAG_SIZE;
-                FlagRegion region = new FlagRegion();
-                region.x = fx;
-                region.y = fy;
-                region.civID = civID;
-                region.used = true;
-                civFlagSlots.put(civID, region);
-                if (civID < civToSlot.length) civToSlot[civID] = slot;
-                renderFlagToAtlas(civID, fx, fy);
-            } catch (Throwable t) { }
-        }
-        atlasDirty = true;
-        flush();
     }
 
     public static void dispose() {
@@ -119,88 +132,134 @@ public class FlagAtlas {
         civFlagSlots.clear();
         dirtySlots.clear();
         nextSlot = 0;
+        useCounter = 0L;
         atlasDirty = false;
         civToSlot = null;
+        slotValid = null;
+        slotCiv = null;
+        slotLastUsed = null;
+        slotSource = null;
+        ++flagVersion;
     }
 
     public static Texture getAtlasTexture() { return atlasTexture; }
     public static boolean isInitialized() { return initialized; }
+    public static int getFlagVersion() { return flagVersion; }
 
-    public static int ensureCivFlag(int civID) {
-        if (!initialized || civID <= 0) return -1;
-        if (civToSlot != null && civID < civToSlot.length) {
-            int s = civToSlot[civID];
-            if (s >= 0) return s;
-        } else {
-            FlagRegion r = civFlagSlots.get(civID);
-            if (r != null && r.used) return r.x / FLAG_SIZE + (r.y / FLAG_SIZE) * FLAGS_PER_ROW;
+    private static void removeCivMapping(int civID) {
+        civFlagSlots.remove(civID);
+        if (civToSlot != null && civID >= 0 && civID < civToSlot.length) civToSlot[civID] = -1;
+    }
+
+    private static int allocateSlot(int civID) {
+        int slot = -1;
+        // Reuse slots freed by civilizations that no longer exist.
+        for (int i = 0; i < nextSlot; ++i) {
+            if (slotCiv[i] < 0) { slot = i; break; }
         }
-        if (CFG.core != null && civID >= CFG.core.getCivsSize()) return -1;
-        if (nextSlot >= MAX_FLAGS) {
-            Gdx.app.log("FlagAtlas", "Atlas full, cannot add civ " + civID + " MAX=" + MAX_FLAGS);
-            return -1;
+        if (slot < 0 && nextSlot < MAX_FLAGS) {
+            slot = nextSlot++;
         }
-        int slot = nextSlot++;
-        int fx = (slot % FLAGS_PER_ROW) * FLAG_SIZE;
-        int fy = (slot / FLAGS_PER_ROW) * FLAG_SIZE;
+        if (slot < 0) {
+            // Atlas full: evict the least recently used slot instead of failing forever.
+            long oldest = Long.MAX_VALUE;
+            for (int i = 0; i < MAX_FLAGS; ++i) {
+                if (slotLastUsed[i] < oldest) { oldest = slotLastUsed[i]; slot = i; }
+            }
+            if (slot >= 0) {
+                int oldCiv = slotCiv[slot];
+                if (oldCiv > 0) removeCivMapping(oldCiv);
+                slotValid[slot] = false;
+                slotSource[slot] = null;
+            }
+        }
+        if (slot < 0) return -1;
+        slotCiv[slot] = civID;
+        slotLastUsed[slot] = ++useCounter;
         FlagRegion region = new FlagRegion();
-        region.x = fx;
-        region.y = fy;
+        region.x = (slot % FLAGS_PER_ROW) * FLAG_SIZE;
+        region.y = (slot / FLAGS_PER_ROW) * FLAG_SIZE;
         region.civID = civID;
         region.used = true;
         civFlagSlots.put(civID, region);
-        if (civID < civToSlot.length) civToSlot[civID] = slot;
-        renderFlagToAtlas(civID, fx, fy);
-        dirtySlots.add(slot);
-        atlasDirty = true;
+        if (civToSlot != null && civID < civToSlot.length) civToSlot[civID] = slot;
         return slot;
+    }
+
+    public static int ensureCivFlag(int civID) {
+        if (!initialized || civID <= 0) return -1;
+        int slot = rawSlotOf(civID);
+        if (slot < 0) {
+            if (CFG.core != null && civID >= CFG.core.getCivsSize()) return -1;
+            slot = allocateSlot(civID);
+            if (slot < 0) return -1;
+        }
+        if (slotValid[slot]) return slot;
+        // Render lazily: also retries flags whose texture was not ready the first time.
+        if (renderFlagToAtlas(civID, slot)) {
+            slotValid[slot] = true;
+            slotSource[slot] = getCivFlagSafe(civID);
+            dirtySlots.add(slot);
+            atlasDirty = true;
+            ++flagVersion;
+            return slot;
+        }
+        return -1;
     }
 
     public static void updateCivFlag(int civID) {
         if (!initialized) return;
-        int slot = -1;
-        if (civToSlot != null && civID < civToSlot.length) slot = civToSlot[civID];
-        if (slot < 0) {
-            FlagRegion region = civFlagSlots.get(civID);
-            if (region == null || !region.used) return;
-            slot = region.x / FLAG_SIZE + (region.y / FLAG_SIZE) * FLAGS_PER_ROW;
-        }
-        FlagRegion region = civFlagSlots.get(civID);
-        if (region == null) return;
-        renderFlagToAtlas(civID, region.x, region.y);
-        dirtySlots.add(slot);
-        atlasDirty = true;
+        int slot = rawSlotOf(civID);
+        if (slot < 0) return;
+        slotValid[slot] = false;
+        slotSource[slot] = null;
+        ++flagVersion;
     }
 
     public static void removeCivFlag(int civID) {
-        FlagRegion region = civFlagSlots.remove(civID);
-        if (civID < civToSlot.length && civID >= 0) civToSlot[civID] = -1;
-        if (region != null && atlasPixmap != null) {
-            atlasPixmap.setColor(0, 0, 0, 0);
-            atlasPixmap.fillRectangle(region.x, region.y, FLAG_SIZE, FLAG_SIZE);
-            dirtySlots.add(region.x / FLAG_SIZE + (region.y / FLAG_SIZE) * FLAGS_PER_ROW);
-            atlasDirty = true;
+        int slot = rawSlotOf(civID);
+        removeCivMapping(civID);
+        if (slot >= 0) {
+            slotCiv[slot] = -1;
+            slotValid[slot] = false;
+            slotSource[slot] = null;
+            if (atlasPixmap != null) {
+                atlasPixmap.setColor(0, 0, 0, 0);
+                atlasPixmap.fillRectangle((slot % FLAGS_PER_ROW) * FLAG_SIZE, (slot / FLAGS_PER_ROW) * FLAG_SIZE, FLAG_SIZE, FLAG_SIZE);
+                dirtySlots.add(slot);
+                atlasDirty = true;
+            }
+            ++flagVersion;
         }
     }
 
     public static int getFlagSlot(int civID) {
-        if (civToSlot != null && civID >= 0 && civID < civToSlot.length) {
-            int s = civToSlot[civID];
-            if (s >= 0) return s;
+        if (!initialized || civID <= 0) return -1;
+        int slot = rawSlotOf(civID);
+        if (slot < 0) return -1;
+        slotLastUsed[slot] = ++useCounter;
+        // Self-healing: a civilization flag can be replaced at any time (ideology,
+        // vassalization, revolution, forming a nation). If the source image changed,
+        // the cached cell is stale - report it missing so it gets re-rendered.
+        if (slotValid[slot] && slotSource[slot] != getCivFlagSafe(civID)) {
+            slotValid[slot] = false;
         }
-        FlagRegion region = civFlagSlots.get(civID);
-        if (region == null || !region.used) return -1;
-        return region.x / FLAG_SIZE + (region.y / FLAG_SIZE) * FLAGS_PER_ROW;
+        return slotValid[slot] ? slot : -1;
     }
 
     public static void getFlagUV(int civID, float[] outUV) {
+        if (outUV == null || outUV.length < 4) return;
         int slot = getFlagSlot(civID);
         if (slot < 0) {
             // Lazy allocation: flags are added to the atlas when first needed
             // instead of rendering every civilization at startup.
             slot = ensureCivFlag(civID);
         }
-        if (slot < 0 || outUV == null || outUV.length < 4) return;
+        if (slot < 0) {
+            // Never leave stale UVs from a previous civilization in the scratch array.
+            outUV[0] = 0.0f; outUV[1] = 0.0f; outUV[2] = 0.0f; outUV[3] = 0.0f;
+            return;
+        }
         int fx = (slot % FLAGS_PER_ROW) * FLAG_SIZE;
         int fy = (slot / FLAGS_PER_ROW) * FLAG_SIZE;
         float invW = 1.0f / ATLAS_SIZE;
@@ -250,34 +309,35 @@ public class FlagAtlas {
             }
         }
         if (!uploaded) {
-            atlasTexture.draw(atlasPixmap, 0, 0);
+            try {
+                atlasTexture.draw(atlasPixmap, 0, 0);
+            } catch (Throwable t) {
+                return;
+            }
         }
         dirtySlots.clear();
         atlasDirty = false;
     }
 
-    private static void renderFlagToAtlas(int civID, int dstX, int dstY) {
+    private static boolean renderFlagToAtlas(int civID, int slot) {
         try {
-            Civilization civ = CFG.core.getCiv(civID);
-            if (civ == null) return;
+            if (atlasPixmap == null) return false;
+            int dstX = (slot % FLAGS_PER_ROW) * FLAG_SIZE;
+            int dstY = (slot / FLAGS_PER_ROW) * FLAG_SIZE;
+            // Clear first: a smaller new flag must not keep pixels of the old one.
+            atlasPixmap.setColor(0, 0, 0, 0);
+            atlasPixmap.fillRectangle(dstX, dstY, FLAG_SIZE, FLAG_SIZE);
+            Civilization civ = CFG.core != null ? CFG.core.getCiv(civID) : null;
+            if (civ == null) return false;
             Image flagImg = civ.getFlagC();
             if (flagImg == null || flagImg.getTexture() == null) {
-                atlasPixmap.setColor(0, 0, 0, 0);
-                atlasPixmap.fillRectangle(dstX, dstY, FLAG_SIZE, FLAG_SIZE);
-                return;
+                return false;
             }
             Pixmap flagPixmap = null;
             boolean needsDispose = false;
             try {
-                // Try direct pixmap from Image if already a Pixmap-backed texture
                 com.badlogic.gdx.graphics.Texture tex = flagImg.getTexture();
-                if (tex.getTextureData() != null && tex.getTextureData().isPrepared()) {
-                    // For PixmapTextureData this would be fast, but for FileTextureData prepare decodes
-                    flagPixmap = tex.getTextureData().consumePixmap();
-                    needsDispose = true;
-                } else {
-                    // Fallback: load from file handle cache if available – try to get path from flag
-                    // Last resort: prepare then consume
+                if (tex.getTextureData() != null) {
                     if (!tex.getTextureData().isPrepared()) tex.getTextureData().prepare();
                     flagPixmap = tex.getTextureData().consumePixmap();
                     needsDispose = true;
@@ -285,7 +345,7 @@ public class FlagAtlas {
             } catch (Throwable t) {
                 flagPixmap = null;
             }
-            if (flagPixmap == null) return;
+            if (flagPixmap == null) return false;
             try {
                 int fw = Math.min(flagPixmap.getWidth(), FLAG_SIZE);
                 int fh = Math.min(flagPixmap.getHeight(), FLAG_SIZE);
@@ -293,22 +353,32 @@ public class FlagAtlas {
             } finally {
                 if (needsDispose) try { flagPixmap.dispose(); } catch (Throwable ignore) {}
             }
+            return true;
         } catch (Exception ex) {
             Gdx.app.log("FlagAtlas", "Error rendering flag for civ " + civID + ": " + ex.getMessage());
+            return false;
         }
     }
 
     public static int getAtlasSize() { return ATLAS_SIZE; }
     public static int getFlagSize() { return FLAG_SIZE; }
     public static int getFlagsPerRow() { return FLAGS_PER_ROW; }
+
     public static void clear() {
         civFlagSlots.clear();
-        if (civToSlot != null) for (int i=0;i<civToSlot.length;i++) civToSlot[i]=-1;
+        if (civToSlot != null) for (int i = 0; i < civToSlot.length; i++) civToSlot[i] = -1;
         nextSlot = 0;
+        useCounter = 0L;
+        if (slotValid != null) java.util.Arrays.fill(slotValid, false);
+        if (slotCiv != null) java.util.Arrays.fill(slotCiv, -1);
+        if (slotLastUsed != null) java.util.Arrays.fill(slotLastUsed, 0L);
+        if (slotSource != null) java.util.Arrays.fill(slotSource, null);
+        dirtySlots.clear();
         if (atlasPixmap != null) {
             atlasPixmap.setColor(0, 0, 0, 0);
             atlasPixmap.fill();
             atlasDirty = true;
         }
+        ++flagVersion;
     }
 }
