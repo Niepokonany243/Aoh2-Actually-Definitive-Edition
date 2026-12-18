@@ -2659,7 +2659,12 @@ public class Civilization {
     }
 
     public final Image getFlagC() {
-        return this.civFlag == null ? IMGManager.getIMG(Images.randomCivilizationFlag) : this.civFlag;
+        // A disposed flag texture must not be handed out - callers would draw nothing
+        // (leaving the army/province background color) or crash.
+        if (this.civFlag != null && this.civFlag.getTexture() != null) {
+            return this.civFlag;
+        }
+        return IMGManager.getIMG(Images.randomCivilizationFlag);
     }
 
     public final boolean getFlag_IsNull() {

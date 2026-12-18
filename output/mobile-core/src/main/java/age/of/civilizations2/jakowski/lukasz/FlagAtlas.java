@@ -347,9 +347,11 @@ public class FlagAtlas {
             }
             if (flagPixmap == null) return false;
             try {
-                int fw = Math.min(flagPixmap.getWidth(), FLAG_SIZE);
-                int fh = Math.min(flagPixmap.getHeight(), FLAG_SIZE);
-                atlasPixmap.drawPixmap(flagPixmap, dstX, dstY, 0, 0, fw, fh);
+                // Scale the whole flag into the cell. Copying a FLAG_SIZE x FLAG_SIZE
+                // crop of a (e.g.) 154x100 flag only kept its top-left corner, which is
+                // often one solid colour - that is why army flags looked like a color.
+                atlasPixmap.drawPixmap(flagPixmap, 0, 0, flagPixmap.getWidth(), flagPixmap.getHeight(),
+                        dstX, dstY, FLAG_SIZE, FLAG_SIZE);
             } finally {
                 if (needsDispose) try { flagPixmap.dispose(); } catch (Throwable ignore) {}
             }

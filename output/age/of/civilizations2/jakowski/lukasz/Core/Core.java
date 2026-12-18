@@ -5525,17 +5525,10 @@ lbl94:
                 FlagAtlas.getFlagUV(civID, TMP_FLAG_UV);
                 Texture atlas = FlagAtlas.getAtlasTexture();
                 if (atlas != null && TMP_FLAG_UV[2] > TMP_FLAG_UV[0]) {
-                    int fw = Math.min(flagC.getWidth(), FlagAtlas.getFlagSize());
-                    int fh = Math.min(flagC.getHeight(), FlagAtlas.getFlagSize());
-                    float inv = 1.0f / (float)FlagAtlas.getAtlasSize();
-                    float u = TMP_FLAG_UV[0];
-                    // TMP_FLAG_UV[3] is the top row of the flag in the atlas (v grows downwards
-                    // in the pixmap); the bottom edge must ADD the flag height, otherwise the
-                    // quad samples empty atlas space and the flag renders as a solid color.
-                    float vTop = TMP_FLAG_UV[3];
-                    float vBottom = vTop + (float)fh * inv;
+                    // getFlagUV returns [u, vBottom, u2, vTop] for the full atlas cell;
+                    // the cell contains the whole flag scaled down.
                     oSB.setColor(Color.WHITE);
-                    oSB.draw(atlas, x, y, width, height, u, vTop, u + (float)fw * inv, vBottom);
+                    oSB.draw(atlas, x, y, width, height, TMP_FLAG_UV[0], TMP_FLAG_UV[3], TMP_FLAG_UV[2], TMP_FLAG_UV[1]);
                     return;
                 }
             }
@@ -11081,7 +11074,12 @@ lbl94:
         // an army while zoomed out did nothing. Enter it right away instead (the force
         // path from other menus keeps its old meaning).
         boolean zoomAllows = (CFG.isAndroid() && !force) || CFG.map.getMpS().getCurrSc() >= 1.0f;
-        if (CFG.gameAction.getActiveTurnStateID() == GameAction.TurnStates.INPUT_ORDERS && !CFG.chooseProvinceMode && zoomAllows && (CFG.activeProvince_BEFORE != this.getActiveProvID() && !CFG.menus.getInGame_ProvincemMore_Visible() || force) && (CFG.mapModesManager.getActiveMapModeID() < 0 || CFG.mapModesManager.getActiveView().canMoveArmy()) && !this.getProv(this.getActiveProvID()).getSeaProv() && this.getProv(this.getActiveProvID()).getWastelandLvl() < 0 && CFG.gameAction.controlsArmyInProvince(this.getActiveProvID())) {
+        // Never interrupt an army move that is already being planned: a regroup
+        // route over several provinces, a chosen destination or a move in progress.
+        boolean noMoveInProgress = !CFG.regroupArmyMode && CFG.chosenProvinceID < 0
+                && !CFG.menus.getInGame_ProvinceMoveUnits_Visible()
+                && CFG.gameAction.getCurrentMoveunits() == null;
+        if (CFG.gameAction.getActiveTurnStateID() == GameAction.TurnStates.INPUT_ORDERS && !CFG.chooseProvinceMode && noMoveInProgress && zoomAllows && (CFG.activeProvince_BEFORE != this.getActiveProvID() && !CFG.menus.getInGame_ProvincemMore_Visible() || force) && (CFG.mapModesManager.getActiveMapModeID() < 0 || CFG.mapModesManager.getActiveView().canMoveArmy()) && !this.getProv(this.getActiveProvID()).getSeaProv() && this.getProv(this.getActiveProvID()).getWastelandLvl() < 0 && CFG.gameAction.controlsArmyInProvince(this.getActiveProvID())) {
             if (CFG.isAndroid() && !force) {
                 // Also show the ChooseAProvince bar and hide the province action bar,
                 // exactly like pressing the Move button.
