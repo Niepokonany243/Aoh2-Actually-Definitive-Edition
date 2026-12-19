@@ -412,6 +412,13 @@ lbl186:
             }
         }
         if (tempPoints.size() > 0) {
+            // A HUD graph is only a few hundred pixels wide - keeping the whole
+            // history makes every turn copy and rebuild more points than can ever
+            // be seen. For a single-series graph keep only the recent window.
+            if (this.lData.size() <= 1 && tempPoints.size() > 96) {
+                tempPoints = new ArrayList<Long>(tempPoints.subList(tempPoints.size() - 96, tempPoints.size()));
+                nStartTurnID = 0;
+            }
             this.lData.set(i, new GraphData2(this.lData.get(i).getCivID(), tempPoints, nStartTurnID));
             this.lData.get(i).setDrawData(true);
             this.updateMoveable();

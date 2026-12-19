@@ -244,7 +244,14 @@ public class Menu {
             }
             
             try {
+                long elemStart = (CFG.LOGs && CFG.isAndroid()) ? System.currentTimeMillis() : 0L;
                 elem.drawE(oSB, this.getMenuPosX() + iTranslateX, menuPosY, this.getMenuElementIsActive(sliderMenuIsActive, i), this.scrollableY);
+                if (elemStart != 0L) {
+                    long elemTime = System.currentTimeMillis() - elemStart;
+                    if (elemTime >= 8L) {
+                        CFG.LOG("drawMM", "elem " + elem.getClass().getSimpleName() + " time:" + elemTime + "ms");
+                    }
+                }
             }
             catch (Exception exception) {}
         }
