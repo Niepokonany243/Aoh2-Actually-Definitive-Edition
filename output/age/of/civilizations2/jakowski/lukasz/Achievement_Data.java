@@ -50,7 +50,14 @@ public class Achievement_Data {
             this.lColors = new ArrayList<Color>();
             tempSR = null;
             String tempTag = nTagID;
-            this.iSROverID = nTagID.charAt(0) % CFG.serviceRibbonMgr.getSROverlayImagesSize();
+            // A cosmetic achievement must never throw: a modulo by zero here aborted
+            // the army move that created it (the attacker's surviving units were lost).
+            int srOverlaySize = 0;
+            try {
+                srOverlaySize = CFG.serviceRibbonMgr.getSROverlayImagesSize();
+            } catch (Throwable ignore) {}
+            this.iSROverID = (srOverlaySize > 0 && nTagID != null && nTagID.length() > 0)
+                    ? nTagID.charAt(0) % srOverlaySize : 0;
             if (tempTag.indexOf(";") > 0) {
                 String[] tData = tempTag.split(";");
                 tempTag = tData[0];

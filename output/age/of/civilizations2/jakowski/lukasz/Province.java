@@ -4062,8 +4062,12 @@ public class Province {
                                 }
                             }
                             if (!CFG.serviceRibbonMgr.check_Request_ConquredProvinces(CFG.core.getPlayer((int)i).statsCiv.getConqueredProvs())) break;
-                            CFG.achievementGD = new Achievement_Data(CFG.core.getPlayer(i).getCivId(), CFG.core.getPlayer((int)i).statsCiv.sTag, CFG.lang.get("ConqueredProvinces") + ": ", "" + CFG.core.getPlayer((int)i).statsCiv.getConqueredProvs(), CFG.serviceRibbonMgr.getRequestProvinces_Level(CFG.core.getPlayer((int)i).statsCiv.getConqueredProvs()) - 1);
-                            CFG.achievementGD = new Achievement_Data(CFG.core.getPlayer(i).getCivId(), CFG.core.getPlayer((int)i).statsCiv.sTag, CFG.lang.get("ConqueredProvinces") + ": ", "" + CFG.core.getPlayer((int)i).statsCiv.getConqueredProvs(), CFG.serviceRibbonMgr.getRequestProvinces_Level(CFG.core.getPlayer((int)i).statsCiv.getConqueredProvs()) - 1);
+                            try {
+                                CFG.achievementGD = new Achievement_Data(CFG.core.getPlayer(i).getCivId(), CFG.core.getPlayer((int)i).statsCiv.sTag, CFG.lang.get("ConqueredProvinces") + ": ", "" + CFG.core.getPlayer((int)i).statsCiv.getConqueredProvs(), CFG.serviceRibbonMgr.getRequestProvinces_Level(CFG.core.getPlayer((int)i).statsCiv.getConqueredProvs()) - 1);
+                            } catch (Throwable achievementError) {
+                                // Never let a toast abort the province capture / army move.
+                                if (CFG.LOGs) CFG.exceptionStack(achievementError);
+                            }
                             if (!GameValues.gvInGame.ACHIEVEMENT_SERVICE_RIBBON_SAVE_GAME) break;
                             SaveGameManager.saveRequest = true;
                             break;
