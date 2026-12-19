@@ -4479,6 +4479,42 @@ lbl94:
     private float lastPosX = -1.0f;
     private float lastPosY = -1.0f;
     private float lastScale = -1.0f;
+    private int[] sortedPIVStamp = new int[0];
+    private int sortedPIVStampGen = 0;
+
+    /**
+     * True when sortedPIV holds exactly the provinces currently in view. Panning
+     * usually keeps the same set with only the positions moving, and re-sorting
+     * ~10k entries (each comparison touching Province objects) every 200 map
+     * units was one of the most expensive per-frame map costs.
+     */
+    private boolean sortedPIVMatchesCurrent() {
+        int n = this.sortedPIV.size;
+        if (n != this.prIV.size) return false;
+        if (n == 0) return true;
+        int provSize = CFG.core.getProvinSize();
+        if (this.sortedPIVStamp.length < provSize) {
+            this.sortedPIVStamp = new int[provSize];
+            this.sortedPIVStampGen = 0;
+        }
+        int gen = ++this.sortedPIVStampGen;
+        if (gen == 0) {
+            java.util.Arrays.fill(this.sortedPIVStamp, 0);
+            gen = this.sortedPIVStampGen = 1;
+        }
+        int[] stamp = this.sortedPIVStamp;
+        int[] sorted = this.sortedPIV.items;
+        for (int i = 0; i < n; ++i) {
+            int id = sorted[i];
+            if (id >= 0 && id < provSize) stamp[id] = gen;
+        }
+        int[] curr = this.prIV.items;
+        for (int i = 0; i < n; ++i) {
+            int id = curr[i];
+            if (id < 0 || id >= provSize || stamp[id] != gen) return false;
+        }
+        return true;
+    }
 
     public final void updateProvincesInView() {
         if (!this.uPRV && Math.abs(this.lastPosX - CFG.map.getMpC().getPX()) < 200.0f && Math.abs(this.lastPosY - CFG.map.getMpC().getPY()) < 200.0f && Math.abs(this.lastScale - CFG.map.getMpS().getCurrSc()) < 0.001f) {
@@ -4518,7 +4554,7 @@ lbl94:
         CFG.NUM_OF_SEA_PROVINCES_IN_VIEW = this.pSIV.size;
         CFG.NUM_OF_WASTELAND_PROVINCES_IN_VIEW = this.wPIV.size;
         
-        if (this.updateSortedPIV || CFG.NUM_OF_PROVINCES_IN_VIEW != this.sortedPIV.size) {
+        if (this.updateSortedPIV || CFG.NUM_OF_PROVINCES_IN_VIEW != this.sortedPIV.size || !this.sortedPIVMatchesCurrent()) {
             this.sortedPIV.clear();
             this.sortedPIV.addAll(this.prIV);
             int totalProv = CFG.core.getProvinSize();

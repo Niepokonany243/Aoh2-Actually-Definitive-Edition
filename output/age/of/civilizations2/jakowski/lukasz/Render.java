@@ -259,8 +259,34 @@ public class Render {
         }
     }
 
+    // Sub-phase timers for the in-game renderer. The whole map draw was a single
+    // 8-10 ms bucket at maximum zoom-out with no clue which call owned it.
+    private static long perfIngameProvNs;
+    private static long perfIngameBorderNs;
+    private static long perfIngameActiveNs;
+    private static int perfIngameCount;
+    private static final boolean PERF_INGAME = true;
+
+    private static void logInGamePerf() {
+        if (!PERF_INGAME || !CFG.LOG_PERF || ++perfIngameCount < 300) return;
+        if (CFG.LOGs) {
+            CFG.LOG("PERF", "[drawInGame] avg prov=" + (perfIngameProvNs / perfIngameCount / 1000000L)
+                    + "ms borders=" + (perfIngameBorderNs / perfIngameCount / 1000000L)
+                    + "ms active=" + (perfIngameActiveNs / perfIngameCount / 1000000L)
+                    + "ms provInView=" + CFG.NUM_OF_PROVINCES_IN_VIEW
+                    + " zoom=" + String.format("%.2f", CFG.map.getMpS().getCurrSc()));
+        }
+        perfIngameProvNs = 0L;
+        perfIngameBorderNs = 0L;
+        perfIngameActiveNs = 0L;
+        perfIngameCount = 0;
+    }
+
     public static final void drawInGame(SpriteBatch oSB) {
+        long t = System.nanoTime();
         RenderProvince.drawProvincesInGame(oSB);
+        perfIngameProvNs += System.nanoTime() - t;
+        t = System.nanoTime();
         if (CFG.map.getMpS().getCurrSc() >= DISABLE_INNER_BORDERS) {
             CFG.core.drawActiveProvince(oSB);
             CFG.core.drawHighlightProvince(oSB);
@@ -269,7 +295,11 @@ public class Render {
         } else {
             RenderProvince.drawProvincesBorder_Only_CivilizationBorder_InGame(oSB);
         }
+        perfIngameBorderNs += System.nanoTime() - t;
+        t = System.nanoTime();
         CFG.core.drawActiveProvinceBorder(oSB);
+        perfIngameActiveNs += System.nanoTime() - t;
+        logInGamePerf();
     }
 
     

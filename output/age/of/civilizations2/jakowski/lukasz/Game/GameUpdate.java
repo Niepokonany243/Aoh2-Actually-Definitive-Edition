@@ -426,6 +426,7 @@ public class GameUpdate {
     }
 
     public final void updateCivs_Money() {
+        long t0 = System.currentTimeMillis();
         if (CFG.isAndroid() && CFG.core.getCivsSize() > 64) {
             this.ensureAdministrationEfficiencyCache();
             Parallel.range(1, CFG.core.getCivsSize(), (int i) -> {
@@ -438,11 +439,16 @@ public class GameUpdate {
                 this.getBalance_UpdateBudgetPrepare(i);
             }
         }
+        long t1 = System.currentTimeMillis();
         for (int i = CFG.core.getNextAliveCiv(1); i >= 0; i = CFG.core.getNextAliveCiv(i + 1)) {
             Civilization civ = CFG.core.getCiv(i);
             civ.setGold(civ.getGold() + (long)this.getBalanceCivId(i));
             civ.updateLoansNextTurn();
             civ.updateLoansFromCivNextTurn();
+        }
+        long t2 = System.currentTimeMillis();
+        if ((t2 - t0) > 50L && CFG.LOGs) {
+            CFG.LOG("PERF", "[doAction] updateCivs_Money split: prepare=" + (t1 - t0) + "ms balance=" + (t2 - t1) + "ms");
         }
     }
 

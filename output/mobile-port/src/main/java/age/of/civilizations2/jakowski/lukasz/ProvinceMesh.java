@@ -60,7 +60,25 @@ public class ProvinceMesh {
     private static int dirtyMin = Integer.MAX_VALUE;
     private static int dirtyMax = -1;
     private static int dirtySweepCursor = -1;
+    // Per-sweep scratch: one civ colour lookup serves every province of that civ
+    // in the same batch. Cleared at the start of each batch, never kept across
+    // frames, so a colour change can never be served stale.
+    private static float[] civColorScratch;
+    private static boolean[] civColorScratchValid;
+    private static int civColorScratchSize;
     private static final Matrix4 combinedMatrix = new Matrix4();
+
+    private static void resetCivColorScratch() {
+        int civs = CFG.core != null ? CFG.core.getCivsSize() : 0;
+        if (civs <= 0) return;
+        if (civColorScratch == null || civColorScratchSize < civs) {
+            civColorScratchSize = Math.max(civs, civColorScratchSize * 2);
+            civColorScratch = new float[civColorScratchSize * 3];
+            civColorScratchValid = new boolean[civColorScratchSize];
+        } else {
+            java.util.Arrays.fill(civColorScratchValid, 0, civs, false);
+        }
+    }
 
     public static void init() {
         long t0 = System.nanoTime();
@@ -541,14 +559,34 @@ public class ProvinceMesh {
             fa = 0;
         } else {
             int civID = p.getCivId();
-            Civilization civ = CFG.core.getCiv(civID);
             a = (civID == 0) ? 0.039215688f : (float)CFG.settingsGD.PROV_ALPHA / 255.0f;
-            if (civ == null) {
-                r = 1; g = 0; b = 1;
+            if (civColorScratch != null && civID >= 0 && civID < civColorScratchSize) {
+                int o = civID * 3;
+                if (!civColorScratchValid[civID]) {
+                    Civilization civ = CFG.core.getCiv(civID);
+                    if (civ == null) {
+                        civColorScratch[o] = 1.0f;
+                        civColorScratch[o + 1] = 0.0f;
+                        civColorScratch[o + 2] = 1.0f;
+                    } else {
+                        civColorScratch[o] = (float)civ.getR() / 255.0f;
+                        civColorScratch[o + 1] = (float)civ.getG() / 255.0f;
+                        civColorScratch[o + 2] = (float)civ.getB() / 255.0f;
+                    }
+                    civColorScratchValid[civID] = true;
+                }
+                r = civColorScratch[o];
+                g = civColorScratch[o + 1];
+                b = civColorScratch[o + 2];
             } else {
-                r = (float)civ.getR() / 255.0f;
-                g = (float)civ.getG() / 255.0f;
-                b = (float)civ.getB() / 255.0f;
+                Civilization civ = CFG.core.getCiv(civID);
+                if (civ == null) {
+                    r = 1; g = 0; b = 1;
+                } else {
+                    r = (float)civ.getR() / 255.0f;
+                    g = (float)civ.getG() / 255.0f;
+                    b = (float)civ.getB() / 255.0f;
+                }
             }
             fr = 0; fg = 0;
             fb = (civID != p.getTrueOwnerOfProv() && civID > 0) ? 1.0f : 0.0f;
@@ -578,6 +616,7 @@ public class ProvinceMesh {
         if (!initialized || !needsUpdate) return;
         long t0 = System.nanoTime();
         if (dirtyCount > 0) {
+            resetCivColorScratch();
             int numProv = CFG.core.getProvinSize();
             int lim = Math.min(numProv, dirtyArraySize);
             int processed = 0;
@@ -818,6 +857,7 @@ public class ProvinceMesh {
     // recomputed these colours for every province every frame; with the mesh one
     // texel per province is enough, so the palette is built once per selection.
     private static float[] diplomacyPalette;
+    private static float[] diplomacyPalettePrev;
     private static int diplomacyPaletteCivs = 0;
     private static int diplomacyPaletteActiveCivID = Integer.MIN_VALUE;
     private static final Color tmpDipColor = new Color();
@@ -930,26 +970,64 @@ public class ProvinceMesh {
             return;
         }
         long t0 = CFG.LOGs ? System.nanoTime() : 0L;
+        boolean wasActive = diplomacyActive;
         diplomacyActive = active;
         diplomacyPlayerCivID = active ? playerCivID : -1;
         if (initialized) {
+            boolean mustRecolor = !wasActive;
             if (active) {
                 // Rebuild on every entry: wars/alliances/owners change during a turn,
                 // and startNewTurn_End re-applies the same mode after each turn.
                 int activeCivID = computeDiplomacyActiveCivID();
-                diplomacyPaletteActiveCivID = activeCivID;
-                rebuildDiplomacyPalette(activeCivID);
+                if (activeCivID != diplomacyPaletteActiveCivID || diplomacyPalette == null) {
+                    mustRecolor = true;
+                    diplomacyPaletteActiveCivID = activeCivID;
+                    rebuildDiplomacyPalette(activeCivID);
+                } else if (rebuildDiplomacyPaletteIfChanged(activeCivID)) {
+                    // Same focus civ, but a relation or owner changed during the turn.
+                    mustRecolor = true;
+                }
             } else {
                 diplomacyPaletteActiveCivID = Integer.MIN_VALUE;
             }
             // The palette feeds the province color texture, so it must be re-uploaded.
-            markAllDirtyImmediate(true);
-            if (CFG.LOGs) CFG.LOG("[dip]", "setDiplomacyMode: active=" + active + " playerCivID=" + playerCivID + " total=" + ((System.nanoTime() - t0) / 1000000L) + "ms");
+            if (mustRecolor) {
+                markAllDirtyImmediate(true);
+            }
+            if (CFG.LOGs) CFG.LOG("[dip]", "setDiplomacyMode: active=" + active + " playerCivID=" + playerCivID + " recolor=" + mustRecolor + " total=" + ((System.nanoTime() - t0) / 1000000L) + "ms");
         }
+    }
+
+    /**
+     * Rebuilds the palette and reports whether any entry changed. The diplomacy view is
+     * re-applied after every turn; without this check each re-application forced a full
+     * 14k province re-upload even when nothing had changed.
+     */
+    private static boolean rebuildDiplomacyPaletteIfChanged(int activeCivID) {
+        if (CFG.core == null || CFG.diplomacyColors_GameData == null) return false;
+        int nCiv = CFG.core.getCivsSize();
+        if (nCiv <= 0) return false;
+        int needed = (nCiv + 1) * 4;
+        if (diplomacyPalette == null || diplomacyPalette.length < needed) return true;
+        if (diplomacyPalettePrev == null || diplomacyPalettePrev.length < needed) {
+            diplomacyPalettePrev = new float[needed];
+        }
+        System.arraycopy(diplomacyPalette, 0, diplomacyPalettePrev, 0, needed);
+        int oldCivs = diplomacyPaletteCivs;
+        rebuildDiplomacyPalette(activeCivID);
+        if (oldCivs != diplomacyPaletteCivs) return true;
+        for (int i = 0; i < needed; ++i) {
+            if (diplomacyPalette[i] != diplomacyPalettePrev[i]) return true;
+        }
+        return false;
     }
 
     public static boolean isDiplomacyActive() {
         return diplomacyActive;
+    }
+
+    private static boolean hasPendingColorUpdate() {
+        return dirtyCount > 0 || dirtyListSize > 0 || dirtySweepCursor >= 0;
     }
 
     public static int getDiplomacyPlayerCivID() {
@@ -961,8 +1039,10 @@ public class ProvinceMesh {
         if (diplomacyActive) {
             // The diplomacy palette is keyed by the selected civilization, which
             // follows the active province - refresh it when the selection changes.
+            // Do not restart the full recolor while a sweep is still running: rapid
+            // selection changes used to restart it every frame and never finish.
             int activeCivID = computeDiplomacyActiveCivID();
-            if (activeCivID != diplomacyPaletteActiveCivID) {
+            if (activeCivID != diplomacyPaletteActiveCivID && !hasPendingColorUpdate()) {
                 diplomacyPaletteActiveCivID = activeCivID;
                 rebuildDiplomacyPalette(activeCivID);
                 markAllDirtyImmediate(true);
