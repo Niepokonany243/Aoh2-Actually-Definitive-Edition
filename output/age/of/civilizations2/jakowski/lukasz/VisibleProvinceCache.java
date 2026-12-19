@@ -101,11 +101,16 @@ public class VisibleProvinceCache {
                 Province p = CFG.core.getProv(provID);
                 if (p == null) continue;
                 visibleProvinces.add(provID);
-                int civID = p.getCivId();
-                if (civID > 0 && civID < CFG.core.getCivsSize()) {
-                    Civilization civ = CFG.core.getCiv(civID);
-                    if (civ != null && provID == civ.getCapitalProvID()) {
-                        visibleCapitals.add(provID);
+                // Cheap pre-filter: only actual capitals need the civilization lookup,
+                // otherwise this loop did a getCiv() for every visible province on
+                // every camera move.
+                if (p.isCapital()) {
+                    int civID = p.getCivId();
+                    if (civID > 0 && civID < CFG.core.getCivsSize()) {
+                        Civilization civ = CFG.core.getCiv(civID);
+                        if (civ != null && provID == civ.getCapitalProvID()) {
+                            visibleCapitals.add(provID);
+                        }
                     }
                 }
                 if (p.getCivsSize() > 0 && p.getArmyID(0) > 0) {

@@ -328,9 +328,10 @@ public class FlagAtlas {
             atlasPixmap.setColor(0, 0, 0, 0);
             atlasPixmap.fillRectangle(dstX, dstY, FLAG_SIZE, FLAG_SIZE);
             Civilization civ = CFG.core != null ? CFG.core.getCiv(civID) : null;
-            if (civ == null) return false;
+            if (civ == null) { debugLog(civID, "no civ"); return false; }
             Image flagImg = civ.getFlagC();
             if (flagImg == null || flagImg.getTexture() == null) {
+                debugLog(civID, "null flag texture");
                 return false;
             }
             Pixmap flagPixmap = null;
@@ -343,15 +344,17 @@ public class FlagAtlas {
                     needsDispose = true;
                 }
             } catch (Throwable t) {
+                debugLog(civID, "consumePixmap failed " + t.getClass().getSimpleName() + " " + t.getMessage());
                 flagPixmap = null;
             }
-            if (flagPixmap == null) return false;
+            if (flagPixmap == null) { debugLog(civID, "null pixmap"); return false; }
             try {
                 // Scale the whole flag into the cell. Copying a FLAG_SIZE x FLAG_SIZE
                 // crop of a (e.g.) 154x100 flag only kept its top-left corner, which is
                 // often one solid colour - that is why army flags looked like a color.
                 atlasPixmap.drawPixmap(flagPixmap, 0, 0, flagPixmap.getWidth(), flagPixmap.getHeight(),
                         dstX, dstY, FLAG_SIZE, FLAG_SIZE);
+                debugLog(civID, "ok slot=" + slot + " src=" + flagPixmap.getWidth() + "x" + flagPixmap.getHeight());
             } finally {
                 if (needsDispose) try { flagPixmap.dispose(); } catch (Throwable ignore) {}
             }
@@ -359,6 +362,15 @@ public class FlagAtlas {
         } catch (Exception ex) {
             Gdx.app.log("FlagAtlas", "Error rendering flag for civ " + civID + ": " + ex.getMessage());
             return false;
+        }
+    }
+
+    private static final java.util.HashSet<Integer> debugLogged = new java.util.HashSet<Integer>();
+
+    private static void debugLog(int civID, String message) {
+        if (!CFG.LOGs) return;
+        if (debugLogged.size() < 200 && debugLogged.add(Integer.valueOf(civID))) {
+            Gdx.app.log("FlagAtlas", "render civ=" + civID + " " + message);
         }
     }
 

@@ -5508,34 +5508,17 @@ lbl94:
         return armyCivID;
     }
 
-    // Scratch for flag atlas UVs (draw code is single threaded).
-    private static final float[] TMP_FLAG_UV = new float[4];
-
     /**
-     * Draws a civilization flag. On mobile the shared FlagAtlas texture is used, so
-     * hundreds of army flags batch into one texture instead of one bind per civ.
+     * Draws a civilization flag. Uses the same direct texture draw as the moving
+     * army flags - the flag atlas path rendered stationary army flags as a solid
+     * colour, while moving armies (drawn directly) always looked correct.
      */
     public final void drawCivFlag(SpriteBatch oSB, int civID, float x, float y, float width, float height) {
         try {
             Image flagC = this.getCiv(civID).getFlagC();
-            if (flagC == null) return;
-            if (FlagAtlas.isInitialized()) {
-                // Make sure a slot rendered earlier this frame is actually on the GPU.
-                if (FlagAtlas.isDirty()) FlagAtlas.flush();
-                FlagAtlas.getFlagUV(civID, TMP_FLAG_UV);
-                Texture atlas = FlagAtlas.getAtlasTexture();
-                if (atlas != null && TMP_FLAG_UV[2] > TMP_FLAG_UV[0]) {
-                    // getFlagUV returns [u, vBottom, u2, vTop] for the full atlas cell;
-                    // the cell contains the whole flag scaled down.
-                    oSB.setColor(Color.WHITE);
-                    oSB.draw(atlas, x, y, width, height, TMP_FLAG_UV[0], TMP_FLAG_UV[3], TMP_FLAG_UV[2], TMP_FLAG_UV[1]);
-                    return;
-                }
-            }
+            if (flagC == null || flagC.getTexture() == null) return;
             oSB.setColor(Color.WHITE);
-            if (flagC.getTexture() != null) {
-                flagC.draw(oSB, (int)x, (int)y, (int)width, (int)height);
-            }
+            flagC.draw(oSB, (int)x, (int)y, (int)width, (int)height);
         } catch (Throwable ignore) {
         }
     }

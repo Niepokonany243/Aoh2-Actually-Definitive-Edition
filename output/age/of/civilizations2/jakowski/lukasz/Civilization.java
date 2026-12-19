@@ -2224,6 +2224,11 @@ public class Civilization {
 
     public final float getRelationD(int i) {
         try {
+            // Diplomatic relations are not built for every civilization (e.g. ones
+            // created mid-game), so the map can legitimately be null.
+            if (this.civGD.relation == null) {
+                return 0.0f;
+            }
             // Single map lookup: containsKey + get was two hashes on a hot path
             // (getCivsAtWar is called for every province while recolouring).
             Float relation = this.civGD.relation.get(i);
@@ -2827,6 +2832,9 @@ public class Civilization {
             } else if (nOpinion < minRelation) {
                 nOpinion = minRelation;
             }
+            if (this.civGD.relation == null) {
+                this.civGD.relation = new java.util.concurrent.ConcurrentHashMap<Integer, Float>();
+            }
             this.civGD.relation.put(iID, Float.valueOf(nOpinion));
         }
         catch (Exception exception) {
@@ -2836,6 +2844,9 @@ public class Civilization {
 
     public final void setRelationD_AtWar(int iID) {
         try {
+            if (this.civGD.relation == null) {
+                this.civGD.relation = new java.util.concurrent.ConcurrentHashMap<Integer, Float>();
+            }
             this.civGD.relation.put(iID, Float.valueOf(GameValues.gvDiplomacy.RELATION_AT_WAR));
         }
         catch (Exception exception) {
