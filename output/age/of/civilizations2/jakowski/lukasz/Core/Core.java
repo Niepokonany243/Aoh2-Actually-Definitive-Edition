@@ -2428,6 +2428,27 @@ public class Core {
                 this.lWars.add(tempSavedGame_7.lWars.get(i));
             }
             this.iWarsSize = this.lWars.size();
+            // The war list is authoritative on load: diplomatic relations can be
+            // missing the at-war entries (a war declared for a civilization whose
+            // relations map was absent never stored them), which made every war
+            // silently disappear after loading a save.
+            for (int w = 0; w < this.lWars.size(); ++w) {
+                War_GameData war = this.lWars.get(w);
+                for (int a = 0; a < war.getAggressorsSize(); ++a) {
+                    int aggr = war.getAggressorID(a).getCivID();
+                    if (aggr <= 0) continue;
+                    for (int dd = 0; dd < war.getDefendersSize(); ++dd) {
+                        int def = war.getDefenderID(dd).getCivID();
+                        if (def <= 0 || aggr == def) continue;
+                        try {
+                            if ((int)this.getCivRelationOfCivB(aggr, def) > GameValues.gvDiplomacy.RELATION_AT_WAR) {
+                                this.getCiv(aggr).setRelationD_AtWar(def);
+                                this.getCiv(def).setRelationD_AtWar(aggr);
+                            }
+                        } catch (Exception ignore) {}
+                    }
+                }
+            }
             fileReadData_7 = null;
         }
         catch (Exception ex) {
@@ -2644,6 +2665,34 @@ public class Core {
             GameCalendar.AI_AGGRESSIVENESS = tempDataSav.AI_AGGRESSIVENESS;
         }
         catch (Exception ex) {
+            CFG.exceptionStack(ex);
+        }
+        this.debugRelationsAfterLoad();
+    }
+
+    /** Diagnostics: what the save actually restored for wars and diplomatic relations. */
+    public final void debugRelationsAfterLoad() {
+        if (!CFG.LOGs) return;
+        try {
+            int nullRel = 0, entries = 0, atWarPairs = 0;
+            int n = this.getCivsSize();
+            for (int i = 0; i < n; ++i) {
+                if (this.getCiv(i).civGD.relation == null) {
+                    ++nullRel;
+                    continue;
+                }
+                entries += this.getCiv(i).civGD.relation.size();
+            }
+            int scan = Math.min(n, 400);
+            for (int a = 1; a < scan; ++a) {
+                for (int b = a + 1; b < scan; ++b) {
+                    if ((int)this.getCivRelationOfCivB(a, b) == age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvDiplomacy.RELATION_AT_WAR) {
+                        ++atWarPairs;
+                    }
+                }
+            }
+            CFG.LOG("WARDBG", "civs=" + n + " wars=" + this.iWarsSize + " nullRelationCivs=" + nullRel + " relationEntries=" + entries + " atWarPairs(first400)=" + atWarPairs);
+        } catch (Exception ex) {
             CFG.exceptionStack(ex);
         }
     }
