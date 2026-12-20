@@ -7475,19 +7475,22 @@ public class AIPlaystyle {
         boolean forcedPeace = this.isForcedPeaceDisband(nCivID);
         boolean logDisband = (CFG.DEBUG_LOG_AI || CFG.LOGs) && this.shouldLogDebug(nCivID, 25);
         Civilization civLog = CFG.core.getCiv(nCivID);
+        // At peace an over-budget army is demobilised even if the AI has no
+        // movement points or a no-disband timer: idle upkeep is pure waste.
+        boolean peaceForce = GameValues.gvAiArmy.PEACE_DISBAND_ENABLED && !civLog.isAtWarC() && !civLog.civGD.civPlans.isPreparingForTheWar();
         if (civLog.isAtWarC() || civLog.civGD.civPlans.isPreparingForTheWar() || GameCalendar.TURNID - civLog.civGD.iLastWarTurnID < 3) {
             if (logDisband) {
                 CFG.aiLog("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " SKIP stillWar atWar=" + civLog.isAtWarC() + " preparing=" + civLog.civGD.civPlans.isPreparingForTheWar() + " turnsSinceWar=" + (GameCalendar.TURNID - civLog.civGD.iLastWarTurnID) + " enemies=" + civLog.isAtWarWithCivs.size());
             }
             return;
         }
-        if (!forcedPeace && (civLog.civGD.aiNoDisbandUntilTurnID >= GameCalendar.TURNID || civLog.getRegroupArmySize() > 0 || civLog.civGD.recruitArmySize > 0)) {
+        if (!forcedPeace && !peaceForce && (civLog.civGD.aiNoDisbandUntilTurnID >= GameCalendar.TURNID || civLog.getRegroupArmySize() > 0 || civLog.civGD.recruitArmySize > 0)) {
             if (logDisband) {
                 CFG.aiLog("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " BLOCK noDisbandTimer=" + civLog.civGD.aiNoDisbandUntilTurnID + " regroup=" + civLog.getRegroupArmySize() + " recruit=" + civLog.civGD.recruitArmySize);
             }
             return;
         }
-        if (civLog.getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)civLog.getIdeology()).COST_OF_DISBAND) {
+        if (peaceForce || civLog.getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)civLog.getIdeology()).COST_OF_DISBAND) {
             boolean atWar = false;
             if ((civLog.isAtWarC() || civLog.civGD.civPlans.isPreparingForTheWar()) && civLog.iBudget > 0 && civLog.getGold() + (long)(civLog.iBudget * 3) > 0L) {
                 atWar = true;
@@ -7504,9 +7507,9 @@ public class AIPlaystyle {
             int budgetForArmyisOver = (int)Math.abs((float)CFG.core.getCiv((int)nCivID).iBudget * militarySpendTarget - (float)CFG.core.getCiv((int)nCivID).iBudget * CFG.core.getCiv((int)nCivID).iMilitaryUpkeep_PERC);
             if (CFG.core.getCiv((int)nCivID).iMilitaryUpkeep_Total > disbandTrigger) {
                 if (logDisband) {
-                    CFG.aiLog("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " DISBAND upkeep=" + civLog.iMilitaryUpkeep_Total + " trigger=" + disbandTrigger + " budget=" + civLog.iBudget + " spendTarget=" + militarySpendTarget + " forced=" + forcedPeace + " movem=" + civLog.getMovemPoints());
+                    CFG.aiLog("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " DISBAND upkeep=" + civLog.iMilitaryUpkeep_Total + " trigger=" + disbandTrigger + " budget=" + civLog.iBudget + " spendTarget=" + militarySpendTarget + " forced=" + forcedPeace + " peaceForce=" + peaceForce + " movem=" + civLog.getMovemPoints());
                 }
-                if (forcedPeace) {
+                if (forcedPeace || peaceForce) {
                     this.armyOverBudget_Disband_ForcedPeace(nCivID, Math.max(1, (int)Math.ceil((float)CFG.core.getCiv((int)nCivID).iMilitaryUpkeep_Total - (float)CFG.core.getCiv((int)nCivID).iBudget * militarySpendTarget)));
                     return;
                 }
@@ -7584,11 +7587,24 @@ public class AIPlaystyle {
     private void armyOverBudget_Disband_ForcedPeace(int nCivID, int budgetOver) {
         Civilization civ = CFG.core.getCiv(nCivID);
         ArrayList<AI_ArmyUpkeep> armies = new ArrayList<AI_ArmyUpkeep>();
-        for (int i = 0; i < civ.armiesPositionSize; ++i) {
-            armies.add(new AI_ArmyUpkeep(nCivID, civ.armiesPosition.get(i)));
+        // Scan the civ's provinces directly: armiesPosition is a per-turn AI cache
+        // and was empty in some turns, which made the forced disband silently do
+        // nothing despite an over-budget army.
+        for (int i = 0; i < civ.getNumOfProvs(); ++i) {
+            int provID = civ.getProvID(i);
+            if (CFG.core.getProv(provID).getArmyCivID1(nCivID) <= 0L) continue;
+            armies.add(new AI_ArmyUpkeep(nCivID, provID));
         }
         for (int i = 0; i < civ.getArmyInAnotherProvinceSize(); ++i) {
-            armies.add(new AI_ArmyUpkeep(nCivID, civ.getArmyInAnotherProviP(i)));
+            int provID = civ.getArmyInAnotherProviP(i);
+            boolean duplicate = false;
+            for (int k = 0; k < armies.size(); ++k) {
+                if (armies.get(k).iProvinceID == provID) {
+                    duplicate = true;
+                    break;
+                }
+            }
+            if (!duplicate) armies.add(new AI_ArmyUpkeep(nCivID, provID));
         }
         for (int i = armies.size() - 1; i >= 0; --i) {
             if (armies.get(i).iCost > 0 && CFG.core.getProv(armies.get(i).iProvinceID).getArmyCivID1(nCivID) > 0L) continue;
@@ -7624,8 +7640,8 @@ public class AIPlaystyle {
                 armies.remove(bestID);
             }
         }
-        if (CFG.DEBUG_LOG_AI && (totalDisbanded > 0L || remaining > 0L)) {
-            CFG.aiLog("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " FORCED DISBAND units=" + totalDisbanded + " provinces=" + provincesTouched + " remainingOverTarget=" + remaining + " movem=" + civ.getMovemPoints());
+        if ((CFG.DEBUG_LOG_AI || CFG.LOGs) && (totalDisbanded > 0L || remaining > 0L)) {
+            CFG.aiLog("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " FORCED DISBAND units=" + totalDisbanded + " provinces=" + provincesTouched + " remainingOverTarget=" + remaining + " armiesAvail=" + armies.size() + " movem=" + civ.getMovemPoints());
         }
     }
 

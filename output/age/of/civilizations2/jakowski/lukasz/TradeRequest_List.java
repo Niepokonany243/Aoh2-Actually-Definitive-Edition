@@ -20,8 +20,12 @@ implements Serializable {
     public boolean proclaimIndependence = false;
     public boolean militaryAccess = false;
     // Sandbox-only offers: make the two countries enter the same alliance / union.
+    // The lists are optional extra countries to include; empty means the two
+    // countries taking part in the trade.
     public boolean joinAlliance = false;
     public boolean formUnion = false;
+    public List<Integer> lJoinAllianceCivID = new ArrayList<Integer>();
+    public List<Integer> lFormUnionCivID = new ArrayList<Integer>();
     public List<Integer> lSanctionCivID = new ArrayList<Integer>();
     public int iSanctionTurns = 250;
 }

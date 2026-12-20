@@ -6928,6 +6928,38 @@ public class CFG {
                             CFG.tradeRequest.listRight.lSanctionCivID.add(selectedCivID);
                             CFG.tradeRequest.listRight.iSanctionTurns = 250;
                         }
+                    }
+                    else if (Menu_InGame_TradeRequest_SelectCiv.typeOfAction == Menu_InGame_SelectProvinces.TypeOfAction.TRADE_LEFT_ALLIANCE) {
+                        if (CFG.tradeRequest.listLEFT.lJoinAllianceCivID.contains(selectedCivID)) {
+                            CFG.tradeRequest.listLEFT.lJoinAllianceCivID.remove((Integer)selectedCivID);
+                        } else {
+                            CFG.tradeRequest.listLEFT.lJoinAllianceCivID.add(selectedCivID);
+                            CFG.tradeRequest.listLEFT.joinAlliance = true;
+                        }
+                    }
+                    else if (Menu_InGame_TradeRequest_SelectCiv.typeOfAction == Menu_InGame_SelectProvinces.TypeOfAction.TRADE_RIGHT_ALLIANCE) {
+                        if (CFG.tradeRequest.listRight.lJoinAllianceCivID.contains(selectedCivID)) {
+                            CFG.tradeRequest.listRight.lJoinAllianceCivID.remove((Integer)selectedCivID);
+                        } else {
+                            CFG.tradeRequest.listRight.lJoinAllianceCivID.add(selectedCivID);
+                            CFG.tradeRequest.listRight.joinAlliance = true;
+                        }
+                    }
+                    else if (Menu_InGame_TradeRequest_SelectCiv.typeOfAction == Menu_InGame_SelectProvinces.TypeOfAction.TRADE_LEFT_UNION) {
+                        if (CFG.tradeRequest.listLEFT.lFormUnionCivID.contains(selectedCivID)) {
+                            CFG.tradeRequest.listLEFT.lFormUnionCivID.remove((Integer)selectedCivID);
+                        } else {
+                            CFG.tradeRequest.listLEFT.lFormUnionCivID.add(selectedCivID);
+                            CFG.tradeRequest.listLEFT.formUnion = true;
+                        }
+                    }
+                    else if (Menu_InGame_TradeRequest_SelectCiv.typeOfAction == Menu_InGame_SelectProvinces.TypeOfAction.TRADE_RIGHT_UNION) {
+                        if (CFG.tradeRequest.listRight.lFormUnionCivID.contains(selectedCivID)) {
+                            CFG.tradeRequest.listRight.lFormUnionCivID.remove((Integer)selectedCivID);
+                        } else {
+                            CFG.tradeRequest.listRight.lFormUnionCivID.add(selectedCivID);
+                            CFG.tradeRequest.listRight.formUnion = true;
+                        }
                     } else {
                         handled = false;
                     }

@@ -1930,6 +1930,82 @@ public class GameManager {
         }
     }
 
+    /**
+     * Sandbox: puts all selected countries into one alliance. When fewer than two
+     * countries are selected, the two trade partners are used instead.
+     */
+    private static void applySandboxAlliance(java.util.List<Integer> civs, int iCivID, int iFromCivID) {
+        java.util.List<Integer> unique = uniqueAliveCivs(civs);
+        if (unique.isEmpty()) {
+            // Nothing picked: the offer applies to the two trade partners.
+            unique.add(Integer.valueOf(iCivID));
+            unique.add(Integer.valueOf(iFromCivID));
+        }
+        if (unique.size() < 2) return;
+        // Forced: an alliance cannot coexist with a war between the same civs.
+        for (int i = 0; i < unique.size(); ++i) {
+            for (int j = i + 1; j < unique.size(); ++j) {
+                int a = unique.get(i).intValue();
+                int b = unique.get(j).intValue();
+                if (CFG.core.getCivsAtWar(a, b)) {
+                    CFG.core.acceptPeaceOffer(a, b, GameValues.gvPeaceTreaty.PEACE_TREATY_DEFAULT_DURATION + 1);
+                }
+            }
+        }
+        int base = unique.get(0).intValue();
+        for (int i = 1; i < unique.size(); ++i) {
+            int next = unique.get(i).intValue();
+            if (next == base) continue;
+            GameManager.acceptAllianceProposal(next, base);
+        }
+        if (CFG.LOGs) CFG.LOG("SANDBOX", "trade alliance applied civs=" + unique + " base=" + base);
+    }
+
+    /**
+     * Sandbox: merges all selected countries into one union. The merge keeps the
+     * player or the larger country, so the survivor is followed after each step.
+     */
+    private static void applySandboxUnion(java.util.List<Integer> civs, int iCivID, int iFromCivID) {
+        java.util.List<Integer> unique = uniqueAliveCivs(civs);
+        if (unique.isEmpty()) {
+            // Nothing picked: the offer applies to the two trade partners.
+            unique.add(Integer.valueOf(iCivID));
+            unique.add(Integer.valueOf(iFromCivID));
+        }
+        if (unique.size() < 2) return;
+        // Forced: createUnionCivs refuses while the two are at war, so end it first.
+        for (int i = 0; i < unique.size(); ++i) {
+            for (int j = i + 1; j < unique.size(); ++j) {
+                int a = unique.get(i).intValue();
+                int b = unique.get(j).intValue();
+                if (CFG.core.getCivsAtWar(a, b)) {
+                    CFG.core.acceptPeaceOffer(a, b, GameValues.gvPeaceTreaty.PEACE_TREATY_DEFAULT_DURATION + 1);
+                }
+            }
+        }
+        int base = unique.get(0).intValue();
+        for (int i = 1; i < unique.size(); ++i) {
+            int next = unique.get(i).intValue();
+            if (next == base) continue;
+            GameManager.acceptUnionProposal(next, base);
+            if (CFG.core.getCiv(base).getNumOfProvs() <= 0 && CFG.core.getCiv(next).getNumOfProvs() > 0) {
+                base = next;
+            }
+        }
+        if (CFG.LOGs) CFG.LOG("SANDBOX", "trade union applied civs=" + unique + " survivor=" + base);
+    }
+
+    private static java.util.List<Integer> uniqueAliveCivs(java.util.List<Integer> civs) {
+        java.util.LinkedHashSet<Integer> unique = new java.util.LinkedHashSet<Integer>();
+        for (int i = 0; i < civs.size(); ++i) {
+            int civID = civs.get(i).intValue();
+            if (civID <= 0 || civID >= CFG.core.getCivsSize()) continue;
+            if (CFG.core.getCiv(civID).getNumOfProvs() <= 0) continue;
+            unique.add(Integer.valueOf(civID));
+        }
+        return new java.util.ArrayList<Integer>(unique);
+    }
+
     public static final void declineUnionProposal(int iCivID, int iFromCivID) {
         CFG.core.getCiv((int)iFromCivID).getCivDiploGD().messageBox.addMessage(new Message_Union_Refused(iCivID, 0));
     }
@@ -2949,13 +3025,21 @@ public class GameManager {
         int tempCiv0;
         long tempArmy0;
         int i;
-        // Sandbox-only: bring the two countries into one alliance / union.
+        // Sandbox-only: the selected countries are brought into one alliance /
+        // union. With nothing selected the two countries taking part in the
+        // trade are used instead.
         if (CFG.SANDBOX_MODE) {
             if (tradeRequest.listLEFT.joinAlliance || tradeRequest.listRight.joinAlliance) {
-                GameManager.acceptAllianceProposal(iCivID, iFromCivID);
+                java.util.List<Integer> allianceCivs = new java.util.ArrayList<Integer>();
+                if (tradeRequest.listLEFT.joinAlliance) allianceCivs.addAll(tradeRequest.listLEFT.lJoinAllianceCivID);
+                if (tradeRequest.listRight.joinAlliance) allianceCivs.addAll(tradeRequest.listRight.lJoinAllianceCivID);
+                GameManager.applySandboxAlliance(allianceCivs, iCivID, iFromCivID);
             }
             if (tradeRequest.listLEFT.formUnion || tradeRequest.listRight.formUnion) {
-                GameManager.acceptUnionProposal(iCivID, iFromCivID);
+                java.util.List<Integer> unionCivs = new java.util.ArrayList<Integer>();
+                if (tradeRequest.listLEFT.formUnion) unionCivs.addAll(tradeRequest.listLEFT.lFormUnionCivID);
+                if (tradeRequest.listRight.formUnion) unionCivs.addAll(tradeRequest.listRight.lFormUnionCivID);
+                GameManager.applySandboxUnion(unionCivs, iCivID, iFromCivID);
             }
         }
         if (tradeRequest.listLEFT.militaryAccess) {

@@ -261,6 +261,24 @@ public class Menu_InGame_TradeRequest extends Menu {
                     });
                     break;
                 }
+                case OFFER_ALLIANCE:
+                case OFFER_UNION: {
+                    java.util.List<Integer> targetList = selectedOffer == OFFER_ALLIANCE
+                        ? (isLeft ? CFG.tradeRequest.listLEFT.lJoinAllianceCivID : CFG.tradeRequest.listRight.lJoinAllianceCivID)
+                        : (isLeft ? CFG.tradeRequest.listLEFT.lFormUnionCivID : CFG.tradeRequest.listRight.lFormUnionCivID);
+                    String targetText = targetList.size() > 0 ? targetList.size() + " " + CFG.lang.get("Civilizations") : CFG.lang.get("ClickToSelect");
+                    menuElements.add(new ButtonStats(CFG.lang.get("Target") + ": " + targetText, CFG.PADD * 2, 2, centerDetailY, colW, CFG.BUTTON_H * 3 / 4, true) {
+                        @Override
+                        public int getPosXE() { return centerX; }
+                        @Override
+                        public int getWidthE() { return colW; }
+                        @Override
+                        public void actionElem(int iID) {
+                            openCivSelection(selectedOffer, isLeft);
+                        }
+                    });
+                    break;
+                }
                 case OFFER_PROVINCES: {
                     int numProvinces = (isLeft ? CFG.tradeRequest.listLEFT.lProvinces : CFG.tradeRequest.listRight.lProvinces).size();
                     String provText = numProvinces > 0 ? CFG.lang.get("Provinces") + ": " + numProvinces : CFG.lang.get("ClickToSelect");
@@ -279,8 +297,6 @@ public class Menu_InGame_TradeRequest extends Menu {
                 case OFFER_DEFENSIVEPACT:
                 case OFFER_NONAGGRESSION:
                 case OFFER_INDEPENDENCE:
-                case OFFER_ALLIANCE:
-                case OFFER_UNION:
                 case OFFER_MILITARYACCESS: {
                     menuElements.add(new ButtonStats(CFG.lang.get("ToggleOnOff"), CFG.PADD * 2, 2, centerDetailY, colW, CFG.BUTTON_H * 3 / 4, true) {
                         @Override
@@ -617,6 +633,12 @@ public class Menu_InGame_TradeRequest extends Menu {
                 break;
             case OFFER_SANCTIONS:
                 actionType = isLeft ? Menu_InGame_SelectProvinces.TypeOfAction.TRADE_LEFT_SANCTION : Menu_InGame_SelectProvinces.TypeOfAction.TRADE_RIGHT_SANCTION;
+                break;
+            case OFFER_ALLIANCE:
+                actionType = isLeft ? Menu_InGame_SelectProvinces.TypeOfAction.TRADE_LEFT_ALLIANCE : Menu_InGame_SelectProvinces.TypeOfAction.TRADE_RIGHT_ALLIANCE;
+                break;
+            case OFFER_UNION:
+                actionType = isLeft ? Menu_InGame_SelectProvinces.TypeOfAction.TRADE_LEFT_UNION : Menu_InGame_SelectProvinces.TypeOfAction.TRADE_RIGHT_UNION;
                 break;
         }
         if (actionType != null) {

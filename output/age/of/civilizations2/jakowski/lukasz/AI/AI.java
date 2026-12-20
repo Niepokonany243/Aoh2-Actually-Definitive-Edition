@@ -393,8 +393,15 @@ public class AI {
                 for (int d = 0; d < war.getDefendersSize(); ++d) {
                     int def = war.getDefenderID(d).getCivID();
                     if (def <= 0 || aggr == def) continue;
-                    CFG.core.getCiv(aggr).isAtWarWithCivs.add(def);
-                    CFG.core.getCiv(def).isAtWarWithCivs.add(aggr);
+                    // A country with no provinces left cannot be fought any more;
+                    // counting it as an enemy kept the war flag on forever, which
+                    // blocked peace-time army disbanding.
+                    if (CFG.core.getCiv(def).getNumOfProvs() > 0) {
+                        CFG.core.getCiv(aggr).isAtWarWithCivs.add(def);
+                    }
+                    if (CFG.core.getCiv(aggr).getNumOfProvs() > 0) {
+                        CFG.core.getCiv(def).isAtWarWithCivs.add(aggr);
+                    }
                 }
             }
         }
