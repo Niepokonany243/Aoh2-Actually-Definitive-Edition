@@ -6127,6 +6127,40 @@ lbl94:
         CFG.core.getCiv((int)iCivB).getCivDiploGD().messageBox.removeMessage_TypeFrom(iCivA, MessageType.WE_CAN_SIGN_PEACE_STATUS_QUO);
         CFG.historyManager.addHistoryLog(new HistoryLog_Peace(iCivA, iCivB));
         this.setCivTruce(iCivA, iCivB, nTruceNumOfTurns);
+        this.returnOccupiedProvinces_AfterPeace(iCivA, iCivB);
+    }
+
+    /**
+     * Peace gives back the provinces each side occupied from the other. The army
+     * cleanup in the peace menu only moves armies out of provinces the enemy
+     * actually owns - an occupied province already counts as the occupier's own,
+     * so without this the ex-enemy's army stayed put and the province stayed
+     * occupied after the war ended.
+     */
+    private final void returnOccupiedProvinces_AfterPeace(int iCivA, int iCivB) {
+        this.returnOccupiedProvinces_AfterPeace_Of(iCivA, iCivB);
+        this.returnOccupiedProvinces_AfterPeace_Of(iCivB, iCivA);
+    }
+
+    private final void returnOccupiedProvinces_AfterPeace_Of(int occupier, int owner) {
+        if (occupier <= 0 || owner <= 0 || occupier == owner) return;
+        if (this.getCivsAtWar(occupier, owner)) return;
+        Civilization civ = this.getCiv(occupier);
+        for (int i = civ.getNumOfProvs() - 1; i >= 0; --i) {
+            int provID = civ.getProvID(i);
+            Province province = this.getProv(provID);
+            if (province.getCivId() != occupier) continue;
+            if (province.getTrueOwnerOfProv() != owner) continue;
+            long occupierArmy = province.getArmyCivID1(occupier);
+            long ownerArmy = province.getArmyCivID1(owner);
+            province.updateArmy4(0);
+            province.updateArmy4(owner, 0);
+            province.setCivId(owner, false);
+            province.updateArmy4(owner, ownerArmy);
+            if (occupierArmy > 0) {
+                CFG.gameAction.accessLost_MoveArmyToClosetsProvince(occupier, provID, occupierArmy);
+            }
+        }
     }
 
     public final boolean canDeclareWar_TribalColonize_NeedsToBorder(int iAgressorCivID, int iCivB) {

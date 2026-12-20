@@ -109,6 +109,9 @@ public class MapModesManager {
     public static int VIEW_ASSIMILATIONS_MODE = -1;
     public static int VIEW_WARS_MODE = -1;
     public boolean viewConfig = false;
+    // Reused between frames: occupied provinces collected while the diplomacy
+    // view walks the visible provinces, instead of a second full scan.
+    private static final com.badlogic.gdx.utils.IntArray occupiedInView = new com.badlogic.gdx.utils.IntArray();
     public static long POPULATION_MIN = 1L;
     public static long POPULATION_MAX = 1L;
     public static long DEATHS_MAX = 1L;
@@ -425,13 +428,17 @@ public class MapModesManager {
                 int lastCivID = -1;
                 boolean lastMet = false;
                 float[] discoC = CFG.settingsGD.COLOR_DISCOVERY_FLOAT;
+                age.of.civilizations2.jakowski.lukasz.Player player = CFG.core.getPlayer(CFG.PLAYER_TURN_ID);
+                com.badlogic.gdx.utils.IntArray occupied = occupiedInView;
+                occupied.clear();
                 for (int i = 0; i < CFG.core.sortedPIV.size; ++i) {
                     int provinceID = CFG.core.sortedPIV.get(i);
                     Province province = CFG.core.getProv(provinceID);
-                    boolean met = CFG.getMetProv(provinceID);
+                    boolean met = player.getMetProv(provinceID);
                     if (met) {
                         int civID = province.getCivId();
                         if (civID > 0) {
+                            if (province.getTrueOwnerOfProv() != civID) occupied.add(provinceID);
                             if (civID != lastCivID || !lastMet) {
                                 if (civID == nActiveCivID) {
                                     oSB.setColor(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getB(), CFG.ALPHA_DIPLOMACY);
@@ -477,11 +484,8 @@ public class MapModesManager {
                     lastMet = met;
                 }
                 oSB.setShader(AoCGame.shaderAlpha3);
-                for (int i = 0; i < CFG.core.sortedPIV.size; ++i) {
-                    int provinceID = CFG.core.sortedPIV.get(i);
-                    Province province = CFG.core.getProv(provinceID);
-                    if (province.getCivId() <= 0 || !CFG.getMetProv(provinceID)) continue;
-                    province.drawOccupiedProv(oSB);
+                for (int i = 0; i < occupied.size; ++i) {
+                    CFG.core.getProv(occupied.get(i)).drawOccupiedProv(oSB);
                 }
                 oSB.setShader(AoCGame.shaderDef);
             }
@@ -499,11 +503,14 @@ public class MapModesManager {
                 }
                 int nActiveCivID = CFG.core.getActiveProvID() >= 0 && !CFG.core.getProv(CFG.core.getActiveProvID()).getSeaProv() && CFG.core.getProv(CFG.core.getActiveProvID()).getCivId() > 0 ? CFG.core.getProv(CFG.core.getActiveProvID()).getCivId() : CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId();
                 int lastCivID = -1;
+                com.badlogic.gdx.utils.IntArray occupied = occupiedInView;
+                occupied.clear();
                 for (int i = 0; i < CFG.core.sortedPIV.size; ++i) {
                     int provinceID = CFG.core.sortedPIV.get(i);
                     Province province = CFG.core.getProv(provinceID);
                     int civID = province.getCivId();
                     if (civID <= 0) continue;
+                    if (province.getTrueOwnerOfProv() != civID) occupied.add(provinceID);
                     if (civID != lastCivID) {
                         if (civID == nActiveCivID) {
                             oSB.setColor(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getR(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getG(), CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES.getB(), CFG.ALPHA_DIPLOMACY);
@@ -540,11 +547,8 @@ public class MapModesManager {
                     province.drawLandProv(oSB);
                 }
                 oSB.setShader(AoCGame.shaderAlpha3);
-                for (int i = 0; i < CFG.core.sortedPIV.size; ++i) {
-                    int provinceID = CFG.core.sortedPIV.get(i);
-                    Province province = CFG.core.getProv(provinceID);
-                    if (province.getCivId() <= 0) continue;
-                    province.drawOccupiedProv(oSB);
+                for (int i = 0; i < occupied.size; ++i) {
+                    CFG.core.getProv(occupied.get(i)).drawOccupiedProv(oSB);
                 }
                 oSB.setShader(AoCGame.shaderDef);
             }

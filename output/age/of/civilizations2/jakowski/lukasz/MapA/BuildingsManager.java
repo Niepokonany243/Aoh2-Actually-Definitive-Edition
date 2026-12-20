@@ -614,12 +614,12 @@ public class BuildingsManager {
     }
 
     public static final float getPort_IncomeProduction(int nLevel) {
-        try {
-            return GameValues.gvBuildingPort.PORT_INCOME_PRODUCTION[nLevel];
-        }
-        catch (Exception e) {
-            return 0.0f;
-        }
+        // Called once per province per income update (and nLevel is -1 for most
+        // provinces), so an out-of-range index must not throw: building and
+        // throwing an exception here dominated the budget update.
+        float[] values = GameValues.gvBuildingPort.PORT_INCOME_PRODUCTION;
+        if (nLevel < 0 || nLevel >= values.length) return 0.0f;
+        return values[nLevel];
     }
 
     public static final boolean canBuildPort(int nProvinceID) {
@@ -1085,12 +1085,9 @@ public class BuildingsManager {
     }
 
     public static final float getWorkshop_IncomeProduction(int nLevel) {
-        try {
-            return GameValues.gvBuildingWorkshop.WORKSHOP_INCOME_PRODUCTION[nLevel];
-        }
-        catch (Exception e) {
-            return GameValues.gvBuildingWorkshop.WORKSHOP_INCOME_PRODUCTION[GameValues.gvBuildingWorkshop.WORKSHOP_INCOME_PRODUCTION.length - 1];
-        }
+        float[] values = GameValues.gvBuildingWorkshop.WORKSHOP_INCOME_PRODUCTION;
+        if (nLevel < 0 || nLevel >= values.length) return values[values.length - 1];
+        return values[nLevel];
     }
 
     public static final boolean constructWorkshop(int nProvinceID, int nCivID) {
@@ -1206,12 +1203,9 @@ public class BuildingsManager {
     }
 
     public static final float getMarket_IncomeTaxation(int nLevel) {
-        try {
-            return GameValues.gvBuildingMarket.MARKET_INCOME_TAXATION[nLevel];
-        }
-        catch (Exception e) {
-            return GameValues.gvBuildingMarket.MARKET_INCOME_TAXATION[GameValues.gvBuildingMarket.MARKET_INCOME_TAXATION.length - 1];
-        }
+        float[] values = GameValues.gvBuildingMarket.MARKET_INCOME_TAXATION;
+        if (nLevel < 0 || nLevel >= values.length) return values[values.length - 1];
+        return values[nLevel];
     }
 
     public static final boolean constructMarket(int nProvinceID, int nCivID) {
@@ -1292,12 +1286,9 @@ public class BuildingsManager {
     }
 
     public static final float getSupply_Bonus(int nLevel) {
-        try {
-            return GameValues.gvBuildingSupplyCamp.SUPPLY_BONUS[nLevel];
-        }
-        catch (Exception e) {
-            return GameValues.gvBuildingSupplyCamp.SUPPLY_BONUS[GameValues.gvBuildingSupplyCamp.SUPPLY_BONUS.length - 1];
-        }
+        float[] values = GameValues.gvBuildingSupplyCamp.SUPPLY_BONUS;
+        if (nLevel < 0 || nLevel >= values.length) return values[values.length - 1];
+        return values[nLevel];
     }
 
     public static final int getSupply_BuildMovementCost(int nLevel) {
