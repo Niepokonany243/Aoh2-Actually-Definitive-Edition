@@ -597,9 +597,11 @@ public class Menu_InGame_TradeRequest extends Menu {
                 break;
             case OFFER_ALLIANCE:
                 list.joinAlliance = !list.joinAlliance;
+                if (!list.joinAlliance) list.lJoinAllianceCivID.clear();
                 break;
             case OFFER_UNION:
                 list.formUnion = !list.formUnion;
+                if (!list.formUnion) list.lFormUnionCivID.clear();
                 break;
             case OFFER_DECLAREWAR:
                 clearOffer(offerType, isLeft);
@@ -642,6 +644,9 @@ public class Menu_InGame_TradeRequest extends Menu {
                 break;
         }
         if (actionType != null) {
+            // Do not let a target picked for an earlier offer leak into this one:
+            // the civ selector must use the province actually clicked.
+            CFG.MANAGE_DIPLOMACY_CUSTOMIZE_ALLIANCE_ID = -1;
             CFG.core.getPlayer(CFG.PLAYER_TURN_ID).iACTIVE_VIEW_MODE = CFG.mapModesManager.getActiveMapModeID();
             CFG.mapModesManager.disableAllViews();
             CFG.core.setActiveProvID(-1);

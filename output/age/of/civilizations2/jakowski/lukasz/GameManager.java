@@ -1941,7 +1941,10 @@ public class GameManager {
             unique.add(Integer.valueOf(iCivID));
             unique.add(Integer.valueOf(iFromCivID));
         }
-        if (unique.size() < 2) return;
+        if (unique.size() < 2) {
+            if (CFG.LOGs) CFG.LOG("SANDBOX", "trade alliance skipped: " + unique.size() + " civ(s) " + unique);
+            return;
+        }
         // Forced: an alliance cannot coexist with a war between the same civs.
         for (int i = 0; i < unique.size(); ++i) {
             for (int j = i + 1; j < unique.size(); ++j) {
@@ -1972,7 +1975,10 @@ public class GameManager {
             unique.add(Integer.valueOf(iCivID));
             unique.add(Integer.valueOf(iFromCivID));
         }
-        if (unique.size() < 2) return;
+        if (unique.size() < 2) {
+            if (CFG.LOGs) CFG.LOG("SANDBOX", "trade union skipped: " + unique.size() + " civ(s) " + unique);
+            return;
+        }
         // Forced: createUnionCivs refuses while the two are at war, so end it first.
         for (int i = 0; i < unique.size(); ++i) {
             for (int j = i + 1; j < unique.size(); ++j) {

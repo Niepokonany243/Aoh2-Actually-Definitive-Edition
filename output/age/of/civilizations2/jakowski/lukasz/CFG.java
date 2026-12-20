@@ -6861,13 +6861,17 @@ public class CFG {
                     return;
                 }
                 case TRADE_REQUEST_SELECT_CIV: {
-                    int selectedCivID = CFG.MANAGE_DIPLOMACY_CUSTOMIZE_ALLIANCE_ID;
+                    // The clicked province is the source of truth; the manage-diplomacy
+                    // id is only a fallback (it used to be stale from an earlier pick,
+                    // which added the wrong country to the offer).
+                    int selectedCivID = CFG.core.getActiveProvID() >= 0 ? CFG.core.getProv(CFG.core.getActiveProvID()).getCivId() : -1;
                     if (selectedCivID <= 0) {
-                        selectedCivID = CFG.core.getActiveProvID() >= 0 ? CFG.core.getProv(CFG.core.getActiveProvID()).getCivId() : -1;
+                        selectedCivID = CFG.MANAGE_DIPLOMACY_CUSTOMIZE_ALLIANCE_ID;
                     }
                     if (selectedCivID <= 0) {
                         return;
                     }
+                    System.out.println("TRADE_DEBUG: select civ=" + selectedCivID + " prov=" + CFG.core.getActiveProvID() + " action=" + Menu_InGame_TradeRequest_SelectCiv.typeOfAction);
                     boolean handled = true;
                     if (Menu_InGame_TradeRequest_SelectCiv.typeOfAction == Menu_InGame_SelectProvinces.TypeOfAction.TRADE_LEFT_DECLAREWAR) {
                         if (CFG.tradeRequest.listLEFT.lDeclareWarOnCivID.contains(selectedCivID)) {
