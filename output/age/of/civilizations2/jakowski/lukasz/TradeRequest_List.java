@@ -19,6 +19,9 @@ implements Serializable {
     public boolean nonAggressionPact = false;
     public boolean proclaimIndependence = false;
     public boolean militaryAccess = false;
+    // Sandbox-only offers: make the two countries enter the same alliance / union.
+    public boolean joinAlliance = false;
+    public boolean formUnion = false;
     public List<Integer> lSanctionCivID = new ArrayList<Integer>();
     public int iSanctionTurns = 250;
 }

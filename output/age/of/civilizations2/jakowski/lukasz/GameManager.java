@@ -2949,6 +2949,15 @@ public class GameManager {
         int tempCiv0;
         long tempArmy0;
         int i;
+        // Sandbox-only: bring the two countries into one alliance / union.
+        if (CFG.SANDBOX_MODE) {
+            if (tradeRequest.listLEFT.joinAlliance || tradeRequest.listRight.joinAlliance) {
+                GameManager.acceptAllianceProposal(iCivID, iFromCivID);
+            }
+            if (tradeRequest.listLEFT.formUnion || tradeRequest.listRight.formUnion) {
+                GameManager.acceptUnionProposal(iCivID, iFromCivID);
+            }
+        }
         if (tradeRequest.listLEFT.militaryAccess) {
             CFG.core.setMilitaryAccess(iCivID, iFromCivID, GameValues.gvDipMilitaryAccess.DIPLOMACY_MAX_NUMBER_OF_TURNS_FOR_MILITARY_ACCESS);
             CFG.historyManager.addHistoryLog(new HistoryLog_HaveMilitartyAccess(iFromCivID, iCivID));

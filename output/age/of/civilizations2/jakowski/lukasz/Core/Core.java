@@ -15118,9 +15118,29 @@ lbl94:
                 else {
                     --this.iAliveCivsCount;
                     this.lCivs.get(civID).civGD.mobilizationLevel = 0;
+                    this.clearTrueOwnerOfDeadCiv(civID);
                 }
             }
         } catch (Exception ex) {}
+    }
+
+    /**
+     * A province whose true owner no longer exists stays flagged as occupied
+     * forever - the stripes never clear and the holder never gets the land.
+     * When a civilization dies, hand those provinces to whoever holds them.
+     */
+    private final void clearTrueOwnerOfDeadCiv(int civID) {
+        try {
+            int size = this.getProvinSize();
+            for (int i = 0; i < size; ++i) {
+                Province province = this.getProv(i);
+                if (province.getTrueOwnerOfProv() != civID) continue;
+                int holder = province.getCivId();
+                province.setTrueOwnerOfProv(holder > 0 ? holder : 0);
+                ProvinceMesh.markDirty(i);
+            }
+        } catch (Exception ex) {
+        }
     }
 
     public final void rebuildAliveCivs() {

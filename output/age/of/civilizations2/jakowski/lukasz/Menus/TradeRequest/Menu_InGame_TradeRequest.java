@@ -50,6 +50,9 @@ public class Menu_InGame_TradeRequest extends Menu {
     private static final int OFFER_PREPAREFORWAR = 8;
     private static final int OFFER_SANCTIONS = 9;
     private static final int OFFER_FIGHT_COALITION_ALL_NEIGHBORS = 10;
+    // Sandbox only: force the two countries into one alliance / union.
+    private static final int OFFER_ALLIANCE = 11;
+    private static final int OFFER_UNION = 12;
 
     public Menu_InGame_TradeRequest() {
         ArrayList<MenuElemUI> menuElements = new ArrayList<MenuElemUI>();
@@ -131,6 +134,14 @@ public class Menu_InGame_TradeRequest extends Menu {
 
         addOfferToggle(menuElements, CFG.lang.get("Sanctions"), leftX, colY, colW,
             CFG.tradeRequest.listLEFT.lSanctionCivID.size() > 0, OFFER_SANCTIONS, true);
+        if (CFG.SANDBOX_MODE) {
+            colY += CFG.BUTTON_H * 3 / 4 + CFG.PADD / 2;
+            addOfferToggle(menuElements, CFG.lang.get("JoinAlliance"), leftX, colY, colW,
+                CFG.tradeRequest.listLEFT.joinAlliance, OFFER_ALLIANCE, true);
+            colY += CFG.BUTTON_H * 3 / 4 + CFG.PADD / 2;
+            addOfferToggle(menuElements, CFG.lang.get("FormUnion"), leftX, colY, colW,
+                CFG.tradeRequest.listLEFT.formUnion, OFFER_UNION, true);
+        }
 
         
         int centerDetailY = tY;
@@ -268,6 +279,8 @@ public class Menu_InGame_TradeRequest extends Menu {
                 case OFFER_DEFENSIVEPACT:
                 case OFFER_NONAGGRESSION:
                 case OFFER_INDEPENDENCE:
+                case OFFER_ALLIANCE:
+                case OFFER_UNION:
                 case OFFER_MILITARYACCESS: {
                     menuElements.add(new ButtonStats(CFG.lang.get("ToggleOnOff"), CFG.PADD * 2, 2, centerDetailY, colW, CFG.BUTTON_H * 3 / 4, true) {
                         @Override
@@ -325,6 +338,14 @@ public class Menu_InGame_TradeRequest extends Menu {
 
         addOfferToggle(menuElements, CFG.lang.get("Sanctions"), rightX, rightColY, colW,
             CFG.tradeRequest.listRight.lSanctionCivID.size() > 0, OFFER_SANCTIONS, false);
+        if (CFG.SANDBOX_MODE) {
+            rightColY += CFG.BUTTON_H * 3 / 4 + CFG.PADD / 2;
+            addOfferToggle(menuElements, CFG.lang.get("JoinAlliance"), rightX, rightColY, colW,
+                CFG.tradeRequest.listRight.joinAlliance, OFFER_ALLIANCE, false);
+            rightColY += CFG.BUTTON_H * 3 / 4 + CFG.PADD / 2;
+            addOfferToggle(menuElements, CFG.lang.get("FormUnion"), rightX, rightColY, colW,
+                CFG.tradeRequest.listRight.formUnion, OFFER_UNION, false);
+        }
 
         
         tY = Math.max(colY + CFG.BUTTON_H * 3 / 4, rightColY + CFG.BUTTON_H * 3 / 4);
@@ -490,7 +511,7 @@ public class Menu_InGame_TradeRequest extends Menu {
     }
 
     private boolean isInstantToggleOffer(int offerType) {
-        return offerType == OFFER_DEFENSIVEPACT || offerType == OFFER_NONAGGRESSION || offerType == OFFER_INDEPENDENCE || offerType == OFFER_MILITARYACCESS || offerType == OFFER_FIGHT_COALITION_ALL_NEIGHBORS;
+        return offerType == OFFER_DEFENSIVEPACT || offerType == OFFER_NONAGGRESSION || offerType == OFFER_INDEPENDENCE || offerType == OFFER_MILITARYACCESS || offerType == OFFER_FIGHT_COALITION_ALL_NEIGHBORS || offerType == OFFER_ALLIANCE || offerType == OFFER_UNION;
     }
 
     private boolean isOfferActive(int offerType, boolean isLeft) {
@@ -505,6 +526,8 @@ public class Menu_InGame_TradeRequest extends Menu {
             case OFFER_NONAGGRESSION: return list.nonAggressionPact;
             case OFFER_INDEPENDENCE: return list.proclaimIndependence;
             case OFFER_MILITARYACCESS: return list.militaryAccess;
+            case OFFER_ALLIANCE: return list.joinAlliance;
+            case OFFER_UNION: return list.formUnion;
             case OFFER_PREPAREFORWAR: return list.lPrepareForWarCivID.size() > 0;
             case OFFER_SANCTIONS: return list.lSanctionCivID.size() > 0;
         }
@@ -555,6 +578,12 @@ public class Menu_InGame_TradeRequest extends Menu {
                 break;
             case OFFER_MILITARYACCESS:
                 list.militaryAccess = !list.militaryAccess;
+                break;
+            case OFFER_ALLIANCE:
+                list.joinAlliance = !list.joinAlliance;
+                break;
+            case OFFER_UNION:
+                list.formUnion = !list.formUnion;
                 break;
             case OFFER_DECLAREWAR:
                 clearOffer(offerType, isLeft);
@@ -631,6 +660,8 @@ public class Menu_InGame_TradeRequest extends Menu {
             case OFFER_MILITARYACCESS: return CFG.lang.get("MilitaryAccess");
             case OFFER_PREPAREFORWAR: return CFG.lang.get("PrepareForWar");
             case OFFER_SANCTIONS: return CFG.lang.get("Sanctions");
+            case OFFER_ALLIANCE: return CFG.lang.get("JoinAlliance");
+            case OFFER_UNION: return CFG.lang.get("FormUnion");
             default: return "";
         }
     }
