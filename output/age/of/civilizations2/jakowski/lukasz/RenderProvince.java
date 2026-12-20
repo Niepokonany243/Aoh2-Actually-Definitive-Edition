@@ -842,9 +842,11 @@ public class RenderProvince {
 
             @Override
             public void drawProvinces(SpriteBatch oSB) {
-                if (ProvinceMesh.canRenderWithColors() && CFG.isAndroid()) {
+                if (ProvinceMesh.canRenderWithColors()) {
                     ProvinceMesh.draw(oSB);
-                    RenderProvince.drawOccupiedProvinces_FogOfWar(oSB);
+                    // The mesh carries the occupied stripes itself; drawing the
+                    // sprite stripes too would double them.
+                    if (CFG.isAndroid()) RenderProvince.drawOccupiedProvinces_FogOfWar(oSB);
                     return;
                 }
                 int lastCivID = -1;
@@ -877,9 +879,11 @@ public class RenderProvince {
 
             @Override
             public void drawProvinces(SpriteBatch oSB) {
-                if (ProvinceMesh.canRenderWithColors() && CFG.isAndroid()) {
+                if (ProvinceMesh.canRenderWithColors()) {
                     ProvinceMesh.draw(oSB);
-                    RenderProvince.drawOccupiedProvinces(oSB);
+                    // The mesh carries the occupied stripes itself; drawing the
+                    // sprite stripes too would double them.
+                    if (CFG.isAndroid()) RenderProvince.drawOccupiedProvinces(oSB);
                     return;
                 }
                 int lastCivID = -1;

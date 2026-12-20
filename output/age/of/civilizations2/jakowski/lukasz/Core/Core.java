@@ -6115,7 +6115,22 @@ lbl94:
         }
     }
 
+    /** Guards the alliance-wide expansion so a peace cannot recurse into itself. */
+    private boolean settlingAlliancePeace = false;
+
     public final void acceptPeaceOffer(int iCivA, int iCivB, int nTruceNumOfTurns) {
+        this.acceptPeaceOffer_Pair(iCivA, iCivB, nTruceNumOfTurns);
+        if (!this.settlingAlliancePeace) {
+            this.settlingAlliancePeace = true;
+            try {
+                this.settleAlliancePeace(iCivA, iCivB, nTruceNumOfTurns);
+            } finally {
+                this.settlingAlliancePeace = false;
+            }
+        }
+    }
+
+    private final void acceptPeaceOffer_Pair(int iCivA, int iCivB, int nTruceNumOfTurns) {
         this.setCivRelationOfCivB(iCivA, iCivB, Math.max(this.getCivRelationOfCivB(iCivA, iCivB), (float)GameValues.gvDiplomacy.RELATION_WHITE_PEACE_AFTER));
         this.setCivRelationOfCivB(iCivB, iCivA, Math.max(this.getCivRelationOfCivB(iCivB, iCivA), (float)GameValues.gvDiplomacy.RELATION_WHITE_PEACE_AFTER));
         CFG.core.getCiv((int)iCivA).getCivDiploGD().messageBox.addMessage(new Message_Truce(iCivB));
@@ -6128,6 +6143,46 @@ lbl94:
         CFG.historyManager.addHistoryLog(new HistoryLog_Peace(iCivA, iCivB));
         this.setCivTruce(iCivA, iCivB, nTruceNumOfTurns);
         this.returnOccupiedProvinces_AfterPeace(iCivA, iCivB);
+    }
+
+    /**
+     * One peace deal ends the war between the two alliances. Without this a peace
+     * signed with one member of an alliance only settled that member's war object,
+     * leaving the allied country at war and fully occupied ("Germany made peace
+     * with Slovakia while Czechia stayed occupied").
+     */
+    private final void settleAlliancePeace(int iCivA, int iCivB, int nTruceNumOfTurns) {
+        int allianceA = this.getCiv(iCivA).getAlliance();
+        int allianceB = this.getCiv(iCivB).getAlliance();
+        if (allianceA <= 0 && allianceB <= 0) return;
+        java.util.ArrayList<Integer> sideA = getAllianceSideCivs(allianceA, iCivA);
+        java.util.ArrayList<Integer> sideB = getAllianceSideCivs(allianceB, iCivB);
+        for (int a = 0; a < sideA.size(); ++a) {
+            int civA = sideA.get(a).intValue();
+            for (int b = 0; b < sideB.size(); ++b) {
+                int civB = sideB.get(b).intValue();
+                if (civA == civB || civA <= 0 || civB <= 0) continue;
+                if (!this.getCivsAtWar(civA, civB)) continue;
+                this.acceptPeaceOffer_Pair(civA, civB, nTruceNumOfTurns);
+            }
+        }
+    }
+
+    private final java.util.ArrayList<Integer> getAllianceSideCivs(int nAllianceID, int nCivID) {
+        java.util.ArrayList<Integer> out = new java.util.ArrayList<Integer>();
+        if (nCivID > 0) out.add(Integer.valueOf(nCivID));
+        if (nAllianceID > 0) {
+            try {
+                Alliance alliance = this.getAlliance(nAllianceID);
+                for (int i = 0; i < alliance.getCivilizationsSize(); ++i) {
+                    int civID = alliance.getCivilization(i);
+                    if (civID <= 0 || civID == nCivID) continue;
+                    out.add(Integer.valueOf(civID));
+                }
+            } catch (Exception ex) {
+            }
+        }
+        return out;
     }
 
     /**

@@ -52,6 +52,12 @@ public class Render {
     // Generation stamps for region de-duplication (one region belongs to one civ).
     private static int[] regionStamp = new int[0];
     private static int regionStampGen = 0;
+    // The region scan is a full pass over the provinces in view. It only has to run
+    // when the map moved/zoomed or periodically (ownership can change while idle).
+    private static int lastRegionsPX = Integer.MIN_VALUE;
+    private static int lastRegionsPY = Integer.MIN_VALUE;
+    private static float lastRegionsScale = -1.0f;
+    private static long lastRegionsTime = 0L;
 
     private static final void updateRegionsInView() {
         if (CIVILIZATIONS_NAMES_TIME == 0L) {
@@ -60,6 +66,17 @@ public class Render {
         } else if (CIVILIZATION_NAMES_ALPHA < 1.0f && (CIVILIZATION_NAMES_ALPHA = 0.1f + 0.9f * (float)(System.currentTimeMillis() - CIVILIZATIONS_NAMES_TIME) / (float)CFG.settingsGD.CIVILIZATIONS_NAMES_INTERVAL) > 1.0f) {
             CIVILIZATION_NAMES_ALPHA = 1.0f;
         }
+        int nPX = CFG.map.getMpC().getPX();
+        int nPY = CFG.map.getMpC().getPY();
+        float nScale = CFG.map.getMpS().getCurrSc();
+        long nNow = System.currentTimeMillis();
+        if (nPX == lastRegionsPX && nPY == lastRegionsPY && nScale == lastRegionsScale && nNow - lastRegionsTime < 250L) {
+            return;
+        }
+        lastRegionsPX = nPX;
+        lastRegionsPY = nPY;
+        lastRegionsScale = nScale;
+        lastRegionsTime = nNow;
         lRegions_Civs.clear();
         int civsSize = CFG.core.getCivsSize();
         if (civsSize > cachedTempCivs.length) {
