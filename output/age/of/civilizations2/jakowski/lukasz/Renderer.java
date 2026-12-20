@@ -148,56 +148,6 @@ public class Renderer {
         oSB.setColor(Color.WHITE);
     }
 
-    // ---- cached glyph layouts for text drawing ----
-    // The UI redraws the same labels every frame, and GlyphLayout.setText (glyph
-    // lookups, kerning, run pooling) is a large part of a text draw. Layouts are
-    // immutable once built, so they can be reused across frames. The font scale is
-    // part of the key because some menus scale a font temporarily.
-    private static final int TEXT_LAYOUT_CACHE_SIZE = 256;
-    private static final String[] tlcText = new String[TEXT_LAYOUT_CACHE_SIZE];
-    private static final int[] tlcFont = new int[TEXT_LAYOUT_CACHE_SIZE];
-    private static final int[] tlcScale = new int[TEXT_LAYOUT_CACHE_SIZE];
-    private static final GlyphLayout[] tlcLayout = new GlyphLayout[TEXT_LAYOUT_CACHE_SIZE];
-
-    public static GlyphLayout getTextLayout(BitmapFont font, CharSequence text) {
-        if (!(text instanceof String)) {
-            return new GlyphLayout(font, text);
-        }
-        int fontKey = System.identityHashCode(font);
-        int scaleKey = Float.floatToIntBits(font.getData().scaleX) * 31 + Float.floatToIntBits(font.getData().scaleY);
-        int slot = (fontKey * 31 + text.hashCode() * 17 + scaleKey) & (TEXT_LAYOUT_CACHE_SIZE - 1);
-        String cached = tlcText[slot];
-        if (cached != null && tlcFont[slot] == fontKey && tlcScale[slot] == scaleKey && cached.contentEquals(text)) {
-            return tlcLayout[slot];
-        }
-        GlyphLayout layout = tlcLayout[slot];
-        if (layout == null) {
-            layout = new GlyphLayout();
-            tlcLayout[slot] = layout;
-        }
-        layout.setText(font, text);
-        tlcText[slot] = text.toString();
-        tlcFont[slot] = fontKey;
-        tlcScale[slot] = scaleKey;
-        return layout;
-    }
-
-    /** Draws text through the cached layout (see getTextLayout). */
-    public static void drawTextLayout(Batch batch, BitmapFont font, CharSequence text, float x, float y) {
-        if (font.getData().markupEnabled || !(text instanceof String)) {
-            // Markup carries per-run colours that the layout cache would freeze.
-            font.draw(batch, text, x, y);
-            return;
-        }
-        GlyphLayout layout = getTextLayout(font, text);
-        // libGDX bakes the font colour into the layout when it is built, and the
-        // font cache draws with those stored colours - a cached layout must be
-        // refreshed to the font's current colour or text keeps an old colour.
-        layout.colors.clear();
-        layout.colors.add(font.getColor().toIntBits());
-        font.draw(batch, layout, x, y);
-    }
-
     public static final void drawText(SpriteBatch oSB, String sText, int nPosX, int nPosY, Color color) {
         Renderer.drawText(oSB, 0, sText, nPosX, nPosY, color);
     }
@@ -208,7 +158,7 @@ public class Renderer {
         synchronized (font.getData()) {
             try {
                 font.setColor(color);
-                drawTextLayout((Batch)oSB, font, sText, (float)nPosX, (float)(-nPosY));
+                font.draw((Batch)oSB, sText, (float)nPosX, (float)(-nPosY));
             } catch (Throwable ex) {}
         }
     }
@@ -223,9 +173,9 @@ public class Renderer {
         synchronized (font.getData()) {
             try {
                 font.setColor(0, 0, 0, 0.75f * color.a);
-                drawTextLayout((Batch)oSB, font, sText, (float)(nPosX - 1), (float)(-nPosY - 1));
+                font.draw((Batch)oSB, sText, (float)(nPosX - 1), (float)(-nPosY - 1));
                 font.setColor(color);
-                drawTextLayout((Batch)oSB, font, sText, (float)nPosX, (float)(-nPosY));
+                font.draw((Batch)oSB, sText, (float)nPosX, (float)(-nPosY));
             } catch (Throwable ex) {
                 
             }
@@ -243,9 +193,9 @@ public class Renderer {
                 synchronized (font.getData()) {
                     try {
                         font.setColor(0.0f, 0.0f, 0.0f, 0.15f * color.a);
-                        drawTextLayout((Batch)oSB, font, sText, (float)(nPosX - 1), (float)(-nPosY - 1));
+                        font.draw((Batch)oSB, sText, (float)(nPosX - 1), (float)(-nPosY - 1));
                         font.setColor(color);
-                        drawTextLayout((Batch)oSB, font, sText, (float)nPosX, (float)(-nPosY));
+                        font.draw((Batch)oSB, sText, (float)nPosX, (float)(-nPosY));
                     } catch (Throwable ex) {
                     }
                 }

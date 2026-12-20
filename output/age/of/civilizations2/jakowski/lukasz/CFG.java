@@ -3638,7 +3638,7 @@ public class CFG {
                 BitmapFont font = fontMain.get(0);
                 synchronized(font) {
                     font.setColor(color);
-                    Renderer.drawTextLayout((Batch)oSB, font, sText, (float)nPosX, (float)(-nPosY));
+                    font.draw((Batch)oSB, sText, (float)nPosX, (float)(-nPosY));
                 }
             }
         }
@@ -3671,9 +3671,9 @@ public class CFG {
                 BitmapFont font = fontMain.get(0);
                 synchronized(font) {
                     font.setColor(0.0f, 0.0f, 0.0f, 0.7f * color.a);
-                    Renderer.drawTextLayout((Batch)oSB, font, sText, (float)(nPosX - 1), (float)(-nPosY - 1));
+                    font.draw((Batch)oSB, sText, (float)(nPosX - 1), (float)(-nPosY - 1));
                     font.setColor(color);
-                    Renderer.drawTextLayout((Batch)oSB, font, sText, (float)nPosX, (float)(-nPosY));
+                    font.draw((Batch)oSB, sText, (float)nPosX, (float)(-nPosY));
                 }
             }
         }
