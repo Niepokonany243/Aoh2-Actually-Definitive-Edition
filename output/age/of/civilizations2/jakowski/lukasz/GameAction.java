@@ -3050,6 +3050,14 @@ public class GameAction {
     }
 
     public final void startNewTurn_End() {
+        // A new turn starts with a clean input state: a blocker or a half-finished
+        // drag left over from the previous turn must never make the map immovable.
+        try {
+            CFG.map.getMpC().clearDisableMovingMapRefs();
+            CFG.map.getMpC().setDisableMovingMap(false);
+            Touch.resetAllModes();
+        } catch (Throwable ignore) {
+        }
         boolean wasDiplomacyMode = ProvinceMesh.isDiplomacyActive();
         int dipCivID = -1;
         if (wasDiplomacyMode) dipCivID = ProvinceMesh.getDiplomacyPlayerCivID();

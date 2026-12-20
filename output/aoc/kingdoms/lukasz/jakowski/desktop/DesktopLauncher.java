@@ -31,7 +31,7 @@ public class DesktopLauncher {
         catch (Exception ex) {
             CFG.exceptionStack(ex);
         }
-        config.setResizable(false);
+        config.setResizable(true);
         int tWidth = -1;
         int tHeight = -1;
         boolean tFullscreen = true;

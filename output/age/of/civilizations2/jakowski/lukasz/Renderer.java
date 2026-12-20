@@ -182,6 +182,22 @@ public class Renderer {
         return layout;
     }
 
+    /** Draws text through the cached layout (see getTextLayout). */
+    public static void drawTextLayout(Batch batch, BitmapFont font, CharSequence text, float x, float y) {
+        if (font.getData().markupEnabled || !(text instanceof String)) {
+            // Markup carries per-run colours that the layout cache would freeze.
+            font.draw(batch, text, x, y);
+            return;
+        }
+        GlyphLayout layout = getTextLayout(font, text);
+        // libGDX bakes the font colour into the layout when it is built, and the
+        // font cache draws with those stored colours - a cached layout must be
+        // refreshed to the font's current colour or text keeps an old colour.
+        layout.colors.clear();
+        layout.colors.add(font.getColor().toIntBits());
+        font.draw(batch, layout, x, y);
+    }
+
     public static final void drawText(SpriteBatch oSB, String sText, int nPosX, int nPosY, Color color) {
         Renderer.drawText(oSB, 0, sText, nPosX, nPosY, color);
     }
@@ -192,7 +208,7 @@ public class Renderer {
         synchronized (font.getData()) {
             try {
                 font.setColor(color);
-                font.draw((Batch)oSB, getTextLayout(font, sText), (float)nPosX, (float)(-nPosY));
+                drawTextLayout((Batch)oSB, font, sText, (float)nPosX, (float)(-nPosY));
             } catch (Throwable ex) {}
         }
     }
@@ -206,11 +222,10 @@ public class Renderer {
         BitmapFont font = CFG.fontMain.get(fontID);
         synchronized (font.getData()) {
             try {
-                GlyphLayout layout = getTextLayout(font, sText);
                 font.setColor(0, 0, 0, 0.75f * color.a);
-                font.draw((Batch)oSB, layout, (float)(nPosX - 1), (float)(-nPosY - 1));
+                drawTextLayout((Batch)oSB, font, sText, (float)(nPosX - 1), (float)(-nPosY - 1));
                 font.setColor(color);
-                font.draw((Batch)oSB, layout, (float)nPosX, (float)(-nPosY));
+                drawTextLayout((Batch)oSB, font, sText, (float)nPosX, (float)(-nPosY));
             } catch (Throwable ex) {
                 
             }
@@ -227,11 +242,10 @@ public class Renderer {
                 BitmapFont font = CFG.fontMain.get(fontID);
                 synchronized (font.getData()) {
                     try {
-                        GlyphLayout layout = getTextLayout(font, sText);
                         font.setColor(0.0f, 0.0f, 0.0f, 0.15f * color.a);
-                        font.draw((Batch)oSB, layout, (float)(nPosX - 1), (float)(-nPosY - 1));
+                        drawTextLayout((Batch)oSB, font, sText, (float)(nPosX - 1), (float)(-nPosY - 1));
                         font.setColor(color);
-                        font.draw((Batch)oSB, layout, (float)nPosX, (float)(-nPosY));
+                        drawTextLayout((Batch)oSB, font, sText, (float)nPosX, (float)(-nPosY));
                     } catch (Throwable ex) {
                     }
                 }

@@ -1706,6 +1706,7 @@ public class MenuManager {
                         this.addNewMenuToViewID(this.SETTINGS, new Menu_Settings_Options());
                         this.SETTINGS_AUDIO = this.addNewMenuToViewID(this.SETTINGS, new Menu_InGame_Playlist());
                     } else {
+                        CFG.map.getMpC().removeDisableMovingMapRef(this.menus.get(this.SETTINGS).get(1));
                         this.menus.get(this.SETTINGS).set(1, new Menu_Settings_Options());
                         this.menus.get(this.SETTINGS).set(2, new Menu_InGame_Playlist());
                     }
@@ -2416,6 +2417,7 @@ public class MenuManager {
                                 this.rebuildCivs_Info_Players();
                             }
                         } else {
+                            CFG.map.getMpC().removeDisableMovingMapRef(this.menus.get(this.CREATE_NEWGAME).get(this.CREATE_NEW_GAME_OPTIONS));
                             this.menus.get(this.CREATE_NEWGAME).set(this.CREATE_NEW_GAME_OPTIONS, new Menu_CreateNewGame_Options2());
                             this.menus.get(this.CREATE_NEWGAME).set(this.CREATE_NEW_GAME_SCENARIOS, new Menu_CreateNewGame_Scenarios());
                             this.CREATE_NEW_GAME_CHALLENGE = Menu_CreateNewGame.CHALLENGE_MODE_NG >= 0 ? this.addNewMenuToViewID(this.CREATE_NEWGAME, new Menu_Challenge()) : this.addNewMenuToViewID(this.CREATE_NEWGAME, new Menu_Challenge(0));
@@ -11143,6 +11145,9 @@ public class MenuManager {
         int tPosY = this.menus.get(this.IN_GAME_MENU).get(this.INGAME_RANK).getPosY();
         int tWidth = this.menus.get(this.IN_GAME_MENU).get(this.INGAME_RANK).getWidthM();
         int tHeight = this.menus.get(this.IN_GAME_MENU).get(this.INGAME_RANK).getHeightM();
+        // Drop the old instance's map-movement blocker before replacing it,
+        // otherwise the stale menu keeps the map locked on PC for good.
+        CFG.map.getMpC().removeDisableMovingMapRef(this.menus.get(this.IN_GAME_MENU).get(this.INGAME_RANK));
         this.menus.get(this.IN_GAME_MENU).set(this.INGAME_RANK, new Menu_InGameRank());
         tHeight = tHeight > this.menus.get(this.IN_GAME_MENU).get(this.INGAME_RANK).getMenuElem(this.menus.get(this.IN_GAME_MENU).get(this.INGAME_RANK).getMenuElemsSize() - 1).getPosY() + this.menus.get(this.IN_GAME_MENU).get(this.INGAME_RANK).getMenuElem(this.menus.get(this.IN_GAME_MENU).get(this.INGAME_RANK).getMenuElemsSize() - 1).getHeightE() + CFG.PADD ? this.menus.get(this.IN_GAME_MENU).get(this.INGAME_RANK).getMenuElem(this.menus.get(this.IN_GAME_MENU).get(this.INGAME_RANK).getMenuElemsSize() - 1).getPosY() + this.menus.get(this.IN_GAME_MENU).get(this.INGAME_RANK).getMenuElem(this.menus.get(this.IN_GAME_MENU).get(this.INGAME_RANK).getMenuElemsSize() - 1).getHeightE() + CFG.PADD : (this.menus.get(this.IN_GAME_MENU).get(this.INGAME_RANK).getMenuElem(this.menus.get(this.IN_GAME_MENU).get(this.INGAME_RANK).getMenuElemsSize() - 1).getPosY() + this.menus.get(this.IN_GAME_MENU).get(this.INGAME_RANK).getMenuElem(this.menus.get(this.IN_GAME_MENU).get(this.INGAME_RANK).getMenuElemsSize() - 1).getHeightE() + CFG.PADD + tPosY > CFG.GAMEHEIGHT - CFG.BUTTON_H - CFG.PADD * 2 ? CFG.GAMEHEIGHT - CFG.BUTTON_H - CFG.PADD * 2 - tPosY : this.menus.get(this.IN_GAME_MENU).get(this.INGAME_RANK).getMenuElem(this.menus.get(this.IN_GAME_MENU).get(this.INGAME_RANK).getMenuElemsSize() - 1).getPosY() + this.menus.get(this.IN_GAME_MENU).get(this.INGAME_RANK).getMenuElem(this.menus.get(this.IN_GAME_MENU).get(this.INGAME_RANK).getMenuElemsSize() - 1).getHeightE() + CFG.PADD);
         this.menus.get(this.IN_GAME_MENU).get(this.INGAME_RANK).setPosX(tPosX);
@@ -11156,6 +11161,7 @@ public class MenuManager {
 
     public final void rebuildInGame_Rank_List(List<Integer> rankCivs) {
         int tPosY = this.menus.get(this.IN_GAME_MENU).get(this.INGAME_RANK).getPosY();
+        CFG.map.getMpC().removeDisableMovingMapRef(this.menus.get(this.IN_GAME_MENU).get(this.INGAME_RANK));
         this.menus.get(this.IN_GAME_MENU).set(this.INGAME_RANK, new Menu_InGame_Rank_List(rankCivs));
         this.menus.get(this.IN_GAME_MENU).get(this.INGAME_RANK).setPosY(tPosY);
         this.menus.get(this.IN_GAME_MENU).get(this.INGAME_RANK).setVisibleM(true);

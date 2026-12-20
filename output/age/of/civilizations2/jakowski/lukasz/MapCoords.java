@@ -17,7 +17,9 @@ public class MapCoords {
     private boolean disableMovingTheMap = false;
     // Owner-keyed instead of a raw count: a menu that is shown twice (or rebuilt
     // while visible) can no longer leak a reference and lock map dragging forever.
-    private final java.util.IdentityHashMap<Object, Boolean> disableMovingMapOwners = new java.util.IdentityHashMap<Object, Boolean>();
+    // Identity list instead of a map: a handful of owners at most, and it can be
+    // walked without allocating an iterator every frame.
+    private final java.util.ArrayList<Object> disableMovingMapOwners = new java.util.ArrayList<Object>();
     private int iMinPosY;
     private int iMaxPosY;
     private int iMinPosScaledY;
@@ -405,6 +407,22 @@ public class MapCoords {
         // immovable behind every popup; there, touches are routed by hit testing
         // instead, so only explicit blockers (e.g. diplomacy pick mode) count.
         if (CFG.isAndroid()) return false;
+        // Purge owners whose menu is no longer visible: a menu that was replaced
+        // or hidden without a setVisibleM(false) used to lock the map forever.
+        for (int i = this.disableMovingMapOwners.size() - 1; i >= 0; --i) {
+            Object owner = this.disableMovingMapOwners.get(i);
+            if (owner instanceof Menu) {
+                boolean visible;
+                try {
+                    visible = ((Menu)owner).getVisibleM();
+                } catch (Exception ex) {
+                    visible = false;
+                }
+                if (!visible) {
+                    this.disableMovingMapOwners.remove(i);
+                }
+            }
+        }
         return !this.disableMovingMapOwners.isEmpty();
     }
 
@@ -413,11 +431,20 @@ public class MapCoords {
     }
 
     public final void addDisableMovingMapRef(Object owner) {
-        this.disableMovingMapOwners.put(owner, Boolean.TRUE);
+        if (owner == null) return;
+        for (int i = this.disableMovingMapOwners.size() - 1; i >= 0; --i) {
+            if (this.disableMovingMapOwners.get(i) == owner) return;
+        }
+        this.disableMovingMapOwners.add(owner);
     }
 
     public final void removeDisableMovingMapRef(Object owner) {
-        this.disableMovingMapOwners.remove(owner);
+        for (int i = this.disableMovingMapOwners.size() - 1; i >= 0; --i) {
+            if (this.disableMovingMapOwners.get(i) == owner) {
+                this.disableMovingMapOwners.remove(i);
+                return;
+            }
+        }
     }
 
     /** Safety valve: drop every blocker (e.g. when returning to the main menu). */

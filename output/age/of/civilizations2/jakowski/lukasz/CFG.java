@@ -3638,7 +3638,7 @@ public class CFG {
                 BitmapFont font = fontMain.get(0);
                 synchronized(font) {
                     font.setColor(color);
-                    font.draw((Batch)oSB, Renderer.getTextLayout(font, sText), (float)nPosX, (float)(-nPosY));
+                    Renderer.drawTextLayout((Batch)oSB, font, sText, (float)nPosX, (float)(-nPosY));
                 }
             }
         }
@@ -3670,11 +3670,10 @@ public class CFG {
             if (sText != null && fontMain.size() > 0) {
                 BitmapFont font = fontMain.get(0);
                 synchronized(font) {
-                    GlyphLayout layout = Renderer.getTextLayout(font, sText);
                     font.setColor(0.0f, 0.0f, 0.0f, 0.7f * color.a);
-                    font.draw((Batch)oSB, layout, (float)(nPosX - 1), (float)(-nPosY - 1));
+                    Renderer.drawTextLayout((Batch)oSB, font, sText, (float)(nPosX - 1), (float)(-nPosY - 1));
                     font.setColor(color);
-                    font.draw((Batch)oSB, layout, (float)nPosX, (float)(-nPosY));
+                    Renderer.drawTextLayout((Batch)oSB, font, sText, (float)nPosX, (float)(-nPosY));
                 }
             }
         }

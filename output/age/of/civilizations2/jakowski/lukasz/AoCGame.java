@@ -642,7 +642,33 @@ public class AoCGame {
                 viewport.update(-height, -width, false);
             }
         } else {
-            viewport.update(width, height, false);
+            // The whole UI is laid out against the virtual GAMEWIDTH x GAMEHEIGHT,
+            // so a resized window must scale the scene (FitViewport letterbox)
+            // instead of relayouting it. Input is mapped back in inputX/inputY.
+            viewport.setWorldSize(CFG.GAMEWIDTH, CFG.GAMEHEIGHT);
+            viewport.update(width, height, true);
+        }
+    }
+
+    /** Maps a window pixel to the virtual game coordinate space. */
+    public static int inputX(int screenX) {
+        try {
+            float sw = viewport.getScreenWidth();
+            if (sw <= 0.0f || sw == (float)CFG.GAMEWIDTH) return screenX;
+            return (int)(((float)screenX - viewport.getScreenX()) * ((float)CFG.GAMEWIDTH / sw));
+        } catch (Throwable ignore) {
+            return screenX;
+        }
+    }
+
+    /** Maps a window pixel to the virtual game coordinate space (y down). */
+    public static int inputY(int screenY) {
+        try {
+            float sh = viewport.getScreenHeight();
+            if (sh <= 0.0f || sh == (float)CFG.GAMEHEIGHT) return screenY;
+            return (int)(((float)screenY - viewport.getScreenY()) * ((float)CFG.GAMEHEIGHT / sh));
+        } catch (Throwable ignore) {
+            return screenY;
         }
     }
 
@@ -1411,9 +1437,11 @@ public class AoCGame {
             @Override
             public boolean touchDown(int screenX, int screenY, int pointer, int button) {
                 try {
-                    Touch.setMousePosXY(screenX, screenY);
-                    AoCGame.this.touch.actionDown(screenX, screenY, pointer, button);
-                    CFG.editorManager.touchDown(screenX, screenY, pointer, button);
+                    int gx = AoCGame.inputX(screenX);
+                    int gy = AoCGame.inputY(screenY);
+                    Touch.setMousePosXY(gx, gy);
+                    AoCGame.this.touch.actionDown(gx, gy, pointer, button);
+                    CFG.editorManager.touchDown(gx, gy, pointer, button);
                 }
                 catch (Exception ex) {
                     CFG.exceptionStack(ex);
@@ -1424,16 +1452,18 @@ public class AoCGame {
             @Override
             public boolean touchDragged(int screenX, int screenY, int pointer) {
                 try {
+                    int gx = AoCGame.inputX(screenX);
+                    int gy = AoCGame.inputY(screenY);
                     if (CFG.map == null) {
-                        Touch.setMousePosXY(screenX, screenY);
+                        Touch.setMousePosXY(gx, gy);
                         return true;
                     }
-                    CFG.map.getMpSl().setScrollPos(screenX, screenY);
-                    Touch.setMousePosXY(screenX, screenY);
+                    CFG.map.getMpSl().setScrollPos(gx, gy);
+                    Touch.setMousePosXY(gx, gy);
                     // Multi-touch is routed per pointer inside Touch: a second finger
                     // turns the drag into a native pinch (zoom + pan).
-                    AoCGame.this.touch.actionMove(screenX, screenY, pointer);
-                    CFG.editorManager.touchDragged(screenX, screenY, pointer);
+                    AoCGame.this.touch.actionMove(gx, gy, pointer);
+                    CFG.editorManager.touchDragged(gx, gy, pointer);
                 }
                 catch (Exception ex) {
                     CFG.exceptionStack(ex);
@@ -1444,6 +1474,8 @@ public class AoCGame {
             @Override
             public boolean mouseMoved(int screenX, int screenY) {
                 try {
+                    screenX = AoCGame.inputX(screenX);
+                    screenY = AoCGame.inputY(screenY);
                     Touch.setMousePosXY(screenX, screenY);
                     if (CFG.getIsDesktop() && CFG.settingsGD.EDGE_SCROLLING) {
                         if (screenX < CFG.PADD) {
@@ -1499,21 +1531,23 @@ public class AoCGame {
             @Override
             public boolean touchUp(int screenX, int screenY, int pointer, int button) {
                 try {
+                    int gx = AoCGame.inputX(screenX);
+                    int gy = AoCGame.inputY(screenY);
                     block14: {
-                        Touch.setMousePosXY(screenX, screenY);
+                        Touch.setMousePosXY(gx, gy);
                         try {
                             if (CFG.map == null) {
-                                CFG.menus.actionUp(screenX, screenY, pointer, button);
+                                CFG.menus.actionUp(gx, gy, pointer, button);
                                 Touch.resetAllModes();
                                 break block14;
                             }
                             if (CFG.getIsDesktop()) {
                                 if (CFG.menus.getInGameView() && CFG.map.getMpS().getCurrSc() >= 0.01f) {
                                     if (button == 1 && CFG.gameAction.getActiveTurnStateID() == GameAction.TurnStates.INPUT_ORDERS && !CFG.menus.getVisible_InGame_FlagAction()) {
-                                        if (!(CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).getIdeology()).COST_OF_MOVE_OWN_PROVINCE && CFG.core.getActiveProvID() >= 0 && CFG.menus.getInGameView() && CFG.map.getMpS().getCurrSc() >= 0.25f && (CFG.gameAction.controlsArmyInProvince(CFG.core.getActiveProvID(), CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()) || TouchManager.lMABX.size() > 0) && CFG.core.setProvinceID_PPM(screenX, screenY) || CFG.menus.actionUp(screenX, screenY, pointer, button))) {
+                                        if (!(CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).getIdeology()).COST_OF_MOVE_OWN_PROVINCE && CFG.core.getActiveProvID() >= 0 && CFG.menus.getInGameView() && CFG.map.getMpS().getCurrSc() >= 0.25f && (CFG.gameAction.controlsArmyInProvince(CFG.core.getActiveProvID(), CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()) || TouchManager.lMABX.size() > 0) && CFG.core.setProvinceID_PPM(gx, gy) || CFG.menus.actionUp(gx, gy, pointer, button))) {
                                             TouchManager.cMABX();
                                             int oldActiveCivID = CFG.getActiveCivInfoId();
-                                            CFG.map.getTouchMgr().actionUp_setActiveProvinceID(screenX, screenY);
+                                            CFG.map.getTouchMgr().actionUp_setActiveProvinceID(gx, gy);
                                             if (CFG.mapModesManager.getActiveMapModeID() == MapModesManager.VIEW_DIPLOMACY_MODE) {
                                                 try {
                                                     if (CFG.core.getActiveProvID() >= 0 && oldActiveCivID == CFG.getActiveCivInfoId()) {
@@ -1530,21 +1564,21 @@ public class AoCGame {
                                         Touch.resetAllModes();
                                         break block14;
                                     }
-                                    AoCGame.this.touch.actionUp(screenX, screenY, pointer, button);
+                                    AoCGame.this.touch.actionUp(gx, gy, pointer, button);
                                     break block14;
                                 }
-                                AoCGame.this.touch.actionUp(screenX, screenY, pointer, button);
+                                AoCGame.this.touch.actionUp(gx, gy, pointer, button);
                                 break block14;
                             }
-                            AoCGame.this.touch.actionUp(screenX, screenY, pointer, button);
+                            AoCGame.this.touch.actionUp(gx, gy, pointer, button);
                         }
                         catch (Exception ex) {
-                            AoCGame.this.touch.actionUp(screenX, screenY, pointer, button);
+                            AoCGame.this.touch.actionUp(gx, gy, pointer, button);
                             if (!CFG.LOGs) break block14;
                             CFG.exceptionStack(ex);
                         }
                     }
-                    CFG.editorManager.touchUp(screenX, screenY, pointer, button);
+                    CFG.editorManager.touchUp(gx, gy, pointer, button);
                 }
                 catch (Exception ex) {
                     CFG.exceptionStack(ex);
