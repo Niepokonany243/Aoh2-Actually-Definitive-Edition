@@ -124,7 +124,7 @@ public class NewTurn {
             MilitaryRealism.updateMobilizationAllCivs();
             CFG.gameUpdate.updateCivs_Money();
             GameTaskScheduler.checkpoint();
-            long perfNow = System.currentTimeMillis(); if (perfNow - perfMark > 50) { CFG.LOG("PERF", "[doAction] updateCivs_Money: " + (perfNow - perfMark) + "ms"); } perfMark = perfNow;
+            long perfNow = System.currentTimeMillis(); if (perfNow - perfMark > 50) { CFG.LOG("PERF", "[doAction] updateCivs_Money: " + (perfNow - perfMark) + "ms"); } TurnBench.mark("NewTurn.updateCivs_Money", perfNow - perfMark); perfMark = perfNow;
 
             int[] playerCivToIdx = new int[CFG.core.getCivsSize()];
             for (int pIdx = 0; pIdx < CFG.core.getPlayersSize(); ++pIdx) {
@@ -161,7 +161,7 @@ public class NewTurn {
                     }
                 } catch (Exception ex) {}
             }
-            long perfNow2 = System.currentTimeMillis(); if (perfNow2 - perfMark > 50) { CFG.LOG("PERF", "[doAction] civLoop: " + (perfNow2 - perfMark) + "ms"); } perfMark = perfNow2;
+            long perfNow2 = System.currentTimeMillis(); if (perfNow2 - perfMark > 50) { CFG.LOG("PERF", "[doAction] civLoop: " + (perfNow2 - perfMark) + "ms"); } TurnBench.mark("NewTurn.civLoop", perfNow2 - perfMark); perfMark = perfNow2;
 
             CFG.plagueManager.runPlagues();
             CFG.core.cleanupWars();
@@ -177,7 +177,7 @@ public class NewTurn {
             CFG.gameAction.updateCivsMovementPoints();
             CFG.gameAction.updateCivsDiploPoints();
             NewTurn.updateDiplomacy();
-            { long m = System.currentTimeMillis(); if (m - perfMark > 20) { CFG.LOG("PERF", "[doAction] diplomacy: " + (m - perfMark) + "ms"); } perfMark = m; }
+            { long m = System.currentTimeMillis(); if (m - perfMark > 20) { CFG.LOG("PERF", "[doAction] diplomacy: " + (m - perfMark) + "ms"); } TurnBench.mark("NewTurn.diplomacy", m - perfMark); perfMark = m; }
             
             if (GameValues.gvUpdate.USE_OLD_CIV_HAPPINESS_UPDATE) {
                 CFG.gameAction.updateCivsHappiness_AllCivs();
@@ -205,7 +205,7 @@ public class NewTurn {
             GameTaskScheduler.checkpoint();
             NewTurn.updateLibertyDesireMessages();
             NewTurn.updateAirDefense();
-            { long m = System.currentTimeMillis(); if (m - perfMark > 20) { CFG.LOG("PERF", "[doAction] buildings+war+invests+sanctions: " + (m - perfMark) + "ms"); } perfMark = m; }
+            { long m = System.currentTimeMillis(); if (m - perfMark > 20) { CFG.LOG("PERF", "[doAction] buildings+war+invests+sanctions: " + (m - perfMark) + "ms"); } TurnBench.mark("NewTurn.buildings+war+invests+sanctions", m - perfMark); perfMark = m; }
             
             try {
                 GameManager.updateGoldenAge();

@@ -1899,6 +1899,7 @@ public class GameAction {
     }
 
     private final void turnMoves_MoveCurrentArmy() {
+        TurnBench.addMoveGroup();
         MoveUnits_TurnData moveUnits = this.currentMoveUnits;
         if (moveUnits == null) {
             return;
@@ -3003,6 +3004,7 @@ public class GameAction {
     }
 
     private final void endOfInputOrders() {
+        TurnBench.onTurnStart();
         this.aA();
         if (CFG.SANDBOX_MODE) {
             try {
@@ -3133,6 +3135,7 @@ public class GameAction {
             if (!RTS.PAUSE) RTS.resetTime();
         }
         CFG.LOG("[turn]", "startNewTurn_End: PAUSE=" + RTS.PAUSE + " (restored from PAUSE_BEFORE_NEXT_TURN=" + RTS.PAUSE_BEFORE_NEXT_TURN + ") turnID=" + GameCalendar.TURNID + " state=INPUT_ORDERS");
+        TurnBench.onTurnEnd();
         CFG.gameAction.setActiveTurnState(TurnStates.INPUT_ORDERS);
         Render.updateDrawMoveUnits();
         CFG.core.updateDrawMoveUnitsArmy();

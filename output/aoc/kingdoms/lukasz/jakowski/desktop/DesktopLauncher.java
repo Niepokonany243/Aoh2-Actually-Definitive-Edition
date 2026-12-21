@@ -35,7 +35,9 @@ public class DesktopLauncher {
         // Smoke mode (-Daoh2.smoke=1): run hidden and exit after the self-checks,
         // so a change can be verified from the log alone.
         String smoke = System.getProperty("aoh2.smoke");
-        if (smoke != null && !"0".equals(smoke) && !"false".equalsIgnoreCase(smoke)) {
+        String bench = System.getProperty("aoh2.bench.enabled");
+        if ((smoke != null && !"0".equals(smoke) && !"false".equalsIgnoreCase(smoke))
+                || (bench != null && !"0".equals(bench) && !"false".equalsIgnoreCase(bench))) {
             config.setInitialVisible(false);
         }
         int tWidth = -1;

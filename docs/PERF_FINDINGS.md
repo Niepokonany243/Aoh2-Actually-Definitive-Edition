@@ -1,0 +1,96 @@
+# Turn-speed findings — whole-world-at-war (PC + mobile)
+
+Source: swarm analysis of the 33 perf reports `perf_report_20261221_17*.txt`
+(990 s, archived in `logs/perf_archive_20261221/`), static code map of the turn
+pipeline, and the new zero-touch bench baseline (`logs/runs/baseline-pc-Earth14K-1337.json`).
+
+## 1. What the 33 perf logs show (PC, 8 cores, Earth14K)
+
+- Turns are discrete bursts, not continuous simulation: only 4/33 windows are
+  turn-peak and 5/33 shoulders; in 24/33 windows all 16 `aoh2-desktop-*` workers
+  are at exactly 0 ms CPU (`ThreadPoolExecutor#getTask` parked). Workers are active
+  in 9/33 windows and never more than 10/16 at once (`aoh2-desktop-3` and `-10`
+  never received work).
+- 93.7% of all thread CPU is `main` (216.7 s of 231.3 s); workers contribute 14.6 s
+  (6.3%). Strict turn/AI leaf samples are only 50 hits = 2.5% of non-idle samples —
+  battle resolution runs on the GL thread and is almost invisible to the sampler.
+- Heap is a sawtooth, no leak: +24 MB per 30 s window in steady render, then GC drops
+  of 140–368 MB only in turn windows (~1.8 GB reclaimed in 7 events over 16.5 min);
+  post-GC floor flat at 343–371 MB. Allocation rate is high: 100 MB/min all threads,
+  390 MB in the worst 30 s window -> GC pauses are part of turn spikes.
+- Non-idle leaves are render-bound: `Image#drawO` 17.4%, `BufferUtils#copyJni` 10.3%,
+  `glBindTexture` 8.4%, `nglVertexAttribPointer` 5.1%; top-9 = 61.7%. Steady render
+  burns ~24% of one core at vsync. Caller `hits` are lower bounds — the profiler
+  prints only the top 60 frames (`PerfAnalyzer.java:568-582`).
+
+## 2. New bench measurement (PC, zero-touch, Earth14K 1440, seed 1337)
+
+Baseline: 13,892 provinces, 1,008 civs, 1,007 alive, 2,101 at-war neighbour pairs;
+2 warmup + 5 timed turns (`wallMs` = full Next-Turn cycle, `simMs` = `NewTurn` only).
+
+| Metric | Value |
+|---|---|
+| `wallMs` median / p50 / p95 / max | 2060 / 2060 / 2419 / ~2900 ms |
+| `simMs` (`NewTurn.lastTurnTime`) median / p95 | 172 / ~236 ms |
+| `Actions.buildAI_Data` median | ~56 ms |
+| `Actions.turnOrders` median | ~360 ms |
+| `NewTurn.updateCivs_Money` / `civLoop` / `diplomacy` median | 28 / 9 / 2 ms |
+| `moveGroups` executed per turn (`turnMoves_MoveCurrentArmy`) | ~1,800 |
+| `battles` (`battleReports`) | 0 by design in spectator (player-only counter) |
+
+Derived split of the ~2,050 ms wall: `Actions` ~420 ms (worker) + `NewTurn` ~180 ms
+(worker) leaves **~1,450 ms (~70%)** in `turnMoves` battle resolution on the GL
+thread + frame polling/`startNewTurn_End`. The stack-sampled 33-window corpus and
+the phase-timed bench agree on the shape: worker-side AI is 300–600 ms, the
+user-visible turn is dominated by main-thread work.
+
+## 3. Ranked PC improvements (file:line evidence in code map)
+
+| # | Hotspot | Evidence | Fix class | Impact/Risk |
+|---|---|---|---|---|
+| 1 | `GameAction.turnMoves()` — all battles sequential on GL thread; O(all civs) puppet scan per move group, O(U) `ArrayList.remove` per order, boxed `Report_Data` per battle | `GameAction.java:1089-1371`, `:1145-1156`, `:1253-1264`, `:1901+` | Pre-group orders by destination in `Actions`; puppet→members index; move resolution off the render thread with a per-frame apply budget; primitive/reused report buffers | **Largest measured share (~1.45 s/turn)**; medium risk |
+| 2 | `parallelRange` from a worker thread uses 2 of 16 threads (single global `parallelCoordinator` AtomicBoolean; 14 threads parked) | `GameTaskScheduler.java:51-107`, call sites `NewTurn.java:754` (13,892 provs), `AI.java:338`, `GameAction.java:491` | Recursive/depth-limited splitting or work-stealing instead of single helper split; consider `cores` not `2×cores` workers | High, low–medium risk; unlocks all parallel phases |
+| 3 | `AI.turnOrders*` whole AI is one sequential loop per civ (`moveAtWar`, regroup BFS, recruit) | `AI/AI.java:110-215`, `AIPlaystyle.java:151-330`, `:622-700` | Parallel partition by civ after #2; per-civ scratch isolation; lock only at shared writes | High (~360 ms median, up to 1 s+ in long wars); medium risk |
+| 4 | Every army change rescans the whole civ (`updateNumberOfUnits` O(P_civ)), takes global `GLYPH_LAYOUT_LOCK`, allocates `"" + army` | `Province.java:3109-3144`, `Civilization.java:3007-3019`, `Province_Army.java:84-88`, `CFG.java:800-817` | Incremental `numOfUnits` delta; lazy/dirty army width; cached short-army strings; drop per-element synchronized in `getArmyInAnotherProviP` | High multiplicative cost on every move/battle; low risk |
+| 5 | `AI.buildAI_Data` — full 13,892-province scan with ~7 boxed-hashmap diplomacy lookups per neighbour, sequential | `AI/AI.java:329-552`, `:554-729`, `Core.java:14890-15054` | Per-turn primitive relation/at-war matrix (`float[][]`/bitset) built once; parallel `buildProvinceData` with per-thread accumulators; stamp-based frontline dedup | Medium (~56 ms baseline, grows with wars); base for #3 |
+| 6 | `moveAtWar` O(F²) dedup/sorts, per-query linear scans of moveUnits/regroup/missions, dozens of boxed scratch lists | `AIPlaystyle.java:3214+`, `:7022-7044`, `:3736-3746`, `Civilization.java:2903-2909` | Generation-stamp `int[]` dedup; primitive sort; per-turn `movingArmyTo[]`/`extraMoved[]` indexes; thread-local scratch reuse | Medium-high under total war |
+| 7 | `RegroupArmy` BFS fills 13,892-entry arrays per search and hash-checks relations per neighbour; legacy shared `wasInProv` blocks parallel AI | `RegroupArmy.java:31-220`, `:264-274`, `GV_InGame.java:83` | Generation-stamp visited/parent; per-civ friendly bitset per phase; radius cap/A*; per-turn route memo | Medium |
+| 8 | `NewTurn` long sequential civ loop + full scans; money/upkeep do `Math.pow` per province | `NewTurn.java:102-302`, `GameUpdate.java:428-453`, `:75-104`, `:689-708` | Dirty-flag incremental income/upkeep; cached/exp lookup for pow; parallel civ loop after #2; desktop parity for Android-only parallel money update | Low-medium |
+| 9 | Render competes during turns: desktop borders draw one `SpriteBatch.draw` per segment (`drawSegment`); capital flags loop all civs/frame; `ProvinceMesh.updateAllStates()` every frame | `ProvinceBorder.java:539-551,696-747`, `Core.java:7447-7450`, `RenderProvince.java:1417-1419` | Enable existing vertex-batch path on desktop; use `VisibleProvinceCache` capitals; skip upload when dirty span off-screen; throttle UI render during `LOAD_AI_RTO`/`TURN_ACTIONS` | Medium (frees main thread between/within turns) |
+| 10 | Main-thread `SimpleTask` drain rebuilds whole-civ regions/neighbours per conquest with no frame budget; string-concat dedup keys | `Core.java:487,699-728,4453-4454,16757-16794`, `NewTurn.java:470-492`, `Civilization_Region.java:166-303`, `CivilizationsNeighbors.java:13-52` | Incremental region update; stamp/BitSet dedup; budget drain (the unused `FrameWorkScheduler` was intended for this) or move to workers | Medium (removes hitches during total war) |
+
+Lowest-risk first wins already available in the tree: desktop build is missing
+Android-only optimisations (parallel money update, border vertex batching, visible
+capital cache) and two "scheduler" classes (`FrameWorkScheduler`, `TurnThreads/`)
+are dead code on both ports (`TurnThreads/*` has zero live callers; real path is
+`GameTaskScheduler.submit` + `Parallel.range`).
+
+## 4. Ranked mobile-port findings
+
+Source layout: `output/` is canonical; PC and mobile compile the same `output/age/**`
+(2,332/2,345 files identical). Mobile-only divergence is 6 overrides in
+`output/mobile-core/src/main/java/.../lukasz/` plus a forked `ProvinceMesh` in
+`output/mobile-port/` (similarity 0.29 vs PC, already drifted; the shipped `:app`
+APK depends on `:mobile-port`, **not** `:mobile-core` — benchmark the right module).
+
+| # | Finding | Evidence | Fix class |
+|---|---|---|---|
+| M1 | Worker ceiling 2–4 at `NORM-1` priority vs desktop `2×cores`; fixed at install time, no core/thermal adaptation | `AndroidLauncher.java:64-69`, `PerformanceOverlay` (display-only temps) | Raise workers on big.LITTLE (cap by big-core count, keep priority below GL), adaptive worker count from thermal signal |
+| M2 | 1-worker default pool + `Core.NUM_THREADS` frozen at class load — any non-launcher harness silently measures single-threaded turns | `GameTaskScheduler.java:21`, `Core.java:181` | Install pool before any `Core` touch (harness must go through launcher path); make `NUM_THREADS` read live parallelism |
+| M3 | Mobile runs `runRevolts()` on the GL thread (PC runs it on a worker) and rebuilds minimap on the render thread (mobile cadence every 30 turns) | `GameAction.java:3033-3035`, `Actions.java:31-33`, `GameAction.java:3104` | Move `runRevolts()` to the Actions task on Android; rebuild minimap on worker/off-frame |
+| M4 | No CPU attribution on mobile: `PerfAnalyzer` override is heap-only (native stack dumps SIGSEGV ART), `AndroidPerfTracer` is render-only and never feeds its `AI` phase, `GameLogger` file rate-limit (30 lines/s) drops PERF lines under load, reports wiped on every restart | `output/mobile-core/.../PerfAnalyzer.java:492-503`, `AndroidPerfTracer`, `GameLogger.java` override, `AndroidLauncher.java:54` | The new `TurnBench` fills this gap on mobile (per-turn `wallMs`/`simMs`/`phases{}`/`moveGroups`/`wars` via shared `output/age` code, logcat mirror + `Download/AoH2/performance/sim_turns.jsonl`); pull artifacts before restart |
+| M5 | `:mobile-port` `ProvinceMesh` fork (ratio 0.29 vs PC, PC edited later) — shipped APK diverges from PC rendering code | `output/mobile-port/.../ProvinceMesh.java`, `settings.gradle`, `output/android/build.gradle:126` | Re-base fork on PC `ProvinceMesh` or port PC fixes to both; add parity gate |
+| M6 | Render-budget machinery present but disabled/dead: `MobileRenderBudget.setEnabled(false)` unconditionally, consumers only in non-compiled `.bak`; `OverlayTextCache` zero callers | `AoCGame.java:192`, `MobileRenderBudget`, `OverlayTextCache` | Enable `MobileRenderBudget` for pan/zoom degradation on low-end; wire overlay text cache or delete it |
+| M7 | Mali / <4096-texture devices fall back to 1024² flag atlas = 256 slots with LRU eviction; >256-civ Earth14K causes mid-game re-render churn (PC preloads all flags) | mobile `FlagAtlas.java` init, PC `FlagAtlas.java` | Keep lazy load; raise atlas budget/test churn or decode directly to small region for low-end |
+| M8 | Mobile CI/headless blockers: no tests/CI, `x86_64` emulator ABIs opt-in (`-PemulatorAbis`), GLES3 required, 378 MB debug APK, asset-zip extraction cold start, `CFG.isAndroid()` type gating makes desktop-JVM runs of mobile jar unrepresentative | `output/android/build.gradle:9-10,53-59,137-140`, `AndroidManifest.xml`, `emu_apk_build.log` | Use the bench mobile lane (adb emulator `--emulator` or device); treat emulator as smoke lane, gate only on-device baselines keyed by device |
+
+## 5. How to reproduce / compare
+
+```
+# PC baseline capture (phase 1) and gate (phase 2)
+python scripts/bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --capture-baseline --no-build
+python scripts/bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --budget-ms-per-turn 5000 --no-build
+
+# mobile (needs adb device, or --emulator for x86_64 smoke lane)
+python scripts/bench_turns.py --platform mobile --turns 5 --warmup 2 --seed 1337
+```

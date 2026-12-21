@@ -3,6 +3,7 @@ package aoc.kingdoms.lukasz.jakowski.android;
 import android.Manifest;
 import android.app.ActivityManager;
 import android.content.Context;
+import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.res.AssetFileDescriptor;
 import android.os.Build;
@@ -46,6 +47,20 @@ public class AndroidLauncher extends AndroidApplication {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // Zero-touch turn bench: Intent extras -> system properties must happen
+        // before initialize() so TurnBench class-init sees them (same -D names as desktop).
+        try {
+            Intent intent = getIntent();
+            if (intent != null) {
+                String[] benchKeys = {"aoh2.bench.enabled", "aoh2.bench.turns", "aoh2.bench.warmup", "aoh2.bench.seed", "aoh2.bench.scenarioTag"};
+                for (String k : benchKeys) {
+                    String v = intent.getStringExtra(k);
+                    if (v != null) System.setProperty(k, v);
+                }
+            }
+        } catch (Throwable ignore) {
+        }
 
         // Runtime storage permission (Android 9 API 23-28 only; 29+ uses MediaStore/app-specific no permission needed)
         requestStoragePermissionIfNeeded();

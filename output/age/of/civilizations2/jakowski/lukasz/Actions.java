@@ -61,7 +61,7 @@ public class Actions {
             CFG.oAI.setLoadingTurnActionsOfCivID(0);
             time = System.nanoTime();
             CFG.oAI.buildAI_Data();
-            long perfNow2 = System.currentTimeMillis(); if (perfNow2 - perfMark > 50) { CFG.LOG("PERF", "[Actions] buildAI_Data: " + (perfNow2 - perfMark) + "ms"); } perfMark = perfNow2;
+            long perfNow2 = System.currentTimeMillis(); if (perfNow2 - perfMark > 50) { CFG.LOG("PERF", "[Actions] buildAI_Data: " + (perfNow2 - perfMark) + "ms"); } TurnBench.mark("Actions.buildAI_Data", perfNow2 - perfMark); perfMark = perfNow2;
             time = System.nanoTime();
             try {
                 GameTaskScheduler.checkpoint();
@@ -100,7 +100,7 @@ public class Actions {
             catch (Exception ex) {
                 CFG.exceptionStack(ex);
             }
-            long perfNow3 = System.currentTimeMillis(); if (perfNow3 - perfMark > 50) { CFG.LOG("PERF", "[Actions] turnOrders: " + (perfNow3 - perfMark) + "ms"); } perfMark = perfNow3;
+            long perfNow3 = System.currentTimeMillis(); if (perfNow3 - perfMark > 50) { CFG.LOG("PERF", "[Actions] turnOrders: " + (perfNow3 - perfMark) + "ms"); } TurnBench.mark("Actions.turnOrders", perfNow3 - perfMark); perfMark = perfNow3;
             time = System.nanoTime();
             for (int civIndex = 1; civIndex < CFG.core.getCivsSize(); ++civIndex) {
                 GameTaskScheduler.checkpoint();

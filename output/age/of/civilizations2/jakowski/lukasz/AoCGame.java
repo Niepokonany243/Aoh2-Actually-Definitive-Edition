@@ -554,6 +554,7 @@ public class AoCGame {
         long renderStart = System.currentTimeMillis();
         this.checkAutoLoad();
         this.checkAdvanceTurn();
+        TurnBench.tick();
         this.checkCenterOnArmy();
         if (CFG.isAndroid()) {
             AndroidPerfTracer.beginFrame();
