@@ -316,6 +316,7 @@ extends Menu {
             }
         });
         menuElements.add(new Button_Classic(null, (int)(50.0f * CFG.GUI_SCALE), 0, tY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE() + CFG.PADD, menuW, CFG.BUTTON_H, true));
+        menuElements.add(new Button_Classic(null, (int)(50.0f * CFG.GUI_SCALE), 0, tY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE() + CFG.PADD, menuW, CFG.BUTTON_H, true));
         menuElements.add(new Button_Classic(null, (int)(50.0f * CFG.GUI_SCALE), 0, tY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE() + CFG.PADD, menuW, CFG.BUTTON_H, true, CFG.settingsGD.DISABLE_RECRUIT_TIMER){
             @Override
             public boolean getCheckboxSt() {
