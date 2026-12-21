@@ -2768,7 +2768,12 @@ public class Province {
     }
 
     public final void setTrueOwnerOfProv(int iTrueOwnerOfProvince) {
+        if (this.provGD.trueOwnerOfProvince == iTrueOwnerOfProvince) return;
         this.provGD.trueOwnerOfProvince = iTrueOwnerOfProvince;
+        // The occupied overlay is derived from trueOwner != holder, so a change
+        // here must refresh the province even if the holder does not change
+        // (setCivId returns early in that case).
+        ProvinceMesh.markDirty(this.iProvinceID);
     }
 
     public final boolean isOccupied() {

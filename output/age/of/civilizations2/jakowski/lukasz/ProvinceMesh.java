@@ -279,6 +279,9 @@ public class ProvinceMesh {
         }
         try {
             occupiedPixmap = new Pixmap(texWidth, texHeight, Pixmap.Format.RGBA8888);
+            // Uninitialised native memory would show random occupied stripes.
+            occupiedPixmap.setColor(0f, 0f, 0f, 0f);
+            occupiedPixmap.fill();
             occupiedTexture = new Texture(occupiedPixmap);
             occupiedTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
             Gdx.app.log("ProvinceMesh", "[DEBUG] occupiedTexture created");

@@ -402,28 +402,10 @@ public class MapCoords {
     }
 
     public final boolean getDisableMovingMap() {
-        if (this.disableMovingTheMap) return true;
-        // Menus register a blocker while they are open. On mobile that made the map
-        // immovable behind every popup; there, touches are routed by hit testing
-        // instead, so only explicit blockers (e.g. diplomacy pick mode) count.
-        if (CFG.isAndroid()) return false;
-        // Purge owners whose menu is no longer visible: a menu that was replaced
-        // or hidden without a setVisibleM(false) used to lock the map forever.
-        for (int i = this.disableMovingMapOwners.size() - 1; i >= 0; --i) {
-            Object owner = this.disableMovingMapOwners.get(i);
-            if (owner instanceof Menu) {
-                boolean visible;
-                try {
-                    visible = ((Menu)owner).getVisibleM();
-                } catch (Exception ex) {
-                    visible = false;
-                }
-                if (!visible) {
-                    this.disableMovingMapOwners.remove(i);
-                }
-            }
-        }
-        return !this.disableMovingMapOwners.isEmpty();
+        // Menus no longer block map movement: pointer input is routed by hit
+        // testing, so a drag starting on the map moves it even while pop-outs
+        // are open. Only explicit blockers (e.g. diplomacy pick mode) count.
+        return this.disableMovingTheMap;
     }
 
     public final void setDisableMovingMap(boolean disableMovingTheMap) {
