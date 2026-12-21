@@ -481,8 +481,80 @@ public class AoCGame {
         }
     }
 
+    private boolean autoLoadChecked = false;
+
+    /**
+     * Debug hook: -Daoh2.autoLoad=n loads the n-th save at startup, so automated
+     * checks do not have to drive the menus by coordinates.
+     */
+    private void checkAutoLoad() {
+        if (autoLoadChecked) return;
+        try {
+            String prop = System.getProperty("aoh2.autoLoad");
+            if (prop == null || prop.trim().isEmpty()) {
+                autoLoadChecked = true;
+                return;
+            }
+            // Retry on later frames until the whole startup has finished: loading
+            // a save before every manager exists crashes mid-load.
+            if (CFG.gameNewGame == null || CFG.menus == null || CFG.mapModesManager == null || CFG.map == null
+                    || CFG.historyManager == null || CFG.menus.getMenuID() != View.eMAINMENU) return;
+            autoLoadChecked = true;
+            int id = Integer.parseInt(prop.trim());
+            CFG.LOG("DEBUG", "[autoLoad] loading save id=" + id);
+            CFG.gameNewGame.loadGame(id);
+        } catch (Throwable t) {
+            autoLoadChecked = true;
+            CFG.exceptionStack(t);
+        }
+    }
+
+    private boolean centerOnArmyChecked = false;
+
+    /** Debug hook: -Daoh2.centerOnArmy=1 centers the map on the first army once one exists. */
+    private void checkCenterOnArmy() {
+        if (this.centerOnArmyChecked) return;
+        String prop = System.getProperty("aoh2.centerOnArmy");
+        if (prop == null || prop.trim().isEmpty() || "0".equals(prop)) {
+            this.centerOnArmyChecked = true;
+            return;
+        }
+        if (CFG.core == null || CFG.map == null || CFG.menus == null || !CFG.menus.getInGameView()) return;
+        try {
+            Civilization civ = CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
+            if (civ.armiesPositionSize <= 0) return;
+            this.centerOnArmyChecked = true;
+            int provID = civ.armiesPosition.get(0);
+            CFG.map.getMpC().centerToProvID(provID);
+            CFG.LOG("DEBUG", "[centerOnArmy] centered on province=" + provID);
+        } catch (Throwable t) {
+            this.centerOnArmyChecked = true;
+            CFG.exceptionStack(t);
+        }
+    }
+
+    private boolean advanceTurnChecked = false;
+
+    /** Debug hook: -Daoh2.advanceTurn=1 takes one turn once the game is in input orders. */
+    private void checkAdvanceTurn() {
+        if (this.advanceTurnChecked) return;
+        String prop = System.getProperty("aoh2.advanceTurn");
+        if (prop == null || prop.trim().isEmpty() || "0".equals(prop)) {
+            this.advanceTurnChecked = true;
+            return;
+        }
+        if (CFG.core == null || CFG.menus == null || CFG.gameAction == null || !CFG.menus.getInGameView()) return;
+        if (CFG.gameAction.getActiveTurnStateID() != GameAction.TurnStates.INPUT_ORDERS) return;
+        this.advanceTurnChecked = true;
+        CFG.LOG("DEBUG", "[advanceTurn] taking one turn");
+        age.of.civilizations2.jakowski.lukasz.Menus.Info.Menu_InGame_ProvInfo.clickEndTurn();
+    }
+
     public void render() {
         long renderStart = System.currentTimeMillis();
+        this.checkAutoLoad();
+        this.checkAdvanceTurn();
+        this.checkCenterOnArmy();
         if (CFG.isAndroid()) {
             AndroidPerfTracer.beginFrame();
             MobileRenderBudget.update();

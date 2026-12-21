@@ -11212,14 +11212,23 @@ lbl94:
             String dbgArmy = "";
             try {
                 Civilization playerCivDbg = CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
-                if (playerCivDbg.armiesPositionSize > 0) {
-                    int ap = playerCivDbg.armiesPosition.get(0);
+                int visibleProv = -1;
+                int visibleX = 0;
+                int visibleY = 0;
+                for (int k = 0; k < playerCivDbg.armiesPositionSize; ++k) {
+                    int ap = playerCivDbg.armiesPosition.get(k);
                     Province apProv = CFG.core.getProv(ap);
                     com.badlogic.gdx.math.Vector2 sp = age.of.civilizations2.jakowski.lukasz.MapTransform.worldToScreen(apProv.getCeX() + apProv.getShPX() + apProv.getTranslateProvPosX(), apProv.getCeY() + apProv.getShPY());
-                    dbgArmy = " armyProv=" + ap + " at=" + (int)sp.x + "," + (int)sp.y + " armyProvs=" + playerCivDbg.armiesPositionSize;
-                } else {
-                    dbgArmy = " armyProvs=0";
+                    int sx = (int)sp.x;
+                    int sy = (int)sp.y;
+                    if (sx < CFG.PADD || sy < CFG.PADD || sx > CFG.GAMEWIDTH - CFG.PADD || sy > CFG.GAMEHEIGHT - CFG.PADD) continue;
+                    visibleProv = ap;
+                    visibleX = sx;
+                    visibleY = sy;
+                    break;
                 }
+                dbgArmy = " armyProvs=" + playerCivDbg.armiesPositionSize
+                        + (visibleProv >= 0 ? " armyProv=" + visibleProv + " at=" + visibleX + "," + visibleY : " armyProvVisible=-1");
             } catch (Exception ex) {
             }
             CFG.LOG("ARMY", "[autoChoose] prov=" + this.getActiveProvID()
@@ -11260,6 +11269,9 @@ lbl94:
         this.highlightedProvinceBorder_BackAnimation = false;
         CFG.chooseProvinceMode = true;
         CFG.chosenProvinceID = -1;
+        if (CFG.LOGs) {
+            CFG.LOG("ARMY", "[chooseMode] entered prov=" + nProvinceID + " armyID=" + CFG.activeCivilizationArmyID);
+        }
         this.updateHighlight_MoveUnitsProvinces(nProvinceID);
     }
 
