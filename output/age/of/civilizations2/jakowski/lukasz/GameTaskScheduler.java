@@ -67,19 +67,28 @@ public final class GameTaskScheduler {
                 runRange(startInclusive, endExclusive, action);
                 return;
             }
-            int middle = startInclusive + size / 2;
-            Future<?> helper;
+            // Fan out to all workers instead of splitting into just one helper
+            // (the old single-helper split used only 2 of 16 pool threads for
+            // every parallel range invoked from Actions/NewTurn worker tasks).
+            int workerChunk = (size + workers - 1) / workers;
+            List<Future<?>> helpers = new ArrayList<Future<?>>(Math.max(0, workers - 1));
             try {
-                helper = executor.submit(() -> runRange(middle, endExclusive, action));
-            } catch (RuntimeException rejected) {
-                parallelCoordinator.set(false);
-                throw rejected;
-            }
-            try {
-                runRange(startInclusive, middle, action);
-                await(helper);
+                for (int worker = 1; worker < workers; ++worker) {
+                    final int from = startInclusive + worker * workerChunk;
+                    final int to = Math.min(endExclusive, from + workerChunk);
+                    if (from >= to) {
+                        break;
+                    }
+                    helpers.add(executor.submit(() -> runRange(from, to, action)));
+                }
+                runRange(startInclusive, Math.min(endExclusive, startInclusive + workerChunk), action);
+                for (Future<?> task : helpers) {
+                    await(task);
+                }
             } catch (RuntimeException failure) {
-                helper.cancel(true);
+                for (Future<?> task : helpers) {
+                    task.cancel(true);
+                }
                 throw failure;
             } finally {
                 parallelCoordinator.set(false);

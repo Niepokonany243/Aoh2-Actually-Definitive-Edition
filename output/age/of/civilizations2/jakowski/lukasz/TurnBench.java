@@ -2,13 +2,17 @@ package age.of.civilizations2.jakowski.lukasz;
 
 import age.of.civilizations2.jakowski.lukasz.Menus.Info.Menu_InGame_ProvInfo;
 import age.of.civilizations2.jakowski.lukasz.Menus.NewGame.Menu_CreateNewGame;
+import age.of.civilizations2.jakowski.lukasz.Messages.Message;
+import age.of.civilizations2.jakowski.lukasz.Messages.MessageType;
 import com.badlogic.gdx.Application;
 import com.badlogic.gdx.Gdx;
 
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileWriter;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Random;
 
@@ -34,6 +38,8 @@ public final class TurnBench {
     public static final int timedTurns = parseIntProp("aoh2.bench.turns", 20);
     public static final int seed = parseIntProp("aoh2.bench.seed", 1337);
     public static final String scenarioTag = sanitize(System.getProperty("aoh2.bench.scenarioTag", "1749542979455dqypuefg"));
+    public static final boolean selftestAlliance = "alliance".equalsIgnoreCase(safeProp("aoh2.selftest"));
+    private static boolean selftestDone;
 
     private static final Object LOCK = new Object();
     private static BufferedWriter writer;
@@ -48,6 +54,8 @@ public final class TurnBench {
     private static long heapStartBytes;
     private static int moveGroups; // turnMoves_MoveCurrentArmy() entries this turn
     private static final Map<String, Long> phases = new LinkedHashMap<String, Long>();
+    private static final Map<String, Long> phaseNanos = new LinkedHashMap<String, Long>();
+    private static final Map<String, Integer> counts = new LinkedHashMap<String, Integer>();
 
     private TurnBench() {}
 
@@ -57,6 +65,15 @@ public final class TurnBench {
             return v != null && !"0".equals(v.trim()) && !"false".equalsIgnoreCase(v.trim());
         } catch (Throwable t) {
             return false;
+        }
+    }
+
+    private static String safeProp(String name) {
+        try {
+            String v = System.getProperty(name);
+            return v == null ? "" : v.trim();
+        } catch (Throwable t) {
+            return "";
         }
     }
 
@@ -89,9 +106,14 @@ public final class TurnBench {
         if (!enabled || finished) return;
         try {
             if (!seeded) {
+                if (selftestAlliance) {
+                    if (!seedFailed && !selftestDone) tryAllianceSelftest();
+                    return;
+                }
                 if (!seedFailed) trySeed();
                 return;
             }
+            if (selftestAlliance) return;
             if (turnsCompleted >= warmupTurns + timedTurns) {
                 finish();
                 return;
@@ -114,6 +136,8 @@ public final class TurnBench {
             turnStartNanos = System.nanoTime();
             heapStartBytes = usedHeapBytes();
             phases.clear();
+            phaseNanos.clear();
+            counts.clear();
             moveGroups = 0;
         }
     }
@@ -129,12 +153,30 @@ public final class TurnBench {
         synchronized (LOCK) { moveGroups++; }
     }
 
+    /** Counts occurrences of a diagnostic event for the running turn. */
+    public static void addCount(String key, int n) {
+        if (!enabled) return;
+        synchronized (LOCK) {
+            Integer prev = counts.get(key);
+            counts.put(key, (prev == null ? 0 : prev.intValue()) + n);
+        }
+    }
+
     /** Accumulates one phase delta of the running turn (existing PERF marks). */
     public static void mark(String phase, long ms) {
         if (!enabled) return;
         synchronized (LOCK) {
             Long prev = phases.get(phase);
             phases.put(phase, (prev == null ? 0L : prev.longValue()) + Math.max(0L, ms));
+        }
+    }
+
+    /** Like mark() but keeps nanosecond precision (for phases invoked many times per turn). */
+    public static void markNanos(String phase, long nanos) {
+        if (!enabled) return;
+        synchronized (LOCK) {
+            Long prev = phaseNanos.get(phase);
+            phaseNanos.put(phase, (prev == null ? 0L : prev.longValue()) + Math.max(0L, nanos));
         }
     }
 
@@ -160,6 +202,19 @@ public final class TurnBench {
                     if (!first) sb.append(',');
                     first = false;
                     sb.append('"').append(e.getKey()).append("\":").append(e.getValue().longValue());
+                }
+                for (Map.Entry<String, Long> e : phaseNanos.entrySet()) {
+                    if (!first) sb.append(',');
+                    first = false;
+                    sb.append('"').append(e.getKey()).append("\":").append(e.getValue().longValue() / 1000000L);
+                }
+                sb.append('}');
+                sb.append(",\"counts\":{");
+                first = true;
+                for (Map.Entry<String, Integer> e : counts.entrySet()) {
+                    if (!first) sb.append(',');
+                    first = false;
+                    sb.append('"').append(e.getKey()).append("\":").append(e.getValue().intValue());
                 }
                 sb.append('}');
             }
@@ -206,6 +261,24 @@ public final class TurnBench {
                 CFG.core.getCiv(ci).civNeighbors.buildNeighbors(ci);
             }
             Menu_CreateNewGame.newGame(); // -> newGamePrep(): TOTAL_WARMODE wars + spectator players
+            // TOTAL_WARMODE only sets at-war relations. Materialise real War_GameData
+            // objects for those pairs so AI war logic (getWarID / peace / front lines)
+            // is fully engaged from turn 1 and the stress level does not depend on
+            // later random declare-war rolls (bench run-to-run trajectory variance).
+            int materialisedWars = 0;
+            for (int ci = 1; ci < CFG.core.getCivsSize(); ci++) {
+                Civilization c = CFG.core.getCiv(ci);
+                if (c.getNumOfProvs() <= 0) continue;
+                for (int k = 0; k < c.civNeighbors.civsSize; k++) {
+                    int other = c.civNeighbors.civs.get(k).civID;
+                    if (other <= ci || other >= CFG.core.getCivsSize()) continue;
+                    if (CFG.core.getCivsAtWar(ci, other) && CFG.core.getWarID(ci, other) < 0) {
+                        CFG.core.addWarData(ci, other);
+                        materialisedWars++;
+                    }
+                }
+            }
+            CFG.LOG("DEBUG", "[bench] materialised war objects=" + materialisedWars + " warList=" + CFG.core.getWarsSize());
 
             StringBuilder sb = new StringBuilder(256);
             sb.append("{\"ev\":\"header\"");
@@ -218,6 +291,7 @@ public final class TurnBench {
             sb.append(",\"civs\":").append(safeCivs());
             sb.append(",\"civsAlive0\":").append(safeAliveCivs());
             sb.append(",\"wars0\":").append(safeWars());
+            sb.append(",\"warObjects0\":").append(safeWarObjects());
             sb.append('}');
             CFG.LOG("BENCHJSON", sb.toString());
             emit(sb.toString(), true); // truncate any stale dump from a previous run
@@ -284,6 +358,10 @@ public final class TurnBench {
         } catch (Throwable t) { return -1; }
     }
 
+    private static int safeWarObjects() {
+        try { return CFG.core.getWarsSize(); } catch (Throwable t) { return -1; }
+    }
+
     private static int safeAliveCivs() {
         try { return CFG.core.getAliveCivCount(); } catch (Throwable t) { return -1; }
     }
@@ -313,6 +391,200 @@ public final class TurnBench {
         } catch (Throwable t) {
             return "unknown";
         }
+    }
+
+    // ---------- alliance call-to-arms selftest (-Daoh2.selftest=alliance) ----------
+
+    private static void tryAllianceSelftest() {
+        if (CFG.gameNewGame == null || CFG.menus == null || CFG.mapModesManager == null || CFG.map == null
+                || CFG.historyManager == null || CFG.core == null || CFG.menus.getMenuID() != View.eMAINMENU) return;
+        seeded = true;
+        selftestDone = true;
+        try {
+            CFG.SPECTATOR_MODE = true;
+            CFG.TOTAL_WARMODE = false;
+            RTS.PAUSE = true;
+            CFG.oR = new Random(seed);
+            int sid = CFG.core.getGameScenars().getScenarioIDbyTag(scenarioTag);
+            if (sid < 0) { selftestFail("ERR_SELFTEST_SEED unknown scenarioTag"); return; }
+            CFG.core.setScenarioID(sid);
+            CFG.core.loadScenario(false);
+            emit("{\"ev\":\"header\",\"selftest\":\"alliance\",\"scenarioTag\":\"" + scenarioTag + "\"}", true);
+
+            int[] civ = new int[16];
+            int n = 0;
+            for (int i = 1; i < CFG.core.getCivsSize() && n < civ.length; i++) {
+                if (CFG.core.getCiv(i).getNumOfProvs() > 0) civ[n++] = i;
+            }
+            if (n < 14) { selftestFail("ERR_SELFTEST_NEED_CIVS alive=" + n); return; }
+            for (int i = 0; i < n; i++) {
+                Civilization c = CFG.core.getCiv(civ[i]);
+                if (c.getAlliance() > 0 && c.getAlliance() < CFG.core.getAlliancesSize()) {
+                    CFG.core.getAlliance(c.getAlliance()).removeCivilization(civ[i]);
+                    c.setAlliance(0);
+                }
+                c.getCivDiploGD().messageBox.clearMessages();
+            }
+            for (int i = 0; i < n; i++) {
+                for (int j = i + 1; j < n; j++) {
+                    int a = civ[i], b = civ[j];
+                    CFG.core.setCivNonAggressionPact(a, b, 0);
+                    CFG.core.setCivNonAggressionPact(b, a, 0);
+                    CFG.core.setCivTruce(a, b, 0);
+                    CFG.core.setCivTruce(b, a, 0);
+                    CFG.core.setDefensivePact(a, b, 0);
+                    CFG.core.setDefensivePact(b, a, 0);
+                    CFG.core.setGuarantee(a, b, 0);
+                    CFG.core.setGuarantee(b, a, 0);
+                    CFG.core.setMilitaryAccess(a, b, 0);
+                    CFG.core.setMilitaryAccess(b, a, 0);
+                    CFG.core.setCivRelationOfCivB(a, b, 0.0f);
+                    CFG.core.setCivRelationOfCivB(b, a, 0.0f);
+                }
+            }
+            int total = 0, failed = 0;
+
+            // A) Defender D in alliance {D,M1,M2,M3} attacked by 5 countries at once:
+            //    every member must receive a call-to-arms for EVERY attacker.
+            int d = civ[0], m1 = civ[1], m2 = civ[2], m3 = civ[3];
+            int[] attackers = {civ[4], civ[5], civ[6], civ[7], civ[8]};
+            CFG.core.addAlliance("BENCH_DEF");
+            int alDef = CFG.core.getAlliancesSize() - 1;
+            int[] defMembers = {d, m1, m2, m3};
+            for (int x : defMembers) {
+                CFG.core.getAlliance(alDef).addCivilization(x);
+                CFG.core.getCiv(x).setAlliance(alDef);
+                CFG.core.getCiv(x).getCivDiploGD().messageBox.clearMessages();
+            }
+            for (int a : attackers) CFG.core.declareWar(a, d, true);
+            for (int m : new int[]{m1, m2, m3}) {
+                int got = 0;
+                for (int a : attackers) got += countCallToArms(m, d, a);
+                total++;
+                int totalFromD = countCallToArmsBySender(m, d);
+                boolean ok = got == attackers.length && totalFromD == attackers.length;
+                if (!ok) failed++;
+                recordCheck("defence_5_attackers_all_members_called", ok,
+                        "member=" + m + " calls=5 (one per attacker)",
+                        "calls=" + got + " totalFromDefender=" + totalFromD);
+            }
+            int dup = GameManager.sendCallToArmsToAllAllianceMembers(d, attackers[0]);
+            total++;
+            boolean idem = dup == 0 && countCallToArmsBySender(m1, d) == attackers.length;
+            if (!idem) failed++;
+            recordCheck("defence_repeat_notify_deduped", idem, "newRequests=0 total=5",
+                    "newRequests=" + dup + " total=" + countCallToArmsBySender(m1, d));
+
+            // B) J in alliance {J,K1,K2,K3} joins an existing war:
+            //    all of J's alliance members must receive the call-to-arms.
+            int j = civ[9], k1 = civ[10], k2 = civ[11], k3 = civ[12];
+            int y = civ[13];
+            CFG.core.addAlliance("BENCH_JOIN");
+            int alJoin = CFG.core.getAlliancesSize() - 1;
+            int[] joinMembers = {j, k1, k2, k3};
+            for (int x : joinMembers) {
+                CFG.core.getAlliance(alJoin).addCivilization(x);
+                CFG.core.getCiv(x).setAlliance(alJoin);
+                CFG.core.getCiv(x).getCivDiploGD().messageBox.clearMessages();
+            }
+            CFG.core.getCiv(y).getCivDiploGD().messageBox.clearMessages();
+            int a0 = attackers[0];
+            CFG.core.declareWar(a0, y, true);
+            int warId = CFG.core.getWarID(a0, y);
+            CFG.core.joinWar(j, a0, warId);
+            for (int k : new int[]{k1, k2, k3}) {
+                int got = countCallToArms(k, j, a0);
+                boolean atWar = CFG.core.getCivsAtWar(j, a0);
+                total++;
+                boolean ok = got >= 1 && atWar;
+                if (!ok) failed++;
+                recordCheck("join_war_all_alliance_members_called", ok,
+                        "member=" + k + " callsFromJoiner=1 and joinerAtWar=true",
+                        "callsFromJoiner=" + got + " joinerAtWar=" + atWar);
+            }
+
+            // C) Spatial index parity: setProviPoint (grid index) must return the same
+            //    province as the original linear scan over all provinces.
+            int gridOk = 0, gridBad = 0;
+            int provCount = CFG.core.getProvinSize();
+            for (int pi = 1; pi < provCount && gridOk + gridBad < 200; pi += 67) {
+                Province p = CFG.core.getProv(pi);
+                if (p == null || p.getPointsSize() < 3) continue;
+                int qx = p.getCeShX();
+                int qy = p.getCeShY();
+                int fast = CFG.core.setProviPoint(qx, qy);
+                int slow = -1;
+                for (int k = 0; k < provCount; ++k) {
+                    Province q = CFG.core.getProv(k);
+                    if (q == null || q.getPointsSize() < 3) continue;
+                    if (q.getMiX2() > qx || q.getMaX7() < qx || q.getMiY4() > qy || q.getMaY6() < qy
+                            || !CFG.core.ptCS(k, qx, qy)) continue;
+                    slow = k;
+                    break;
+                }
+                if (fast == slow) gridOk++;
+                else gridBad++;
+            }
+            total++;
+            boolean gridPass = gridBad == 0 && gridOk > 0;
+            if (!gridPass) failed++;
+            recordCheck("provi_point_grid_parity", gridPass,
+                    "200 samples match linear scan", "ok=" + gridOk + " bad=" + gridBad);
+
+            String done = "{\"ev\":\"done\",\"selftest\":\"alliance\",\"passed\":" + (total - failed) + ",\"failed\":" + failed + "}";
+            CFG.LOG("BENCHJSON", done);
+            emit(done, false);
+            closeWriter();
+            Gdx.app.exit();
+        } catch (Throwable t) {
+            selftestFail("ERR_SELFTEST_EXCEPTION " + t);
+            try { CFG.exceptionStack(t); } catch (Throwable ignore) {}
+        }
+    }
+
+    private static int countCallToArms(int toCivId, int fromCivId, int warAgainstCivId) {
+        try {
+            age.of.civilizations2.jakowski.lukasz.Messages.MessageBox_GameData mb = CFG.core.getCiv(toCivId).getCivDiploGD().messageBox;
+            int c = 0;
+            for (int i = 0; i < mb.getMessagesSize(); i++) {
+                Message m = mb.getMessage(i);
+                if (m.messageType == MessageType.WAR_DECLARED_ON_ALLY && m.fromCivID == fromCivId
+                        && m.iValue == (long) warAgainstCivId) c++;
+            }
+            return c;
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
+    private static int countCallToArmsBySender(int toCivId, int fromCivId) {
+        try {
+            age.of.civilizations2.jakowski.lukasz.Messages.MessageBox_GameData mb = CFG.core.getCiv(toCivId).getCivDiploGD().messageBox;
+            int c = 0;
+            for (int i = 0; i < mb.getMessagesSize(); i++) {
+                Message m = mb.getMessage(i);
+                if (m.messageType == MessageType.WAR_DECLARED_ON_ALLY && m.fromCivID == fromCivId) c++;
+            }
+            return c;
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
+    private static void recordCheck(String name, boolean pass, String expected, String actual) {
+        String line = "{\"ev\":\"selftest\",\"name\":\"" + sanitize(name) + "\",\"pass\":" + pass
+                + ",\"expected\":\"" + sanitize(expected) + "\",\"actual\":\"" + sanitize(actual) + "\"}";
+        CFG.LOG("BENCHJSON", line);
+        emit(line, false);
+    }
+
+    private static void selftestFail(String msg) {
+        seedFailed = true;
+        String line = "{\"ev\":\"error\",\"error\":\"" + sanitize(msg) + "\"}";
+        CFG.LOG("BENCHJSON", line);
+        emit(line, false);
+        closeWriter();
+        try { Gdx.app.exit(); } catch (Throwable ignore) {}
     }
 
     // ---------- file sink (best effort; BENCHJSON log mirror is the fallback) ----------

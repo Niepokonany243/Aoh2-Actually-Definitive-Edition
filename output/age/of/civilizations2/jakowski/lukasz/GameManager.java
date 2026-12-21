@@ -1786,6 +1786,7 @@ public class GameManager {
             CFG.core.setCivRelationOfCivB(iCivID, iFromCivID, CFG.core.getCivRelationOfCivB(iCivID, iFromCivID) + (float)(GameValues.gvDipCallToArms.CALL_TO_ARMS_ACCEPT_RELATION_CHANGE / 2));
             CFG.core.setCivRelationOfCivB(iFromCivID, iCivID, CFG.core.getCivRelationOfCivB(iFromCivID, iCivID) + (float)(GameValues.gvDipCallToArms.CALL_TO_ARMS_ACCEPT_RELATION_CHANGE / 2));
         }
+        GameManager.sendCallToArmsToAllAllianceMembers(iCivID, iValue);
     }
 
     public static final List<Integer> callToArmsListOfCivs(int byCivID, int onCivID) {
@@ -1841,25 +1842,75 @@ public class GameManager {
         }
     }
 
-    public static final void sendCallToArmsAuto(int iToCivID, int iFromCivID, int warAgainstCivID) {
+    public static final boolean sendCallToArmsAuto(int iToCivID, int iFromCivID, int warAgainstCivID) {
         try {
             if (iToCivID <= 0 || iFromCivID <= 0 || iToCivID == iFromCivID || iToCivID == warAgainstCivID) {
-                return;
+                return false;
             }
             if (CFG.core.getCiv(iToCivID).getNumOfProvs() <= 0 || CFG.core.getCivsAtWar(iToCivID, warAgainstCivID)) {
-                return;
+                return false;
             }
             if (CFG.core.getCiv(iToCivID).civGD.civPlans.isPreparingForTheWar(warAgainstCivID)) {
-                return;
+                return false;
             }
             CFG.core.getCiv((int)iToCivID).getCivDiploGD().messageBox.addMessage(new Message_CallToArms(iFromCivID, warAgainstCivID));
             if (!CFG.core.getCiv(iFromCivID).getIsPlayer()) {
                 CFG.core.getCiv(iFromCivID).addSentMessages(new Civilization_SentMessages(iToCivID, MessageType.WAR_DECLARED_ON_ALLY));
             }
+            return true;
         }
         catch (Exception ex) {
             CFG.exceptionStack("sendCallToArmsAuto", ex);
         }
+        return false;
+    }
+
+    private static boolean hasPendingCallToArms(int iToCivID, int iFromCivID, int warAgainstCivID) {
+        try {
+            if (iToCivID <= 0 || iToCivID >= CFG.core.getCivsSize()) {
+                return true;
+            }
+            age.of.civilizations2.jakowski.lukasz.Messages.MessageBox_GameData messageBox = CFG.core.getCiv(iToCivID).getCivDiploGD().messageBox;
+            for (int i = 0; i < messageBox.getMessagesSize(); ++i) {
+                Message m = messageBox.getMessage(i);
+                if (m.messageType == MessageType.WAR_DECLARED_ON_ALLY && m.fromCivID == iFromCivID && m.iValue == (long)warAgainstCivID) {
+                    return true;
+                }
+            }
+        }
+        catch (Exception ex) {
+            CFG.exceptionStack(ex);
+        }
+        return false;
+    }
+
+    /**
+     * Sends a call-to-arms request to EVERY living member of byCivID's alliance
+     * (plus its vassals and puppet, as returned by callToArmsListOfCivs) against
+     * warAgainstCivID. Used whenever a country declares or joins a war, so the whole
+     * alliance is asked - not just one member and not only the first attacker.
+     * Returns the number of new requests queued.
+     */
+    public static final int sendCallToArmsToAllAllianceMembers(int byCivID, int warAgainstCivID) {
+        if (byCivID <= 0 || warAgainstCivID <= 0 || byCivID == warAgainstCivID
+                || byCivID >= CFG.core.getCivsSize() || warAgainstCivID >= CFG.core.getCivsSize()) {
+            return 0;
+        }
+        if (CFG.core.getCiv(byCivID).getNumOfProvs() <= 0) {
+            return 0;
+        }
+        List<Integer> alliesToCall = GameManager.callToArmsListOfCivs(byCivID, warAgainstCivID);
+        int sent = 0;
+        for (int i = 0; i < alliesToCall.size(); ++i) {
+            int iToCivID = alliesToCall.get(i);
+            if (hasPendingCallToArms(iToCivID, byCivID, warAgainstCivID)) {
+                continue;
+            }
+            if (GameManager.sendCallToArmsAuto(iToCivID, byCivID, warAgainstCivID)) {
+                ++sent;
+            }
+        }
+        return sent;
     }
 
     public static final void acceptCallToArms(int iCivID, int iFromCivID, int iValue) {
@@ -1870,6 +1921,8 @@ public class GameManager {
             CFG.core.setCivRelationOfCivB(iCivID, iFromCivID, CFG.core.getCivRelationOfCivB(iCivID, iFromCivID) + (float)GameValues.gvDipCallToArms.CALL_TO_ARMS_ACCEPT_RELATION_CHANGE);
             CFG.core.setCivRelationOfCivB(iFromCivID, iCivID, CFG.core.getCivRelationOfCivB(iFromCivID, iCivID) + (float)GameValues.gvDipCallToArms.CALL_TO_ARMS_ACCEPT_RELATION_CHANGE);
         }
+        // A country joining a war must pull in all of its other alliance members too.
+        GameManager.sendCallToArmsToAllAllianceMembers(iCivID, iValue);
         CFG.oAI.buildAI_Data();
     }
 

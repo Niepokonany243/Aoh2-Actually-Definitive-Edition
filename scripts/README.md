@@ -11,7 +11,8 @@ civs, all-AI spectator, `TOTAL_WARMODE` => ~2,100 at-war neighbour pairs), advan
 - **Inputs / flags:** `--platform {pc,mobile,all}`, `--turns N` (default 20),
   `--warmup N` (3), `--seed INT` (1337), `--map Earth14K`,
   `--budget-ms-per-turn MS`, `--budget-p95-mult F` (2.0),
-  `--regression-tol F` (0.15), `--baseline PATH`, `--capture-baseline`,
+  `--regression-tol F` (0.25; bench run-to-run wall variance is ~15-20%),
+  `--baseline PATH`, `--capture-baseline`,
   `--no-build`, `--emulator`, `--serial`, `--timeout-sec`, `--out DIR`,
   `--keep-going`, `--force`.
 - **In-game side:** `output/age/of/civilizations2/jakowski/lukasz/TurnBench.java`
@@ -30,7 +31,30 @@ civs, all-AI spectator, `TOTAL_WARMODE` => ~2,100 at-war neighbour pairs), advan
   A4 `simMs>0`, `wall>=0.5*sim`, moving>0 on >=50% turns; A5 `{ev:done}` + log.
   Budget and regression gates use `wallMs` (full turn cycle), `simMs` is reported.
   Regression baseline must match `platform+map+seed+turns+warmup`
-  (`ERR_BENCH_BASELINE_MISMATCH` exit 2 otherwise).
+  (`ERR_BENCH_BASELINE_MISMATCH` exit 2 otherwise). Bench trajectory is stochastic
+  and settings-sensitive: materialise `War_GameData` for all TOTAL_WARMODE pairs,
+  record `warObjects0`, and recapture baselines per environment (default
+  `--regression-tol 0.25` reflects measured ~15–20% run-to-run wall jitter).
+- **Phase diagnostics in JSONL:** `phases{}` includes `main.turnMoves`,
+  `main.battleResolve` (nanosecond accumulated), `main.startNewTurn_End`,
+  `main.simpleTasks`, `simple.{regions,neighbors,other}`, `Actions.turnOrders_*`,
+  `turnMoves.loop1/2/tail`, `ai.moveAtWar/recruit/expandNeutral/regroupAfterRecruit/colonize`;
+  `counts{}` has per-turn task counts.
+
+## `verify_alliance_call.py` — diplomacy + grid parity selftest
+
+Launches the game with `-Daoh2.bench.enabled=1 -Daoh2.selftest=alliance`
+(`TurnBench.tryAllianceSelftest`): loads Earth14K 1440, builds a 4-member defender
+alliance attacked by 5 countries at once, a 4-member alliance whose member joins an
+existing war, and a `setProviPoint` grid-vs-linear parity sample.
+
+- **Checks (8):** `defence_5_attackers_all_members_called` ×3, `defence_repeat_notify_deduped`,
+  `join_war_all_alliance_members_called` ×3, `provi_point_grid_parity`.
+- **Exit codes:** `0` MATCH, `1` FAIL (`ERR_ALLIANCE_*`, `ERR_SELFTEST_*`), `2` setup
+  (`ERR_ALLIANCE_BUILD_FAIL`, `ERR_ALLIANCE_NO_JAR`).
+- **Outputs:** `logs/runs/<ts>_alliance/{run.json,summary.md,game.log,selftest.jsonl}`.
+- **Unit tests:** `scripts/test_verify_alliance_call.py` (fixtures for pass, failed
+  check, missing done/header, error record, empty records → `ERR_ALLIANCE_NO_RECORDS`).
 - **Exit codes:** `0` MATCH / BASELINE_CAPTURED, `1` FAIL / DRIFT (budget, regression,
   anti-cheat `ERR_BENCH_FAKE_TURNS`, seed `ERR_BENCH_SEED`), `2` setup
   (`ERR_BENCH_NO_JAR`, `ERR_BENCH_BUILD_FAIL`, `ERR_BENCH_NO_APK`,

@@ -501,7 +501,10 @@ def main(argv=None):
     ap.add_argument("--map", default="Earth14K", choices=sorted(MAPS))
     ap.add_argument("--budget-ms-per-turn", type=float, default=None)
     ap.add_argument("--budget-p95-mult", type=float, default=2.0)
-    ap.add_argument("--regression-tol", type=float, default=0.15)
+    # Run-to-run wall median varies ~15-20% (stochastic parallel AI order +
+    # world trajectory), so 0.15 flagged normal noise as DRIFT. 0.25 keeps the
+    # gate meaningful while tolerating one-trajectory jitter.
+    ap.add_argument("--regression-tol", type=float, default=0.25)
     ap.add_argument("--baseline", default=None)
     ap.add_argument("--capture-baseline", action="store_true",
                     help="phase-1: assert anti-cheat gates, then write baseline")

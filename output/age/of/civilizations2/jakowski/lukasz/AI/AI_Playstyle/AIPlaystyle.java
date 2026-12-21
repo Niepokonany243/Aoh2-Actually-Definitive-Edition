@@ -82,6 +82,10 @@ import java.util.Map;
 import java.util.Objects;
 
 public class AIPlaystyle {
+    // Generation-stamped dedupe of front-line province IDs in moveAtWar()
+    // (replaces the O(frontLines^2) linear contains-scans per civ per turn).
+    private static int[] warSeenProvinces = new int[0];
+    private static int warSeenGeneration = 0;
     public String TAG = "DEFAULT";
     public float PERSONALITY_MIN_MILITARY_SPENDINGS_DEFAULT = 0.1f;
     public int PERSONALITY_MIN_MILITARY_SPENDINGS_RANDOM = 13;
@@ -187,7 +191,9 @@ public class AIPlaystyle {
             if (isAtWar) {
                 this.takeLoanAtWar(nCivID);
                 this.defendFromSeaInvasion(nCivID);
+                long tbMove = age.of.civilizations2.jakowski.lukasz.TurnBench.enabled ? System.nanoTime() : 0L;
                 this.moveAtWar(nCivID);
+                if (age.of.civilizations2.jakowski.lukasz.TurnBench.enabled) age.of.civilizations2.jakowski.lukasz.TurnBench.markNanos("ai.moveAtWar", System.nanoTime() - tbMove);
                 this.armyOverBudget = true;
             }
             if (isPreparingForWar) {
@@ -207,7 +213,9 @@ public class AIPlaystyle {
             }
         }
 
+        long tbExp = age.of.civilizations2.jakowski.lukasz.TurnBench.enabled ? System.nanoTime() : 0L;
         CFG.oAI.expandNeutral.expandToNeutralProvinces(nCivID);
+        if (age.of.civilizations2.jakowski.lukasz.TurnBench.enabled) age.of.civilizations2.jakowski.lukasz.TurnBench.markNanos("ai.expandNeutral", System.nanoTime() - tbExp);
         if (CFG.core.getCiv(nCivID).getHappiness() < GameValues.gvAiProvince.HAPPINESS_CRISIS_BASE + CFG.oR.nextInt(GameValues.gvAiProvince.HAPPINESS_CRISIS_RANDOM)) {
             this.happinessCrisis(nCivID);
         } else if (!CFG.core.getCiv((int)nCivID).provincesWithLowHappiness.isEmpty() && CFG.core.getCiv(nCivID).getTaxationLvl() <= CFG.ideologiesMgr.getAcceptableTaxation(CFG.core.getCiv(nCivID).getIdeology(), nCivID) && CFG.core.getCiv(nCivID).getSpendingGoodsB() >= CFG.ideologiesMgr.getIdeologyID(CFG.core.getCiv(nCivID).getIdeology()).getMin_Goods(nCivID)) {
@@ -231,19 +239,25 @@ public class AIPlaystyle {
         }
         if (!this.isAtWarOnlyWithWeakRebels(nCivID)) {
             if (CFG.core.getCiv(nCivID).getGold() > 0L && (isAtWar || isPreparingForWar || sandboxMilitaryControl || this.getMinMilitarySpending(nCivID) > CFG.core.getCiv((int)nCivID).iMilitaryUpkeep_PERC)) {
+                long tbRec = age.of.civilizations2.jakowski.lukasz.TurnBench.enabled ? System.nanoTime() : 0L;
                 this.recruitMilitary_MinSpending(nCivID);
+                if (age.of.civilizations2.jakowski.lukasz.TurnBench.enabled) age.of.civilizations2.jakowski.lukasz.TurnBench.markNanos("ai.recruit", System.nanoTime() - tbRec);
             }
             if (sandboxMilitaryControl) {
                 this.sandboxRecruitToMilitaryTarget(nCivID);
             }
         }
         if (!this.armyOverBudget) {
+            long tbCol = age.of.civilizations2.jakowski.lukasz.TurnBench.enabled ? System.nanoTime() : 0L;
             this.colonizeProvinces(nCivID);
+            if (age.of.civilizations2.jakowski.lukasz.TurnBench.enabled) age.of.civilizations2.jakowski.lukasz.TurnBench.markNanos("ai.colonize", System.nanoTime() - tbCol);
         }
         if (!isAtWar && !isPreparingForWar && CFG.core.getCiv((int)nCivID).civGD.sandboxRegroupUntilTurnID < GameCalendar.TURNID) {
             this.regroupArmy_AtPeace(nCivID);
         }
+        long tbReg = age.of.civilizations2.jakowski.lukasz.TurnBench.enabled ? System.nanoTime() : 0L;
         this.regroupArmyAfterRecruitment(nCivID);
+        if (age.of.civilizations2.jakowski.lukasz.TurnBench.enabled) age.of.civilizations2.jakowski.lukasz.TurnBench.markNanos("ai.regroupAfterRecruit", System.nanoTime() - tbReg);
         if (isAtWar && CFG.core.getCiv(nCivID).numOf_Ports == 0 && CFG.core.getCiv(nCivID).getSeaAccess() > 0) {
             this.buildBuildings(nCivID);
         } else if (isAtWar && CFG.core.getCiv(nCivID).civGD.sandboxBuildAtWar && CFG.core.getCiv(nCivID).getMovemPoints() > GameValues.gvAiProvince.BUILD_INVEST_MIN_MOVEMENT_POINTS && CFG.core.getCiv(nCivID).getGold() > (long)GameValues.gvAiProvince.MIN_GOLD_TO_BUILD) {
@@ -3238,20 +3252,25 @@ public class AIPlaystyle {
                                 Object object;
                                 int n13;
                                 arrayList3 = new ArrayList<Object>();
+                                int[] seenProv = warSeenProvinces;
+                                if (seenProv.length < CFG.core.getProvinSize()) {
+                                    seenProv = warSeenProvinces = new int[CFG.core.getProvinSize() + 256];
+                                }
+                                int seenGen = ++warSeenGeneration;
+                                if (seenGen == Integer.MAX_VALUE) {
+                                    java.util.Arrays.fill(seenProv, 0);
+                                    seenGen = warSeenGeneration = 1;
+                                }
                                 for (n13 = 0; n13 < civilization.isAtWarWithCivs.size(); ++n13) {
                                 }
                                 for (n13 = civilization.lFrontLines.size() - 1; n13 >= 0; --n13) {
                                     object = civilization.lFrontLines.get(n13);
                                     if (!CFG.core.getCivsAtWar(n, ((AI_Frontline)object).iWithCivID)) continue;
                                     for (n12 = ((AI_Frontline)object).lProvinces.size() - 1; n12 >= 0; --n12) {
-                                        boolean bl = true;
-                                        for (n11 = arrayList3.size() - 1; n11 >= 0; --n11) {
-                                            if (((AI_ProvinceInfo_War)arrayList3.get((int)n11)).iProvinceID != ((AI_Frontline)object).lProvinces.get(n12)) continue;
-                                            bl = false;
-                                            break;
-                                        }
-                                        if (!bl) continue;
-                                        arrayList3.add(new AI_ProvinceInfo_War(((AI_Frontline)object).lProvinces.get(n12), this.getPotential_BasedOnNeighboringProvs(((AI_Frontline)object).lProvinces.get(n12), n), true));
+                                        int provID0 = ((AI_Frontline)object).lProvinces.get(n12);
+                                        if (provID0 < 0 || provID0 >= seenProv.length || seenProv[provID0] == seenGen) continue;
+                                        seenProv[provID0] = seenGen;
+                                        arrayList3.add(new AI_ProvinceInfo_War(provID0, this.getPotential_BasedOnNeighboringProvs(provID0, n), true));
                                     }
                                 }
                                 for (n13 = 0; n13 < civilization.civGD.iVassalsSize; ++n13) {
@@ -3260,14 +3279,10 @@ public class AIPlaystyle {
                                         AI_Frontline aI_Frontline = ((Civilization)object).lFrontLines.get(n12);
                                         if (!CFG.core.getCivsAtWar(n, aI_Frontline.iWithCivID)) continue;
                                         for (n11 = aI_Frontline.lProvinces.size() - 1; n11 >= 0; --n11) {
-                                            n3 = 1;
-                                            for (n10 = arrayList3.size() - 1; n10 >= 0; --n10) {
-                                                if (((AI_ProvinceInfo_War)arrayList3.get((int)n10)).iProvinceID != aI_Frontline.lProvinces.get(n11)) continue;
-                                                n3 = 0;
-                                                break;
-                                            }
-                                            if (n3 == 0) continue;
-                                            arrayList3.add(new AI_ProvinceInfo_War(aI_Frontline.lProvinces.get(n11), this.getPotential_BasedOnNeighboringProvs(aI_Frontline.lProvinces.get(n11), civilization.civGD.vassals.get((int)n13).iCivID), false));
+                                            int provID0 = aI_Frontline.lProvinces.get(n11);
+                                            if (provID0 < 0 || provID0 >= seenProv.length || seenProv[provID0] == seenGen) continue;
+                                            seenProv[provID0] = seenGen;
+                                            arrayList3.add(new AI_ProvinceInfo_War(provID0, this.getPotential_BasedOnNeighboringProvs(provID0, civilization.civGD.vassals.get((int)n13).iCivID), false));
                                         }
                                     }
                                 }
@@ -3277,14 +3292,10 @@ public class AIPlaystyle {
                                         AI_Frontline aI_Frontline = civilization2.lFrontLines.get(i);
                                         if (!CFG.core.getCivsAtWar(n, aI_Frontline.iWithCivID)) continue;
                                         for (int j = aI_Frontline.lProvinces.size() - 1; j >= 0; --j) {
-                                            n11 = 1;
-                                            for (n2 = arrayList3.size() - 1; n2 >= 0; --n2) {
-                                                if (((AI_ProvinceInfo_War)arrayList3.get((int)n2)).iProvinceID != aI_Frontline.lProvinces.get(j)) continue;
-                                                n11 = 0;
-                                                break;
-                                            }
-                                            if (n11 == 0) continue;
-                                            arrayList3.add(new AI_ProvinceInfo_War(aI_Frontline.lProvinces.get(j), this.getPotential_BasedOnNeighboringProvs(aI_Frontline.lProvinces.get(j), civilization.getPuppetOfCiv()), false));
+                                            int provID0 = aI_Frontline.lProvinces.get(j);
+                                            if (provID0 < 0 || provID0 >= seenProv.length || seenProv[provID0] == seenGen) continue;
+                                            seenProv[provID0] = seenGen;
+                                            arrayList3.add(new AI_ProvinceInfo_War(provID0, this.getPotential_BasedOnNeighboringProvs(provID0, civilization.getPuppetOfCiv()), false));
                                         }
                                     }
                                 }
@@ -3297,14 +3308,10 @@ public class AIPlaystyle {
                                             AI_Frontline aI_Frontline = civilization3.lFrontLines.get(j);
                                             if (!CFG.core.getCivsAtWar(n, aI_Frontline.iWithCivID)) continue;
                                             for (n10 = aI_Frontline.lProvinces.size() - 1; n10 >= 0; --n10) {
-                                                n7 = 1;
-                                                for (int k = arrayList3.size() - 1; k >= 0; --k) {
-                                                    if (((AI_ProvinceInfo_War)arrayList3.get((int)k)).iProvinceID != aI_Frontline.lProvinces.get(n10)) continue;
-                                                    n7 = 0;
-                                                    break;
-                                                }
-                                                if (n7 == 0) continue;
-                                                arrayList3.add(new AI_ProvinceInfo_War(aI_Frontline.lProvinces.get(n10), this.getPotential_BasedOnNeighboringProvs(aI_Frontline.lProvinces.get(n10), alliance.getCivilization(i)), false));
+                                                int provID0 = aI_Frontline.lProvinces.get(n10);
+                                                if (provID0 < 0 || provID0 >= seenProv.length || seenProv[provID0] == seenGen) continue;
+                                                seenProv[provID0] = seenGen;
+                                                arrayList3.add(new AI_ProvinceInfo_War(provID0, this.getPotential_BasedOnNeighboringProvs(provID0, alliance.getCivilization(i)), false));
                                             }
                                         }
                                     }
@@ -3315,14 +3322,10 @@ public class AIPlaystyle {
                                             AI_Frontline aI_Frontline = CFG.core.getCiv((int)entry.getKey().intValue()).lFrontLines.get(i);
                                             if (!CFG.core.getCivsAtWar(n, aI_Frontline.iWithCivID)) continue;
                                             for (int j = aI_Frontline.lProvinces.size() - 1; j >= 0; --j) {
-                                                n3 = 1;
-                                                for (n10 = arrayList3.size() - 1; n10 >= 0; --n10) {
-                                                    if (((AI_ProvinceInfo_War)arrayList3.get((int)n10)).iProvinceID != aI_Frontline.lProvinces.get(j)) continue;
-                                                    n3 = 0;
-                                                    break;
-                                                }
-                                                if (n3 == 0) continue;
-                                                arrayList3.add(new AI_ProvinceInfo_War(aI_Frontline.lProvinces.get(j), this.getPotential_BasedOnNeighboringProvs(aI_Frontline.lProvinces.get(j), entry.getKey()), false));
+                                                int provID0 = aI_Frontline.lProvinces.get(j);
+                                                if (provID0 < 0 || provID0 >= seenProv.length || seenProv[provID0] == seenGen) continue;
+                                                seenProv[provID0] = seenGen;
+                                                arrayList3.add(new AI_ProvinceInfo_War(provID0, this.getPotential_BasedOnNeighboringProvs(provID0, entry.getKey()), false));
                                             }
                                         }
                                     }
@@ -6685,10 +6688,9 @@ public class AIPlaystyle {
                             messageBox.removeMessage(i);
                             continue block55;
                         }
-                        callToArms = GameManager.callToArmsListOfCivs(n, message.fromCivID);
-                        for (j = 0; j < callToArms.size(); ++j) {
-                            GameManager.sendCallToArms(callToArms.get(j), n, message.fromCivID);
-                        }
+                        // Call EVERY living alliance member (once per attacker - the same
+                        // ally may be attacked by several countries in the same turn).
+                        GameManager.sendCallToArmsToAllAllianceMembers(n, message.fromCivID);
                         messageBox.removeMessage(i);
                         continue block55;
                     }

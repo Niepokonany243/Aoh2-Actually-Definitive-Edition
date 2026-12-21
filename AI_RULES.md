@@ -1,22 +1,42 @@
 # AI_RULES.md — Self-Evolving Engineering, Testing & Verification Contract
 
-## 0. Agent Operating Contract (Token & Speed First)
+## 0. Mandatory Session Startup Gate (Read Before Anything Else)
+- **Zero-action startup order:** Before editing code, running builds, or claiming a plan, read and acknowledge in order:
+  1. This contract (`AI_RULES.md`) and active domain rule files.
+  2. `RULES_CHANGELOG.jsonl` (recent mistakes, deprecations, and active constraints).
+  3. Existing repo/module docs (`README`, architecture notes, `docs/ENV_CAPS.md`, `docs/LAST_RUN.md`).
+  4. Available local tools & harnesses (probe once if missing or stale; never guess installed compilers, runners, or custom scripts).
+- **Pre-edit interrogation (ask & answer yourself before touching files):**
+  - *What rules/constraints apply here?* (Precedence, port parity, headless/Termux limits, forbidden crutches.)
+  - *What tools and harnesses already exist?* (Reuse or upgrade before writing new ones; note what is missing.)
+  - *What modes, scales, and preconditions are implied?* (Active toggles, entity counts, war states, required seeds.)
+  - *What blast radius could break?* (Callers, shared state, save/load, UI parity, AI turns, per-module logs.)
+- **Fail-closed startup:** If required docs or capability probes are missing, record `PARTIAL` or run discovery first—never skip straight to blind edits.
+
+## 0.1 Agent Operating Contract (Token & Speed First)
 - **Map before read:** Locate exact files and symbols first; read only required line ranges. Never read whole files or unrelated directories for a single edit.
 - **Minimal diffs:** Edit only files required by the task. No drive-by reformatting, no speculative abstractions, no dead code left behind.
 - **No spaghetti:** Single-responsibility modules, shallow nesting, explicit boundaries, zero circular imports.
 - **Fail fast & typed:** Validate inputs at boundaries, return concise machine-readable error codes (`ERR_<CODE>`), never swallow exceptions, and keep writes/retries idempotent.
 - **Hot-path discipline:** Avoid N+1 queries, unnecessary re-renders, per-frame heap allocations, and blocking I/O. Prefer O(n) or better and contiguous typed arrays or Struct-of-Arrays layouts for simulation ticks.
 
+## 0.2 Mandatory Live To-Do List (Anti-Forgetfulness Gate)
+- **Create before acting:** Immediately after the startup gate (Section 0), output a numbered/checkbox to-do list covering every step required for this task: docs/rules read, tools checked, preconditions/modes verified, minimal code edits, edge-case matrix, blast-radius smoke pack, Expected vs. Reality proof, doc/changelog updates, and end-of-session Git commit.
+- **Update in real time:** Check items off (`[x]`) only after real command output proves them done—never batch-check at the end, never delete or skip a failing item.
+- **No silent drops:** If an item is blocked or skipped (e.g., GUI-only on Termux), mark it `[SKIP:TERMUX]` or `[FAIL]` with the exact reason and command—never leave an open `[ ]` unmarked or claim completion while required items remain unchecked.
+
 ## 0.5 Hard Enforcement & Proof-of-Compliance Gate (No Exceptions)
 - **No proof, not done:** A task or session is **INVALID** if the agent finishes without pasting real, non-simulated proof for every applicable gate below. Never claim "clean", "optimized", "fixed", or "verified" without output evidence.
-- **Required Pre-Completion Evidence Block:** Before ending any task that edits files, output:
-  1. **Changed files & diff budget:** exact `git diff --stat` (confirming minimal diffs, no dead code, no unrelated reformats, no spaghetti/circular imports introduced).
-  2. **Cleanliness & optimization proof:** exact linter/typecheck/build command + exit code + any measured hot-path/turn-speed metric (`p50`/`p95`/`p99`, allocs, or complexity note).
-  3. **Documentation proof:** exact module `README`/docstring or `docs/` file updated explaining responsibility, inputs/outputs, flags, log file, and invariants.
-  4. **Expected vs. Reality table:** every check with `Expected`, `Reality (Actual)`, exact command run, exit code, and verdict (`MATCH` | `DRIFT` | `PARTIAL` | `FAIL` | `SKIP:TERMUX`).
-  5. **Rule ledger & Git proof:** `RULES_CHANGELOG.jsonl` update (if a bug/quirk occurred), `git status` showing no stray logs/secrets/artifacts, and the end-of-session commit hash + message (plus push status).
+- **Required Pre-Completion Interrogation & Evidence Block:** Before ending any task that edits files, explicitly **ask and answer with concrete proof**:
+  1. *What changed & was it minimal?* — Paste exact `git diff --stat` (confirming minimal diffs, no dead code, no unrelated reformats, no spaghetti/circular imports).
+  2. *Did it actually run clean & fast?* — Exact linter/typecheck/build command + exit code + measured hot-path/turn-speed/load metric (`p50`/`p95`/`p99`, allocs, or complexity note).
+  3. *What docs were updated & what does everything do?* — Exact module `README`/docstring or `docs/` file updated covering responsibility, inputs/outputs, flags, log file, and invariants.
+  4. *What could have stayed OFF or silently fallen back?* — Proof that every required mode/flag/entity count actually engaged (no peaceful-map or degraded fallback).
+  5. *What neighboring or "unrelated" system could this have broken?* — Blast-radius list + proof from the baseline smoke pack and cross-module log scan.
+  6. *Expected vs. Reality:* — Table with every check, `Expected`, `Reality (Actual)`, exact command run, exit code, and verdict (`MATCH` | `DRIFT` | `PARTIAL` | `FAIL` | `SKIP:TERMUX`).
+  7. *Rules & Git state:* — `RULES_CHANGELOG.jsonl` update (if a bug/quirk occurred), `git status` showing no stray logs/secrets/artifacts, and the end-of-session commit hash + message (plus push status).
 - **Hard failure rules:**
-  - Missing verification command or unrun precondition => mark `PARTIAL` or `FAIL`, never `PASS`.
+  - Missing verification command, unanswered question, or unrun precondition => mark `PARTIAL` or `FAIL`, never `PASS`.
   - Any `FAIL` in required checks blocks push to main/shared branches (commit only to a WIP branch clearly marked `FAIL`/`PARTIAL`).
   - Never fabricate command outputs, log lines, metrics, or test results.
 
@@ -43,6 +63,17 @@
   - *Failure & recovery paths:* malformed inputs, partial writes, timeouts, missing hooks, expected `ERR_*` codes.
 - **Seeded mutation & stress sweeps:** Pair fixed edge cases with deterministic multi-seed fuzz/replay runs (varying RNG seeds, action orders, and load spikes) and promote every caught hang, desync, or regression into a permanent named test case.
 - **Pre-finish blind-spot audit:** Before closing a task, explicitly check "what precondition could have stayed OFF?" and "what state transition was assumed without a failing assertion?"—add missing checks or mark the run `PARTIAL`.
+
+## 2.6 Mandatory Blast-Radius & Cross-System Regression Gate
+- **Never test in a vacuum:** Fixing or optimizing one system (e.g., turn speed, UI bar, pathfinding) is **never** verified until dependent and baseline game systems are also smoke-checked. Do not wait for the human to list each system to test.
+- **Auto-map the blast radius first:** Before closing a change, trace callers, shared state, data schemas, and tick-order neighbors from the diff, and add their checks to the run automatically.
+- **Universal baseline smoke pack (always run after core/shared edits):** Regardless of what the task asked for, verify the core loop hasn't silently regressed:
+  - *Boot & loading health:* cold startup/load time against baseline budget, zero missing assets/specs, zero load-time errors.
+  - *Core player interactions:* entity/province selection, movement/command dispatch, turn advance, and UI state parity.
+  - *AI & autonomous systems:* AI completes at least one full decision cycle with valid actions (no frozen turns, skipped factions, infinite loops, or `NaN`/illegal moves).
+  - *State persistence & reset:* save/load or snapshot round-trip and clean restart without state leakage between runs.
+  - *Cross-system telemetry:* compare `logs/*.jsonl` and `logs/perf.jsonl` across **all** modules—flag any new `ERR`/`WARN`, spike, or unexpected silence in an "unrelated" module as a regression candidate.
+- **Fail closed on unrun neighbors:** If a baseline subsystem couldn't be executed in the current environment, mark it `PARTIAL` or `SKIP:TERMUX` with the exact reason and command—never assume "unrelated, so probably fine."
 
 ## 3. Targeted Input, State Parity & Honest Verification
 - **No blind coordinate scanning:** Never debug UI or map interactions by sweeping random or grid clicks when entity coordinates or IDs are computable. Resolve exact target IDs and projected screen coordinates from logs, state dumps, or test hooks first.
@@ -105,12 +136,22 @@
 - Keep `logs/` gitignored with per-module files, performance summaries, and run records.
 
 ## 13. Project-Specific Rules (AoH2 — PC + Android, libGDX)
-- **R13.1 (JVM for game.jar):** `game.jar` is compiled to class-file v61 (Java 17) by Gradle; bundled `jre/` is Java 8. Always launch/bench with a >=17 JVM (PATH `java` preferred); `scripts/bench_turns.py:pick_java()` enforces this.
-- **R13.2 (Stale bench dump):** Delete `logs/sim_turns.jsonl` (and clear logcat) before every bench launch — a stale `{"ev":"done"}` makes the poll loop kill the new process instantly.
-- **R13.3 (Deferred neighbors vs seeding):** `buildCivilizationsRegions()` queues `buildNeighbors` as a deferred `SimpleTask`. Programmatic same-frame seeding (NO-UI bench) must call `civNeighbors.buildNeighbors(i)` for all civs before `Menus.NewGame.Menu_CreateNewGame.newGame()`, or `TOTAL_WARMODE` in `newGamePrep()` sees zero neighbours and seeds zero wars.
-- **R13.4 (War/battle counters):** `battleReports` (`SAVE_REPORT`) is only populated when a human player is attacker/defender, so in spectator all-AI it is 0 legitimately. Bench war-simulation gate uses executed move groups (`TurnBench.addMoveGroup()` in `GameAction.turnMoves_MoveCurrentArmy`) + at-war neighbour pair count (`Core.getCivsAtWar`), and `A2` requires `wars>0 && (battles>0 || moveGroups>0)`.
-- **R13.5 (Gate on wallMs):** Turn-speed gates use `wallMs` (full turn cycle: `Actions` + `turnMoves` battles on GL thread + `NewTurn` + frame polling); `simMs` (`NewTurn.lastTurnTime`) is ~10% of wall in total war and is reported only.
-- **R13.6 (Baseline comparability):** Regression gate only valid for identical `platform+map+seed+turns+warmup`; mismatch is a setup error `ERR_BENCH_BASELINE_MISMATCH` exit 2, never a drifted/faked ratio.
-- **R13.7 (No device = SKIP:TERMUX):** Mobile lane with no adb or no attached device returns exit 3 `SKIP:TERMUX` and prints the preserved desktop command; do not mark it PASS.
-- **R13.8 (Source root):** `output/` is canonical (settings.gradle redirects all modules there); PC and mobile share `output/age/**`. Mobile-only divergence: 6 overrides in `output/mobile-core/src/.../lukasz/` + forked `ProvinceMesh` in `output/mobile-port/` (shipped APK uses `:mobile-port`, not `:mobile-core`).
-- **R13.9 (Dead code, do not profile):** `TurnThreads/*` and `FrameWorkScheduler` have zero live callers on both ports; real turn path is `GameTaskScheduler` + `Parallel.range`.
+- **R13.1 (JVM for game.jar):** `game.jar` is class-file v61 (Java 17); bundled `jre/` is Java 8. Always launch/bench with a >=17 JVM (`scripts/bench_turns.py:pick_java()`).
+- **R13.2 (Stale bench dump):** Delete `logs/sim_turns.jsonl` (and clear logcat on mobile) before every bench/selftest launch — a stale `{"ev":"done"}` makes the poll loop kill the new process instantly.
+- **R13.3 (Deferred neighbors vs seeding):** `buildCivilizationsRegions()` queues `buildNeighbors` as a deferred `SimpleTask`; same-frame seeding must call `civNeighbors.buildNeighbors(i)` for all civs before `Menu_CreateNewGame.newGame()`, else `TOTAL_WARMODE` seeds zero wars.
+- **R13.4 (War/battle counters):** `battleReports` (`SAVE_REPORT`) is player-only; spectator all-AI legitimately reports 0. Bench gate A2 uses executed move groups (`TurnBench.addMoveGroup()` in `GameAction.turnMoves_MoveCurrentArmy`) + at-war pair count (`getCivsAtWar`): `wars>0 && (battles>0 || moveGroups>0)`.
+- **R13.5 (Gate on wallMs):** Gates use `wallMs` (full turn cycle: `Actions` + `turnMoves` + `NewTurn` + frame polling); `simMs` is reported only.
+- **R13.6 (Baseline comparability):** Regression base must match `platform+map+seed+turns+warmup`; mismatch = `ERR_BENCH_BASELINE_MISMATCH` exit 2.
+- **R13.7 (No device = SKIP:TERMUX):** Mobile lane with no adb/device returns exit 3 `SKIP:TERMUX` and prints the desktop command.
+- **R13.8 (Source root):** `output/` is canonical; PC+mobile share `output/age/**`; 6 mobile overrides in `output/mobile-core/src/.../lukasz/` + forked `ProvinceMesh` in `output/mobile-port/` (shipped APK uses `:mobile-port`).
+- **R13.9 (Dead code, do not profile):** `TurnThreads/*` and `FrameWorkScheduler` have zero live callers; real turn path is `GameTaskScheduler.submit` + `Parallel.range`.
+- **R13.10 (Bench trajectory is stochastic):** Same code+seed produced moveGroups ~70–1,800 across sessions (world settings/state and parallel AI order differ). Recapture baseline after any settings/session change; never compare baselines across environments. `TOTAL_WARMODE` alone sets only relations — the bench materialises `War_GameData` for all at-war pairs (`warObjects0=2101`) and records `warObjects0` in the header.
+- **R13.11 (Regression tolerance 0.25):** Run-to-run wall-median jitter is ~15–20% (ratio 1.178 observed with 0.15 tol); default `--regression-tol` is 0.25. Gates must stay meaningful (no unlimited tolerance).
+- **R13.12 (Never remove settings files):** Moving `settings/settingsAoH2DE*` away boots the game into the language chooser (`LANG_TAG` empty) and hangs the bench. Restore from `logs/settings_backup/` if touched.
+- **R13.13 (Region text-path stutter):** `Core.setProviPoint` originally scanned all 13,892 provinces per text point inside `buildRegionPath` retries (up to 100×); a lazy 64×64 bbox grid (`ProviPointGrid`, invalidated in `disposeCivilizations`) preserves first-match order and cuts `simple.regions` from ~5.6 ms/civ to ~0.5 ms/civ. Verified by `provi_point_grid_parity` selftest check vs naive linear scan.
+- **R13.14 (SimpleTask dedupe):** `SimpleTask.hashCode()` returns 0, so `ConcurrentLinkedDeque.contains` was O(n) with string comparisons per enqueue. Use the `simpleTaskKeys` set for O(1) dedupe; `updateSimpleTask()` returns early when empty and removes keys on poll.
+- **R13.15 (parallelRange worker fan-out):** A worker-thread `parallelRange` must fan out to all workers (not one helper); nested ranges run inline when `parallelCoordinator` is already held (no deadlock).
+- **R13.16 (Call-to-arms fan-out):** `MessageBox_GameData.addMessage` dedupes `WAR_DECLARED_ON_ALLY` by `(fromCivID, iValue/attacker)`, not sender alone. `GameManager.sendCallToArmsToAllAllianceMembers(by, against)` (alliance + vassals + puppet, auto, per-pair deduped) must be invoked on `declareWar` (both sides, all early-return branches), `joinWar`, `acceptCallToArms`, `joinAWar`, and AI `case WAR`; verified by `scripts/verify_alliance_call.py` (8 checks).
+- **R13.17 (turnMoves puppet scan):** Replace the O(allCivs) per-move-group puppet/overlord scan in `turnMoves()` with `civRTO.civGD.vassals` + overlord lookup (`turnMoves_MergePuppetMoves*`).
+- **R13.18 (moveAtWar dedupe):** Use generation-stamped `warSeenProvinces`/`warSeenGeneration` for front-line dedupe in `AIPlaystyle.moveAtWar` (replaces 5 O(F²) linear scans per civ per turn).
+- **R13.19 (Bench phase diagnostics):** `TurnBench` phases include `main.turnMoves`, `main.battleResolve` (nanosecond-accurate via `markNanos`), `main.startNewTurn_End`, `main.simpleTasks` + `simple.regions/neighbors/other` + `counts{}`, `Actions.turnOrders_*`, `turnMoves.loop1/loop2/tail`, `ai.moveAtWar/recruit/expandNeutral/regroupAfterRecruit/colonize`.

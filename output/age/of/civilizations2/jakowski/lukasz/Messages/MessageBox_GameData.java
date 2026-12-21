@@ -50,7 +50,10 @@ implements Serializable {
                 return;
             }
         } else if (nMessage.messageType != MessageType.NUKE_OUR_PROVINCE) {
-            if (nMessage.messageType == MessageType.NEIGH_WAR || nMessage.messageType == MessageType.NEIGH_TRUCE) {
+            if (nMessage.messageType == MessageType.NEIGH_WAR || nMessage.messageType == MessageType.NEIGH_TRUCE
+                    || nMessage.messageType == MessageType.WAR_DECLARED_ON_ALLY) {
+                // Call-to-arms: the same ally can call us against several different
+                // attackers in one turn; dedupe by (sender, target attacker), not sender alone.
                 for (int i = 0; i < this.getMessagesSize(); ++i) {
                     if (this.lMessages.get((int)i).fromCivID != nMessage.fromCivID || this.lMessages.get((int)i).iValue != nMessage.iValue || this.lMessages.get((int)i).messageType != nMessage.messageType) continue;
                     return;

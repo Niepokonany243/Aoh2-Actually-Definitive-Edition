@@ -63,6 +63,7 @@ public class Actions {
             CFG.oAI.buildAI_Data();
             long perfNow2 = System.currentTimeMillis(); if (perfNow2 - perfMark > 50) { CFG.LOG("PERF", "[Actions] buildAI_Data: " + (perfNow2 - perfMark) + "ms"); } TurnBench.mark("Actions.buildAI_Data", perfNow2 - perfMark); perfMark = perfNow2;
             time = System.nanoTime();
+            long tbA = TurnBench.enabled ? System.nanoTime() : 0L;
             try {
                 GameTaskScheduler.checkpoint();
                 CFG.oAI.turnOrders_0();
@@ -70,24 +71,28 @@ public class Actions {
             catch (Exception ex) {
                 CFG.exceptionStack(ex);
             }
+            if (TurnBench.enabled) { long tbN = System.nanoTime(); TurnBench.mark("Actions.turnOrders_0", (tbN - tbA) / 1000000L); tbA = tbN; }
             try {
                 CFG.oAI.turnOrders_1();
             }
             catch (Exception ex) {
                 CFG.exceptionStack(ex);
             }
+            if (TurnBench.enabled) { long tbN = System.nanoTime(); TurnBench.mark("Actions.turnOrders_1", (tbN - tbA) / 1000000L); tbA = tbN; }
             try {
                 CFG.oAI.turnOrders_2();
             }
             catch (Exception ex) {
                 CFG.exceptionStack(ex);
             }
+            if (TurnBench.enabled) { long tbN = System.nanoTime(); TurnBench.mark("Actions.turnOrders_2", (tbN - tbA) / 1000000L); tbA = tbN; }
             try {
                 CFG.oAI.turnOrders();
             }
             catch (Exception ex) {
                 CFG.exceptionStack(ex);
             }
+            if (TurnBench.enabled) { long tbN = System.nanoTime(); TurnBench.mark("Actions.turnOrders_main", (tbN - tbA) / 1000000L); tbA = tbN; }
             try {
                 CFG.oAI.turnOrders_InvestForeign();
             }
@@ -100,6 +105,7 @@ public class Actions {
             catch (Exception ex) {
                 CFG.exceptionStack(ex);
             }
+            if (TurnBench.enabled) { long tbN = System.nanoTime(); TurnBench.mark("Actions.turnOrders_tail", (tbN - tbA) / 1000000L); tbA = tbN; }
             long perfNow3 = System.currentTimeMillis(); if (perfNow3 - perfMark > 50) { CFG.LOG("PERF", "[Actions] turnOrders: " + (perfNow3 - perfMark) + "ms"); } TurnBench.mark("Actions.turnOrders", perfNow3 - perfMark); perfMark = perfNow3;
             time = System.nanoTime();
             for (int civIndex = 1; civIndex < CFG.core.getCivsSize(); ++civIndex) {

@@ -94,3 +94,34 @@ python scripts/bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --b
 # mobile (needs adb device, or --emulator for x86_64 smoke lane)
 python scripts/bench_turns.py --platform mobile --turns 5 --warmup 2 --seed 1337
 ```
+
+## 6. Optimisations implemented in session 2 (with measured proof)
+
+Benchmark caveat: run-to-run world trajectory is stochastic (same code+seed gave
+`moveGroups` ~70–1,800 across sessions; `settings/settingsAoH2DE.txt` is mutable by
+playing). The bench now materialises `War_GameData` for all TOTAL_WARMODE at-war pairs
+(`warObjects0=2101`), records it in the header, and baselines must be recaptured per
+environment/config (R13.10).
+
+Final baseline/gate (Earth14K 1440, seed 1337, 2 warmup + 5 timed, `20261221_200738`):
+`wallMs` p50 **488 ms**, p95 ~640 ms; `simMs` 113 ms; `moveGroups` ~79/turn; A1–A5
+true; ratio 0.95 vs fresh baseline (511 ms).
+
+| Change | Where | Measured effect |
+|---|---|---|
+| 64×64 province-bbox grid for `setProviPoint` (lazy, ascending-ID lists, invalidated on scenario load) | `Core.ProviPointGrid`, `Core.setProviPoint`, `Core.disposeCivilizations` | `simple.regions` 275 ms (49 civs) → **9–21 ms** (11–37 civs); `main.simpleTasks` 46–325 ms → **4–22 ms**; ~10× faster per region rebuild. Parity selftest: 200/200 samples match naive linear scan |
+| O(1) SimpleTask dedupe set + empty fast path + poll loop | `Core.addSimpleTask*`, `Core.updateSimpleTask` | removes O(n) (hashCode==0) `contains` scans on every enqueue during global wars (`simple.neighbors` ~0–1 ms) |
+| Worker-thread `parallelRange` fans out to all pool workers (nested ranges inline via coordinator) | `GameTaskScheduler.parallelRange` | unlocks `NewTurn.updateGameData` (13,892 provinces), `updateIsSupplied`, AI data clear loops from 2/16 threads |
+| O(puppets) merge instead of O(allCivs) scan per move group | `GameAction.turnMoves_MergePuppetMoves*` | removes 1007-civ scan per move group (was ~1.8M iterations/turn in heavy wars) |
+| Generation-stamped front-line dedupe (replaces five O(F²) linear scans per civ) | `AIPlaystyle.moveAtWar` | keeps `ai.moveAtWar` ~114–146 ms/turn on a 1007-civ total war |
+| Per-phase nanosecond instrumentation (`markNanos`, counts) | `TurnBench`, `GameAction`, `Actions`, `Core`, `AIPlaystyle` | phase breakdown: `main.turnMoves`, `main.battleResolve`, `turnMoves.loop1/2/tail`, `main.simpleTasks`, `simple.regions/neighbors`, `Actions.turnOrders_*`, `ai.moveAtWar/recruit/...` |
+
+Before/after on the same session/trajectory: timed-turn wall median ~680–700 ms
+(diag runs `bench_diag4`–`diag6`, `simple.regions` 275 ms spikes) → **~488–522 ms**
+(`bench_diag8/9`, final gate). Remaining top costs in the current light-trajectory
+state: `Actions.turnOrders` ~290 ms (`ai.moveAtWar` ~165 ms, `ai.recruit` ~28 ms),
+`Actions.buildAI_Data` ~46 ms, `NewTurn.updateCivs_Money` ~31 ms, `turnMoves.loop2`
+~37 ms. Next candidates (unchanged from §3): parallel/algorithmic work inside
+`moveAtWar` (O(F²) selection sort, repeated `isMovingUnitsToProvID` scans),
+per-turn primitive relation matrix for `buildAI_Data`, `updateNumberOfUnits`
+incremental counter, and `turnMoves.loop2` dynamic-min-army/pop lookups.

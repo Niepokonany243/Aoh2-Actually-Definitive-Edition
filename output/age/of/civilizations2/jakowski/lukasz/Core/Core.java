@@ -485,6 +485,9 @@ public class Core {
     private Game_Mountains gameMountains;
     private Game_Wonders gameWonders;
     private static ConcurrentLinkedDeque<SimpleTask> simpleTasks = new ConcurrentLinkedDeque();
+    // O(1) dedupe by taskKey (the old contains() was O(n) with string comparisons
+    // per enqueue; global wars enqueue ~2 tasks per civ that changed provinces).
+    private static final java.util.Set<String> simpleTaskKeys = java.util.concurrent.ConcurrentHashMap.newKeySet();
     private SetActiveProvince_ExtraAction setActiveProv_ExtraAction = new SetActiveProvince_ExtraAction(){
 
         @Override
@@ -696,32 +699,58 @@ public class Core {
         this.oRTO = new RandomTurnOrder();
     }
 
+    public static final int getSimpleTasksSize() {
+        return simpleTasks.size();
+    }
+
     public static final void updateSimpleTask() {
+        if (simpleTasks.isEmpty()) {
+            return;
+        }
+        long tbSt = age.of.civilizations2.jakowski.lukasz.TurnBench.enabled ? System.nanoTime() : 0L;
         try {
-            for (int i = simpleTasks.size() - 1; i >= 0; --i) {
+            int n = simpleTasks.size();
+            for (int i = 0; i < n; ++i) {
+                SimpleTask task = simpleTasks.poll();
+                if (task == null) {
+                    break;
+                }
+                if (task.taskKey != null) {
+                    simpleTaskKeys.remove(task.taskKey);
+                }
+                boolean tbOn = age.of.civilizations2.jakowski.lukasz.TurnBench.enabled;
+                long tbT = tbOn ? System.nanoTime() : 0L;
                 try {
-                    simpleTasks.remove().update();
-                    continue;
+                    task.update();
                 }
                 catch (Exception ex) {
                     CFG.exceptionStack(ex);
+                }
+                if (tbOn) {
+                    long tbDt = System.nanoTime() - tbT;
+                    String k = task.taskKey == null ? "" : task.taskKey;
+                    String cat = k.startsWith("buildCivilizationRegions") ? "simple.regions"
+                            : k.startsWith("buildNeighbors") ? "simple.neighbors" : "simple.other";
+                    age.of.civilizations2.jakowski.lukasz.TurnBench.markNanos(cat, tbDt);
+                    age.of.civilizations2.jakowski.lukasz.TurnBench.addCount(cat, 1);
                 }
             }
         }
         catch (Exception ex) {
             CFG.exceptionStack(ex);
         }
+        if (age.of.civilizations2.jakowski.lukasz.TurnBench.enabled) age.of.civilizations2.jakowski.lukasz.TurnBench.mark("main.simpleTasks", (System.nanoTime() - tbSt) / 1000000L);
     }
 
     public static final void addSimpleTask(SimpleTask nSimpleTask) {
-        if (simpleTasks.contains(nSimpleTask)) {
+        if (nSimpleTask.taskKey != null && !simpleTaskKeys.add(nSimpleTask.taskKey)) {
             return;
         }
         simpleTasks.add(nSimpleTask);
     }
 
     public static final void addSimpleTask_First(SimpleTask nSimpleTask) {
-        if (simpleTasks.contains(nSimpleTask)) {
+        if (nSimpleTask.taskKey != null && !simpleTaskKeys.add(nSimpleTask.taskKey)) {
             return;
         }
         simpleTasks.addFirst(nSimpleTask);
@@ -3185,6 +3214,7 @@ public class Core {
     }
 
     private final void disposeCivilizations() {
+        this.proviPointGrid = null;
         if (this.lCivs != null) {
             int i;
             try {
@@ -6234,34 +6264,30 @@ lbl94:
             this.war_CheckDiplomacy(iAgressorCivID, iCivB);
             if (CFG.core.getCiv(iCivB).getPuppetOfCiv() != iCivB && this.getWarID(iAgressorCivID, CFG.core.getCiv(iCivB).getPuppetOfCiv()) >= 0) {
                 this.joinWar(iCivB, iAgressorCivID, this.getWarID(iAgressorCivID, CFG.core.getCiv(iCivB).getPuppetOfCiv()));
+                this.notifyAllianceCallToArms(iAgressorCivID, iCivB);
                 return;
             }
             for (i2 = 0; i2 < CFG.core.getCiv((int)iCivB).civGD.iVassalsSize; ++i2) {
                 if (this.getWarID(iAgressorCivID, CFG.core.getCiv((int)iCivB).civGD.vassals.get((int)i2).iCivID) < 0) continue;
                 this.joinWar(iCivB, iAgressorCivID, this.getWarID(iAgressorCivID, CFG.core.getCiv((int)iCivB).civGD.vassals.get((int)i2).iCivID));
+                this.notifyAllianceCallToArms(iAgressorCivID, iCivB);
                 return;
             }
             if (CFG.core.getCiv(iAgressorCivID).getPuppetOfCiv() != iAgressorCivID && this.getWarID(iCivB, CFG.core.getCiv(iAgressorCivID).getPuppetOfCiv()) >= 0) {
                 this.joinWar(iAgressorCivID, iCivB, this.getWarID(iCivB, CFG.core.getCiv(iAgressorCivID).getPuppetOfCiv()));
+                this.notifyAllianceCallToArms(iAgressorCivID, iCivB);
                 return;
             }
             for (i2 = 0; i2 < CFG.core.getCiv((int)iAgressorCivID).civGD.iVassalsSize; ++i2) {
                 if (this.getWarID(iCivB, CFG.core.getCiv((int)iAgressorCivID).civGD.vassals.get((int)i2).iCivID) < 0) continue;
                 this.joinWar(iAgressorCivID, iCivB, this.getWarID(iCivB, CFG.core.getCiv((int)iAgressorCivID).civGD.vassals.get((int)i2).iCivID));
+                this.notifyAllianceCallToArms(iAgressorCivID, iCivB);
                 return;
             }
             this.setCivRelationOfCivB_AtWar(iAgressorCivID, iCivB);
             this.setCivRelationOfCivB_AtWar(iCivB, iAgressorCivID);
             this.addWarData(iAgressorCivID, iCivB);
-            try {
-                List<Integer> lAlliesToCall = GameManager.callToArmsListOfCivs(iAgressorCivID, iCivB);
-                for (int a = 0; a < lAlliesToCall.size(); ++a) {
-                    GameManager.sendCallToArmsAuto(lAlliesToCall.get(a), iAgressorCivID, iCivB);
-                }
-            }
-            catch (Exception ex) {
-                CFG.exceptionStack("declareWar callToArms", ex);
-            }
+            this.notifyAllianceCallToArms(iAgressorCivID, iCivB);
             try {
                 Render.addDiploAnimation(iCivB, CFG.core.getCiv(iAgressorCivID).getCapitalProvID(), Images.mapWar);
                 Render.addDiploAnimation(iAgressorCivID, CFG.core.getCiv(iCivB).getCapitalProvID(), Images.mapWar);
@@ -6399,6 +6425,29 @@ lbl94:
         }
         this.invalidateWarCache();
         GameManager.updateFriendlyCiv(iCivA, iWarAgainstCivID);
+        // Joining a war must request the rest of the joining country's alliance too.
+        try {
+            GameManager.sendCallToArmsToAllAllianceMembers(iCivA, iWarAgainstCivID);
+        }
+        catch (Exception ex) {
+            CFG.exceptionStack("joinWar callToArms", ex);
+        }
+    }
+
+    /** Requests help from every alliance member of BOTH sides of a war declaration. */
+    private final void notifyAllianceCallToArms(int iAgressorCivID, int iCivB) {
+        try {
+            GameManager.sendCallToArmsToAllAllianceMembers(iAgressorCivID, iCivB);
+        }
+        catch (Exception ex) {
+            CFG.exceptionStack("declareWar callToArms", ex);
+        }
+        try {
+            GameManager.sendCallToArmsToAllAllianceMembers(iCivB, iAgressorCivID);
+        }
+        catch (Exception ex) {
+            CFG.exceptionStack("declareWar callToArms", ex);
+        }
     }
 
     public final void drawProvinceFlag_Capital_Begin(SpriteBatch oSB, int nProvinceID, Color bgColor, Color armyColor, float nScale, int tCenterX, int tCenterY, int tFlagWidth, float fFlagScale) {
@@ -10886,11 +10935,158 @@ lbl94:
         return false;
     }
 
+    private transient volatile ProviPointGrid proviPointGrid;
+
+    /** Uniform grid over province bounding boxes so setProviPoint() checks a few
+     *  candidate provinces instead of scanning all 13,892 (called per text point
+     *  inside Civilization_Region.buildRegionPath, which retries up to 100x). */
+    private static final class ProviPointGrid {
+        final int minX;
+        final int minY;
+        final int cellW;
+        final int cellH;
+        final int cols;
+        final int rows;
+        final int[] cellStart;
+        final int[] cellProvs;
+        final int[] largeProvs;
+
+        ProviPointGrid(int minX, int minY, int cellW, int cellH, int cols, int rows,
+                       int[] cellStart, int[] cellProvs, int[] largeProvs) {
+            this.minX = minX;
+            this.minY = minY;
+            this.cellW = cellW;
+            this.cellH = cellH;
+            this.cols = cols;
+            this.rows = rows;
+            this.cellStart = cellStart;
+            this.cellProvs = cellProvs;
+            this.largeProvs = largeProvs;
+        }
+    }
+
+    private ProviPointGrid getProviPointGrid() {
+        ProviPointGrid g = this.proviPointGrid;
+        if (g != null && g.cellProvs != null) {
+            return g;
+        }
+        synchronized (this) {
+            if (this.proviPointGrid != null) {
+                return this.proviPointGrid;
+            }
+            this.proviPointGrid = this.buildProviPointGrid();
+            return this.proviPointGrid;
+        }
+    }
+
+    private ProviPointGrid buildProviPointGrid() {
+        int n = this.iProvincesSize;
+        if (n <= 0) {
+            return null;
+        }
+        int minX = Integer.MAX_VALUE, minY = Integer.MAX_VALUE, maxX = Integer.MIN_VALUE, maxY = Integer.MIN_VALUE;
+        for (int i = 0; i < n; ++i) {
+            if (this.getProv(i) == null || this.getProv(i).getPointsSize() < 3) continue;
+            if (this.getProv(i).getMiX2() < minX) minX = this.getProv(i).getMiX2();
+            if (this.getProv(i).getMaX7() > maxX) maxX = this.getProv(i).getMaX7();
+            if (this.getProv(i).getMiY4() < minY) minY = this.getProv(i).getMiY4();
+            if (this.getProv(i).getMaY6() > maxY) maxY = this.getProv(i).getMaY6();
+        }
+        if (minX > maxX || minY > maxY) {
+            return null;
+        }
+        final int cols = 64, rows = 64, maxCellsPerProv = 1024;
+        final int rangeX = Math.max(1, maxX - minX + 1);
+        final int rangeY = Math.max(1, maxY - minY + 1);
+        final int cellW = Math.max(1, (rangeX + cols - 1) / cols);
+        final int cellH = Math.max(1, (rangeY + rows - 1) / rows);
+        final int cells = cols * rows;
+        int[] counts = new int[cells + 1];
+        int largeCount = 0;
+        for (int i = 0; i < n; ++i) {
+            Province p = this.getProv(i);
+            if (p == null || p.getPointsSize() < 3) continue;
+            int x0 = clampCell((p.getMiX2() - minX) / cellW, cols);
+            int x1 = clampCell((p.getMaX7() - minX) / cellW, cols);
+            int y0 = clampCell((p.getMiY4() - minY) / cellH, rows);
+            int y1 = clampCell((p.getMaY6() - minY) / cellH, rows);
+            if ((long)(x1 - x0 + 1) * (y1 - y0 + 1) > maxCellsPerProv) {
+                ++largeCount;
+                continue;
+            }
+            for (int cy = y0; cy <= y1; ++cy) {
+                for (int cx = x0; cx <= x1; ++cx) {
+                    ++counts[cy * cols + cx + 1];
+                }
+            }
+        }
+        for (int c = 0; c < cells; ++c) {
+            counts[c + 1] += counts[c];
+        }
+        int[] cellStart = new int[cells + 1];
+        System.arraycopy(counts, 0, cellStart, 0, cells + 1);
+        int[] cellProvs = new int[cellStart[cells]];
+        int[] writePos = new int[cells];
+        int[] largeProvs = new int[largeCount];
+        int li = 0;
+        // Provinces are visited in ascending id order, so every cell list and
+        // the large list stay sorted -> first match == original linear scan result.
+        for (int i = 0; i < n; ++i) {
+            Province p = this.getProv(i);
+            if (p == null || p.getPointsSize() < 3) continue;
+            int x0 = clampCell((p.getMiX2() - minX) / cellW, cols);
+            int x1 = clampCell((p.getMaX7() - minX) / cellW, cols);
+            int y0 = clampCell((p.getMiY4() - minY) / cellH, rows);
+            int y1 = clampCell((p.getMaY6() - minY) / cellH, rows);
+            if ((long)(x1 - x0 + 1) * (y1 - y0 + 1) > maxCellsPerProv) {
+                largeProvs[li++] = i;
+                continue;
+            }
+            for (int cy = y0; cy <= y1; ++cy) {
+                for (int cx = x0; cx <= x1; ++cx) {
+                    int cell = cy * cols + cx;
+                    cellProvs[cellStart[cell] + writePos[cell]++] = i;
+                }
+            }
+        }
+        return new ProviPointGrid(minX, minY, cellW, cellH, cols, rows, cellStart, cellProvs, largeProvs);
+    }
+
+    private static int clampCell(int v, int size) {
+        return v < 0 ? 0 : (v >= size ? size - 1 : v);
+    }
+
     public final int setProviPoint(int nPosX, int nPosY) {
         int i;
-        for (i = 0; i < this.iProvincesSize; ++i) {
-            if (this.getProv(i).getMiX2() > nPosX || this.getProv(i).getMaX7() < nPosX || this.getProv(i).getMiY4() > nPosY || this.getProv(i).getMaY6() < nPosY || !this.ptCS(i, nPosX, nPosY)) continue;
-            return i;
+        ProviPointGrid g = this.getProviPointGrid();
+        if (g == null) {
+            for (i = 0; i < this.iProvincesSize; ++i) {
+                if (this.getProv(i).getMiX2() > nPosX || this.getProv(i).getMaX7() < nPosX || this.getProv(i).getMiY4() > nPosY || this.getProv(i).getMaY6() < nPosY || !this.ptCS(i, nPosX, nPosY)) continue;
+                return i;
+            }
+        } else {
+            int best = -1;
+            int cx = (nPosX - g.minX) / g.cellW;
+            int cy = (nPosY - g.minY) / g.cellH;
+            if (cx >= 0 && cx < g.cols && cy >= 0 && cy < g.rows) {
+                int cell = cy * g.cols + cx;
+                for (int k = g.cellStart[cell]; k < g.cellStart[cell + 1]; ++k) {
+                    int pi = g.cellProvs[k];
+                    if (this.getProv(pi).getMiX2() > nPosX || this.getProv(pi).getMaX7() < nPosX || this.getProv(pi).getMiY4() > nPosY || this.getProv(pi).getMaY6() < nPosY || !this.ptCS(pi, nPosX, nPosY)) continue;
+                    best = pi;
+                    break;
+                }
+            }
+            for (int k = 0; k < g.largeProvs.length; ++k) {
+                int pi = g.largeProvs[k];
+                if (best >= 0 && pi >= best) break;
+                if (this.getProv(pi).getMiX2() > nPosX || this.getProv(pi).getMaX7() < nPosX || this.getProv(pi).getMiY4() > nPosY || this.getProv(pi).getMaY6() < nPosY || !this.ptCS(pi, nPosX, nPosY)) continue;
+                best = pi;
+                break;
+            }
+            if (best >= 0) {
+                return best;
+            }
         }
         if (Math.abs(this.checkPosOfClickX(nPosX)) + (float)(-MAX_BELOW_ZERO_POINT_X * CFG.map.getMpB().getMapSc3()) / CFG.map.getMpS().getCurrSc() > (float)CFG.map.getMpB().getWidthM()) {
             int tPosX = 0;

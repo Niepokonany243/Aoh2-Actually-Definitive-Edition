@@ -1087,6 +1087,8 @@ public class GameAction {
     }
 
     public final void turnMoves() {
+        long tbTm0 = TurnBench.enabled ? System.nanoTime() : 0L;
+        long tbTm1 = tbTm0;
         try {
             int k;
             int civRTO;
@@ -1142,18 +1144,7 @@ public class GameAction {
                                     }
                                 }
                             }
-                            for (int a = 1; a < CFG.core.getCivsSize(); ++a) {
-                                if (a == civRTO || CFG.core.getCiv(a).getPuppetOfCiv() != civRTO && a != civE.getPuppetOfCiv()) continue;
-                                for (int k3 = 0; k3 < CFG.core.getCiv(a).moveUnitsSize(); ++k3) {
-                                    if (this.currentMoveUnits.getMoveUnits(0).getToProvID() != CFG.core.getCiv(a).getMoveUnits(k3).getToProvID()) continue;
-                                    if (CFG.core.getCiv(a).getMoveUnits(k3).getNumberOfUnits() > CFG.core.getProv(CFG.core.getCiv(a).getMoveUnits(k3).getFromProviID()).getArmyCivID1(a)) {
-                                        CFG.core.getCiv(a).getMoveUnits(k3).setNumberOfUnits(CFG.core.getProv(CFG.core.getCiv(a).getMoveUnits(k3).getFromProviID()).getArmyCivID1(a));
-                                    }
-                                    if (CFG.core.getCiv(a).getMoveUnits(k3).getNumberOfUnits() <= 0) continue;
-                                    this.currentMoveUnits.addMoveUnits(CFG.core.getCiv(a).getMoveUnits(k3), a);
-                                    CFG.core.getCiv(a).removeMove(k3--);
-                                }
-                            }
+                            this.turnMoves_MergePuppetMoves(civRTO, this.currentMoveUnits.getMoveUnits(0).getToProvID());
                         }
                         MoveUnits_TurnData curMoveUnits = this.currentMoveUnits;
                         if (curMoveUnits == null) {
@@ -1205,6 +1196,8 @@ public class GameAction {
                 ++e;
                 ++this.eRTO_START2;
             }
+            if (TurnBench.enabled) TurnBench.mark("turnMoves.loop1", (System.nanoTime() - tbTm0) / 1000000L);
+            tbTm1 = TurnBench.enabled ? System.nanoTime() : 0L;
             e = this.eRTO_START;
             while (e < CFG.core.getRTO().getRTOSize()) {
                 int i;
@@ -1250,18 +1243,7 @@ public class GameAction {
                                         }
                                     }
                                 }
-                                for (a = 1; a < CFG.core.getCivsSize(); ++a) {
-                                    if (a == civRTO || CFG.core.getCiv(a).getPuppetOfCiv() != civRTO && a != CFG.core.getCiv(civRTO).getPuppetOfCiv()) continue;
-                                    for (k = 0; k < CFG.core.getCiv(a).moveUnitsSize(); ++k) {
-                                        if (this.currentMoveUnits.getMoveUnits(0).getToProvID() != CFG.core.getCiv(a).getMoveUnits(k).getToProvID()) continue;
-                                        if (CFG.core.getCiv(a).getMoveUnits(k).getNumberOfUnits() > CFG.core.getProv(CFG.core.getCiv(a).getMoveUnits(k).getFromProviID()).getArmyCivID1(a)) {
-                                            CFG.core.getCiv(a).getMoveUnits(k).setNumberOfUnits(CFG.core.getProv(CFG.core.getCiv(a).getMoveUnits(k).getFromProviID()).getArmyCivID1(a));
-                                        }
-                                        if (CFG.core.getCiv(a).getMoveUnits(k).getNumberOfUnits() <= 0) continue;
-                                        this.currentMoveUnits.addMoveUnits(CFG.core.getCiv(a).getMoveUnits(k), a);
-                                        CFG.core.getCiv(a).removeMove(k--);
-                                    }
-                                }
+                                this.turnMoves_MergePuppetMoves(civRTO, this.currentMoveUnits.getMoveUnits(0).getToProvID());
                             }
                             MoveUnits_TurnData curMoveUnits2 = this.currentMoveUnits;
                             if (curMoveUnits2 == null) {
@@ -1352,6 +1334,8 @@ public class GameAction {
         catch (StackOverflowError exrz) {
             CFG.exceptionStack(exrz);
         }
+        if (TurnBench.enabled) TurnBench.mark("turnMoves.loop2", (System.nanoTime() - tbTm1) / 1000000L);
+        long tbTm2 = TurnBench.enabled ? System.nanoTime() : 0L;
         CFG.PROVINCE_BORDER_ANIMATION_TIME.clear();
         this.currentMoveUnits = null;
         this.diceDefenders = 1;
@@ -1367,6 +1351,7 @@ public class GameAction {
         catch (Exception exception) {
             
         }
+        if (TurnBench.enabled) TurnBench.mark("turnMoves.tail", (System.nanoTime() - tbTm2) / 1000000L);
         this.startNewTurn();
     }
 
@@ -1860,6 +1845,37 @@ public class GameAction {
         return false;
     }
 
+    /** Merges pending move orders of civRTO's puppets and of its overlord that target
+     *  toProvID into the current move group. Replaces the O(allCivs) scan that was
+     *  repeated for every move group in turnMoves() with an O(puppets) scan. */
+    private final void turnMoves_MergePuppetMoves(int civRTO, int toProvID) {
+        Civilization rtoCiv = CFG.core.getCiv(civRTO);
+        for (int i = 0; i < rtoCiv.civGD.iVassalsSize; ++i) {
+            int a = rtoCiv.civGD.vassals.get(i).iCivID;
+            if (a <= 0 || a >= CFG.core.getCivsSize() || a == civRTO) continue;
+            if (CFG.core.getCiv(a).getPuppetOfCiv() != civRTO) continue;
+            this.turnMoves_MergePuppetMoves_Civ(a, toProvID);
+        }
+        int overlord = rtoCiv.getPuppetOfCiv();
+        if (overlord > 0 && overlord < CFG.core.getCivsSize() && overlord != civRTO
+                && CFG.core.getCiv(overlord).getPuppetOfCiv() != civRTO) {
+            this.turnMoves_MergePuppetMoves_Civ(overlord, toProvID);
+        }
+    }
+
+    private final void turnMoves_MergePuppetMoves_Civ(int a, int toProvID) {
+        Civilization civA = CFG.core.getCiv(a);
+        for (int k = 0; k < civA.moveUnitsSize(); ++k) {
+            if (toProvID != civA.getMoveUnits(k).getToProvID()) continue;
+            if (civA.getMoveUnits(k).getNumberOfUnits() > CFG.core.getProv(civA.getMoveUnits(k).getFromProviID()).getArmyCivID1(a)) {
+                civA.getMoveUnits(k).setNumberOfUnits(CFG.core.getProv(civA.getMoveUnits(k).getFromProviID()).getArmyCivID1(a));
+            }
+            if (civA.getMoveUnits(k).getNumberOfUnits() <= 0) continue;
+            this.currentMoveUnits.addMoveUnits(civA.getMoveUnits(k), a);
+            civA.removeMove(k--);
+        }
+    }
+
     private final void turnMoves_UpdatePlayersFogOfWar(int nCivID) {
         if (CFG.core.getCiv(nCivID).getIsPlayer() && CFG.PLAYER_TURN_ID != CFG.core.getPlayerIDbyCivID(nCivID)) {
             CFG.PLAYER_TURN_ID = CFG.core.getPlayerIDbyCivID(nCivID);
@@ -1900,6 +1916,16 @@ public class GameAction {
 
     private final void turnMoves_MoveCurrentArmy() {
         TurnBench.addMoveGroup();
+        if (!TurnBench.enabled) {
+            this.turnMoves_MoveCurrentArmy_Impl();
+            return;
+        }
+        long tbB0 = System.nanoTime();
+        this.turnMoves_MoveCurrentArmy_Impl();
+        TurnBench.markNanos("main.battleResolve", System.nanoTime() - tbB0);
+    }
+
+    private final void turnMoves_MoveCurrentArmy_Impl() {
         MoveUnits_TurnData moveUnits = this.currentMoveUnits;
         if (moveUnits == null) {
             return;
@@ -2981,11 +3007,15 @@ public class GameAction {
             }
             case LOAD_AI_RTO: {
                 CFG.menus.updateInGameRTO(false);
+                long tbTm = TurnBench.enabled ? System.nanoTime() : 0L;
                 this.turnMoves();
+                if (TurnBench.enabled) TurnBench.mark("main.turnMoves", (System.nanoTime() - tbTm) / 1000000L);
                 return;
             }
             case TURN_ACTIONS: {
+                long tbTm = TurnBench.enabled ? System.nanoTime() : 0L;
                 this.turnMoves();
+                if (TurnBench.enabled) TurnBench.mark("main.turnMoves", (System.nanoTime() - tbTm) / 1000000L);
                 return;
             }
             case LOADING_NEXT_TURN: {
@@ -3052,6 +3082,7 @@ public class GameAction {
     }
 
     public final void startNewTurn_End() {
+        long tbEnd0 = TurnBench.enabled ? System.nanoTime() : 0L;
         // A new turn starts with a clean input state: a blocker or a half-finished
         // drag left over from the previous turn must never make the map immovable.
         try {
@@ -3135,6 +3166,7 @@ public class GameAction {
             if (!RTS.PAUSE) RTS.resetTime();
         }
         CFG.LOG("[turn]", "startNewTurn_End: PAUSE=" + RTS.PAUSE + " (restored from PAUSE_BEFORE_NEXT_TURN=" + RTS.PAUSE_BEFORE_NEXT_TURN + ") turnID=" + GameCalendar.TURNID + " state=INPUT_ORDERS");
+        if (TurnBench.enabled) TurnBench.mark("main.startNewTurn_End", (System.nanoTime() - tbEnd0) / 1000000L);
         TurnBench.onTurnEnd();
         CFG.gameAction.setActiveTurnState(TurnStates.INPUT_ORDERS);
         Render.updateDrawMoveUnits();
