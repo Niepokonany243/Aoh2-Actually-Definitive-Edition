@@ -411,6 +411,10 @@ public class ProvinceMesh {
 
         try {
             colorPixmap = new Pixmap(texWidth, texHeight, Pixmap.Format.RGBA8888);
+            // Without this every drawPixel composites over the previous value:
+            // semi-transparent province colours blended with the magenta fill and
+            // with each other, producing the random-looking map colours.
+            colorPixmap.setBlending(Pixmap.Blending.None);
             Gdx.app.log("ProvinceMesh", "[DEBUG] colorPixmap created " + texWidth + "x" + texHeight);
             colorTexture = new Texture(colorPixmap);
             colorTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
@@ -421,6 +425,9 @@ public class ProvinceMesh {
         }
         try {
             flagPixmap = new Pixmap(texWidth, texHeight, Pixmap.Format.RGBA8888);
+            flagPixmap.setBlending(Pixmap.Blending.None);
+            flagPixmap.setColor(0f, 0f, 0f, 0f);
+            flagPixmap.fill();
             flagTexture = new Texture(flagPixmap);
             flagTexture.setFilter(Texture.TextureFilter.Nearest, Texture.TextureFilter.Nearest);
             Gdx.app.log("ProvinceMesh", "[DEBUG] flagTexture created");
@@ -429,6 +436,7 @@ public class ProvinceMesh {
         }
         try {
             occupiedPixmap = new Pixmap(texWidth, texHeight, Pixmap.Format.RGBA8888);
+            occupiedPixmap.setBlending(Pixmap.Blending.None);
             // Uninitialised native memory would show random occupied stripes.
             occupiedPixmap.setColor(0f, 0f, 0f, 0f);
             occupiedPixmap.fill();
@@ -520,6 +528,50 @@ public class ProvinceMesh {
         colorsHaveOwnership = false;
         needsUpdate = true;
         updateAllStates();
+        if (isPropertyEnabled("aoh2.verifyProvinceColors")) {
+            verifyColorIdempotence();
+        }
+    }
+
+    /** System-property switch that accepts 1/true (Boolean.getBoolean only accepts "true"). */
+    private static boolean isPropertyEnabled(String key) {
+        String value = System.getProperty(key);
+        return value != null && !value.isEmpty() && !"0".equals(value) && !"false".equalsIgnoreCase(value);
+    }
+
+    /**
+     * Self-check for the colour texture, no screen needed: updating the same
+     * province twice must not change its pixel. With Pixmap blending enabled,
+     * semi-transparent colours kept compositing over the previous value - that
+     * is how the map ended up with random-looking colours.
+     */
+    public static void verifyColorIdempotence() {
+        try {
+            int provs = CFG.core.getProvinSize();
+            int[] before = new int[provs];
+            for (int i = 0; i < provs; ++i) {
+                before[i] = colorPixmap.getPixel(i % colorTexWidth, i / colorTexWidth);
+            }
+            for (int i = 0; i < provs; ++i) {
+                updateProvinceColor(i);
+            }
+            int mismatches = 0;
+            StringBuilder first = new StringBuilder();
+            for (int i = 0; i < provs; ++i) {
+                int now = colorPixmap.getPixel(i % colorTexWidth, i / colorTexWidth);
+                if (now == before[i]) continue;
+                ++mismatches;
+                if (mismatches <= 8) {
+                    first.append(" prov=").append(i).append(" before=").append(Integer.toHexString(before[i])).append(" after=").append(Integer.toHexString(now));
+                }
+            }
+            Gdx.app.log("ProvinceMesh", "[VERIFY] province colors idempotent mismatches=" + mismatches + "/" + provs + first);
+        } catch (Throwable t) {
+            Gdx.app.log("ProvinceMesh", "[VERIFY] province colors check failed: " + t);
+        }
+        if (isPropertyEnabled("aoh2.smoke")) {
+            Gdx.app.exit();
+        }
     }
 
     private static int colorTexWidth = 0;

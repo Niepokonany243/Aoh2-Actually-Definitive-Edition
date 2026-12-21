@@ -32,6 +32,12 @@ public class DesktopLauncher {
             CFG.exceptionStack(ex);
         }
         config.setResizable(true);
+        // Smoke mode (-Daoh2.smoke=1): run hidden and exit after the self-checks,
+        // so a change can be verified from the log alone.
+        String smoke = System.getProperty("aoh2.smoke");
+        if (smoke != null && !"0".equals(smoke) && !"false".equalsIgnoreCase(smoke)) {
+            config.setInitialVisible(false);
+        }
         int tWidth = -1;
         int tHeight = -1;
         boolean tFullscreen = true;
