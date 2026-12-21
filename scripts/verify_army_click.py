@@ -28,7 +28,7 @@ MOUSEEVENTF_LEFTUP = 0x0004
 WNDENUMPROC = ctypes.WINFUNCTYPE(ctypes.c_bool, wt.HWND, wt.LPARAM)
 
 AUTO_LINE = re.compile(
-    r"\[autoChoose\] prov=(?P<prov>-?\d+).*?controls=(?P<controls>\w+)"
+    r"\[autoChoose\] prov=(?P<prov>-?\d+).*?chooseMode=(?P<chooseMode>\w+).*?controls=(?P<controls>\w+)"
     r"(?:.*?armyProv=(?P<ap>\d+) at=(?P<ax>\d+),(?P<ay>\d+))?"
 )
 
@@ -156,17 +156,21 @@ def main():
         return 1
     print("CLICK  " + line)
 
-    if auto.group("ap") is None:
-        print("FAIL   no army province in view (armies exist but are off-screen, or the army list is empty)")
-        return 1
-    ax, ay = int(auto.group("ax")), int(auto.group("ay"))
-    print("ARMY   province=%s at game=%d,%d" % (auto.group("ap"), ax, ay))
-
-    click(ox + ax, oy + ay)
-    # The gate line is written before the choose-mode marker in the same click.
-    auto2, line2 = tail.wait(AUTO_LINE, args.timeout)
+    controls = auto.group("controls")
+    if controls != "true":
+        if auto.group("ap") is None:
+            print("FAIL   no army province in view (armies exist but are off-screen, or the army list is empty)")
+            return 1
+        ax, ay = int(auto.group("ax")), int(auto.group("ay"))
+        print("ARMY   province=%s at game=%d,%d" % (auto.group("ap"), ax, ay))
+        click(ox + ax, oy + ay)
+        # The gate line is written before the choose-mode marker in the same click.
+        auto2, line2 = tail.wait(AUTO_LINE, args.timeout)
+        controls = auto2.group("controls") if auto2 else "?"
     entered, entered_line = tail.wait(re.compile(r"\[chooseMode\] entered"), args.timeout)
-    controls = auto2.group("controls") if auto2 else "?"
+    if not entered and auto.group("chooseMode") == "true":
+        # Already in choose mode from an earlier click: the state is active.
+        entered, entered_line = True, "chooseMode already active"
 
     print("")
     print("Expected vs Reality")
