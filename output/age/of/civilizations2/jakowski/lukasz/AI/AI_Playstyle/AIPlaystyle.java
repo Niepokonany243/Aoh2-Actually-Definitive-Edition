@@ -153,7 +153,7 @@ public class AIPlaystyle {
         try {
             if (this.isPeaceArmyAboveDisbandTarget(nCivID)) {
                 if (CFG.DEBUG_LOG_AI && this.isForcedPeaceDisband(nCivID) && this.shouldLogDebug(nCivID, 10)) {
-                    CFG.aiLog("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " OVER TARGET peaceTurns=" + (GameCalendar.TURNID - CFG.core.getCiv(nCivID).civGD.iLastWarTurnID) + " upkeep=" + CFG.core.getCiv(nCivID).iMilitaryUpkeep_Total + " perc=" + CFG.core.getCiv(nCivID).iMilitaryUpkeep_PERC + " min=" + this.getMinMilitarySpending(nCivID) + " budget=" + CFG.core.getCiv(nCivID).iBudget + " movem=" + CFG.core.getCiv(nCivID).getMovemPoints());
+                    CFG.LOG("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " OVER TARGET peaceTurns=" + (GameCalendar.TURNID - CFG.core.getCiv(nCivID).civGD.iLastWarTurnID) + " upkeep=" + CFG.core.getCiv(nCivID).iMilitaryUpkeep_Total + " perc=" + CFG.core.getCiv(nCivID).iMilitaryUpkeep_PERC + " min=" + this.getMinMilitarySpending(nCivID) + " budget=" + CFG.core.getCiv(nCivID).iBudget + " movem=" + CFG.core.getCiv(nCivID).getMovemPoints());
                 }
                 if (!(GameCalendar.TURNID - CFG.core.getCiv(nCivID).civGD.iLastWarTurnID < 3)) {
                     this.armyOverBudget_Disband(nCivID);
@@ -7480,13 +7480,13 @@ public class AIPlaystyle {
         boolean peaceForce = GameValues.gvAiArmy.PEACE_DISBAND_ENABLED && !civLog.isAtWarC() && !civLog.civGD.civPlans.isPreparingForTheWar();
         if (civLog.isAtWarC() || civLog.civGD.civPlans.isPreparingForTheWar() || GameCalendar.TURNID - civLog.civGD.iLastWarTurnID < 3) {
             if (logDisband) {
-                CFG.aiLog("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " SKIP stillWar atWar=" + civLog.isAtWarC() + " preparing=" + civLog.civGD.civPlans.isPreparingForTheWar() + " turnsSinceWar=" + (GameCalendar.TURNID - civLog.civGD.iLastWarTurnID) + " enemies=" + civLog.isAtWarWithCivs.size());
+                CFG.LOG("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " SKIP stillWar atWar=" + civLog.isAtWarC() + " preparing=" + civLog.civGD.civPlans.isPreparingForTheWar() + " turnsSinceWar=" + (GameCalendar.TURNID - civLog.civGD.iLastWarTurnID) + " enemies=" + civLog.isAtWarWithCivs.size());
             }
             return;
         }
         if (!forcedPeace && !peaceForce && (civLog.civGD.aiNoDisbandUntilTurnID >= GameCalendar.TURNID || civLog.getRegroupArmySize() > 0 || civLog.civGD.recruitArmySize > 0)) {
             if (logDisband) {
-                CFG.aiLog("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " BLOCK noDisbandTimer=" + civLog.civGD.aiNoDisbandUntilTurnID + " regroup=" + civLog.getRegroupArmySize() + " recruit=" + civLog.civGD.recruitArmySize);
+                CFG.LOG("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " BLOCK noDisbandTimer=" + civLog.civGD.aiNoDisbandUntilTurnID + " regroup=" + civLog.getRegroupArmySize() + " recruit=" + civLog.civGD.recruitArmySize);
             }
             return;
         }
@@ -7495,7 +7495,7 @@ public class AIPlaystyle {
             if ((civLog.isAtWarC() || civLog.civGD.civPlans.isPreparingForTheWar()) && civLog.iBudget > 0 && civLog.getGold() + (long)(civLog.iBudget * 3) > 0L) {
                 atWar = true;
                 if (logDisband) {
-                    CFG.aiLog("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " SKIP warBudget budget=" + civLog.iBudget + " gold=" + civLog.getGold());
+                    CFG.LOG("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " SKIP warBudget budget=" + civLog.iBudget + " gold=" + civLog.getGold());
                 }
                 return;
             }
@@ -7507,7 +7507,7 @@ public class AIPlaystyle {
             int budgetForArmyisOver = (int)Math.abs((float)CFG.core.getCiv((int)nCivID).iBudget * militarySpendTarget - (float)CFG.core.getCiv((int)nCivID).iBudget * CFG.core.getCiv((int)nCivID).iMilitaryUpkeep_PERC);
             if (CFG.core.getCiv((int)nCivID).iMilitaryUpkeep_Total > disbandTrigger) {
                 if (logDisband) {
-                    CFG.aiLog("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " DISBAND upkeep=" + civLog.iMilitaryUpkeep_Total + " trigger=" + disbandTrigger + " budget=" + civLog.iBudget + " spendTarget=" + militarySpendTarget + " forced=" + forcedPeace + " peaceForce=" + peaceForce + " movem=" + civLog.getMovemPoints());
+                    CFG.LOG("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " DISBAND upkeep=" + civLog.iMilitaryUpkeep_Total + " trigger=" + disbandTrigger + " budget=" + civLog.iBudget + " spendTarget=" + militarySpendTarget + " forced=" + forcedPeace + " peaceForce=" + peaceForce + " movem=" + civLog.getMovemPoints());
                 }
                 if (forcedPeace || peaceForce) {
                     this.armyOverBudget_Disband_ForcedPeace(nCivID, Math.max(1, (int)Math.ceil((float)CFG.core.getCiv((int)nCivID).iMilitaryUpkeep_Total - (float)CFG.core.getCiv((int)nCivID).iBudget * militarySpendTarget)));
@@ -7577,10 +7577,10 @@ public class AIPlaystyle {
                     }
                 }
             } else if (logDisband) {
-                CFG.aiLog("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " KEEP upkeep=" + civLog.iMilitaryUpkeep_Total + " trigger=" + disbandTrigger + " budget=" + civLog.iBudget + " spendTarget=" + militarySpendTarget + " forced=" + forcedPeace + " movem=" + civLog.getMovemPoints());
+                CFG.LOG("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " KEEP upkeep=" + civLog.iMilitaryUpkeep_Total + " trigger=" + disbandTrigger + " budget=" + civLog.iBudget + " spendTarget=" + militarySpendTarget + " forced=" + forcedPeace + " movem=" + civLog.getMovemPoints());
             }
         } else if (logDisband) {
-            CFG.aiLog("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " NO_MOVEM movem=" + civLog.getMovemPoints() + " cost=" + CFG.ideologiesMgr.getIdeologyID((int)civLog.getIdeology()).COST_OF_DISBAND + " upkeep=" + civLog.iMilitaryUpkeep_Total);
+            CFG.LOG("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " NO_MOVEM movem=" + civLog.getMovemPoints() + " cost=" + CFG.ideologiesMgr.getIdeologyID((int)civLog.getIdeology()).COST_OF_DISBAND + " upkeep=" + civLog.iMilitaryUpkeep_Total);
         }
     }
 
@@ -7641,7 +7641,7 @@ public class AIPlaystyle {
             }
         }
         if ((CFG.DEBUG_LOG_AI || CFG.LOGs) && (totalDisbanded > 0L || remaining > 0L)) {
-            CFG.aiLog("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " FORCED DISBAND units=" + totalDisbanded + " provinces=" + provincesTouched + " remainingOverTarget=" + remaining + " armiesAvail=" + armies.size() + " movem=" + civ.getMovemPoints());
+            CFG.LOG("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " FORCED DISBAND units=" + totalDisbanded + " provinces=" + provincesTouched + " remainingOverTarget=" + remaining + " armiesAvail=" + armies.size() + " movem=" + civ.getMovemPoints());
         }
     }
 

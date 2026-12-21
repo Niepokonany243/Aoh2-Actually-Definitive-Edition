@@ -1936,9 +1936,14 @@ public class GameManager {
      */
     private static void applySandboxAlliance(java.util.List<Integer> civs, int iCivID, int iFromCivID) {
         java.util.List<Integer> unique = uniqueAliveCivs(civs);
-        if (unique.isEmpty()) {
-            // Nothing picked: the offer applies to the two trade partners.
-            unique.add(Integer.valueOf(iCivID));
+        // The country the request was sent to is always part of the deal - it
+        // cannot be picked in the selector.
+        if (iCivID > 0 && iCivID < CFG.core.getCivsSize() && CFG.core.getCiv(iCivID).getNumOfProvs() > 0
+                && !unique.contains(Integer.valueOf(iCivID))) {
+            unique.add(0, Integer.valueOf(iCivID));
+        }
+        if (unique.size() < 2 && iFromCivID > 0 && !unique.contains(Integer.valueOf(iFromCivID))) {
+            // Nothing else picked: the offer applies to the two trade partners.
             unique.add(Integer.valueOf(iFromCivID));
         }
         if (unique.size() < 2) {
@@ -1970,9 +1975,14 @@ public class GameManager {
      */
     private static void applySandboxUnion(java.util.List<Integer> civs, int iCivID, int iFromCivID) {
         java.util.List<Integer> unique = uniqueAliveCivs(civs);
-        if (unique.isEmpty()) {
-            // Nothing picked: the offer applies to the two trade partners.
-            unique.add(Integer.valueOf(iCivID));
+        // The country the request was sent to is always part of the deal - it
+        // cannot be picked in the selector.
+        if (iCivID > 0 && iCivID < CFG.core.getCivsSize() && CFG.core.getCiv(iCivID).getNumOfProvs() > 0
+                && !unique.contains(Integer.valueOf(iCivID))) {
+            unique.add(0, Integer.valueOf(iCivID));
+        }
+        if (unique.size() < 2 && iFromCivID > 0 && !unique.contains(Integer.valueOf(iFromCivID))) {
+            // Nothing else picked: the offer applies to the two trade partners.
             unique.add(Integer.valueOf(iFromCivID));
         }
         if (unique.size() < 2) {

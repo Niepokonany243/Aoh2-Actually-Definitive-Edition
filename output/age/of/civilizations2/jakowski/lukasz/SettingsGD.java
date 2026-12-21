@@ -65,6 +65,7 @@ implements Serializable {
     public boolean MISSILES = true;
     public boolean ANNEXATION_DELAY = true;
     public int ANNEXATION_DELAY_TURNS = 5;
+    public boolean DISABLE_RECRUIT_TIMER = false;
     public boolean AIR_DEFENCE_SYSTEMS = true;
     public boolean BAT_PLUS = true;
     public float BAT_PLUS_BREAKTHROUGH_RATIO = 50.0f;

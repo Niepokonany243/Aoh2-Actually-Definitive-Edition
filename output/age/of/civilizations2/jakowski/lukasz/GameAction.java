@@ -3058,6 +3058,10 @@ public class GameAction {
             Touch.resetAllModes();
         } catch (Throwable ignore) {
         }
+        try {
+            CFG.core.fixTrueOwnersOfDeadCivs();
+        } catch (Throwable ignore) {
+        }
         boolean wasDiplomacyMode = ProvinceMesh.isDiplomacyActive();
         int dipCivID = -1;
         if (wasDiplomacyMode) dipCivID = ProvinceMesh.getDiplomacyPlayerCivID();

@@ -2300,6 +2300,9 @@ public class Civilization {
         } else if (tech >= 0.1f) {
             turns = GameValues.gvArmyRecruit.RECRUIT_ARMY_BASE_TURNS - (int)(tech * 10.0f);
         }
+        if (CFG.settingsGD.DISABLE_RECRUIT_TIMER) {
+            turns = 1;
+        }
         if (this.civGD.recruitArmy == null) {
             this.civGD.recruitArmy = new ArrayList<RecruitArmy>();
             this.civGD.recruitArmySize = 0;

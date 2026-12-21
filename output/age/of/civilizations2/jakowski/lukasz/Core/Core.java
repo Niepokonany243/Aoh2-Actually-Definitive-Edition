@@ -15143,6 +15143,27 @@ lbl94:
         }
     }
 
+    /**
+     * Saved games can already contain provinces whose true owner is long dead;
+     * those would show as occupied forever. Swept once per turn - cheap.
+     */
+    public final void fixTrueOwnersOfDeadCivs() {
+        try {
+            int size = this.getProvinSize();
+            for (int i = 0; i < size; ++i) {
+                Province province = this.getProv(i);
+                int trueOwner = province.getTrueOwnerOfProv();
+                if (trueOwner <= 0 || trueOwner >= this.getCivsSize()) continue;
+                if (this.getCiv(trueOwner).getNumOfProvs() > 0) continue;
+                int holder = province.getCivId();
+                if (holder == trueOwner) continue;
+                province.setTrueOwnerOfProv(holder > 0 ? holder : 0);
+                ProvinceMesh.markDirty(i);
+            }
+        } catch (Exception ex) {
+        }
+    }
+
     public final void rebuildAliveCivs() {
         this.aliveCivs.clear();
         this.iAliveCivsCount = 0;

@@ -316,7 +316,12 @@ extends Menu {
             }
         });
         menuElements.add(new Button_Classic(null, (int)(50.0f * CFG.GUI_SCALE), 0, tY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE() + CFG.PADD, menuW, CFG.BUTTON_H, true));
-        menuElements.add(new Button_Classic(null, (int)(50.0f * CFG.GUI_SCALE), 0, tY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE() + CFG.PADD, menuW, CFG.BUTTON_H, true));
+        menuElements.add(new Button_Classic(null, (int)(50.0f * CFG.GUI_SCALE), 0, tY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE() + CFG.PADD, menuW, CFG.BUTTON_H, true, CFG.settingsGD.DISABLE_RECRUIT_TIMER){
+            @Override
+            public boolean getCheckboxSt() {
+                return CFG.settingsGD.DISABLE_RECRUIT_TIMER;
+            }
+        });
         if (CFG.settingsGD.BETTER_UI) {
             this.initMenu(null, CFG.GAMEWIDTH / 2 - menuW / 2 + AoCGame.LEFT, CFG.BUTTON_H, menuW, CFG.GAMEHEIGHT - CFG.BUTTON_H * 2, menuElements);
         } else {
@@ -404,6 +409,7 @@ extends Menu {
         this.getMenuElem(97).setTextE("Dynamic Minimum Army: " + (CFG.settingsGD.DYNAMIC_MIN_ARMY ? CFG.lang.get("On") : CFG.lang.get("Off")));
         this.getMenuElem(98).setTextE("UI Config");
         this.getMenuElem(99).setTextE("Min Army to Retake Own Provinces: " + CFG.settingsGD.DYNAMIC_MIN_ARMY_OWN_PERCENT + "%");
+        this.getMenuElem(100).setTextE("Disable Recruit Timer: " + (CFG.settingsGD.DISABLE_RECRUIT_TIMER ? CFG.lang.get("On") : CFG.lang.get("Off")));
     }
 
     public static String getSettingsText_Names() {
@@ -1007,6 +1013,11 @@ extends Menu {
                 }
                 CFG.settingsGD.DYNAMIC_MIN_ARMY_OWN_PERCENT = next;
                 this.getMenuElem(99).setTextE("Min Army to Retake Own Provinces: " + CFG.settingsGD.DYNAMIC_MIN_ARMY_OWN_PERCENT + "%");
+                break;
+            }
+            case 100: {
+                CFG.settingsGD.DISABLE_RECRUIT_TIMER = !CFG.settingsGD.DISABLE_RECRUIT_TIMER;
+                this.getMenuElem(100).setTextE("Disable Recruit Timer: " + (CFG.settingsGD.DISABLE_RECRUIT_TIMER ? CFG.lang.get("On") : CFG.lang.get("Off")));
                 break;
             }
         }
