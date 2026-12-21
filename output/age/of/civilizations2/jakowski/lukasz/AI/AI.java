@@ -235,6 +235,20 @@ public class AI {
         REBUILD_PERSONALITYX = GameValues.gvAiCivPersonality.UPDATE_REBUILD_PERSONALITY_BASE + CFG.oR.nextInt(GameValues.gvAiCivPersonality.UPDATE_REBUILD_PERSONALITY_RANDOM);
     }
 
+    /**
+     * Adds the "we can sign peace" notice only when it is not already pending.
+     * It used to be created for every war pair every turn, which grew the
+     * message boxes without bound while the world was at war.
+     */
+    private static void addPeaceMessage(int toCivID, int fromCivID) {
+        try {
+            age.of.civilizations2.jakowski.lukasz.Messages.MessageBox_GameData box = CFG.core.getCiv(toCivID).getCivDiploGD().messageBox;
+            if (box.hasMessage(age.of.civilizations2.jakowski.lukasz.Messages.MessageType.WE_CAN_SIGN_PEACE, fromCivID)) return;
+            box.addMessage(new Message_WeCanSignPeace(fromCivID));
+        } catch (Exception ex) {
+        }
+    }
+
     public final void checkWarsLookingForPeace() {
         try {
             for (int i = CFG.core.getWarsSize() - 1; i >= 0; --i) {
@@ -251,7 +265,7 @@ public class AI {
                     if (CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)defenderCivID).getIdeology()).REVOLUTIONARY) continue;
                     for (k = 0; k < warData.getAggressorsSize(); ++k) {
                         if (CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)warData.getAggressorID((int)k).getCivID()).getIdeology()).REVOLUTIONARY) continue;
-                        CFG.core.getCiv((int)warData.getAggressorID((int)k).getCivID()).getCivDiploGD().messageBox.addMessage(new Message_WeCanSignPeace(defenderCivID));
+                        addPeaceMessage(warData.getAggressorID(k).getCivID(), defenderCivID);
                     }
                 }
                 for (j = 0; j < warData.getAggressorsSize(); ++j) {
@@ -260,54 +274,18 @@ public class AI {
                     if (CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)aggressorCivID).getIdeology()).REVOLUTIONARY) continue;
                     for (k = 0; k < warData.getDefendersSize(); ++k) {
                         if (CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)warData.getDefenderID((int)k).getCivID()).getIdeology()).REVOLUTIONARY) continue;
-                        CFG.core.getCiv((int)warData.getDefenderID((int)k).getCivID()).getCivDiploGD().messageBox.addMessage(new Message_WeCanSignPeace(aggressorCivID));
+                        addPeaceMessage(warData.getDefenderID(k).getCivID(), aggressorCivID);
                     }
                 }
 
-                if (warData.getWarTurnID() < GameCalendar.TURNID - GameValues.gvAiWar.STATUS_QUO_WAR_IS_TOO_LONG) {
-                    int a;
-                    boolean playerInWar = false;
-                    for (a = warData.getAggressorsSize() - 1; a >= 0; --a) {
-                        if (!CFG.core.getCiv(warData.getAggressorID(a).getCivID()).getIsPlayer()) continue;
-                        playerInWar = true;
-                        break;
-                    }
-                    for (a = warData.getDefendersSize() - 1; a >= 0; --a) {
-                        if (!CFG.core.getCiv(warData.getDefenderID(a).getCivID()).getIsPlayer()) continue;
-                        playerInWar = true;
-                        break;
-                    }
-                    if (!playerInWar || CFG.SPECTATOR_MODE) {
-                        try {
-                            int a2;
-                            ArrayList<Boolean> lDefenders = new ArrayList<Boolean>();
-                            ArrayList<Boolean> lAggressors = new ArrayList<Boolean>();
-                            for (a2 = warData.getAggressorsSize() - 1; a2 >= 0; --a2) {
-                                lAggressors.add(true);
-                            }
-                            for (a2 = warData.getDefendersSize() - 1; a2 >= 0; --a2) {
-                                lDefenders.add(true);
-                            }
-                            Menu_PeaceTreaty.WAR_ID = i;
-                            CFG.peaceTreatyData = new PeaceTreaty_Data(Menu_PeaceTreaty.WAR_ID, lDefenders, lAggressors, true);
-                            int toCivID = warData.getAggressorID(0).getCivID();
-                            CFG.peaceTreatyData.preparePeaceTreatyToSend(toCivID);
-                            CFG.core.lPeaceTreaties.add(new PeaceTreaty_GameData_MessageData(CFG.peaceTreatyData.peaceTreatyGD));
-                            String peaceTreatyTag = CFG.core.lPeaceTreaties.get((int)(CFG.core.lPeaceTreaties.size() - 1)).PEACE_TREATY_TAG;
-                            GameManager.acceptPeaceTreaty(toCivID, peaceTreatyTag, true);
-                        }
-                        catch (Exception ex) {
-                            CFG.exceptionStack(ex);
-                        }
-                        continue;
-                    }
-                }
+                // No automatic peace: wars are only ended by a treaty the
+                // player or the AI actually signs.
                 if (warData.iLastFight_InTurns <= (warData.wasAnyAttack ? GameValues.gvAiWar.STATUS_QUO_SINCE_LAST_ATTACK_TURNS : GameValues.gvAiWar.STATUS_QUO_TURNS_NO_ONE_ATTACKED) && warData.iLastTurn_ConqueredProvince >= GameCalendar.TURNID - GameValues.gvAiWar.STATUS_QUO_NO_PROGRESS) continue;
                 for (int j2 = 0; j2 < warData.getAggressorsSize(); ++j2) {
                     if (CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)warData.getAggressorID((int)j2).getCivID()).getIdeology()).REVOLUTIONARY) continue;
                     for (k = 0; k < warData.getDefendersSize(); ++k) {
                         if (CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)warData.getDefenderID((int)k).getCivID()).getIdeology()).REVOLUTIONARY) continue;
-                        CFG.core.getCiv((int)warData.getDefenderID((int)k).getCivID()).getCivDiploGD().messageBox.addMessage(new Message_WeCanSignPeace(warData.getAggressorID(j2).getCivID()));
+                        addPeaceMessage(warData.getDefenderID(k).getCivID(), warData.getAggressorID(j2).getCivID());
                     }
                 }
             }

@@ -17,6 +17,36 @@ implements Serializable {
     private static final long serialVersionUID = 0L;
     private List<WarCiv_GameData> lAggressors = new ArrayList<WarCiv_GameData>();
     private List<WarCiv_GameData> lDefenders = new ArrayList<WarCiv_GameData>();
+    // O(1) participant lookups: with many wars the linear scans were run in
+    // nested loops over every civ pair. Rebuilt lazily after any change.
+    private transient com.badlogic.gdx.utils.IntSet aggressorSet;
+    private transient com.badlogic.gdx.utils.IntSet defenderSet;
+
+    private com.badlogic.gdx.utils.IntSet getAggressorSet() {
+        if (this.aggressorSet == null) {
+            this.aggressorSet = new com.badlogic.gdx.utils.IntSet(Math.max(4, this.lAggressors.size() * 2));
+            for (int i = 0; i < this.lAggressors.size(); ++i) {
+                this.aggressorSet.add(this.lAggressors.get(i).getCivID());
+            }
+        }
+        return this.aggressorSet;
+    }
+
+    private com.badlogic.gdx.utils.IntSet getDefenderSet() {
+        if (this.defenderSet == null) {
+            this.defenderSet = new com.badlogic.gdx.utils.IntSet(Math.max(4, this.lDefenders.size() * 2));
+            for (int i = 0; i < this.lDefenders.size(); ++i) {
+                this.defenderSet.add(this.lDefenders.get(i).getCivID());
+            }
+        }
+        return this.defenderSet;
+    }
+
+    private void invalidateWarSets() {
+        this.aggressorSet = null;
+        this.defenderSet = null;
+    }
+
     private int iWarTurnID = 1;
     public int iLastFight_InTurns = 0;
     public int iLastTurn_ConqueredProvince = 0;
@@ -38,6 +68,7 @@ implements Serializable {
                 return;
             }
             this.lAggressors.add(new WarCiv_GameData(nCivID));
+            this.invalidateWarSets();
             for (i = 0; i < this.getDefendersSize(); ++i) {
                 if (CFG.core.getCivsAtWar(nCivID, this.getDefenderID(i).getCivID())) continue;
                 CFG.core.setCivRelationOfCivB_AtWar(nCivID, this.getDefenderID(i).getCivID());
@@ -63,6 +94,7 @@ implements Serializable {
             for (int i = 0; i < this.getAggressorsSize(); ++i) {
                 if (this.lAggressors.get(i).getCivID() != nCivID) continue;
                 this.lAggressors.remove(i);
+                this.invalidateWarSets();
                 CFG.core.getCiv((int)nCivID).uFOL = true;
                 return;
             }
@@ -80,6 +112,7 @@ implements Serializable {
                 return;
             }
             this.lDefenders.add(new WarCiv_GameData(nCivID));
+            this.invalidateWarSets();
             for (i = 0; i < this.getAggressorsSize(); ++i) {
                 if (CFG.core.getCivsAtWar(nCivID, this.getAggressorID(i).getCivID())) continue;
                 CFG.core.setCivRelationOfCivB_AtWar(nCivID, this.getAggressorID(i).getCivID());
@@ -105,6 +138,7 @@ implements Serializable {
             for (int i = 0; i < this.getDefendersSize(); ++i) {
                 if (this.lDefenders.get(i).getCivID() != nCivID) continue;
                 this.lDefenders.remove(i);
+                this.invalidateWarSets();
                 CFG.core.getCiv((int)nCivID).uFOL = true;
                 return;
             }
@@ -153,10 +187,7 @@ implements Serializable {
 
     public final boolean getIsAggressor(int nCivID) {
         try {
-            for (int i = 0; i < this.getAggressorsSize(); ++i) {
-                if (this.getAggressorID(i).getCivID() != nCivID) continue;
-                return true;
-            }
+            return this.getAggressorSet().contains(nCivID);
         }
         catch (Exception ex) {
             CFG.exceptionStack(ex);
@@ -166,10 +197,7 @@ implements Serializable {
 
     public final boolean getIsDefender(int nCivID) {
         try {
-            for (int i = 0; i < this.getDefendersSize(); ++i) {
-                if (this.getDefenderID(i).getCivID() != nCivID) continue;
-                return true;
-            }
+            return this.getDefenderSet().contains(nCivID);
         }
         catch (Exception ex) {
             CFG.exceptionStack(ex);
@@ -694,10 +722,7 @@ implements Serializable {
 
     public final boolean getIsInAggressors(int nCivID) {
         try {
-            for (int i = 0; i < this.getAggressorsSize(); ++i) {
-                if (this.getAggressorID(i).getCivID() != nCivID) continue;
-                return true;
-            }
+            return this.getAggressorSet().contains(nCivID);
         }
         catch (Exception ex) {
             CFG.exceptionStack(ex);
@@ -728,10 +753,7 @@ implements Serializable {
 
     public final boolean getIsInDefenders(int nCivID) {
         try {
-            for (int i = 0; i < this.getDefendersSize(); ++i) {
-                if (this.getDefenderID(i).getCivID() != nCivID) continue;
-                return true;
-            }
+            return this.getDefenderSet().contains(nCivID);
         }
         catch (Exception ex) {
             CFG.exceptionStack(ex);

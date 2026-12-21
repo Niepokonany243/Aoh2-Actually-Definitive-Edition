@@ -205,7 +205,9 @@ public class Core {
     private int iWarsSize = 0;
     private int warScoreCacheTurn = -1;
     private final java.util.Map<String, Integer> warScoreCache = new java.util.HashMap<>();
-    private final java.util.Map<String, Integer> warIndexCache = new java.util.HashMap<>();
+    // Long key (civA << 32 | civB) instead of a String key: a war-heavy turn does
+    // tens of thousands of lookups and each string key was an allocation.
+    private final com.badlogic.gdx.utils.LongMap<Integer> warIndexCache = new com.badlogic.gdx.utils.LongMap<>();
     public List<PeaceTreaty_GameData_MessageData> lPeaceTreaties = null;
     public String sRespondToPeaceTreatyID = "";
     private RandomTurnOrder oRTO;
@@ -6115,22 +6117,7 @@ lbl94:
         }
     }
 
-    /** Guards the alliance-wide expansion so a peace cannot recurse into itself. */
-    private boolean settlingAlliancePeace = false;
-
     public final void acceptPeaceOffer(int iCivA, int iCivB, int nTruceNumOfTurns) {
-        this.acceptPeaceOffer_Pair(iCivA, iCivB, nTruceNumOfTurns);
-        if (!this.settlingAlliancePeace) {
-            this.settlingAlliancePeace = true;
-            try {
-                this.settleAlliancePeace(iCivA, iCivB, nTruceNumOfTurns);
-            } finally {
-                this.settlingAlliancePeace = false;
-            }
-        }
-    }
-
-    private final void acceptPeaceOffer_Pair(int iCivA, int iCivB, int nTruceNumOfTurns) {
         this.setCivRelationOfCivB(iCivA, iCivB, Math.max(this.getCivRelationOfCivB(iCivA, iCivB), (float)GameValues.gvDiplomacy.RELATION_WHITE_PEACE_AFTER));
         this.setCivRelationOfCivB(iCivB, iCivA, Math.max(this.getCivRelationOfCivB(iCivB, iCivA), (float)GameValues.gvDiplomacy.RELATION_WHITE_PEACE_AFTER));
         CFG.core.getCiv((int)iCivA).getCivDiploGD().messageBox.addMessage(new Message_Truce(iCivB));
@@ -6143,46 +6130,6 @@ lbl94:
         CFG.historyManager.addHistoryLog(new HistoryLog_Peace(iCivA, iCivB));
         this.setCivTruce(iCivA, iCivB, nTruceNumOfTurns);
         this.returnOccupiedProvinces_AfterPeace(iCivA, iCivB);
-    }
-
-    /**
-     * One peace deal ends the war between the two alliances. Without this a peace
-     * signed with one member of an alliance only settled that member's war object,
-     * leaving the allied country at war and fully occupied ("Germany made peace
-     * with Slovakia while Czechia stayed occupied").
-     */
-    private final void settleAlliancePeace(int iCivA, int iCivB, int nTruceNumOfTurns) {
-        int allianceA = this.getCiv(iCivA).getAlliance();
-        int allianceB = this.getCiv(iCivB).getAlliance();
-        if (allianceA <= 0 && allianceB <= 0) return;
-        java.util.ArrayList<Integer> sideA = getAllianceSideCivs(allianceA, iCivA);
-        java.util.ArrayList<Integer> sideB = getAllianceSideCivs(allianceB, iCivB);
-        for (int a = 0; a < sideA.size(); ++a) {
-            int civA = sideA.get(a).intValue();
-            for (int b = 0; b < sideB.size(); ++b) {
-                int civB = sideB.get(b).intValue();
-                if (civA == civB || civA <= 0 || civB <= 0) continue;
-                if (!this.getCivsAtWar(civA, civB)) continue;
-                this.acceptPeaceOffer_Pair(civA, civB, nTruceNumOfTurns);
-            }
-        }
-    }
-
-    private final java.util.ArrayList<Integer> getAllianceSideCivs(int nAllianceID, int nCivID) {
-        java.util.ArrayList<Integer> out = new java.util.ArrayList<Integer>();
-        if (nCivID > 0) out.add(Integer.valueOf(nCivID));
-        if (nAllianceID > 0) {
-            try {
-                Alliance alliance = this.getAlliance(nAllianceID);
-                for (int i = 0; i < alliance.getCivilizationsSize(); ++i) {
-                    int civID = alliance.getCivilization(i);
-                    if (civID <= 0 || civID == nCivID) continue;
-                    out.add(Integer.valueOf(civID));
-                }
-            } catch (Exception ex) {
-            }
-        }
-        return out;
     }
 
     /**
@@ -9809,8 +9756,31 @@ lbl94:
         }
     }
 
+    private com.badlogic.gdx.utils.IntArray minimapDrawOrder;
+
+    /**
+     * All provinces ordered by texture page. The minimap rebuild draws every
+     * province; in natural order the batch flushes on almost every sprite, in
+     * page order it flushes once per atlas page.
+     */
+    public final com.badlogic.gdx.utils.IntArray getMinimapDrawOrder() {
+        if (this.minimapDrawOrder != null) return this.minimapDrawOrder;
+        com.badlogic.gdx.utils.IntArray order = new com.badlogic.gdx.utils.IntArray(this.getProvinSize());
+        for (int i = 0; i < this.getProvinSize(); ++i) order.add(i);
+        if (this.provinceTextureHash != null && this.provinceTextureHash.length >= this.getProvinSize()) {
+            try {
+                this.sortProvincesInView(order.items, 0, order.size - 1);
+            } catch (Exception ex) {
+            }
+            this.minimapDrawOrder = order;
+        }
+        return order;
+    }
+
     public final void drawProvinces(SpriteBatch oSB, int nPosX, int nPosY, float scale, int nAlpha) {
-        for (int i = 0; i < this.iProvincesSize; ++i) {
+        com.badlogic.gdx.utils.IntArray order = this.getMinimapDrawOrder();
+        for (int oi = 0; oi < order.size; ++oi) {
+            int i = order.get(oi);
             if (this.getProv(i).getCivId() != 0) {
                 this.getProv(i).draw(oSB, nPosX, nPosY, scale, nAlpha);
                 continue;
@@ -9822,12 +9792,15 @@ lbl94:
     }
 
     public final void drawProvinces_FogOfWarDiscovery(SpriteBatch oSB, int nPosX, int nPosY, float scale, int nAlpha) {
-        for (int i = 0; i < this.iProvincesSize; ++i) {
+        com.badlogic.gdx.utils.IntArray order = this.getMinimapDrawOrder();
+        Player player = this.getPlayer(CFG.PLAYER_TURN_ID);
+        for (int oi = 0; oi < order.size; ++oi) {
+            int i = order.get(oi);
             if (this.getProv(i).getCivId() != 0) {
                 this.getProv(i).draw_FogOfWarDiscovery(oSB, nPosX, nPosY, scale, nAlpha);
                 continue;
             }
-            if (this.getProv(i).getWastelandLvl() < 0 || !CFG.getMetProv(i)) continue;
+            if (this.getProv(i).getWastelandLvl() < 0 || !player.getMetProv(i)) continue;
             this.getProv(i).drawWasteland(oSB, nPosX, nPosY, scale, nAlpha);
         }
         oSB.setColor(Color.WHITE);
@@ -11227,10 +11200,9 @@ lbl94:
     }
 
     public final void autoBuildChooseProvinceMode(boolean force) {
-        // Mobile: entering destination-pick mode used to require zoom >= 1.0, so tapping
-        // an army while zoomed out did nothing. Enter it right away instead (the force
-        // path from other menus keeps its old meaning).
-        boolean zoomAllows = (CFG.isAndroid() && !force) || CFG.map.getMpS().getCurrSc() >= 1.0f;
+        // Entering destination-pick mode used to require zoom >= 1.0, so a single
+        // click on an army while zoomed out did nothing (on PC and on mobile).
+        boolean zoomAllows = true;
         // Never interrupt an army move that is already being planned: a regroup
         // route over several provinces, a chosen destination or a move in progress.
         boolean noMoveInProgress = !CFG.regroupArmyMode && CFG.chosenProvinceID < 0
@@ -11748,7 +11720,7 @@ lbl94:
     }
 
     public final int getWarIndex(int iCivA, int iCivB) {
-        String key = iCivA + "_" + iCivB;
+        long key = ((long)iCivA << 32) | ((long)iCivB & 0xFFFFFFFFL);
         Integer cached = this.warIndexCache.get(key);
         if (cached != null) {
             if (cached.intValue() >= 0 && cached.intValue() < this.getWarsSize()) {
@@ -15144,23 +15116,46 @@ lbl94:
     }
 
     /**
-     * Saved games can already contain provinces whose true owner is long dead;
-     * those would show as occupied forever. Swept once per turn - cheap.
+     * Repairs occupation state once per turn:
+     * - a true owner that no longer exists would show as occupied forever,
+     * - a province held by someone who is not at war with its true owner is a
+     *   leftover occupation (a war that ended) and is given back.
      */
-    public final void fixTrueOwnersOfDeadCivs() {
+    public final void fixStaleOccupations() {
         try {
             int size = this.getProvinSize();
             for (int i = 0; i < size; ++i) {
                 Province province = this.getProv(i);
                 int trueOwner = province.getTrueOwnerOfProv();
-                if (trueOwner <= 0 || trueOwner >= this.getCivsSize()) continue;
-                if (this.getCiv(trueOwner).getNumOfProvs() > 0) continue;
                 int holder = province.getCivId();
-                if (holder == trueOwner) continue;
+                if (trueOwner == holder) continue;
+                if (trueOwner > 0 && trueOwner < this.getCivsSize() && this.getCiv(trueOwner).getNumOfProvs() > 0) {
+                    if (holder > 0 && !this.getCivsAtWar(holder, trueOwner)) {
+                        this.returnOccupiedProvince(i, holder, trueOwner);
+                    }
+                    continue;
+                }
+                // Dead (or vanished) true owner: the holder keeps the land.
                 province.setTrueOwnerOfProv(holder > 0 ? holder : 0);
                 ProvinceMesh.markDirty(i);
             }
         } catch (Exception ex) {
+        }
+    }
+
+    private final void returnOccupiedProvince(int provID, int holder, int owner) {
+        Province province = this.getProv(provID);
+        long holderArmy = province.getArmyCivID1(holder);
+        long ownerArmy = province.getArmyCivID1(owner);
+        province.updateArmy4(0);
+        province.updateArmy4(owner, 0);
+        province.setCivId(owner, false);
+        province.updateArmy4(owner, ownerArmy);
+        if (holderArmy > 0) {
+            try {
+                CFG.gameAction.accessLost_MoveArmyToClosetsProvince(holder, provID, holderArmy);
+            } catch (Exception ex) {
+            }
         }
     }
 

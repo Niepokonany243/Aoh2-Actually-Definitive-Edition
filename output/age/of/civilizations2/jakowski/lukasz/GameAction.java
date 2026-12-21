@@ -3059,7 +3059,7 @@ public class GameAction {
         } catch (Throwable ignore) {
         }
         try {
-            CFG.core.fixTrueOwnersOfDeadCivs();
+            CFG.core.fixStaleOccupations();
         } catch (Throwable ignore) {
         }
         boolean wasDiplomacyMode = ProvinceMesh.isDiplomacyActive();

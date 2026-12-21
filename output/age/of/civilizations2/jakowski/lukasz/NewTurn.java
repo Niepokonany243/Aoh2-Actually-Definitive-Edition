@@ -172,16 +172,19 @@ public class NewTurn {
             NewTurn.checkOccupiedProvincesIfAreAtWar();
             NewTurn.updateGameData();
             GameTaskScheduler.checkpoint();
+            { long m = System.currentTimeMillis(); if (m - perfMark > 20) { CFG.LOG("PERF", "[doAction] capitulation+gameData: " + (m - perfMark) + "ms"); } perfMark = m; }
             
             CFG.gameAction.updateCivsMovementPoints();
             CFG.gameAction.updateCivsDiploPoints();
             NewTurn.updateDiplomacy();
+            { long m = System.currentTimeMillis(); if (m - perfMark > 20) { CFG.LOG("PERF", "[doAction] diplomacy: " + (m - perfMark) + "ms"); } perfMark = m; }
             
             if (GameValues.gvUpdate.USE_OLD_CIV_HAPPINESS_UPDATE) {
                 CFG.gameAction.updateCivsHappiness_AllCivs();
             } else {
                 CFG.gameAction.updateCivsHappiness_New();
             }
+            { long m = System.currentTimeMillis(); if (m - perfMark > 20) { CFG.LOG("PERF", "[doAction] happiness: " + (m - perfMark) + "ms"); } perfMark = m; }
             
             if (GameValues.gvUpdate.USE_OLD_PROVINCE_STABILITY_UPDATE) {
                 CFG.gameUpdate.updateProvinceStabilityAllProvinces();
@@ -191,6 +194,7 @@ public class NewTurn {
             
             CFG.gameUpdate.updateInflationPeakValueAllCivs();
             GameCalendar.updateDateNextTurn();
+            { long m = System.currentTimeMillis(); if (m - perfMark > 20) { CFG.LOG("PERF", "[doAction] stability+date: " + (m - perfMark) + "ms"); } perfMark = m; }
             NewTurn.updateBuildingsConstruction();
             NewTurn.updateWarWeariness();
             NewTurn.updateForeignInvests();
@@ -201,6 +205,7 @@ public class NewTurn {
             GameTaskScheduler.checkpoint();
             NewTurn.updateLibertyDesireMessages();
             NewTurn.updateAirDefense();
+            { long m = System.currentTimeMillis(); if (m - perfMark > 20) { CFG.LOG("PERF", "[doAction] buildings+war+invests+sanctions: " + (m - perfMark) + "ms"); } perfMark = m; }
             
             try {
                 GameManager.updateGoldenAge();
@@ -275,6 +280,7 @@ public class NewTurn {
                 GameN.updateLeaderDeath();
             }
             catch (Exception i5) {}
+            { long m = System.currentTimeMillis(); if (m - perfMark > 20) { CFG.LOG("PERF", "[doAction] relations+players+migrate: " + (m - perfMark) + "ms"); } perfMark = m; }
 
             ++SaveGameManager.iTurnsSinceLastSave;
             if (SaveGameManager.gameWillBeSavedInThisTurn()) {

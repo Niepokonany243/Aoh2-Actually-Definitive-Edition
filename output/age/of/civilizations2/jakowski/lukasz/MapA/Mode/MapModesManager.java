@@ -416,9 +416,9 @@ public class MapModesManager {
 
             @Override
             public void drawProvinces(SpriteBatch oSB) {
-                // Android: the province mesh draws the whole diplomacy palette in a
-                // single draw call instead of one sprite per visible province.
-                if (CFG.isAndroid() && CFG.menus.getInGameView()
+                // The province mesh draws the whole diplomacy palette in a single
+                // draw call instead of one sprite per visible province.
+                if (CFG.menus.getInGameView()
                         && age.of.civilizations2.jakowski.lukasz.ProvinceMesh.canRenderWithColors()
                         && age.of.civilizations2.jakowski.lukasz.ProvinceMesh.isDiplomacyActive()) {
                     age.of.civilizations2.jakowski.lukasz.ProvinceMesh.draw(oSB);
@@ -493,9 +493,9 @@ public class MapModesManager {
 
             @Override
             public void drawProvinces(SpriteBatch oSB) {
-                // Android: the province mesh draws the whole diplomacy palette in a
-                // single draw call instead of one sprite per visible province.
-                if (CFG.isAndroid() && CFG.menus.getInGameView()
+                // The province mesh draws the whole diplomacy palette in a single
+                // draw call instead of one sprite per visible province.
+                if (CFG.menus.getInGameView()
                         && age.of.civilizations2.jakowski.lukasz.ProvinceMesh.canRenderWithColors()
                         && age.of.civilizations2.jakowski.lukasz.ProvinceMesh.isDiplomacyActive()) {
                     age.of.civilizations2.jakowski.lukasz.ProvinceMesh.draw(oSB);
@@ -9495,7 +9495,6 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
      * drawing the near-white diplomacy palette.
      */
     private static void syncProvinceMeshDiplomacyView() {
-        if (!CFG.isAndroid()) return;
         try {
             boolean active = CFG.mapModesManager != null
                     && CFG.mapModesManager.getActiveMapModeID() == VIEW_DIPLOMACY_MODE;

@@ -59,9 +59,159 @@ public class ProvinceMesh {
     private static int dirtySweepCursor = -1;
     private static boolean colorsHaveOwnership = false;
     private static boolean diplomacyActive = false;
+    private static int diplomacyPlayerCivID = -1;
+    private static float[] diplomacyPalette;
+    private static float[] diplomacyPalettePrev;
+    private static int diplomacyPaletteCivs = 0;
+    private static int diplomacyPaletteActiveCivID = Integer.MIN_VALUE;
+    private static final Color tmpDipColor = new Color();
+    private static final Color dipStepOld = new Color();
+    private static final Color dipStepNew = new Color();
 
     public static void setDiplomacyMode(boolean active, int playerCivID) {
+        boolean wasActive = diplomacyActive;
         diplomacyActive = active;
+        diplomacyPlayerCivID = active ? playerCivID : -1;
+        if (!initialized) return;
+        boolean mustRecolor = wasActive != active;
+        if (active) {
+            int activeCivID = computeDiplomacyActiveCivID();
+            if (activeCivID != diplomacyPaletteActiveCivID || diplomacyPalette == null) {
+                mustRecolor = true;
+                diplomacyPaletteActiveCivID = activeCivID;
+                rebuildDiplomacyPalette(activeCivID);
+            } else if (rebuildDiplomacyPaletteIfChanged(activeCivID)) {
+                mustRecolor = true;
+            }
+        } else {
+            diplomacyPaletteActiveCivID = Integer.MIN_VALUE;
+        }
+        if (mustRecolor) {
+            markAllDirtyImmediate();
+        }
+    }
+
+    private static boolean hasPendingColorUpdate() {
+        return dirtyCount > 0 || dirtyListSize > 0 || dirtySweepCursor >= 0;
+    }
+
+    private static int computeDiplomacyActiveCivID() {
+        try {
+            int activeProv = CFG.core.getActiveProvID();
+            int playerCiv = CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId();
+            if (activeProv >= 0) {
+                Province p = CFG.core.getProv(activeProv);
+                if (p != null && !p.getSeaProv() && p.getCivId() > 0
+                        && (CFG.FOG_OF_WAR != 2 || CFG.getMetProv(activeProv))) {
+                    return p.getCivId();
+                }
+            }
+            return playerCiv;
+        } catch (Exception ex) {
+            return diplomacyPlayerCivID;
+        }
+    }
+
+    /** Blends two diplomacy colors like the sprite path and stores the result in tmpDipColor. */
+    private static float diplomacyColorStepR(Color_GameData oldC, Color_GameData newC, float alpha) {
+        dipStepOld.set(oldC.getR(), oldC.getG(), oldC.getB(), alpha);
+        dipStepNew.set(newC.getR(), newC.getG(), newC.getB(), alpha);
+        CFG.getColorStep(dipStepOld, dipStepNew, 50, 100, alpha, tmpDipColor);
+        return tmpDipColor.r;
+    }
+
+    private static void rebuildDiplomacyPalette(int activeCivID) {
+        if (CFG.core == null || CFG.diplomacyColors_GameData == null) return;
+        int nCiv = CFG.core.getCivsSize();
+        if (nCiv <= 0) return;
+        int needed = (nCiv + 1) * 4;
+        if (diplomacyPalette == null || diplomacyPalette.length < needed) {
+            diplomacyPalette = new float[needed];
+        }
+        diplomacyPaletteCivs = nCiv;
+        int playerCiv = -1;
+        try { playerCiv = CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(); } catch (Exception ignore) {}
+        float alpha = CFG.ALPHA_DIPLOMACY;
+        for (int civID = 0; civID < nCiv; ++civID) {
+            float r = 1.0f, g = 0.0f, b = 1.0f, a = alpha;
+            try {
+                if (civID == 0) {
+                    a = 0.0f;
+                } else if (civID == activeCivID) {
+                    Color_GameData c = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES;
+                    r = c.getR(); g = c.getG(); b = c.getB();
+                } else if ((int)CFG.core.getCivRelationOfCivB(activeCivID, civID) == age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvDiplomacy.RELATION_AT_WAR) {
+                    Color_GameData c = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_AT_WAR;
+                    r = c.getR(); g = c.getG(); b = c.getB();
+                } else if (CFG.core.getCiv(civID).getPuppetOfCiv() == activeCivID) {
+                    Color_GameData c = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_VASSAL;
+                    r = c.getR(); g = c.getG(); b = c.getB();
+                } else if (CFG.core.getCiv(activeCivID).getPuppetOfCiv() == civID) {
+                    r = diplomacyColorStepR(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_VASSAL, CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES, alpha);
+                    g = tmpDipColor.g; b = tmpDipColor.b;
+                } else if (CFG.core.getCiv(activeCivID).getAlliance() > 0 && CFG.core.getCiv(civID).getAlliance() == CFG.core.getCiv(activeCivID).getAlliance()) {
+                    Color_GameData c = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_ALLIANCE;
+                    r = c.getR(); g = c.getG(); b = c.getB();
+                } else if (CFG.core.getCivTruce(activeCivID, civID) > 0) {
+                    Color c = CFG.getTruceColor(alpha);
+                    r = c.r; g = c.g; b = c.b;
+                } else if (CFG.core.getDefensivePact(activeCivID, civID) > 0) {
+                    Color_GameData c = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_DEFENSIVE_PACT;
+                    r = c.getR(); g = c.getG(); b = c.getB();
+                } else if (CFG.core.getGuarantee(activeCivID, civID) > 0) {
+                    r = diplomacyColorStepR(CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_INDEPENDENCE, CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_OWN_PROVINCES, alpha);
+                    g = tmpDipColor.g; b = tmpDipColor.b;
+                } else if (CFG.core.getGuarantee(civID, activeCivID) > 0) {
+                    Color_GameData c = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_INDEPENDENCE;
+                    r = c.getR(); g = c.getG(); b = c.getB();
+                } else if (CFG.core.getCivNonAggressionPact(civID, activeCivID) > 0) {
+                    Color c = CFG.getPactColor(CFG.core.getCivNonAggressionPact(civID, activeCivID), alpha);
+                    r = c.r; g = c.g; b = c.b;
+                } else if (CFG.core.getMilitaryAccess(activeCivID, civID) > 0) {
+                    Color_GameData c = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_MILITARY_ACCESS;
+                    r = c.getR(); g = c.getG(); b = c.getB();
+                } else {
+                    int tempRelation = playerCiv == activeCivID
+                            ? (int)CFG.core.getCivRelationOfCivB(civID, activeCivID)
+                            : (int)CFG.core.getCivRelationOfCivB(activeCivID, civID);
+                    tempRelation = Math.min(tempRelation, 99);
+                    if (tempRelation == 0) {
+                        Color_GameData c = CFG.diplomacyColors_GameData.COLOR_DIPLOMACY_NEUTRAL;
+                        r = c.getR(); g = c.getG(); b = c.getB();
+                        a = alpha * 3.0f / 5.0f;
+                    } else {
+                        Color c = CFG.getRelationColor(tempRelation, alpha * 3.0f / 5.0f + alpha * 2.0f / 5.0f * ((float)Math.abs(tempRelation) / 100.0f));
+                        r = c.r; g = c.g; b = c.b;
+                    }
+                }
+            } catch (Exception ex) {
+                r = 1.0f; g = 0.0f; b = 1.0f; a = alpha;
+            }
+            int o = civID * 4;
+            diplomacyPalette[o] = r;
+            diplomacyPalette[o + 1] = g;
+            diplomacyPalette[o + 2] = b;
+            diplomacyPalette[o + 3] = a;
+        }
+    }
+
+    private static boolean rebuildDiplomacyPaletteIfChanged(int activeCivID) {
+        if (CFG.core == null || CFG.diplomacyColors_GameData == null) return false;
+        int nCiv = CFG.core.getCivsSize();
+        if (nCiv <= 0) return false;
+        int needed = (nCiv + 1) * 4;
+        if (diplomacyPalette == null || diplomacyPalette.length < needed) return true;
+        if (diplomacyPalettePrev == null || diplomacyPalettePrev.length < needed) {
+            diplomacyPalettePrev = new float[needed];
+        }
+        System.arraycopy(diplomacyPalette, 0, diplomacyPalettePrev, 0, needed);
+        int oldCivs = diplomacyPaletteCivs;
+        rebuildDiplomacyPalette(activeCivID);
+        if (oldCivs != diplomacyPaletteCivs) return true;
+        for (int i = 0; i < needed; ++i) {
+            if (diplomacyPalette[i] != diplomacyPalettePrev[i]) return true;
+        }
+        return false;
     }
     private static final Matrix4 combinedMatrix = new Matrix4();
 
@@ -485,6 +635,18 @@ public class ProvinceMesh {
             float[] c = CFG.settingsGD.COLOR_DISCOVERY_FLOAT;
             colorPixmap.setColor(c[0], c[1], c[2], CFG.settingsGD.COLOR_PROVINCE_DISCOVERY_ALPHA);
             flagPixmap.setColor(1, 1, 1, 1);
+        } else if (diplomacyActive) {
+            int ownerCivID = p.getCivId();
+            if (ownerCivID > 0) {
+                colorsHaveOwnership = true;
+            }
+            if (diplomacyPalette != null && ownerCivID >= 0 && ownerCivID < diplomacyPaletteCivs) {
+                int o = ownerCivID * 4;
+                colorPixmap.setColor(diplomacyPalette[o], diplomacyPalette[o + 1], diplomacyPalette[o + 2], diplomacyPalette[o + 3]);
+            } else {
+                colorPixmap.setColor(1.0f, 0.0f, 1.0f, CFG.ALPHA_DIPLOMACY);
+            }
+            flagPixmap.setColor(0, 0, 0, 0);
         } else {
             int civID = p.getCivId();
             Civilization civ = CFG.core.getCiv(civID);
@@ -683,6 +845,16 @@ public class ProvinceMesh {
         if (!canRender()) {
             if (Math.random() < 0.02) Gdx.app.log("ProvinceMesh", "[DEBUG] draw skipped canRender false");
             return;
+        }
+        if (diplomacyActive) {
+            // The diplomacy palette is keyed by the focused country - refresh it
+            // when the selection changes, but never restart a sweep in progress.
+            int activeCivID = computeDiplomacyActiveCivID();
+            if (activeCivID != diplomacyPaletteActiveCivID && !hasPendingColorUpdate()) {
+                diplomacyPaletteActiveCivID = activeCivID;
+                rebuildDiplomacyPalette(activeCivID);
+                markAllDirtyImmediate();
+            }
         }
         long drawStart = System.nanoTime();
 
