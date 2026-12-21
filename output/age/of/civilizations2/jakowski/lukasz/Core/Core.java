@@ -11208,10 +11208,37 @@ lbl94:
         boolean noMoveInProgress = !CFG.regroupArmyMode && CFG.chosenProvinceID < 0
                 && !CFG.menus.getInGame_ProvinceMoveUnits_Visible()
                 && CFG.gameAction.getCurrentMoveunits() == null;
+        if (CFG.LOGs) {
+            String dbgArmy = "";
+            try {
+                Civilization playerCivDbg = CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
+                if (playerCivDbg.armiesPositionSize > 0) {
+                    int ap = playerCivDbg.armiesPosition.get(0);
+                    Province apProv = CFG.core.getProv(ap);
+                    com.badlogic.gdx.math.Vector2 sp = age.of.civilizations2.jakowski.lukasz.MapTransform.worldToScreen(apProv.getCeX() + apProv.getShPX() + apProv.getTranslateProvPosX(), apProv.getCeY() + apProv.getShPY());
+                    dbgArmy = " armyProv=" + ap + " at=" + (int)sp.x + "," + (int)sp.y + " armyProvs=" + playerCivDbg.armiesPositionSize;
+                } else {
+                    dbgArmy = " armyProvs=0";
+                }
+            } catch (Exception ex) {
+            }
+            CFG.LOG("ARMY", "[autoChoose] prov=" + this.getActiveProvID()
+                    + " state=" + CFG.gameAction.getActiveTurnStateID()
+                    + " chooseMode=" + CFG.chooseProvinceMode
+                    + " noMove=" + noMoveInProgress
+                    + " zoomAllows=" + zoomAllows
+                    + " before=" + CFG.activeProvince_BEFORE
+                    + " moreVis=" + CFG.menus.getInGame_ProvincemMore_Visible()
+                    + " mapMode=" + CFG.mapModesManager.getActiveMapModeID()
+                    + " sea=" + (this.getActiveProvID() >= 0 && this.getProv(this.getActiveProvID()).getSeaProv())
+                    + " controls=" + (this.getActiveProvID() >= 0 && CFG.gameAction.controlsArmyInProvince(this.getActiveProvID()))
+                    + " amrct=" + AMRCT.size() + dbgArmy);
+        }
         if (CFG.gameAction.getActiveTurnStateID() == GameAction.TurnStates.INPUT_ORDERS && !CFG.chooseProvinceMode && noMoveInProgress && zoomAllows && (CFG.activeProvince_BEFORE != this.getActiveProvID() && !CFG.menus.getInGame_ProvincemMore_Visible() || force) && (CFG.mapModesManager.getActiveMapModeID() < 0 || CFG.mapModesManager.getActiveView().canMoveArmy()) && !this.getProv(this.getActiveProvID()).getSeaProv() && this.getProv(this.getActiveProvID()).getWastelandLvl() < 0 && CFG.gameAction.controlsArmyInProvince(this.getActiveProvID())) {
-            if (CFG.isAndroid() && !force) {
-                // Also show the ChooseAProvince bar and hide the province action bar,
-                // exactly like pressing the Move button.
+            if (!force) {
+                // Same on PC and mobile: show the ChooseAProvince bar and hide the
+                // province action bar, exactly like pressing the Move button. The
+                // bare auto-choose path gave no visible feedback on PC.
                 this.chooseProvinceMode();
                 CFG.menus.setVisible_InGame_ProvinceAction(false);
                 age.of.civilizations2.jakowski.lukasz.Menus.Action.Menu_InGameProvAction.hideMenus();
