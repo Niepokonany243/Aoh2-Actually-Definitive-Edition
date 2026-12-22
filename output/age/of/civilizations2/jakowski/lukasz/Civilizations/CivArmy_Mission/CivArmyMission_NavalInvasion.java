@@ -86,15 +86,27 @@ extends CivArmyMission {
                         this.iObsolete = 0;
                         return true;
                     }
+                    boolean canRecruit = CFG.core.getCiv(nCivID).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)nCivID).getIdeology()).COST_OF_RECRUIT
+                            && CFG.core.getCiv(nCivID).getGold() >= Math.max(1L, (long)CFG.gCARR(this.iProvinceID, nCivID));
                     if ((float)enemyArmy * 0.675f > (float)CFG.core.getCiv(nCivID).getNumberOfUnits()) {
                         this.moveArmyInNextXTurns = Math.max(this.moveArmyInNextXTurns, 3);
-                        this.action_RecruitArmy(nCivID);
-                        return false;
+                        if (canRecruit) {
+                            this.action_RecruitArmy(nCivID);
+                            return false;
+                        }
                     }
                     if ((float)enemyArmy * 0.575f > (float)(tArmyToRecruit_PRE + this.numOfUnitsMoved)) {
                         this.moveArmyInNextXTurns = Math.max(this.moveArmyInNextXTurns, 3);
-                        this.action_RecruitArmy(nCivID);
-                        return false;
+                        if (canRecruit) {
+                            this.action_RecruitArmy(nCivID);
+                            return false;
+                        }
+                        if (tArmyToRecruit_PRE <= 0L) {
+                            this.action_RecruitArmy(nCivID);
+                            return false;
+                        }
+                        // Too poor to recruit reinforcements: send the
+                        // available army instead of waiting forever.
                     }
                     if (CFG.core.getProv(this.iProvinceID).isOccupied()) {
                         tArmyToRecruit_PRE = CFG.core.getProv(this.iProvinceID).getArmyCivID1(nCivID);
@@ -108,8 +120,11 @@ extends CivArmyMission {
                                 tArmyToRecruit_PRE = (int)Math.min((double)tArmyToRecruit_PRE, (double)(5 + CFG.oR.nextInt(10)) + Math.ceil((float)enemyArmy * (1.745f + (float)CFG.oR.nextInt(925) / 1000.0f)));
                             }
                         }
-                        if ((float)tArmyToRecruit_PRE > (float)CFG.core.getCiv(nCivID).getNumberOfUnits() * (0.725f + (float)CFG.oR.nextInt(105) / 1000.0f)) {
-                            tArmyToRecruit_PRE = (long)((float)CFG.core.getCiv(nCivID).getNumberOfUnits() * (0.725f + (float)CFG.oR.nextInt(105) / 1000.0f));
+                        float maxShare = CFG.core.getCiv(nCivID).getBordersWithEnemy() > 0
+                                ? (0.45f + (float)CFG.oR.nextInt(16) / 100.0f)
+                                : (0.725f + (float)CFG.oR.nextInt(105) / 1000.0f);
+                        if ((float)tArmyToRecruit_PRE > (float)CFG.core.getCiv(nCivID).getNumberOfUnits() * maxShare) {
+                            tArmyToRecruit_PRE = (long)((float)CFG.core.getCiv(nCivID).getNumberOfUnits() * maxShare);
                             this.action_RecruitArmy(nCivID);
                         }
                         if (CFG.core.getCiv(nCivID).getBordersWithEnemy() == 0 && CFG.core.getProv(this.iProvinceID).getCivId() == nCivID && CFG.core.getProv(this.toProvinceID).getCivId() != nCivID) {
@@ -211,13 +226,22 @@ extends CivArmyMission {
                     this.iObsolete = 0;
                     return true;
                 }
+                boolean canRecruit = CFG.core.getCiv(nCivID).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)nCivID).getIdeology()).COST_OF_RECRUIT
+                        && CFG.core.getCiv(nCivID).getGold() >= Math.max(1L, (long)CFG.gCARR(this.iProvinceID, nCivID));
                 if ((float)enemyArmy * 0.825f > (float)CFG.core.getCiv(nCivID).getNumberOfUnits()) {
                     this.moveArmyInNextXTurns = Math.max(this.moveArmyInNextXTurns, 3);
-                    return false;
+                    if (canRecruit) {
+                        return false;
+                    }
                 }
                 if ((float)enemyArmy * 0.915f > (float)(tArmyToRecruit_PRE + this.numOfUnitsMoved)) {
                     this.moveArmyInNextXTurns = Math.max(this.moveArmyInNextXTurns, 3);
-                    return false;
+                    if (canRecruit) {
+                        return false;
+                    }
+                    if (tArmyToRecruit_PRE <= 0L) {
+                        return false;
+                    }
                 }
                 if ((float)tArmyToRecruit_PRE > (float)enemyArmy * 1.175f) {
                     if (true) { 
@@ -228,14 +252,17 @@ extends CivArmyMission {
                         tArmyToRecruit_PRE = (int)Math.min((double)tArmyToRecruit_PRE, (double)(5 + CFG.oR.nextInt(10)) + Math.ceil((float)enemyArmy * (1.745f + (float)CFG.oR.nextInt(925) / 1000.0f)));
                     }
                 }
-                if ((float)tArmyToRecruit_PRE > (float)CFG.core.getCiv(nCivID).getNumberOfUnits() * (0.525f + (float)CFG.oR.nextInt(150) / 1000.0f)) {
-                    tArmyToRecruit_PRE = (int)((float)(CFG.core.getCiv(nCivID).getNumberOfUnits() - this.numOfUnitsMoved) * (0.525f + (float)CFG.oR.nextInt(150) / 1000.0f));
+                float maxShareOld = CFG.core.getCiv(nCivID).getBordersWithEnemy() > 0
+                        ? (0.35f + (float)CFG.oR.nextInt(16) / 100.0f)
+                        : (0.525f + (float)CFG.oR.nextInt(150) / 1000.0f);
+                if ((float)tArmyToRecruit_PRE > (float)CFG.core.getCiv(nCivID).getNumberOfUnits() * maxShareOld) {
+                    tArmyToRecruit_PRE = (int)((float)(CFG.core.getCiv(nCivID).getNumberOfUnits() - this.numOfUnitsMoved) * maxShareOld);
                     if (tArmyToRecruit_PRE <= 0) {
                         this.moveArmyInNextXTurns = 6 + tryRegroupArmy.getRouteSize();
                         this.iArmy = 0;
                         return false;
                     }
-                } else if ((float)(tArmyToRecruit_PRE + this.numOfUnitsMoved) > (float)CFG.core.getCiv(nCivID).getNumberOfUnits() * 0.525f) {
+                } else if ((float)(tArmyToRecruit_PRE + this.numOfUnitsMoved) > (float)CFG.core.getCiv(nCivID).getNumberOfUnits() * maxShareOld) {
                     this.moveArmyInNextXTurns = 5 + tryRegroupArmy.getRouteSize();
                     this.iArmy = 0;
                     return false;

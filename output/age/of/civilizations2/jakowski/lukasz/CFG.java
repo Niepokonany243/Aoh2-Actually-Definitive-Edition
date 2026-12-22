@@ -485,8 +485,6 @@ public class CFG {
     public static float BAT_PLUS_BREAKTHROUGH_RATIO_GAME;
     public static boolean ENABLE_NUKES;
     public static boolean LEADERS_CAN_DIE;
-    public static boolean USE_NEW_DECLARE_WAR_SYSTEM;
-    public static int USE_OLD_DECLARE_WAR_CHANGE_100;
     public static int MAX_PROVINCES_FOR_ALLIANCE_PROPOSAL;
     public static int PROPOSE_ALLIANCE_CHANCE_100;
     public static float ARMY_RETREAT;
@@ -8161,8 +8159,6 @@ public class CFG {
         BAT_PLUS_BREAKTHROUGH_RATIO_GAME = 0.0f;
         ENABLE_NUKES = false;
         LEADERS_CAN_DIE = false;
-        USE_NEW_DECLARE_WAR_SYSTEM = true;
-        USE_OLD_DECLARE_WAR_CHANGE_100 = 0;
         MAX_PROVINCES_FOR_ALLIANCE_PROPOSAL = 20;
         PROPOSE_ALLIANCE_CHANCE_100 = 62;
         ARMY_RETREAT = 0.0f;

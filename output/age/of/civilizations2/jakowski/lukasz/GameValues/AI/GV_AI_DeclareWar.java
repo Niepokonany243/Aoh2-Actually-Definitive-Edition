@@ -57,5 +57,30 @@ public class GV_AI_DeclareWar {
     public int TRADE_RQ_COALITION_BRIBE_GOLD_PERC_OF_ARMY_RANDOM_100 = 30;
     public float SCORE_MAX_BUDGET_RATIO = 0.95f;
     public float SCORE_CIV_AGGRESSION_DIVISOR = 4.0f;
+
+    // Big countries avoid direct war against similarly ranked powers.
+    // Rank position (1 = strongest). Divisors apply to the direct-war chance.
+    public boolean RANK_AVOID_ENABLED = true;
+    public int RANK_AVOID_BIG_COUNTRY_RANK_MAX = 10;
+    public int RANK_AVOID_DIFF_1 = 1;
+    public float RANK_AVOID_DIVISOR_1 = 3.0f;
+    public int RANK_AVOID_DIFF_2 = 3;
+    public float RANK_AVOID_DIVISOR_2 = 2.0f;
+    public int RANK_AVOID_DIFF_3 = 8;
+    public float RANK_AVOID_DIVISOR_3 = 1.4f;
+    // Long hostility / very negative relations erode the avoidance.
+    public float RANK_AVOID_RELATION_START = -50.0f;
+    public float RANK_AVOID_RELATION_FULL = -100.0f;
+    public float RANK_AVOID_MAX_RELAX = 0.75f;
+    public int RANK_AVOID_RETRY_EXTRA_TURNS = 20;
+
+    // Proxy wars: a big country sponsors a third country to declare war
+    // on the target instead of declaring direct war itself.
+    public boolean PROXY_WAR_ENABLED = true;
+    public float PROXY_WAR_MIN_RELATION_TO_SPONSOR = -20.0f;
+    public int PROXY_WAR_GOLD_BASE = 100;
+    public float PROXY_WAR_GOLD_PER_ENEMY_UNIT = 1.0f;
+    public float PROXY_WAR_GOLD_PER_ENEMY_PROVINCE = 3.0f;
+    public float PROXY_WAR_GOLD_INCOME_MULTIPLIER = 2.0f;
 }
 

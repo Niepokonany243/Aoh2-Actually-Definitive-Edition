@@ -19,7 +19,9 @@ Host: Windows (repo at `E:\SteamLibrary\steamapps\common\Aoh2 Actually Definitiv
 ```
 python scripts/test_bench_turns.py                       # bench gate/parser unit tests (no game launch)
 python scripts/test_verify_alliance_call.py              # alliance selftest parser tests (no game launch)
+python scripts/test_verify_ai_fixes.py                   # AI fixes selftest parser + source tests (no game launch)
 python scripts/verify_alliance_call.py --no-build        # in-game diplomacy + grid parity selftest (8 checks)
+python scripts/verify_ai_fixes.py --no-build             # in-game AI war/peace/sea selftest (8 checks + source)
 python scripts/bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --capture-baseline --force --no-build
 python scripts/bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --budget-ms-per-turn 1500 --no-build
 python scripts/bench_turns.py --platform mobile --turns 1 --warmup 0 --no-build   # SKIP:TERMUX without device

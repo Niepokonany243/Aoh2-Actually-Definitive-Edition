@@ -2,6 +2,8 @@ package age.of.civilizations2.jakowski.lukasz;
 
 import age.of.civilizations2.jakowski.lukasz.Menus.Info.Menu_InGame_ProvInfo;
 import age.of.civilizations2.jakowski.lukasz.Menus.NewGame.Menu_CreateNewGame;
+import age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle;
+import age.of.civilizations2.jakowski.lukasz.Civilizations.CivArmy_Mission.CivArmyMission_Type;
 import age.of.civilizations2.jakowski.lukasz.Messages.Message;
 import age.of.civilizations2.jakowski.lukasz.Messages.MessageType;
 import com.badlogic.gdx.Application;
@@ -39,6 +41,7 @@ public final class TurnBench {
     public static final int seed = parseIntProp("aoh2.bench.seed", 1337);
     public static final String scenarioTag = sanitize(System.getProperty("aoh2.bench.scenarioTag", "1749542979455dqypuefg"));
     public static final boolean selftestAlliance = "alliance".equalsIgnoreCase(safeProp("aoh2.selftest"));
+    public static final boolean selftestAiFixes = "ai_fixes".equalsIgnoreCase(safeProp("aoh2.selftest"));
     private static boolean selftestDone;
 
     private static final Object LOCK = new Object();
@@ -106,14 +109,17 @@ public final class TurnBench {
         if (!enabled || finished) return;
         try {
             if (!seeded) {
-                if (selftestAlliance) {
-                    if (!seedFailed && !selftestDone) tryAllianceSelftest();
+                if (selftestAlliance || selftestAiFixes) {
+                    if (!seedFailed && !selftestDone) {
+                        if (selftestAlliance) tryAllianceSelftest();
+                        else tryAiFixesSelftest();
+                    }
                     return;
                 }
                 if (!seedFailed) trySeed();
                 return;
             }
-            if (selftestAlliance) return;
+            if (selftestAlliance || selftestAiFixes) return;
             if (turnsCompleted >= warmupTurns + timedTurns) {
                 finish();
                 return;
@@ -390,6 +396,421 @@ public final class TurnBench {
             return String.valueOf(Gdx.app.getType());
         } catch (Throwable t) {
             return "unknown";
+        }
+    }
+
+    // ---------- AI fixes selftest (-Daoh2.selftest=ai_fixes) ----------
+
+    private static void resetPairDiplomacy(int a, int b) {
+        CFG.core.setCivRelationOfCivB(a, b, 0.0f);
+        CFG.core.setCivRelationOfCivB(b, a, 0.0f);
+        CFG.core.setCivNonAggressionPact(a, b, 0);
+        CFG.core.setCivNonAggressionPact(b, a, 0);
+        CFG.core.setCivTruce(a, b, 0);
+        CFG.core.setCivTruce(b, a, 0);
+        CFG.core.setDefensivePact(a, b, 0);
+        CFG.core.setDefensivePact(b, a, 0);
+        CFG.core.setGuarantee(a, b, 0);
+        CFG.core.setGuarantee(b, a, 0);
+        CFG.core.setMilitaryAccess(a, b, 0);
+        CFG.core.setMilitaryAccess(b, a, 0);
+        Civilization ca = CFG.core.getCiv(a);
+        Civilization cb = CFG.core.getCiv(b);
+        ca.removeHatedCiv(b);
+        cb.removeHatedCiv(a);
+        ca.clearFriendlyCivs();
+        cb.clearFriendlyCivs();
+        ca.getCivDiploGD().clearEmbassyClosed();
+        cb.getCivDiploGD().clearEmbassyClosed();
+        ca.setAlliance(0);
+        cb.setAlliance(0);
+    }
+
+    private static void prepareIndependent(int id) {
+        Civilization c = CFG.core.getCiv(id);
+        if (c.civGD.civPers == null) c.buildCivPersonality();
+        c.setAlliance(0);
+        c.getCivDiploGD().clearEmbassyClosed();
+        c.getCivDiploGD().messageBox.clearMessages();
+        c.clearSentMessages();
+    }
+
+    private static int countNavalMissions(Civilization civ) {
+        int c = 0;
+        for (int i = 0; i < civ.civGD.civPlans.armiesMissions.size(); i++) {
+            if (civ.civGD.civPlans.armiesMissions.get(i).MISSION_TYPE == CivArmyMission_Type.NAVAL_INVASION) c++;
+        }
+        return c;
+    }
+
+    private static void tryAiFixesSelftest() {
+        if (CFG.gameNewGame == null || CFG.menus == null || CFG.mapModesManager == null || CFG.map == null
+                || CFG.historyManager == null || CFG.core == null || CFG.oAI == null || CFG.menus.getMenuID() != View.eMAINMENU) return;
+        seeded = true;
+        selftestDone = true;
+        try {
+            CFG.SPECTATOR_MODE = true;
+            CFG.TOTAL_WARMODE = false;
+            CFG.FOG_OF_WAR = 0;
+            RTS.PAUSE = true;
+            CFG.oR = new Random(seed);
+            GameCalendar.AI_AGGRESSIVENESS = 1.0f;
+            int sid = CFG.core.getGameScenars().getScenarioIDbyTag(scenarioTag);
+            if (sid < 0) { selftestFail("ERR_SELFTEST_SEED unknown scenarioTag"); return; }
+            CFG.core.setScenarioID(sid);
+            CFG.core.loadScenario(false);
+            for (int ci = 1; ci < CFG.core.getCivsSize(); ci++) {
+                CFG.core.getCiv(ci).civNeighbors.buildNeighbors(ci);
+            }
+            emit("{\"ev\":\"header\",\"selftest\":\"ai_fixes\",\"scenarioTag\":\"" + scenarioTag + "\"}", true);
+            int total = 0, failed = 0;
+
+            // A) Rank avoidance divisors (rank 1 = strongest; big = rank <= 10)
+            int aid = -1, bid = -1;
+            for (int i = 1; i < CFG.core.getCivsSize(); i++) {
+                if (CFG.core.getCiv(i).getNumOfProvs() <= 0) continue;
+                if (aid < 0) aid = i;
+                else if (bid < 0) { bid = i; break; }
+            }
+            if (aid < 0 || bid < 0) { selftestFail("ERR_SELFTEST_NEED_CIVS alive<2"); return; }
+            Civilization ca = CFG.core.getCiv(aid);
+            Civilization cb = CFG.core.getCiv(bid);
+            resetPairDiplomacy(aid, bid);
+            CFG.core.setCivRelationOfCivB(aid, bid, 0.0f);
+            CFG.core.setCivRelationOfCivB(bid, aid, 0.0f);
+            ca.setRankPos(1);
+            cb.setRankPos(2);
+            float d1 = AIPlaystyle.rankWarChanceDivisor(aid, bid);
+            cb.setRankPos(3);
+            float d2 = AIPlaystyle.rankWarChanceDivisor(aid, bid);
+            cb.setRankPos(4);
+            float d3 = AIPlaystyle.rankWarChanceDivisor(aid, bid);
+            cb.setRankPos(5);
+            float d4 = AIPlaystyle.rankWarChanceDivisor(aid, bid);
+            cb.setRankPos(9);
+            float d8 = AIPlaystyle.rankWarChanceDivisor(aid, bid);
+            cb.setRankPos(10);
+            float d9 = AIPlaystyle.rankWarChanceDivisor(aid, bid);
+            ca.setRankPos(20);
+            cb.setRankPos(21);
+            float dNonBig = AIPlaystyle.rankWarChanceDivisor(aid, bid);
+            ca.setRankPos(2);
+            cb.setRankPos(1);
+            float dReverse = AIPlaystyle.rankWarChanceDivisor(aid, bid);
+            float d0 = AIPlaystyle.rankProximityDivisor(0, true);
+            float dNonBigPure = AIPlaystyle.rankProximityDivisor(1, false);
+            ca.setRankPos(1);
+            cb.setRankPos(2);
+            CFG.core.setCivRelationOfCivB(aid, bid, -100.0f);
+            CFG.core.setCivRelationOfCivB(bid, aid, -100.0f);
+            float dRelaxed = AIPlaystyle.rankWarChanceDivisor(aid, bid);
+            CFG.core.setCivRelationOfCivB(aid, bid, 0.0f);
+            CFG.core.setCivRelationOfCivB(bid, aid, 0.0f);
+            boolean okDiv = Math.abs(d1 - 3.0f) < 0.001f && Math.abs(d2 - 2.0f) < 0.001f && Math.abs(d3 - 2.0f) < 0.001f
+                    && Math.abs(d4 - 1.4f) < 0.001f && Math.abs(d8 - 1.4f) < 0.001f && Math.abs(d9 - 1.0f) < 0.001f
+                    && Math.abs(dNonBig - 1.0f) < 0.001f && Math.abs(dReverse - 3.0f) < 0.001f
+                    && Math.abs(d0 - 3.0f) < 0.001f && Math.abs(dNonBigPure - 1.0f) < 0.001f
+                    && dRelaxed > 1.0f && dRelaxed < 3.0f;
+            total++;
+            if (!okDiv) failed++;
+            recordCheck("rank_avoid_divisors", okDiv,
+                    "diff1=3 diff2-3=2 diff4-8=1.4 diff>8=1 nonBig=1 reverseDiff1=3 rel-100 relaxed(1..3)",
+                    "d1=" + d1 + " d2=" + d2 + " d3=" + d3 + " d4=" + d4 + " d8=" + d8 + " d9=" + d9
+                            + " nonBig=" + dNonBig + " rev=" + dReverse + " rel=" + dRelaxed);
+
+            ca.setRankPos(1);
+            cb.setRankPos(2);
+            boolean suppHigh = AIPlaystyle.isRankWarSuppressed(aid, bid, 0.5f);
+            boolean suppLow = AIPlaystyle.isRankWarSuppressed(aid, bid, 0.2f);
+            ca.setRankPos(20);
+            cb.setRankPos(21);
+            boolean suppNonBig = AIPlaystyle.isRankWarSuppressed(aid, bid, 0.99f);
+            boolean okSupp = suppHigh && !suppLow && !suppNonBig;
+            total++;
+            if (!okSupp) failed++;
+            recordCheck("rank_avoid_suppression_roll", okSupp,
+                    "div3: roll0.5 suppressed, roll0.2 allowed; non-big roll0.99 allowed",
+                    "high=" + suppHigh + " low=" + suppLow + " nonBig=" + suppNonBig);
+
+            // B) Legacy dispatch entry is the only AI declare-war path
+            int legacyCiv = -1;
+            for (int i = 1; i < CFG.core.getCivsSize(); i++) {
+                Civilization c = CFG.core.getCiv(i);
+                if (c.getNumOfProvs() > 0 && !c.isAtWarC() && !c.civGD.civPlans.isPreparingForTheWar()) { legacyCiv = i; break; }
+            }
+            if (legacyCiv < 0) {
+                legacyCiv = aid;
+                CFG.core.getCiv(legacyCiv).isAtWarWithCivs.clear();
+                CFG.core.getCiv(legacyCiv).civGD.civPlans.warPreps.clear();
+                CFG.core.getCiv(legacyCiv).civGD.civPlans.iWarPrepsSize = 0;
+            }
+            int beforeEntry = AIPlaystyle.declareWarLegacyEntryCount;
+            int oldTimer = CFG.core.getCiv(legacyCiv).civGD.declareWarCheckNextTurnID;
+            CFG.core.getCiv(legacyCiv).civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + 100000;
+            CFG.oAI.getAIStyle(CFG.core.getCiv(legacyCiv).getAIStyleID()).diplomacyActions_diplomacyActions_DeclareWar(legacyCiv);
+            boolean dispatched = AIPlaystyle.declareWarLegacyEntryCount == beforeEntry + 1;
+            CFG.core.getCiv(legacyCiv).civGD.declareWarCheckNextTurnID = oldTimer;
+            total++;
+            if (!dispatched) failed++;
+            recordCheck("legacy_declare_war_dispatch", dispatched,
+                    "legacy entry count +1", "before=" + beforeEntry + " after=" + AIPlaystyle.declareWarLegacyEntryCount);
+
+            // C) Proxy war: big sponsor pays a third country; sponsor stays out
+            int sponsor = -1, target = -1, proxy = -1;
+            for (int i = 1; i < CFG.core.getCivsSize(); i++) {
+                Civilization c = CFG.core.getCiv(i);
+                if (c.getNumOfProvs() >= 2 && !c.getIsPlayer() && c.getPuppetOfCiv() == i) {
+                    if (sponsor < 0) sponsor = i;
+                    else if (target < 0) { target = i; break; }
+                }
+            }
+            if (sponsor >= 0 && target >= 0) {
+                for (int i = 1; i < CFG.core.getCivsSize(); i++) {
+                    Civilization c = CFG.core.getCiv(i);
+                    if (i == sponsor || i == target || c.getNumOfProvs() <= 0 || c.getIsPlayer() || c.getPuppetOfCiv() != i) continue;
+                    if (CFG.core.canDeclareWar_TribalColonize_NeedsToBorder(i, target)) { proxy = i; break; }
+                }
+            }
+            if (sponsor < 0 || target < 0 || proxy < 0) { selftestFail("ERR_SELFTEST_NEED_PROXY_CIVS"); return; }
+            resetPairDiplomacy(sponsor, target);
+            resetPairDiplomacy(sponsor, proxy);
+            resetPairDiplomacy(proxy, target);
+            prepareIndependent(sponsor);
+            prepareIndependent(target);
+            prepareIndependent(proxy);
+            for (int i = 1; i < CFG.core.getCivsSize(); i++) {
+                if (i == sponsor || i == target || i == proxy) continue;
+                CFG.core.setCivRelationOfCivB(sponsor, i, -100.0f);
+                CFG.core.setCivRelationOfCivB(i, sponsor, -100.0f);
+            }
+            CFG.core.setCivRelationOfCivB(sponsor, target, 0.0f);
+            CFG.core.setCivRelationOfCivB(target, sponsor, 0.0f);
+            CFG.core.setCivRelationOfCivB(sponsor, proxy, 0.0f);
+            CFG.core.setCivRelationOfCivB(proxy, sponsor, 0.0f);
+            CFG.core.setCivRelationOfCivB(proxy, target, -60.0f);
+            CFG.core.setCivRelationOfCivB(target, proxy, -60.0f);
+            Civilization cSponsor = CFG.core.getCiv(sponsor);
+            Civilization cProxy = CFG.core.getCiv(proxy);
+            Civilization cTarget = CFG.core.getCiv(target);
+            cSponsor.iBudget = 1000L;
+            cSponsor.setGold(1000000L);
+            cSponsor.setDiploPoints(1000);
+            cProxy.setGold(0L);
+            long reqGold = AIPlaystyle.proxyWarGoldRequired(proxy, target);
+            boolean acceptRule = AIPlaystyle.willAcceptProxyWarOffer(proxy, sponsor, target, reqGold)
+                    && !AIPlaystyle.willAcceptProxyWarOffer(proxy, sponsor, target, 0L);
+            boolean spawned = AIPlaystyle.trySpawnProxyWar(sponsor, target);
+            Message offer = null;
+            if (spawned) {
+                for (int i = 0; i < cProxy.getCivDiploGD().messageBox.getMessagesSize(); i++) {
+                    Message m = cProxy.getCivDiploGD().messageBox.getMessage(i);
+                    if (m.messageType == MessageType.TRADE_REQUEST && m.fromCivID == sponsor && m.tradeRequest != null
+                            && m.tradeRequest.listRight.proxyWar && m.tradeRequest.listRight.lDeclareWarOnCivID.contains(target)) {
+                        offer = m;
+                        break;
+                    }
+                }
+            }
+            boolean offerOk = acceptRule && spawned && offer != null && offer.tradeRequest.listLEFT.iGold > 0L;
+            total++;
+            if (!offerOk) failed++;
+            recordCheck("proxy_war_offer_created", offerOk,
+                    "trade request with proxyWar=true, target, gold>0; gold=0 rejected",
+                    "acceptRule=" + acceptRule + " spawned=" + spawned + " offer=" + (offer != null)
+                            + " gold=" + (offer != null ? offer.tradeRequest.listLEFT.iGold : -1L) + " req=" + reqGold);
+            boolean proxyOutcomeOk = false;
+            String proxyActual = "no_offer";
+            if (offer != null) {
+                long goldBefore = cSponsor.getGold();
+                CFG.oAI.getAIStyle(cProxy.getAIStyleID()).respondToMessages(proxy);
+                boolean proxyAtWar = CFG.core.getCivsAtWar(proxy, target);
+                boolean sponsorAtWar = CFG.core.getCivsAtWar(sponsor, target);
+                long paid = goldBefore - cSponsor.getGold();
+                proxyOutcomeOk = proxyAtWar && !sponsorAtWar && paid == offer.tradeRequest.listLEFT.iGold;
+                proxyActual = "proxyAtWar=" + proxyAtWar + " sponsorAtWar=" + sponsorAtWar + " paid=" + paid + "/" + offer.tradeRequest.listLEFT.iGold;
+            }
+            total++;
+            if (!proxyOutcomeOk) failed++;
+            recordCheck("proxy_war_proxy_declares_sponsor_stays_out", proxyOutcomeOk,
+                    "proxy at war with target, sponsor not at war, sponsor paid bribe",
+                    proxyActual);
+
+            // D) Sea invasion with land border + zero gold
+            int seaA = -1, seaB = -1, portProv = -1, targetProv = -1;
+            outerA:
+            for (int a = 1; a < CFG.core.getCivsSize(); a++) {
+                Civilization cs = CFG.core.getCiv(a);
+                if (cs.getNumOfProvs() < 1 || cs.getIsPlayer() || cs.getPuppetOfCiv() != a) continue;
+                for (int kb = 0; kb < cs.civNeighbors.civsSize; kb++) {
+                    int b = cs.civNeighbors.civs.get(kb).civID;
+                    if (b <= 0 || b == a || b >= CFG.core.getCivsSize()) continue;
+                    Civilization ct = CFG.core.getCiv(b);
+                    if (ct.getNumOfProvs() < 1 || ct.getIsPlayer() || ct.getPuppetOfCiv() != b) continue;
+                    for (int ia = 0; ia < cs.getNumOfProvs(); ia++) {
+                        int paId = cs.getProvID(ia);
+                        Province pa = CFG.core.getProv(paId);
+                        if (pa.getNeighSeaProvincesSize() <= 0) continue;
+                        Civilization_Region reg = cs.getCivRegion(pa.getCivRegionID());
+                        boolean regionBordersB = false;
+                        for (int rp = 0; rp < reg.getProvincesSize() && !regionBordersB; rp++) {
+                            Province rpP = CFG.core.getProv(reg.getProvince(rp));
+                            for (int nk = 0; nk < rpP.getNeighProvincesSize(); nk++) {
+                                if (CFG.core.getProv(rpP.getNeighProvinces(nk)).getCivId() == b) { regionBordersB = true; break; }
+                            }
+                        }
+                        if (regionBordersB) continue;
+                        for (int ib = 0; ib < ct.getNumOfProvs(); ib++) {
+                            int pbId = ct.getProvID(ib);
+                            Province pb = CFG.core.getProv(pbId);
+                            if (pb.getNeighSeaProvincesSize() <= 0) continue;
+                            boolean basinMatch = false;
+                            for (int sa = 0; sa < pa.getNeighSeaProvincesSize() && !basinMatch; sa++) {
+                                int basinA = CFG.core.getProv(pa.getNeighSeaProvinces(sa)).getBasinID();
+                                for (int sb = 0; sb < pb.getNeighSeaProvincesSize(); sb++) {
+                                    if (CFG.core.getProv(pb.getNeighSeaProvinces(sb)).getBasinID() == basinA) { basinMatch = true; break; }
+                                }
+                            }
+                            if (basinMatch) { seaA = a; seaB = b; portProv = paId; targetProv = pbId; break outerA; }
+                        }
+                    }
+                }
+            }
+            boolean seaMission = false, seaSend = false;
+            String seaActual = "no_pair";
+            if (seaA > 0 && seaB > 0) {
+                for (int i = 1; i < CFG.core.getCivsSize(); i++) {
+                    if (i == seaA || i == seaB) continue;
+                    CFG.core.setCivRelationOfCivB(seaA, i, 0.0f);
+                    CFG.core.setCivRelationOfCivB(i, seaA, 0.0f);
+                    CFG.core.setCivRelationOfCivB(seaB, i, 0.0f);
+                    CFG.core.setCivRelationOfCivB(i, seaB, 0.0f);
+                    CFG.core.setCivTruce(seaA, i, 0);
+                    CFG.core.setCivTruce(i, seaA, 0);
+                    CFG.core.setCivTruce(seaB, i, 0);
+                    CFG.core.setCivTruce(i, seaB, 0);
+                }
+                resetPairDiplomacy(seaA, seaB);
+                prepareIndependent(seaA);
+                prepareIndependent(seaB);
+                Civilization sCiv = CFG.core.getCiv(seaA);
+                Civilization tCiv = CFG.core.getCiv(seaB);
+                CFG.core.declareWar(seaA, seaB, true);
+                CFG.core.getProv(portProv).setLvlOfPort(1);
+                for (int i = 0; i < sCiv.getNumOfProvs(); i++) CFG.core.getProv(sCiv.getProvID(i)).updateArmy4(seaA, 0L);
+                for (int i = 0; i < tCiv.getNumOfProvs(); i++) CFG.core.getProv(tCiv.getProvID(i)).updateArmy4(seaB, 0L);
+                CFG.core.getProv(portProv).updateArmy4(seaA, 5000L);
+                sCiv.updateNumberOfUnits();
+                tCiv.updateNumberOfUnits();
+                sCiv.iBudget = 1000L;
+                sCiv.setGold(0L);
+                sCiv.setMovementPoints(50);
+                sCiv.setRankPos(1);
+                tCiv.setRankPos(5);
+                sCiv.civGD.iNextPossibleNavalInvasionTurnID = -1;
+                sCiv.civGD.civPlans.armiesMissions.clear();
+                sCiv.clearRegroupArmy();
+                tCiv.civGD.civPlans.armiesMissions.clear();
+                tCiv.clearRegroupArmy();
+                CFG.oAI.buildAI_Data();
+                boolean atWarNow = CFG.core.getCivsAtWar(seaA, seaB);
+                boolean landBorder = sCiv.getBordersWithEnemy() > 0;
+                boolean hasPort = sCiv.getSeaAccess_PortProvinces_Size() > 0;
+                boolean regionOk = !sCiv.getCivRegion(CFG.core.getProv(portProv).getCivRegionID()).checkRegionBordersWithEnemy(seaA);
+                if (atWarNow && landBorder && hasPort && regionOk) {
+                    AIPlaystyle seaAI = CFG.oAI.getAIStyle(sCiv.getAIStyleID());
+                    seaAI.moveAtWar_AtSea_New(seaA);
+                    int missions = countNavalMissions(sCiv);
+                    seaMission = missions > 0;
+                    long armyAtPort = CFG.core.getProv(portProv).getArmyCivID1(seaA);
+                    if (seaMission) {
+                        seaAI.moveAtWar_AtSea_RunMissions(seaA);
+                        long afterPort = CFG.core.getProv(portProv).getArmyCivID1(seaA);
+                        seaSend = sCiv.moveUnitsSize() > 0 || sCiv.getRegroupArmySize() > 0 || afterPort < armyAtPort;
+                    }
+                    seaActual = "landBorders=" + sCiv.getBordersWithEnemy() + " gold=" + sCiv.getGold()
+                            + " missions=" + missions + " moveUnits=" + sCiv.moveUnitsSize() + " regroup=" + sCiv.getRegroupArmySize();
+                } else {
+                    seaActual = "setup atWar=" + atWarNow + " landBorder=" + landBorder + " hasPort=" + hasPort + " regionOk=" + regionOk;
+                }
+            }
+            total++;
+            if (!seaMission) failed++;
+            recordCheck("sea_invasion_land_border_low_gold_mission", seaMission,
+                    "naval invasion mission created despite land war and 0 gold", seaActual);
+            total++;
+            if (!seaSend) failed++;
+            recordCheck("sea_invasion_poor_sends_army", seaSend,
+                    "mission moves/regroups army overseas with 0 gold", seaActual);
+
+            // E) Peace disband converges to the military spending target
+            int peace = -1;
+            for (int i = 1; i < CFG.core.getCivsSize(); i++) {
+                if (i == seaA || i == seaB || i == sponsor || i == target || i == proxy) continue;
+                Civilization c = CFG.core.getCiv(i);
+                if (c.getNumOfProvs() >= 1 && !c.getIsPlayer() && c.getPuppetOfCiv() == i && c.moveUnitsSize() == 0) { peace = i; break; }
+            }
+            boolean peaceOk = false;
+            String peaceActual = "no_civ";
+            if (peace > 0) {
+                Civilization pCiv = CFG.core.getCiv(peace);
+                prepareIndependent(peace);
+                for (int i = 1; i < CFG.core.getCivsSize(); i++) {
+                    if (i == peace) continue;
+                    CFG.core.setCivRelationOfCivB(peace, i, 0.0f);
+                    CFG.core.setCivRelationOfCivB(i, peace, 0.0f);
+                }
+                pCiv.isAtWarWithCivs.clear();
+                pCiv.civGD.civPlans.warPreps.clear();
+                pCiv.civGD.civPlans.iWarPrepsSize = 0;
+                pCiv.civGD.civPlans.armiesMissions.clear();
+                pCiv.clearRegroupArmy();
+                pCiv.civGD.iLastWarTurnID = GameCalendar.TURNID - 100;
+                pCiv.civGD.civPers.MIN_MILITARY_SPENDINGS = 0.1f;
+                pCiv.civGD.civPers.MIN_MILITARY_SPENDINGS_WAR = 0.1f;
+                double perUnit = (double)CFG.gameAges.getAge_MilitaryUpkeep(GameCalendar.CURRENT_AGEID) * (double)GameCalendar.GAME_SPEED;
+                long budget = Math.max(100L, (long)Math.ceil(1000.0 * perUnit / 0.1));
+                pCiv.iBudget = budget;
+                pCiv.setGold(1000L);
+                pCiv.setMovementPoints(50);
+                for (int i = 0; i < pCiv.getNumOfProvs(); i++) CFG.core.getProv(pCiv.getProvID(i)).updateArmy4(peace, 0L);
+                int armyProv = pCiv.getProvID(0);
+                long beforeUnits = AIPlaystyle.getPeaceTargetUnits(peace, 0.1f);
+                CFG.core.getProv(armyProv).updateArmy4(peace, beforeUnits * 4L + 500L);
+                pCiv.updateNumberOfUnits();
+                AIPlaystyle pAI = CFG.oAI.getAIStyle(pCiv.getAIStyleID());
+                pAI.updateMilitarySpending(peace);
+                boolean aboveBefore = pAI.isPeaceArmyAboveDisbandTarget(peace);
+                long targetUnits = AIPlaystyle.getPeaceTargetUnits(peace, 0.1f);
+                long unitsBefore = pCiv.getNumberOfUnits();
+                pAI.armyOverBudget_Disband(peace);
+                pAI.updateMilitarySpending(peace);
+                long unitsAfter = pCiv.getNumberOfUnits();
+                boolean stillAbove = pAI.isPeaceArmyAboveDisbandTarget(peace);
+                pAI.armyOverBudget_Disband(peace);
+                long unitsAfter2 = pCiv.getNumberOfUnits();
+                long upkeepAfter = CFG.gameUpdate.getMilitaryUpkeep_Total(peace);
+                long targetCost = (long)Math.ceil((double)budget * 0.1);
+                peaceOk = aboveBefore && unitsBefore > targetUnits && !stillAbove
+                        && unitsAfter <= targetUnits && unitsAfter > 0 && upkeepAfter <= targetCost + 1L
+                        && unitsAfter2 == unitsAfter;
+                peaceActual = "before=" + unitsBefore + " after=" + unitsAfter + " targetUnits=" + targetUnits
+                        + " aboveBefore=" + aboveBefore + " stillAbove=" + stillAbove + " idempotent=" + (unitsAfter2 == unitsAfter)
+                        + " upkeep=" + upkeepAfter + "/" + targetCost + " budget=" + pCiv.iBudget;
+            }
+            total++;
+            if (!peaceOk) failed++;
+            recordCheck("peace_disband_to_military_target", peaceOk,
+                    "over-target peace army disbands to <= target units, not wiped, idempotent",
+                    peaceActual);
+
+            String done = "{\"ev\":\"done\",\"selftest\":\"ai_fixes\",\"passed\":" + (total - failed) + ",\"failed\":" + failed + "}";
+            CFG.LOG("BENCHJSON", done);
+            emit(done, false);
+            closeWriter();
+            Gdx.app.exit();
+        } catch (Throwable t) {
+            selftestFail("ERR_SELFTEST_EXCEPTION " + t);
+            try { CFG.exceptionStack(t); } catch (Throwable ignore) {}
         }
     }
 

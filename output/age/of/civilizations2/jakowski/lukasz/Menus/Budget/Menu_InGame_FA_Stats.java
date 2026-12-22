@@ -1450,7 +1450,7 @@ extends Menu {
             public void actionElem(int iID) {
             }
         });
-        menuElements.add(new TextFlagActionStats(CFG.lang.get("UseNewAIWarDeclarationSystem") + ": " + (CFG.USE_NEW_DECLARE_WAR_SYSTEM ? CFG.lang.get("On") : CFG.lang.get("Off")), "", CFG.COLOR_NEUTRAL, CFG.PADD, 0){
+        menuElements.add(new TextFlagActionStats("AI War Declaration: legacy (rank avoidance + proxy wars)", "", CFG.COLOR_NEUTRAL, CFG.PADD, 0){
 
             @Override
             public void drawE(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive, boolean scrollableY) {
@@ -1478,13 +1478,7 @@ extends Menu {
             public void buildElemHover() {
                 ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
                 ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
-                nData.add(new ME_Hover_2Type_Text_Big(CFG.lang.get("UseNewAIWarDeclarationSystem") + ": "));
-                nData.add(new ME_Hover_2Type_Text_Big("" + (CFG.USE_NEW_DECLARE_WAR_SYSTEM ? CFG.lang.get("On") : CFG.lang.get("Off")), CFG.COLOR_HOVER_TITLE));
-                nData.add(new ME_Hover_2Type_Image_Big(Images.diploWar, CFG.PADD, 0));
-                nElements.add(new MEHover_2E(nData));
-                nData.clear();
-                nData.add(new ME_Hover_2Type_Text_Big(CFG.lang.get("ChanceToUseOldAIWarDeclarationSystem") + ": "));
-                nData.add(new ME_Hover_2Type_Text_Big("" + CFG.USE_OLD_DECLARE_WAR_CHANGE_100 + "%", CFG.COLOR_HOVER_TITLE));
+                nData.add(new ME_Hover_2Type_Text_Big("AI War Declaration: legacy (rank avoidance + proxy wars)"));
                 nData.add(new ME_Hover_2Type_Image_Big(Images.diploWar, CFG.PADD, 0));
                 nElements.add(new MEHover_2E(nData));
                 nData.clear();

@@ -4156,7 +4156,7 @@ public class GameAction {
         }
         if (nProvinceID >= 0 && nProvinceID < CFG.core.getProvinSize() && nCivID > 0) {
             int provinceOwnerCivID = CFG.core.getProv(nProvinceID).getCivId();
-            if (provinceOwnerCivID > 0 && CFG.core.getCiv(nCivID).getPuppetOfCiv() == provinceOwnerCivID && !CFG.core.getCiv(nCivID).getIsPlayer()) {
+            if (provinceOwnerCivID > 0 && provinceOwnerCivID != nCivID && CFG.core.getCiv(nCivID).getPuppetOfCiv() == provinceOwnerCivID && !CFG.core.getCiv(nCivID).getIsPlayer()) {
                 return;
             }
         }

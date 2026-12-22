@@ -429,11 +429,7 @@ public class Commands {
                     return;
                 }
                 if (tempCommand[0].equals("aiwar")) {
-                    CFG.USE_NEW_DECLARE_WAR_SYSTEM = !CFG.USE_NEW_DECLARE_WAR_SYSTEM;
-                    if (CFG.USE_NEW_DECLARE_WAR_SYSTEM && CFG.USE_OLD_DECLARE_WAR_CHANGE_100 >= 100) {
-                        CFG.USE_OLD_DECLARE_WAR_CHANGE_100 = 0;
-                    }
-                    Commands.addMessage("New AI war declaration: " + (CFG.USE_NEW_DECLARE_WAR_SYSTEM ? "ON" : "OFF") + " (old system share: " + CFG.USE_OLD_DECLARE_WAR_CHANGE_100 + "%)");
+                    Commands.addMessage("AI war declaration: legacy system with rank avoidance and proxy wars");
                     return;
                 }
                 if (tempCommand[0].equals("ailog")) {

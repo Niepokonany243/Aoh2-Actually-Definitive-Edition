@@ -28,5 +28,8 @@ implements Serializable {
     public List<Integer> lFormUnionCivID = new ArrayList<Integer>();
     public List<Integer> lSanctionCivID = new ArrayList<Integer>();
     public int iSanctionTurns = 250;
+    // AI proxy war: the recipient declares war on lDeclareWarOnCivID while
+    // the sponsor (sender) stays out of the war and pays iGold.
+    public boolean proxyWar = false;
 }
 

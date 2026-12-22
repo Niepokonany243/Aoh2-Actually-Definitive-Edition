@@ -610,50 +610,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Button_CNG_Options2(null, CFG.PADD * 2, 0, tempElemH * 24, tempW, tempElemH, true, CFG.USE_NEW_DECLARE_WAR_SYSTEM){
-
-            @Override
-            public boolean getCheckboxSt() {
-                return CFG.USE_NEW_DECLARE_WAR_SYSTEM;
-            }
-
-            @Override
-            public void buildElemHover() {
-                ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
-                ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
-                nData.add(new ME_Hover_2Type_Text(CFG.lang.get("UseNewAIWarDeclarationSystem") + ": "));
-                nData.add(new ME_Hover_2Type_Text("" + (CFG.USE_NEW_DECLARE_WAR_SYSTEM ? CFG.lang.get("On") : CFG.lang.get("Off")), CFG.COLOR_HOVER_TITLE));
-                nData.add(new ME_Hover_2Type_Image(Images.diploWar, CFG.PADD, 0));
-                nElements.add(new MEHover_2E(nData));
-                nData.clear();
-                this.menuElemHover = new ME_Hover_v2(nElements);
-            }
-        });
-        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 25 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 0, 100, CFG.USE_OLD_DECLARE_WAR_CHANGE_100){
-
-            @Override
-            public String getDrawText() {
-                return this.getTextE() + this.getCurr() + "%";
-            }
-
-            @Override
-            public Color getColorLEFT() {
-                return new Color(CFG.COLOR_NEGATIVE_2.r, CFG.COLOR_NEGATIVE_2.g, CFG.COLOR_NEGATIVE_2.b, 0.65f);
-            }
-
-            @Override
-            public void buildElemHover() {
-                ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
-                ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
-                nData.add(new ME_Hover_2Type_Text(CFG.lang.get("ChanceToUseOldAIWarDeclarationSystem") + ": "));
-                nData.add(new ME_Hover_2Type_Text("" + CFG.USE_OLD_DECLARE_WAR_CHANGE_100 + "%", CFG.COLOR_HOVER_TITLE));
-                nData.add(new ME_Hover_2Type_Image(Images.diploWar, CFG.PADD, 0));
-                nElements.add(new MEHover_2E(nData));
-                nData.clear();
-                this.menuElemHover = new ME_Hover_v2(nElements);
-            }
-        });
-        menuElements.add(new Button_CNG_Options2(null, CFG.PADD * 2, 0, tempElemH * 26, tempW, tempElemH, true, CFG.ENABLE_NUKES){
+        menuElements.add(new Button_CNG_Options2(null, CFG.PADD * 2, 0, tempElemH * 24, tempW, tempElemH, true, CFG.ENABLE_NUKES){
 
             @Override
             public boolean getCheckboxSt() {
@@ -672,7 +629,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 27 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 0, 2000, CFG.MIN_ARMY_REQUIRED_TO_ATTACK){
+        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 25 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 0, 2000, CFG.MIN_ARMY_REQUIRED_TO_ATTACK){
 
             @Override
             public String getDrawText() {
@@ -696,7 +653,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 28 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 0, 100, CFG.PROPOSE_ALLIANCE_CHANCE_100){
+        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 26 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 0, 100, CFG.PROPOSE_ALLIANCE_CHANCE_100){
 
             @Override
             public String getDrawText() {
@@ -720,7 +677,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 29 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 0, 1000, CFG.MAX_PROVINCES_FOR_ALLIANCE_PROPOSAL){
+        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 27 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 0, 1000, CFG.MAX_PROVINCES_FOR_ALLIANCE_PROPOSAL){
 
             @Override
             public String getDrawText() {
@@ -751,7 +708,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 30 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 0, 50, (int)(CFG.CAPITULATION * 100.0f)){
+        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 28 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 0, 50, (int)(CFG.CAPITULATION * 100.0f)){
 
             @Override
             public String getDrawText() {
@@ -782,7 +739,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Button_CNG_Options2(null, CFG.PADD * 2, 0, tempElemH * 31, tempW, tempElemH, true, CFG.AI_UNIONS_ENABLED){
+        menuElements.add(new Button_CNG_Options2(null, CFG.PADD * 2, 0, tempElemH * 29, tempW, tempElemH, true, CFG.AI_UNIONS_ENABLED){
 
             @Override
             public boolean getCheckboxSt() {
@@ -801,7 +758,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Button_CNG_Options2(null, CFG.PADD * 2, 0, tempElemH * 32, tempW, tempElemH, true, CFG.AI_CONQUER_VASSALS){
+        menuElements.add(new Button_CNG_Options2(null, CFG.PADD * 2, 0, tempElemH * 30, tempW, tempElemH, true, CFG.AI_CONQUER_VASSALS){
 
             @Override
             public boolean getCheckboxSt() {
@@ -833,7 +790,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 33 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 0, 100, CFG.AI_CONQUER_OWN_VASSALS_IF_OVER){
+        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 31 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 0, 100, CFG.AI_CONQUER_OWN_VASSALS_IF_OVER){
 
             @Override
             public String getDrawText() {
@@ -864,7 +821,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 34 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 50, GameValues.gvBattle.TECHNOLOGY_LEVEL_BONUS_ARMY_DEFENSE_LIMIT, CFG.TECHNOLOGY_LEVEL_BONUS_ARMY_DEFENSE){
+        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 32 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 50, GameValues.gvBattle.TECHNOLOGY_LEVEL_BONUS_ARMY_DEFENSE_LIMIT, CFG.TECHNOLOGY_LEVEL_BONUS_ARMY_DEFENSE){
 
             @Override
             public String getDrawText() {
@@ -895,7 +852,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 35 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 50, GameValues.gvBattle.TECHNOLOGY_LEVEL_BONUS_ARMY_ATTACK_LIMIT, CFG.TECHNOLOGY_LEVEL_BONUS_ARMY_ATTACK){
+        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 33 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 50, GameValues.gvBattle.TECHNOLOGY_LEVEL_BONUS_ARMY_ATTACK_LIMIT, CFG.TECHNOLOGY_LEVEL_BONUS_ARMY_ATTACK){
 
             @Override
             public String getDrawText() {
@@ -926,7 +883,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Button_CNG_Options2(null, CFG.PADD * 2, 0, tempElemH * 36, tempW, tempElemH, true, CFG.AI_VASSALS_CAN_DECLARE_WARS){
+        menuElements.add(new Button_CNG_Options2(null, CFG.PADD * 2, 0, tempElemH * 34, tempW, tempElemH, true, CFG.AI_VASSALS_CAN_DECLARE_WARS){
 
             @Override
             public boolean getCheckboxSt() {
@@ -946,7 +903,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 37 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, GameValues.gvPopulationGrowth.CREATE_NEW_GAME_MIN_POPULATION_GROWTH, GameValues.gvPopulationGrowth.CREATE_NEW_GAME_MAX_POPULATION_GROWTH, (int)(CFG.POPULATION_GROWTH_RATE * 100.0f)){
+        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 35 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, GameValues.gvPopulationGrowth.CREATE_NEW_GAME_MIN_POPULATION_GROWTH, GameValues.gvPopulationGrowth.CREATE_NEW_GAME_MAX_POPULATION_GROWTH, (int)(CFG.POPULATION_GROWTH_RATE * 100.0f)){
 
             @Override
             public String getDrawText() {
@@ -976,7 +933,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 38 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, GameValues.gvEconomy.CREATE_NEW_GAME_MIN_ECONOMY_GROWTH, GameValues.gvEconomy.CREATE_NEW_GAME_MAX_ECONOMY_GROWTH, (int)(CFG.ECONOMY_GROWTH_RATE * 100.0f)){
+        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 36 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, GameValues.gvEconomy.CREATE_NEW_GAME_MIN_ECONOMY_GROWTH, GameValues.gvEconomy.CREATE_NEW_GAME_MAX_ECONOMY_GROWTH, (int)(CFG.ECONOMY_GROWTH_RATE * 100.0f)){
 
             @Override
             public String getDrawText() {
@@ -1006,7 +963,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 39 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 0, 100, CFG.MOVEMENT_POINTS_EXTRA){
+        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 37 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 0, 100, CFG.MOVEMENT_POINTS_EXTRA){
 
             @Override
             public String getDrawText() {
@@ -1034,7 +991,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 40 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 100, 500, (int)(CFG.MOVEMENT_POINTS_MAX_MODIFIER * 100.0f)){
+        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 38 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 100, 500, (int)(CFG.MOVEMENT_POINTS_MAX_MODIFIER * 100.0f)){
 
             @Override
             public String getDrawText() {
@@ -1058,7 +1015,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 41 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 0, 100, CFG.DIPLOMACY_POINTS_EXTRA){
+        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 39 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 0, 100, CFG.DIPLOMACY_POINTS_EXTRA){
 
             @Override
             public String getDrawText() {
@@ -1086,7 +1043,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Button_CNG_Options2(null, CFG.PADD * 2, 0, tempElemH * 42, tempW, tempElemH, true, CFG.SANDBOX_MODE_AI){
+        menuElements.add(new Button_CNG_Options2(null, CFG.PADD * 2, 0, tempElemH * 40, tempW, tempElemH, true, CFG.SANDBOX_MODE_AI){
 
             @Override
             public boolean getCheckboxSt() {
@@ -1103,7 +1060,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 43 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 0, 1000, CFG.BUILD_NUKES_EXTRA_COST / 1000){
+        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 41 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 0, 1000, CFG.BUILD_NUKES_EXTRA_COST / 1000){
 
             @Override
             public String getDrawText() {
@@ -1127,7 +1084,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 44 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 10, GameValues.gvPlunder.CREATE_NEW_GAME_MAX, (int)(CFG.PLUNDER_MODIFIER * 100.0f)){
+        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 42 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 10, GameValues.gvPlunder.CREATE_NEW_GAME_MAX, (int)(CFG.PLUNDER_MODIFIER * 100.0f)){
 
             @Override
             public String getDrawText() {
@@ -1157,7 +1114,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 45 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 0, 100, (int)(CFG.PLUNDER_CHANCE * 100.0f)){
+        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 43 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 0, 100, (int)(CFG.PLUNDER_CHANCE * 100.0f)){
 
             @Override
             public String getDrawText() {
@@ -1187,7 +1144,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Button_CNG_Options2(null, CFG.PADD * 2, 0, tempElemH * 46, tempW, tempElemH, true, CFG.AI_PLUNDER_ENABLED){
+        menuElements.add(new Button_CNG_Options2(null, CFG.PADD * 2, 0, tempElemH * 44, tempW, tempElemH, true, CFG.AI_PLUNDER_ENABLED){
 
             @Override
             public boolean getCheckboxSt() {
@@ -1206,7 +1163,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 47 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 0, 200, CFG.WAR_CANT_BE_DECLARED_IN_FIRST_X_TURNS){
+        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 45 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 0, 200, CFG.WAR_CANT_BE_DECLARED_IN_FIRST_X_TURNS){
 
             @Override
             public String getDrawText() {
@@ -1229,7 +1186,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 48 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 10, GameValues.gvPeaceTreaty.CREATE_NEW_GAME_SLIDER_MAX_SCORE, (int)(CFG.PEACE_TREATY_VICTORY_POINTS_MODIFIER * 100.0f)){
+        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 46 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 10, GameValues.gvPeaceTreaty.CREATE_NEW_GAME_SLIDER_MAX_SCORE, (int)(CFG.PEACE_TREATY_VICTORY_POINTS_MODIFIER * 100.0f)){
 
             @Override
             public String getDrawText() {
@@ -1253,7 +1210,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 49 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 10, (int)(GameValues.gvTechnology.MAX_TECHNOLOGY_LEVEL * 100.0f), (int)(CFG.NUKES_REQUIRED_TECH_LVL * 100.0f)){
+        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 47 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 10, (int)(GameValues.gvTechnology.MAX_TECHNOLOGY_LEVEL * 100.0f), (int)(CFG.NUKES_REQUIRED_TECH_LVL * 100.0f)){
 
             @Override
             public String getDrawText() {
@@ -1277,7 +1234,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 50 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 5, GameValues.gvAssimilate.CREATE_NEW_GAME_MAX_ASSIMILATE_SPEED, (int)(CFG.ASSIMILATION_SPEED_MODIFIER * 100.0f)){
+        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 48 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 5, GameValues.gvAssimilate.CREATE_NEW_GAME_MAX_ASSIMILATE_SPEED, (int)(CFG.ASSIMILATION_SPEED_MODIFIER * 100.0f)){
 
             @Override
             public String getDrawText() {
@@ -1307,7 +1264,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 51 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 5, GameValues.gvAssimilate.CREATE_NEW_GAME_MAX_ASSIMILATE_SPEED, (int)(CFG.ASSIMILATION_COST_MODIFIER * 100.0f)){
+        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 49 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 5, GameValues.gvAssimilate.CREATE_NEW_GAME_MAX_ASSIMILATE_SPEED, (int)(CFG.ASSIMILATION_COST_MODIFIER * 100.0f)){
 
             @Override
             public String getDrawText() {
@@ -1331,7 +1288,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Button_CNG_Options2(null, CFG.PADD * 2, 0, tempElemH * 52, tempW, tempElemH, true, CFG.VASSALS_CAN_DECLARE_INDEPENDENCE){
+        menuElements.add(new Button_CNG_Options2(null, CFG.PADD * 2, 0, tempElemH * 50, tempW, tempElemH, true, CFG.VASSALS_CAN_DECLARE_INDEPENDENCE){
 
             @Override
             public boolean getCheckboxSt() {
@@ -1356,7 +1313,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Button_CNG_Options2(null, CFG.PADD * 2, 0, tempElemH * 53, tempW, tempElemH, true, CFG.NUKES_MIN_YEAR_ENABLED){
+        menuElements.add(new Button_CNG_Options2(null, CFG.PADD * 2, 0, tempElemH * 51, tempW, tempElemH, true, CFG.NUKES_MIN_YEAR_ENABLED){
 
             @Override
             public boolean getCheckboxSt() {
@@ -1375,7 +1332,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Button_CNG_Options2(null, CFG.PADD * 2, 0, tempElemH * 54, tempW, tempElemH, true, false){
+        menuElements.add(new Button_CNG_Options2(null, CFG.PADD * 2, 0, tempElemH * 52, tempW, tempElemH, true, false){
 
             @Override
             public void buildElemHover() {
@@ -1393,7 +1350,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 55 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 0, 100, CFG.COLONIZATION_AUTO_EXPAND_CHANCE){
+        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 53 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 0, 100, CFG.COLONIZATION_AUTO_EXPAND_CHANCE){
 
             @Override
             public String getDrawText() {
@@ -1423,7 +1380,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 56 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 0, 1000, CFG.GET_SPY_MESSAGE_ABOUT_AI_PREPARING_FOR_WAR_CHANCE_1000){
+        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 54 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 0, 1000, CFG.GET_SPY_MESSAGE_ABOUT_AI_PREPARING_FOR_WAR_CHANCE_1000){
 
             @Override
             public String getDrawText() {
@@ -1456,7 +1413,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Button_CNG_Options2(null, CFG.PADD * 2, 0, tempElemH * 57, tempW, tempElemH, true, CFG.LEADERS_CAN_DIE){
+        menuElements.add(new Button_CNG_Options2(null, CFG.PADD * 2, 0, tempElemH * 55, tempW, tempElemH, true, CFG.LEADERS_CAN_DIE){
 
             @Override
             public boolean getCheckboxSt() {
@@ -1475,7 +1432,7 @@ extends Menu {
             }
         });
         float btRatio = CFG.BAT_PLUS_BREAKTHROUGH_RATIO_GAME > 0.0f ? CFG.BAT_PLUS_BREAKTHROUGH_RATIO_GAME : CFG.settingsGD.BAT_PLUS_BREAKTHROUGH_RATIO;
-        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 58 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 0, 95, (int)((btRatio - 2.5f) / 0.5f)){
+        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 56 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 0, 95, (int)((btRatio - 2.5f) / 0.5f)){
 
             @Override
             public String getDrawText() {
@@ -1501,7 +1458,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 59 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 0, 100, (int)(CFG.GENOCIDE_CHANCE * 100.0f)){
+        menuElements.add(new Slider_CNG("", CFG.PADD * 2, tempElemH * 57 + CFG.PADD, tempW - CFG.PADD * 4, tempElemH - CFG.PADD * 2, 0, 100, (int)(CFG.GENOCIDE_CHANCE * 100.0f)){
 
             @Override
             public String getDrawText() {
@@ -1530,7 +1487,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Button_CNG_Options2(null, CFG.PADD * 2, 0, tempElemH * 60, tempW, tempElemH, true, CFG.AI_GENOCIDE_ENABLED){
+        menuElements.add(new Button_CNG_Options2(null, CFG.PADD * 2, 0, tempElemH * 58, tempW, tempElemH, true, CFG.AI_GENOCIDE_ENABLED){
 
             @Override
             public boolean getCheckboxSt() {
@@ -1565,7 +1522,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new Button_CNG_Options2(null, CFG.PADD * 2, 0, tempElemH * 61, tempW, tempElemH, true, CFG.REBELS_GENOCIDE_ENABLED){
+        menuElements.add(new Button_CNG_Options2(null, CFG.PADD * 2, 0, tempElemH * 59, tempW, tempElemH, true, CFG.REBELS_GENOCIDE_ENABLED){
 
             @Override
             public boolean getCheckboxSt() {
@@ -1682,11 +1639,11 @@ extends Menu {
         this.getMenuElem(54).setTextE(CFG.lang.get("TurnOffLeaders"));
         this.getMenuElem(55).setTextE(CFG.lang.get("ColonyAutoExpansion") + ": ");
         this.getMenuElem(56).setTextE(CFG.lang.get("SpyMessageChance") + ": ");
-        this.getMenuElem(57).setTextE(CFG.lang.get("LeadersCanDie") + ": " + (CFG.LEADERS_CAN_DIE ? CFG.lang.get("On") : CFG.lang.get("Off")));
+        this.getMenuElem(55).setTextE(CFG.lang.get("LeadersCanDie") + ": " + (CFG.LEADERS_CAN_DIE ? CFG.lang.get("On") : CFG.lang.get("Off")));
         this.getMenuElem(58).setTextE("Breakthrough Ratio" + ": ");
         this.getMenuElem(59).setTextE("Genocide" + ": ");
-        this.getMenuElem(60).setTextE("AI: Genocide" + ": " + (CFG.AI_GENOCIDE_ENABLED ? "Enabled" : "Disabled"));
-        this.getMenuElem(61).setTextE("Rebels: Genocide" + ": " + (CFG.REBELS_GENOCIDE_ENABLED ? "Enabled" : "Disabled"));
+        this.getMenuElem(58).setTextE("AI: Genocide" + ": " + (CFG.AI_GENOCIDE_ENABLED ? "Enabled" : "Disabled"));
+        this.getMenuElem(59).setTextE("Rebels: Genocide" + ": " + (CFG.REBELS_GENOCIDE_ENABLED ? "Enabled" : "Disabled"));
         this.getMenuElem(6).setVisibleE(!CFG.SANDBOX_MODE);
         this.getMenuElem(6).setClickable(!CFG.SANDBOX_MODE);
     }
@@ -1914,130 +1871,119 @@ extends Menu {
                 break;
             }
             case 24: {
-                CFG.USE_NEW_DECLARE_WAR_SYSTEM = !CFG.USE_NEW_DECLARE_WAR_SYSTEM;
-                if (CFG.USE_NEW_DECLARE_WAR_SYSTEM && CFG.USE_OLD_DECLARE_WAR_CHANGE_100 >= 100) {
-                    CFG.USE_OLD_DECLARE_WAR_CHANGE_100 = 0;
-                }
-                break;
-            }
-            case 25: {
-                CFG.USE_OLD_DECLARE_WAR_CHANGE_100 = (int)this.getMenuElem(iID).getCurr();
-                break;
-            }
-            case 26: {
                 CFG.ENABLE_NUKES = !CFG.ENABLE_NUKES;
                 break;
             }
-            case 27: {
+            case 25: {
                 CFG.MIN_ARMY_REQUIRED_TO_ATTACK = this.getMenuElem(iID).getCurr();
                 break;
             }
-            case 28: {
+            case 26: {
                 CFG.PROPOSE_ALLIANCE_CHANCE_100 = (int)this.getMenuElem(iID).getCurr();
                 break;
             }
-            case 29: {
+            case 27: {
                 CFG.MAX_PROVINCES_FOR_ALLIANCE_PROPOSAL = (int)this.getMenuElem(iID).getCurr();
                 break;
             }
-            case 30: {
+            case 28: {
                 CFG.CAPITULATION = (float)this.getMenuElem(iID).getCurr() / 100.0f;
                 break;
             }
-            case 31: {
+            case 29: {
                 CFG.AI_UNIONS_ENABLED = !CFG.AI_UNIONS_ENABLED;
                 break;
             }
-            case 32: {
+            case 30: {
                 CFG.AI_CONQUER_VASSALS = !CFG.AI_CONQUER_VASSALS;
                 break;
             }
-            case 33: {
+            case 31: {
                 CFG.AI_CONQUER_OWN_VASSALS_IF_OVER = (int)this.getMenuElem(iID).getCurr();
                 break;
             }
-            case 34: {
+            case 32: {
                 CFG.TECHNOLOGY_LEVEL_BONUS_ARMY_DEFENSE = (int)this.getMenuElem(iID).getCurr();
                 break;
             }
-            case 35: {
+            case 33: {
                 CFG.TECHNOLOGY_LEVEL_BONUS_ARMY_ATTACK = (int)this.getMenuElem(iID).getCurr();
                 break;
             }
-            case 36: {
+            case 34: {
                 CFG.AI_VASSALS_CAN_DECLARE_WARS = !CFG.AI_VASSALS_CAN_DECLARE_WARS;
                 break;
             }
-            case 37: {
+            case 35: {
                 CFG.POPULATION_GROWTH_RATE = (float)this.getMenuElem(iID).getCurr() / 100.0f;
                 break;
             }
-            case 38: {
+            case 36: {
                 CFG.ECONOMY_GROWTH_RATE = (float)this.getMenuElem(iID).getCurr() / 100.0f;
                 break;
             }
-            case 39: {
+            case 37: {
                 CFG.MOVEMENT_POINTS_EXTRA = (int)this.getMenuElem(iID).getCurr();
                 break;
             }
-            case 40: {
+            case 38: {
                 CFG.MOVEMENT_POINTS_MAX_MODIFIER = (float)this.getMenuElem(iID).getCurr() / 100.0f;
                 break;
             }
-            case 41: {
+            case 39: {
                 CFG.DIPLOMACY_POINTS_EXTRA = (int)this.getMenuElem(iID).getCurr();
                 break;
             }
-            case 42: {
+            case 40: {
                 CFG.SANDBOX_MODE_AI = !CFG.SANDBOX_MODE_AI;
                 this.getMenuElem(iID).setCheckboxSt(CFG.SANDBOX_MODE_AI);
                 break;
             }
-            case 43: {
+            case 41: {
                 CFG.BUILD_NUKES_EXTRA_COST = this.getMenuElem(iID).getCurr() * 1000;
                 break;
             }
-            case 44: {
+            case 42: {
                 CFG.PLUNDER_MODIFIER = (float)this.getMenuElem(iID).getCurr() / 100.0f;
                 break;
             }
-            case 45: {
+            case 43: {
                 CFG.PLUNDER_CHANCE = (float)this.getMenuElem(iID).getCurr() / 100.0f;
                 break;
             }
-            case 46: {
+            case 44: {
                 CFG.AI_PLUNDER_ENABLED = !CFG.AI_PLUNDER_ENABLED;
                 break;
             }
-            case 47: {
+            case 45: {
                 CFG.WAR_CANT_BE_DECLARED_IN_FIRST_X_TURNS = (int)this.getMenuElem(iID).getCurr();
                 break;
             }
-            case 48: {
+            case 46: {
                 CFG.PEACE_TREATY_VICTORY_POINTS_MODIFIER = (float)this.getMenuElem(iID).getCurr() / 100.0f;
                 break;
             }
-            case 49: {
+            case 47: {
                 CFG.NUKES_REQUIRED_TECH_LVL = (float)this.getMenuElem(iID).getCurr() / 100.0f;
                 break;
             }
-            case 50: {
+            case 48: {
                 CFG.ASSIMILATION_SPEED_MODIFIER = (float)this.getMenuElem(iID).getCurr() / 100.0f;
                 break;
             }
-            case 51: {
+            case 49: {
                 CFG.ASSIMILATION_COST_MODIFIER = (float)this.getMenuElem(iID).getCurr() / 100.0f;
                 break;
             }
-            case 52: {
+            case 50: {
                 CFG.VASSALS_CAN_DECLARE_INDEPENDENCE = !CFG.VASSALS_CAN_DECLARE_INDEPENDENCE;
                 break;
             }
-            case 53: {
+            case 51: {
                 CFG.NUKES_MIN_YEAR_ENABLED = !CFG.NUKES_MIN_YEAR_ENABLED;
                 break;
             }
-            case 54: {
+            case 52: {
                 this.getMenuElem(iID).setCheckboxSt(true);
                 try {
                     for (int a = 1; a < CFG.core.getCivsSize(); ++a) {
@@ -2051,35 +1997,35 @@ extends Menu {
                     break;
                 }
             }
-            case 55: {
+            case 53: {
                 CFG.COLONIZATION_AUTO_EXPAND_CHANCE = (int)this.getMenuElem(iID).getCurr();
                 break;
             }
-            case 56: {
+            case 54: {
                 CFG.GET_SPY_MESSAGE_ABOUT_AI_PREPARING_FOR_WAR_CHANCE_1000 = (int)this.getMenuElem(iID).getCurr();
                 break;
             }
-            case 57: {
+            case 55: {
                 CFG.LEADERS_CAN_DIE = !CFG.LEADERS_CAN_DIE;
-                this.getMenuElem(57).setTextE(CFG.lang.get("LeadersCanDie") + ": " + (CFG.LEADERS_CAN_DIE ? CFG.lang.get("On") : CFG.lang.get("Off")));
+                this.getMenuElem(55).setTextE(CFG.lang.get("LeadersCanDie") + ": " + (CFG.LEADERS_CAN_DIE ? CFG.lang.get("On") : CFG.lang.get("Off")));
                 break;
             }
-            case 58: {
+            case 56: {
                 CFG.BAT_PLUS_BREAKTHROUGH_RATIO_GAME = 2.5f + (float)this.getMenuElem(iID).getCurr() * 0.5f;
                 break;
             }
-            case 59: {
+            case 57: {
                 CFG.GENOCIDE_CHANCE = (float)this.getMenuElem(iID).getCurr() / 100.0f;
                 break;
             }
-            case 60: {
+            case 58: {
                 CFG.AI_GENOCIDE_ENABLED = !CFG.AI_GENOCIDE_ENABLED;
-                this.getMenuElem(60).setTextE("AI: Genocide" + ": " + (CFG.AI_GENOCIDE_ENABLED ? "Enabled" : "Disabled"));
+                this.getMenuElem(58).setTextE("AI: Genocide" + ": " + (CFG.AI_GENOCIDE_ENABLED ? "Enabled" : "Disabled"));
                 break;
             }
-            case 61: {
+            case 59: {
                 CFG.REBELS_GENOCIDE_ENABLED = !CFG.REBELS_GENOCIDE_ENABLED;
-                this.getMenuElem(61).setTextE("Rebels: Genocide" + ": " + (CFG.REBELS_GENOCIDE_ENABLED ? "Enabled" : "Disabled"));
+                this.getMenuElem(59).setTextE("Rebels: Genocide" + ": " + (CFG.REBELS_GENOCIDE_ENABLED ? "Enabled" : "Disabled"));
                 break;
             }
         }

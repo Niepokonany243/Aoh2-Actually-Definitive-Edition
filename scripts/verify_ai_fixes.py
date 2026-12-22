@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""Zero-touch verification of AI war/peace/sea-invasion fixes.
+
+Launches the PC game with -Daoh2.bench.enabled=1 -Daoh2.selftest=ai_fixes
+(TurnBench.tryAiFixesSelftest): loads Earth14K 1440 and checks:
+  * rank avoidance divisors (3x/2x/1.4x for rank diffs 1 / 2-3 / 4-8),
+  * suppression roll and non-big exemption,
+  * legacy AI declare-war dispatch (new system removed),
+  * proxy war offer creation and proxy acceptance (sponsor stays out),
+  * sea invasion mission created despite land border and zero gold,
+  * poor country sea mission actually moves/regroups its army,
+  * peace disband converges to the military spending target.
+
+Usage:
+  python scripts/verify_ai_fixes.py [--no-build] [--out DIR] [--timeout-sec S]
+
+Exit codes: 0 MATCH, 1 FAIL (ERR_AI_FIXES_*), 2 setup error.
+Outputs logs/runs/<ts>_ai_fixes/{run.json,summary.md,game.log,selftest.jsonl}.
+"""
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import bench_turns as bt
+
+ROOT = Path(__file__).resolve().parent.parent
+SCENARIO_TAG = bt.MAPS["Earth14K"]
+EXPECTED_CHECKS = [
+    ("rank_avoid_divisors", 1),
+    ("rank_avoid_suppression_roll", 1),
+    ("legacy_declare_war_dispatch", 1),
+    ("proxy_war_offer_created", 1),
+    ("proxy_war_proxy_declares_sponsor_stays_out", 1),
+    ("sea_invasion_land_border_low_gold_mission", 1),
+    ("sea_invasion_poor_sends_army", 1),
+    ("peace_disband_to_military_target", 1),
+]
+EXPECTED_TOTAL = sum(n for _, n in EXPECTED_CHECKS)
+
+
+def source_checks(root=ROOT):
+    """Static checks: the new AI declare-war system is gone and legacy is the only entry."""
+    ai = root / "output/age/of/civilizations2/jakowski/lukasz/AI/AI_Playstyle/AIPlaystyle.java"
+    cfg = root / "output/age/of/civilizations2/jakowski/lukasz/CFG.java"
+    try:
+        ai_text = ai.read_text(encoding="utf-8", errors="replace")
+        cfg_text = cfg.read_text(encoding="utf-8", errors="replace")
+    except OSError as exc:
+        return [{"check": "source_new_declare_war_removed", "expected": "readable sources",
+                 "reality": "ERR_AI_FIXES_SOURCE_IO %s" % exc, "verdict": "FAIL"}]
+    no_new_method = "public final void diplomacyActions_DeclareWar(int nCivID)" not in ai_text
+    no_new_flags = ("USE_NEW_DECLARE_WAR_SYSTEM" not in cfg_text
+                    and "USE_OLD_DECLARE_WAR_CHANGE_100" not in cfg_text)
+    legacy_only = ("this.diplomacyActions_DeclareWar_Old(nCivID);" in ai_text
+                   and "this.diplomacyActions_DeclareWar(nCivID);" not in ai_text)
+    ok = no_new_method and no_new_flags and legacy_only
+    return [{"check": "source_new_declare_war_removed",
+             "expected": "no new declare-war method/flags; dispatch calls Old",
+             "reality": "noNewMethod=%s noNewFlags=%s legacyOnly=%s" % (no_new_method, no_new_flags, legacy_only),
+             "verdict": "MATCH" if ok else "FAIL"}]
+
+
+def evaluate(records):
+    if not records:
+        return {"verdict": "FAIL", "exitCode": 1, "errors": ["ERR_AI_FIXES_NO_RECORDS"], "checks": []}
+    err = next((r for r in records if r.get("ev") == "error"), None)
+    if err is not None:
+        return {"verdict": "FAIL", "exitCode": 1,
+                "errors": [str(err.get("error", "ERR_AI_FIXES_UNKNOWN"))], "checks": []}
+    checks = [r for r in records if r.get("ev") == "selftest"]
+    done = next((r for r in records if r.get("ev") == "done"), None)
+    header = next((r for r in records if r.get("ev") == "header"), None)
+    rows = []
+    errors = []
+    total = failed = 0
+    for name, expected_count in EXPECTED_CHECKS:
+        group = [c for c in checks if c.get("name") == name]
+        passed = sum(1 for c in group if c.get("pass") is True)
+        total += len(group)
+        failed += len(group) - passed
+        ok = len(group) == expected_count and passed == expected_count
+        if not ok:
+            errors.append("ERR_AI_FIXES_" + name.upper())
+        reality = "%d/%d passed" % (passed, len(group))
+        if group:
+            reality += " (%s)" % "; ".join(
+                "expected=%s actual=%s" % (c.get("expected", ""), c.get("actual", "")) for c in group)
+        rows.append({"check": name, "expected": "%d passed" % expected_count,
+                     "reality": reality, "verdict": "MATCH" if ok else "FAIL"})
+    done_ok = done is not None and done.get("failed") == 0 and done.get("passed") == len(checks) and len(checks) > 0
+    if done is None:
+        errors.append("ERR_AI_FIXES_NO_DONE")
+    elif not done_ok:
+        errors.append("ERR_AI_FIXES_CHECKS_FAILED")
+    if header is None or header.get("selftest") != "ai_fixes":
+        errors.append("ERR_AI_FIXES_NO_HEADER")
+    rows.append({"check": "selftest records complete",
+                 "expected": "%d checks + header + done(failed=0)" % EXPECTED_TOTAL,
+                 "reality": "checks=%d header=%s done=%s" % (len(checks), header is not None, done is not None),
+                 "verdict": "MATCH" if (done_ok and header is not None and len(checks) == EXPECTED_TOTAL) else "FAIL"})
+    ok_all = not errors
+    return {"verdict": "MATCH" if ok_all else "FAIL", "exitCode": 0 if ok_all else 1,
+            "errors": errors, "checks": rows, "passed": total - failed, "failed": failed}
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description="Zero-touch AI war/peace/sea-invasion verification.")
+    ap.add_argument("--no-build", action="store_true")
+    ap.add_argument("--seed", type=int, default=1337)
+    ap.add_argument("--timeout-sec", type=float, default=300)
+    ap.add_argument("--out", default=None)
+    args = ap.parse_args(argv)
+
+    ts = time.strftime("%Y%m%d_%H%M%S")
+    outdir = Path(args.out) if args.out else ROOT / "logs" / "runs" / (ts + "_ai_fixes")
+    outdir.mkdir(parents=True, exist_ok=True)
+    jar = ROOT / "game.jar"
+    if not args.no_build:
+        code = bt.run_cmd(bt.gradle_cmd(":desktop:gameJar", "--offline"), ROOT, 900, outdir / "build.log")
+        if code != 0:
+            return finish(outdir, {"verdict": "FAIL", "exitCode": 2, "errors": ["ERR_AI_FIXES_BUILD_FAIL"], "checks": []})
+    if not jar.is_file():
+        return finish(outdir, {"verdict": "FAIL", "exitCode": 2, "errors": ["ERR_AI_FIXES_NO_JAR"], "checks": []})
+
+    jsonl = ROOT / "logs" / "sim_turns.jsonl"
+    if jsonl.is_file():
+        jsonl.unlink()
+    java = bt.pick_java(ROOT)
+    cmd = [java, "-Xms1G", "-Xmx4G", "-Dfile.encoding=UTF-8",
+           "-Daoh2.bench.enabled=1", "-Daoh2.selftest=ai_fixes",
+           "-Daoh2.bench.seed=%d" % args.seed, "-Daoh2.bench.scenarioTag=%s" % SCENARIO_TAG,
+           "-Daoh2.smoke=1", "-jar", str(jar)]
+    game_log = outdir / "game.log"
+    deadline = time.time() + args.timeout_sec
+    timed_out = False
+    with open(game_log, "wb") as fh:
+        proc = subprocess.Popen(cmd, cwd=str(ROOT), stdout=fh, stderr=subprocess.STDOUT)
+        try:
+            while time.time() < deadline:
+                if jsonl.is_file():
+                    text = jsonl.read_text(encoding="utf-8", errors="replace")
+                    if '"ev":"done"' in text or '"ev":"error"' in text:
+                        break
+                if proc.poll() is not None:
+                    break
+                time.sleep(0.5)
+            else:
+                timed_out = True
+        finally:
+            bt.kill_tree(proc)
+
+    records = []
+    if jsonl.is_file():
+        records = bt.parse_jsonl_text(jsonl.read_text(encoding="utf-8", errors="replace"))
+        shutil.copyfile(jsonl, outdir / "selftest.jsonl")
+    if not records and game_log.is_file():
+        records = bt.parse_benchjson_from_text(game_log.read_text(encoding="utf-8", errors="replace"))
+    res = evaluate(records)
+    if res["exitCode"] == 0 and timed_out:
+        res.update(verdict="FAIL", exitCode=1, errors=["ERR_AI_FIXES_TIMEOUT"])
+    src = source_checks()
+    res["checks"] = src + res.get("checks", [])
+    if any(row["verdict"] != "MATCH" for row in src):
+        res.update(verdict="FAIL", exitCode=1)
+        res.setdefault("errors", []).extend(["ERR_AI_FIXES_SOURCE_NEW_SYSTEM"])
+    return finish(outdir, res)
+
+
+def finish(outdir, res):
+    payload = {
+        "verdict": res["verdict"], "exitCode": res["exitCode"], "errors": res.get("errors", []),
+        "checks": res.get("checks", []), "passed": res.get("passed"),
+        "failed": res.get("failed"), "artifacts": {"runDir": str(outdir)},
+        "command": "python scripts/verify_ai_fixes.py",
+    }
+    (outdir / "run.json").write_text(json.dumps(payload, indent=2), encoding="utf-8")
+    lines = ["# verify_ai_fixes - %s" % outdir.name, "",
+             "Verdict: %s  Exit: %d" % (payload["verdict"], payload["exitCode"]), "",
+             "| check | expected | reality | verdict |", "|---|---|---|---|"]
+    for c in payload["checks"]:
+        lines.append("| %s | %s | %s | %s |" % (c["check"], c["expected"], c["reality"], c["verdict"]))
+    if payload["errors"]:
+        lines.append("")
+        lines.append("errors: `%s`" % ", ".join(payload["errors"]))
+    (outdir / "summary.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("# verify_ai_fixes")
+    print("Verdict: %s  Exit: %d" % (payload["verdict"], payload["exitCode"]))
+    if payload["errors"]:
+        print("errors: " + ", ".join(payload["errors"]))
+    print("summary: %s" % (outdir / "summary.md"))
+    return payload["exitCode"]
+
+
+if __name__ == "__main__":
+    sys.exit(main())

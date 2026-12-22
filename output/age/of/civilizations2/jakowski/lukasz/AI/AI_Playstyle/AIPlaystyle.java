@@ -149,7 +149,12 @@ public class AIPlaystyle {
         int targetArmySpending = (int)((float)civ.iBudget * targetMilitarySpending);
         float triggerMultiplier = forced ? 1.0f : 1.1f;
         int disbandTrigger = Math.max(targetArmySpending + 1, (int)Math.ceil((double)((float)civ.iBudget * targetMilitarySpending * triggerMultiplier)));
-        return civ.iMilitaryUpkeep_Total > disbandTrigger || civ.iMilitaryUpkeep_PERC > targetMilitarySpending * triggerMultiplier;
+        if (civ.iMilitaryUpkeep_Total > disbandTrigger) {
+            return true;
+        }
+        long targetUnits = getPeaceTargetUnits(nCivID, targetMilitarySpending);
+        long allowedUnits = forced ? targetUnits : (long)Math.ceil((double)targetUnits * (double)triggerMultiplier);
+        return civ.getNumberOfUnits() > allowedUnits;
     }
 
     public void turnOrders(int nCivID) {
@@ -690,7 +695,7 @@ public class AIPlaystyle {
     public void diplomacyActions(int nCivID) {
         if (CFG.DEBUG_LOG_AI && AIPlaystyle.DEBUG_LAST_SYSTEM_LOG_TURN != GameCalendar.TURNID) {
             AIPlaystyle.DEBUG_LAST_SYSTEM_LOG_TURN = GameCalendar.TURNID;
-            CFG.aiLog("WAR", "turn=" + GameCalendar.TURNID + " SYSTEM newEnabled=" + CFG.USE_NEW_DECLARE_WAR_SYSTEM + " oldChance=" + CFG.USE_OLD_DECLARE_WAR_CHANGE_100 + " aggression=" + GameCalendar.AI_AGGRESSIVENESS);
+            CFG.aiLog("WAR", "turn=" + GameCalendar.TURNID + " SYSTEM legacyProxyWarEnabled=" + GameValues.gvAiDeclareWar.PROXY_WAR_ENABLED + " rankAvoid=" + GameValues.gvAiDeclareWar.RANK_AVOID_ENABLED + " aggression=" + GameCalendar.AI_AGGRESSIVENESS);
         }
         this.diplomacyActions_BuildCivsInRange(nCivID);
         if (!CFG.core.getCiv(nCivID).isAtWarC() && !CFG.core.getCiv((int)nCivID).civGD.civPlans.isPreparingForTheWar()) {
@@ -704,11 +709,7 @@ public class AIPlaystyle {
         }
         this.diplomacyActions_FindFriendlyCivs(nCivID);
         if (!CFG.core.getCiv(nCivID).isAtWarC() && !CFG.core.getCiv((int)nCivID).civGD.civPlans.isPreparingForTheWar()) {
-            if (CFG.USE_NEW_DECLARE_WAR_SYSTEM && (CFG.USE_OLD_DECLARE_WAR_CHANGE_100 == 0 || CFG.oR.nextInt(100) >= CFG.USE_OLD_DECLARE_WAR_CHANGE_100)) {
-                this.diplomacyActions_DeclareWar(nCivID);
-            } else {
-                this.diplomacyActions_DeclareWar_Old(nCivID);
-            }
+            this.diplomacyActions_DeclareWar_Old(nCivID);
         }
         this.diplomacyActions_Ally(nCivID);
     }
@@ -735,11 +736,7 @@ public class AIPlaystyle {
 
     public void diplomacyActions_diplomacyActions_DeclareWar(int nCivID) {
         if (!CFG.core.getCiv(nCivID).isAtWarC() && !CFG.core.getCiv((int)nCivID).civGD.civPlans.isPreparingForTheWar()) {
-            if (CFG.USE_NEW_DECLARE_WAR_SYSTEM && (CFG.USE_OLD_DECLARE_WAR_CHANGE_100 == 0 || CFG.oR.nextInt(100) >= CFG.USE_OLD_DECLARE_WAR_CHANGE_100)) {
-                this.diplomacyActions_DeclareWar(nCivID);
-            } else {
-                this.diplomacyActions_DeclareWar_Old(nCivID);
-            }
+            this.diplomacyActions_DeclareWar_Old(nCivID);
         }
     }
 
@@ -807,402 +804,6 @@ public class AIPlaystyle {
         return true;
     }
 
-    private void logDeclareWar(int nCivID, String reason) {
-        try {
-            Civilization civilization = CFG.core.getCiv(nCivID);
-            CFG.aiLog("WAR", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " gold=" + civilization.getGold() + " stability=" + civilization.getStabilityCiv() + " happiness=" + civilization.getHappiness() + " army=" + civilization.getNumberOfUnits() + " aggression=" + civilization.civGD.civPers.AI_CIV_AGGRESSION + " nextCheck=" + civilization.civGD.declareWarCheckNextTurnID + " preps=" + civilization.civGD.civPlans.iWarPrepsSize + " | " + reason);
-        }
-        catch (Throwable throwable) {
-            
-        }
-    }
-
-    public final void diplomacyActions_DeclareWar(int nCivID) {
-        if (GameCalendar.AI_AGGRESSIVENESS > 0.0f) {
-            Civilization civ = CFG.core.getCiv(nCivID);
-            if (civ.civGD.civPers == null) {
-                civ.civGD.civPers = new age.of.civilizations2.jakowski.lukasz.CivPersonality();
-                civ.buildCivPersonality();
-                this.logDeclareWar(nCivID, "REPAIR null civPers");
-            } else if (civ.civGD.civPers.AI_CIV_AGGRESSION <= 0.0f) {
-                civ.buildCivPersonality_AIAggression();
-                this.logDeclareWar(nCivID, "REPAIR zero AI_CIV_AGGRESSION -> " + civ.civGD.civPers.AI_CIV_AGGRESSION);
-            }
-            int maxNormalDelay = (int)(((float)(GameValues.gvAiDeclareWar.BASE_WAR_CHECK_DELAY_TURNS + GameValues.gvAiDeclareWar.WAR_CHECK_DELAY_RANDOM_TURNS) + (float)CFG.oAI.NUM_OF_CIVS_IN_THE_GAME / GameValues.gvAiDeclareWar.WAR_CHECK_CIV_COUNT_RANDOM_DIVISOR) / Math.max(0.01f, GameCalendar.AI_AGGRESSIVENESS));
-            if (civ.civGD.declareWarCheckNextTurnID > GameCalendar.TURNID + maxNormalDelay) {
-                this.logDeclareWar(nCivID, "CLAMP stale timer " + civ.civGD.declareWarCheckNextTurnID + " -> " + (GameCalendar.TURNID + maxNormalDelay));
-                civ.civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + maxNormalDelay;
-            }
-            if (civ.civGD.declareWarCheckNextTurnID <= GameCalendar.TURNID) {
-                this.logDeclareWar(nCivID, "CHECK START oldSystemChance=" + CFG.USE_OLD_DECLARE_WAR_CHANGE_100);
-                if (CFG.oR.nextFloat() > Math.min(1.0f, civ.civGD.civPers.AI_CIV_AGGRESSION)) {
-                    this.logDeclareWar(nCivID, "BLOCK aggression roll");
-                    CFG.core.getCiv((int)nCivID).civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + (int)(((float)(GameValues.gvAiDeclareWar.BASE_WAR_CHECK_DELAY_TURNS + CFG.oR.nextInt(GameValues.gvAiDeclareWar.WAR_CHECK_DELAY_RANDOM_TURNS)) + (float)CFG.oR.nextInt(CFG.oAI.NUM_OF_CIVS_IN_THE_GAME + 1) / GameValues.gvAiDeclareWar.WAR_CHECK_CIV_COUNT_RANDOM_DIVISOR) / Math.max(0.01f, GameCalendar.AI_AGGRESSIVENESS));
-                    return;
-                }
-                if (civ.getGold() < (long)GameValues.gvAiDeclareWar.AI_DECLARE_WAR_ONLY_IF_GOLD_OVER) {
-                    this.logDeclareWar(nCivID, "BLOCK gold");
-                    CFG.core.getCiv((int)nCivID).civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + this.getDeclareWarSoftRetryDelay();
-                    return;
-                }
-                if (civ.getStabilityCiv() < GameValues.gvAiDeclareWar.AI_DECLARE_WAR_ONLY_IF_STABILITY_OVER) {
-                    this.logDeclareWar(nCivID, "BLOCK stability");
-                    CFG.core.getCiv((int)nCivID).civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + this.getDeclareWarSoftRetryDelay();
-                    return;
-                }
-                if ((float)civ.getHappiness() < GameValues.gvAiDeclareWar.AI_DECLARE_WAR_ONLY_IF_HAPPINESS_OVER) {
-                    this.logDeclareWar(nCivID, "BLOCK happiness");
-                    CFG.core.getCiv((int)nCivID).civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + this.getDeclareWarSoftRetryDelay();
-                    return;
-                }
-                int pID;
-                if (CFG.core.getCiv(civ.getPuppetOfCiv()).getIsPlayer() && CFG.core.getCiv(civ.getPuppetOfCiv()).getNumOfProvs() > 0) {
-                    pID = CFG.core.getPlayerIDbyCivID(civ.getPuppetOfCiv());
-                    if (pID >= 0 && !CFG.core.getPlayer((int)pID).playerGD.VASSALS_CAN_DECLARE_WARS) {
-                        CFG.core.getCiv((int)nCivID).civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + GameValues.gvAiDeclareWar.BASE_WAR_CHECK_DELAY_TURNS + (int)(((float)(CFG.core.getCiv((int)nCivID).provincesWithLowHappiness.size() * 2 + CFG.oR.nextInt(GameValues.gvAiDeclareWar.WAR_CHECK_DELAY_RANDOM_TURNS)) + (float)CFG.oR.nextInt(CFG.oAI.NUM_OF_CIVS_IN_THE_GAME + 1) / GameValues.gvAiDeclareWar.WAR_CHECK_CIV_COUNT_RANDOM_DIVISOR_2) / Math.max(0.01f, GameCalendar.AI_AGGRESSIVENESS));
-                        return;
-                    }
-                } else if (civ.getPuppetOfCiv() != nCivID && CFG.core.getCiv(civ.getPuppetOfCiv()).getNumOfProvs() > 0 && !CFG.AI_VASSALS_CAN_DECLARE_WARS) {
-                    CFG.core.getCiv((int)nCivID).civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + GameValues.gvAiDeclareWar.BASE_WAR_CHECK_DELAY_TURNS + (int)(((float)(CFG.core.getCiv((int)nCivID).provincesWithLowHappiness.size() * 2 + CFG.oR.nextInt(GameValues.gvAiDeclareWar.WAR_CHECK_DELAY_RANDOM_TURNS)) + (float)CFG.oR.nextInt(CFG.oAI.NUM_OF_CIVS_IN_THE_GAME + 1) / GameValues.gvAiDeclareWar.WAR_CHECK_CIV_COUNT_RANDOM_DIVISOR_2) / Math.max(0.01f, GameCalendar.AI_AGGRESSIVENESS));
-                    return;
-                }
-                ArrayList<Integer> possibleCivs = new ArrayList<Integer>();
-                int a;
-                if (GameValues.gvAiDeclareWar.AI_PREPARE_FOR_WAR_PRIORITIZE_TRIBAL && CFG.oR.nextInt(100) < GameValues.gvAiDeclareWar.AI_PREPARE_FOR_WAR_PRIORITIZE_NEIGHBORS_TRIBAL_CHANCE && CFG.ideologiesMgr.getIdeologyID((int)civ.getIdeology()).CAN_BECOME_CIVILIZED < 0) {
-                    for (a = 0; a < civ.civNeighbors.civsSize; ++a) {
-                        if (CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)civ.civNeighbors.civs.get((int)a).civID).getIdeology()).CAN_BECOME_CIVILIZED < 0 || CFG.core.getCiv(civ.civNeighbors.civs.get((int)a).civID).getNumOfProvs() <= 0 || CFG.core.isAlly(nCivID, civ.civNeighbors.civs.get((int)a).civID)) continue;
-                        possibleCivs.add(civ.civNeighbors.civs.get((int)a).civID);
-                    }
-                }
-                int i;
-                int bestID;
-                int jSize;
-                int j;
-                if (possibleCivs.isEmpty() && civ.getRankPos() < GameValues.gvAiDeclareWar.AI_PREPARE_FOR_WAR_CONQUER_TRIBAL_TOP_RANK_CIVS && civ.getSeaAccess_PortProvinces_Size() > 0 && CFG.oR.nextInt(100) < GameValues.gvAiDeclareWar.AI_PREPARE_FOR_WAR_CONQUER_TRIBAL_TOP_RANK_CIVS_CHANCE) {
-                    ArrayList<CivDistance> distance = new ArrayList<CivDistance>();
-                    for (i = 1; i < nCivID; ++i) {
-                        if (CFG.core.getCiv(i).getNumOfProvs() <= 0 || CFG.core.getCiv(i).getSeaAccess() <= 0 || CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)i).getIdeology()).CAN_BECOME_CIVILIZED < 0) continue;
-                        distance.add(new CivDistance(i, Distance.getDistanceFromAToB_PercOfMax(civ.getCapitalProvID(), CFG.core.getCiv(i).getCapitalProvID())));
-                    }
-                    for (i = nCivID + 1; i < CFG.core.getCivsSize(); ++i) {
-                        if (CFG.core.getCiv(i).getNumOfProvs() <= 0 || CFG.core.getCiv(i).getSeaAccess() <= 0 || CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)i).getIdeology()).CAN_BECOME_CIVILIZED < 0) continue;
-                        distance.add(new CivDistance(i, Distance.getDistanceFromAToB_PercOfMax(civ.getCapitalProvID(), CFG.core.getCiv(i).getCapitalProvID())));
-                    }
-                    for (i = 0; !distance.isEmpty() && i < GameValues.gvAiDeclareWar.AI_PREPARE_FOR_WAR_CONQUER_TRIBAL_LIMIT; ++i) {
-                        bestID = 0;
-                        jSize = distance.size();
-                        for (j = 1; j < jSize; ++j) {
-                            if (!(((CivDistance)distance.get((int)bestID)).distance > ((CivDistance)distance.get((int)j)).distance)) continue;
-                            bestID = j;
-                        }
-                        if (!CFG.core.isAlly(nCivID, ((CivDistance)distance.get((int)bestID)).civID)) {
-                            possibleCivs.add(((CivDistance)distance.get((int)bestID)).civID);
-                        } else {
-                            --i;
-                        }
-                        distance.remove(bestID);
-                    }
-                }
-                if (possibleCivs.isEmpty() && CFG.AI_CONQUER_VASSALS) {
-                    boolean conquerVassal = false;
-                    if (civ.civGD.iVassalsSize > 0 && civ.civGD.iVassalsSize > CFG.AI_CONQUER_OWN_VASSALS_IF_OVER && CFG.oR.nextInt(100) < GameValues.gvAiDeclareWar.AI_CONQUER_OWN_VASSALS_CHANCE) {
-                        for (i = 0; i < civ.civNeighbors.civsSize; ++i) {
-                            if (CFG.core.getCiv(civ.civNeighbors.civs.get((int)i).civID).getPuppetOfCiv() != nCivID || CFG.core.isAlly(nCivID, civ.civNeighbors.civs.get((int)i).civID)) continue;
-                            possibleCivs.add(civ.civNeighbors.civs.get((int)i).civID);
-                            conquerVassal = true;
-                        }
-                    }
-                    if (!conquerVassal) {
-                        for (i = 0; i < civ.civNeighbors.civsSize; ++i) {
-                            if (CFG.core.getCiv(civ.civNeighbors.civs.get((int)i).civID).getPuppetOfCiv() == nCivID) {
-                                if (CFG.oR.nextInt(100) < GameValues.gvAiDeclareWar.AI_PREPARE_FOR_WAR_AGAINST_OWN_VASSAL_CHANCE && !CFG.core.isAlly(nCivID, civ.civNeighbors.civs.get((int)i).civID)) {
-                                    possibleCivs.add(civ.civNeighbors.civs.get((int)i).civID);
-                                    continue;
-                                }
-                                for (j = 0; j < CFG.core.getCiv((int)civ.civNeighbors.civs.get((int)i).civID).civNeighbors.civsSize; ++j) {
-                                    if (CFG.core.getCiv((int)civ.civNeighbors.civs.get((int)i).civID).civNeighbors.civs.get((int)j).civID == nCivID || CFG.core.isAlly(nCivID, CFG.core.getCiv((int)civ.civNeighbors.civs.get((int)i).civID).civNeighbors.civs.get((int)j).civID) || possibleCivs.contains(CFG.core.getCiv((int)civ.civNeighbors.civs.get((int)i).civID).civNeighbors.civs.get((int)j).civID)) continue;
-                                    possibleCivs.add(CFG.core.getCiv((int)civ.civNeighbors.civs.get((int)i).civID).civNeighbors.civs.get((int)j).civID);
-                                }
-                                continue;
-                            }
-                            if (CFG.core.isAlly(nCivID, civ.civNeighbors.civs.get((int)i).civID) || possibleCivs.contains(civ.civNeighbors.civs.get((int)i).civID)) continue;
-                            possibleCivs.add(civ.civNeighbors.civs.get((int)i).civID);
-                        }
-                    }
-                }
-                if (possibleCivs.isEmpty() && CFG.oR.nextInt(100) < GameValues.gvAiDeclareWar.AI_PREPARE_FOR_WAR_CLOSEST_CIV_CHANCE) {
-                    ArrayList<CivDistance> distance = new ArrayList<CivDistance>();
-                    for (i = 1; i < nCivID; ++i) {
-                        if (CFG.core.getCiv(i).getNumOfProvs() <= 0) continue;
-                        distance.add(new CivDistance(i, Distance.getDistanceFromAToB_PercOfMax(civ.getCapitalProvID(), CFG.core.getCiv(i).getCapitalProvID())));
-                    }
-                    for (i = nCivID + 1; i < CFG.core.getCivsSize(); ++i) {
-                        if (CFG.core.getCiv(i).getNumOfProvs() <= 0) continue;
-                        distance.add(new CivDistance(i, Distance.getDistanceFromAToB_PercOfMax(civ.getCapitalProvID(), CFG.core.getCiv(i).getCapitalProvID())));
-                    }
-                    for (i = 0; !distance.isEmpty() && i < GameValues.gvAiDeclareWar.AI_PREPARE_FOR_WAR_CLOSEST_CIV_CIVS_LIMIT; ++i) {
-                        bestID = 0;
-                        jSize = distance.size();
-                        for (j = 1; j < jSize; ++j) {
-                            if (!(((CivDistance)distance.get((int)bestID)).distance > ((CivDistance)distance.get((int)j)).distance)) continue;
-                            bestID = j;
-                        }
-                        if (!CFG.core.isAlly(nCivID, ((CivDistance)distance.get((int)bestID)).civID)) {
-                            possibleCivs.add(((CivDistance)distance.get((int)bestID)).civID);
-                        } else {
-                            --i;
-                        }
-                        distance.remove(bestID);
-                    }
-                }
-                if (possibleCivs.isEmpty()) {
-                    this.logDeclareWar(nCivID, "BLOCK no possible civs");
-                }
-                if (!possibleCivs.isEmpty()) {
-                    for (int var5_5 = 0; var5_5 < GameValues.gvAiDeclareWar.AI_PREPARE_FOR_WAR_CHECK_LIMIT && !possibleCivs.isEmpty() && !civ.isAtWarC(); ++var5_5) {
-                        bestID = 0;
-                        int randomWeight = CFG.oR.nextInt(GameValues.gvAiDeclareWar.AI_PREPARE_FOR_WAR_CHOOSE_WEAKEST_RANDOM_NUMBER);
-                        if (randomWeight < GameValues.gvAiDeclareWar.AI_PREPARE_FOR_WAR_CHOOSE_WEAKEST_CLOSEST_CIV_ALL_PROVINCES_CHANCE) {
-                            ArrayList<Float> distanceWeights = new ArrayList<Float>();
-                            for (j = 0; j < possibleCivs.size(); ++j) {
-                                float avgDistance = 0.0f;
-                                Civilization targetCiv = CFG.core.getCiv(possibleCivs.get(j));
-                            for (int k = 0; k < targetCiv.getNumOfProvs(); ++k) {
-                                    avgDistance += Distance.getDistanceFromAToB_PercOfMax(civ.getCapitalProvID(), targetCiv.getProvID(k));
-                                }
-                                distanceWeights.add(avgDistance / (float)targetCiv.getNumOfProvs());
-                            }
-                            bestID = 0;
-                            for (j = 1; j < possibleCivs.size(); ++j) {
-                                if (distanceWeights.get(bestID) > distanceWeights.get(j)) {
-                                    bestID = j;
-                                }
-                            }
-                        } else if (randomWeight < GameValues.gvAiDeclareWar.AI_PREPARE_FOR_WAR_CHOOSE_WEAKEST_CLOSEST_CIV_CAPITAL_CHANCE) {
-                            float bestDist = Distance.getDistanceFromAToB_PercOfMax(civ.getCapitalProvID(), CFG.core.getCiv(possibleCivs.get(bestID)).getCapitalProvID());
-                            for (j = 1; j < possibleCivs.size(); ++j) {
-                                float currentDist = Distance.getDistanceFromAToB_PercOfMax(civ.getCapitalProvID(), CFG.core.getCiv(possibleCivs.get(j)).getCapitalProvID());
-                                if (bestDist > currentDist) {
-                                    bestDist = currentDist;
-                                    bestID = j;
-                                }
-                            }
-                        } else if (randomWeight < GameValues.gvAiDeclareWar.AI_PREPARE_FOR_WAR_CHOOSE_WEAKEST_CIV_PROVINCES_CHANCE) {
-                            for (j = 1; j < possibleCivs.size(); ++j) {
-                                if (CFG.core.getCiv(possibleCivs.get(bestID)).getNumOfProvs() + CFG.core.getCiv(CFG.core.getCiv(possibleCivs.get(bestID)).getPuppetOfCiv()).getNumOfProvs() <= CFG.core.getCiv(CFG.core.getCiv(possibleCivs.get(j)).getPuppetOfCiv()).getNumOfProvs() + CFG.core.getCiv(possibleCivs.get(j)).getNumOfProvs()) continue;
-                                bestID = j;
-                            }
-                        } else if (randomWeight < GameValues.gvAiDeclareWar.AI_PREPARE_FOR_WAR_CHOOSE_WEAKEST_CIV_ARMY_MAX_CHANCE) {
-                            for (j = 1; j < possibleCivs.size(); ++j) {
-                                if (CFG.core.getCiv(possibleCivs.get(bestID)).getNumberOfUnits() + CFG.core.getCiv(CFG.core.getCiv(possibleCivs.get(bestID)).getPuppetOfCiv()).getNumberOfUnits() <= CFG.core.getCiv(CFG.core.getCiv(possibleCivs.get(j)).getPuppetOfCiv()).getNumberOfUnits() + CFG.core.getCiv(possibleCivs.get(j)).getNumberOfUnits()) continue;
-                                bestID = j;
-                            }
-                        } else {
-                            bestID = CFG.oR.nextInt(possibleCivs.size());
-                        }
-
-                        int targetCivID = possibleCivs.get(bestID);
-                        if ((CFG.core.getCiv(targetCivID).getIsPlayer() && civ.getRelationD(targetCivID) > GameValues.gvAiDeclareWar.AI_MAX_RELATION_TO_DECLARE_WAR_WITH_PLAYER) || civ.getRelationD(targetCivID) > GameValues.gvAiDeclareWar.AI_MAX_RELATION_TO_DECLARE_WAR) {
-                            this.logDeclareWar(nCivID, "REJECT target=" + targetCivID + " relation=" + civ.getRelationD(targetCivID));
-                            int decreaseCount = CFG.oR.nextInt(4);
-                            for (int d = 0; d < 2 + decreaseCount; ++d) {
-                                GameManager.decreaseRelation(nCivID, targetCivID, 10);
-                            }
-                            possibleCivs.remove(bestID);
-                            continue;
-                        }
-                        if (civ.isFriendlyCiv(targetCivID) >= 0) {
-                            this.logDeclareWar(nCivID, "REJECT target=" + targetCivID + " friendly");
-                            possibleCivs.remove(bestID);
-                            continue;
-                        }
-                        if (CFG.core.isAlly(nCivID, targetCivID)) {
-                            this.logDeclareWar(nCivID, "REJECT target=" + targetCivID + " ally");
-                            possibleCivs.remove(bestID);
-                            continue;
-                        }
-                        if (CFG.core.getGuarantee(nCivID, targetCivID) > 0 || CFG.core.getGuarantee(targetCivID, nCivID) > 0) {
-                            this.logDeclareWar(nCivID, "REJECT target=" + targetCivID + " guarantee");
-                            possibleCivs.remove(bestID);
-                            continue;
-                        }
-                        if (CFG.core.getCivNonAggressionPact(nCivID, targetCivID) > 0) {
-                            this.logDeclareWar(nCivID, "REJECT target=" + targetCivID + " nonAggressionPact");
-                            possibleCivs.remove(bestID);
-                            continue;
-                        }
-                        if (CFG.core.getCivTruce(nCivID, targetCivID) > 0) {
-                            this.logDeclareWar(nCivID, "REJECT target=" + targetCivID + " truce=" + CFG.core.getCivTruce(nCivID, targetCivID));
-                            possibleCivs.remove(bestID);
-                            continue;
-                        }
-                        if (CFG.core.getCivNonAggressionPact(nCivID, targetCivID) > 0) {
-                            int decreaseCount = CFG.oR.nextInt(2);
-                            for (int d = 0; d < 1 + decreaseCount; ++d) {
-                                GameManager.decreaseRelation(nCivID, targetCivID, 10);
-                            }
-                            possibleCivs.remove(bestID);
-                            continue;
-                        }
-                        if (!AIPlaystyle.checkArmy_ForWar(nCivID, targetCivID)) {
-                            this.logDeclareWar(nCivID, "REJECT target=" + targetCivID + " army " + civ.getNumberOfUnits() + " vs " + CFG.core.getCiv(targetCivID).getNumberOfUnits());
-                            possibleCivs.remove(bestID);
-                            continue;
-                        }
-                        long civBudget = this.diplomacyActions_DeclareWar_Budgets(nCivID, false);
-                        long targetBudget = this.diplomacyActions_DeclareWar_Budgets(targetCivID, true);
-                        if ((float)civBudget > (float)targetBudget * GameValues.gvAiDeclareWar.WAR_PREPARATION_MIN_BUDGET_RATIO) {
-                            int preparationTurns = GameValues.gvAiDeclareWar.WAR_PREPARATION_MIN_TURNS + CFG.oR.nextInt(GameValues.gvAiDeclareWar.WAR_PREPARATION_RANDOM_TURNS);
-                            this.logDeclareWar(nCivID, "PREPARE target=" + targetCivID + " turns=" + preparationTurns + " civBudget=" + civBudget + " targetBudget=" + targetBudget);
-                            civ.civGD.civPlans.addNewWarPreps(nCivID, nCivID, targetCivID, preparationTurns);
-                            List<Integer> alliesToCall = GameManager.callToArmsListOfCivs(nCivID, targetCivID);
-                            for (int a_ = 0; a_ < alliesToCall.size(); ++a_) {
-                                GameManager.sendPrepareForWar(alliesToCall.get(a_), nCivID, targetCivID, preparationTurns, nCivID);
-                            }
-                        } else {
-                            ArrayList<Integer> coalitionCivs = new ArrayList<Integer>();
-                            Civilization targetCivObj = CFG.core.getCiv(targetCivID);
-                            for (int h = 0; h < targetCivObj.getHatedCivs_BySize(); ++h) {
-                                int hatedID = targetCivObj.getHatedCiv_By(h);
-                                if (civ.isHatedCiv(hatedID) || CFG.core.getCiv(hatedID).getNumOfProvs() <= 0) continue;
-                                coalitionCivs.add(hatedID);
-                            }
-                            for (int c = 0; c < coalitionCivs.size(); ++c) {
-                                civBudget += this.diplomacyActions_DeclareWar_Budgets(coalitionCivs.get(c), false);
-                            }
-                            if ((float)civBudget > (float)targetBudget * GameValues.gvAiDeclareWar.TRADE_RQ_COALITION_MIN_BUDGET_RATIO) {
-                                for (int c = 0; c < coalitionCivs.size(); ++c) {
-                                    int coalitionPartnerID = coalitionCivs.get(c);
-                                    if (coalitionPartnerID == targetCivID) continue;
-                                    TradeRequest_GameData trData = new TradeRequest_GameData();
-                                    trData.iCivLEFT = nCivID;
-                                    trData.iCivRIGHT = coalitionPartnerID;
-                                    trData.listRight.lFormCoalitionAgainst.add(targetCivID);
-                                    trData.listLEFT.iGold = (long)(GameValues.gvAiDeclareWar.TRADE_RQ_COALITION_BRIBE_GOLD_MIN + CFG.oR.nextInt(GameValues.gvAiDeclareWar.TRADE_RQ_COALITION_BRIBE_GOLD_RANDOM)) + (long)Math.max(0.0f, Math.min((float)civ.getGold(), (float)CFG.core.getCiv(coalitionPartnerID).getNumberOfUnits() * (GameValues.gvAiDeclareWar.TRADE_RQ_COALITION_BRIBE_GOLD_PERC_OF_ARMY_MIN + (float)CFG.oR.nextInt(GameValues.gvAiDeclareWar.TRADE_RQ_COALITION_BRIBE_GOLD_PERC_OF_ARMY_RANDOM_100) / 100.0f)));
-                                    GameManager.sendTradeRequest(coalitionPartnerID, nCivID, trData);
-                                }
-                                int preparationTurns = GameValues.gvAiDeclareWar.WAR_PREPARATION_MIN_TURNS + CFG.oR.nextInt(GameValues.gvAiDeclareWar.WAR_PREPARATION_RANDOM_TURNS);
-                                this.logDeclareWar(nCivID, "PREPARE COALITION target=" + targetCivID + " turns=" + preparationTurns + " civBudget=" + civBudget + " targetBudget=" + targetBudget);
-                                civ.civGD.civPlans.addNewWarPreps(nCivID, nCivID, targetCivID, preparationTurns);
-                                List<Integer> alliesToCall = GameManager.callToArmsListOfCivs(nCivID, targetCivID);
-                                for (int a_ = 0; a_ < alliesToCall.size(); ++a_) {
-                                    GameManager.sendPrepareForWar(alliesToCall.get(a_), nCivID, targetCivID, preparationTurns, nCivID);
-                                }
-                            } else {
-                                GameManager.sendNonAggressionProposal(targetCivID, nCivID, GameValues.gvDipNonAggression.DIPLOMACY_MAX_NUMBER_OF_TURNS_NON_AGGRESSION_PACT);
-                                GameManager.sendDefensivePactProposal(targetCivID, nCivID, GameValues.gvAiDeclareWar.COALITION_DEFENSIVE_PACT_TURNS);
-                            }
-                        }
-                        if (civ.civGD.civPlans.iWarPrepsSize >= GameValues.gvAiDeclareWar.AI_PREPARE_FOR_WAR_CIVS_LIMIT) break;
-                }
-                civ.civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + GameValues.gvAiDeclareWar.BASE_WAR_CHECK_DELAY_TURNS + (int)(((float)CFG.oR.nextInt(GameValues.gvAiDeclareWar.WAR_CHECK_DELAY_RANDOM_TURNS_AFTER_PREPARATION) + (float)CFG.oR.nextInt(CFG.oAI.NUM_OF_CIVS_IN_THE_GAME + 1) / GameValues.gvAiDeclareWar.WAR_CHECK_CIV_COUNT_RANDOM_DIVISOR_2) / Math.max(0.01f, GameCalendar.AI_AGGRESSIVENESS));
-                possibleCivs.clear();
-            }
-        } else {
-            CFG.core.getCiv((int)nCivID).civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + GameValues.gvAiDeclareWar.BASE_WAR_CHECK_DELAY_TURNS + (int)(((float)CFG.oR.nextInt(GameValues.gvAiDeclareWar.WAR_CHECK_DELAY_RANDOM_TURNS) + (float)CFG.oR.nextInt(CFG.oAI.NUM_OF_CIVS_IN_THE_GAME + 1) / GameValues.gvAiDeclareWar.WAR_CHECK_CIV_COUNT_RANDOM_DIVISOR) / Math.max(0.01f, GameCalendar.AI_AGGRESSIVENESS));
-        }
-    }
-}
-
-    public static final boolean checkArmy_ForWar(int n, int n2) {
-        int n3;
-        List<Integer> list = AIPlaystyle.declareWar_AlliesAttacker(n, n2);
-        List<Integer> list2 = AIPlaystyle.declareWar_AlliesDefender(n2, n);
-        int n4 = 0;
-        int n5 = 0;
-        try {
-            for (n3 = list.size() - 1; n3 >= 0; --n3) {
-                n4 += CFG.core.getCiv(list.get(n3)).getNumberOfUnits();
-            }
-        }
-        catch (Exception exception) {
-            CFG.exceptionStack(exception);
-        }
-        try {
-            for (n3 = list2.size() - 1; n3 >= 0; --n3) {
-                n5 += CFG.core.getCiv(list2.get(n3)).getNumberOfUnits();
-            }
-        }
-        catch (Exception exception) {
-            CFG.exceptionStack(exception);
-        }
-        n4 = (int)((float)n4 * GameValues.gvAiDeclareWar.AI_DECLARE_WAR_ALLIES_ARMY_MODIFIER);
-        n5 = (int)((float)n5 * GameValues.gvAiDeclareWar.AI_DECLARE_WAR_ALLIES_ARMY_MODIFIER_DEFENDERS);
-        list.clear();
-        list2.clear();
-        return (n4 += CFG.core.getCiv(n).getNumberOfUnits()) >= (n5 += (int)Math.max(0.0f, (float)CFG.core.getCiv(n2).getNumberOfUnits() * GameValues.gvAiDeclareWar.AI_DECLARE_WAR_DEFENDER_ARMY_MODIFIER));
-    }
-
-    public static final List<Integer> declareWar_AlliesAttacker(int n, int n2) {
-        int n3;
-        ArrayList<Integer> arrayList = new ArrayList<Integer>();
-        if (CFG.core.getCiv(n).getAlliance() > 0) {
-            for (n3 = 0; n3 < CFG.core.getAlliance(CFG.core.getCiv(n).getAlliance()).getCivilizationsSize(); ++n3) {
-                if (n == CFG.core.getAlliance(CFG.core.getCiv(n).getAlliance()).getCivilization(n3) || n == CFG.core.getCiv(CFG.core.getAlliance(CFG.core.getCiv(n).getAlliance()).getCivilization(n3)).getPuppetOfCiv() || CFG.core.getCiv(n).getPuppetOfCiv() == CFG.core.getAlliance(CFG.core.getCiv(n).getAlliance()).getCivilization(n3) || arrayList.contains(CFG.core.getAlliance(CFG.core.getCiv(n).getAlliance()).getCivilization(n3))) continue;
-                arrayList.add(CFG.core.getAlliance(CFG.core.getCiv(n).getAlliance()).getCivilization(n3));
-            }
-        }
-        for (n3 = 0; n3 < CFG.core.getCiv((int)n).civGD.iVassalsSize; ++n3) {
-            if (CFG.core.getCiv((int)n).civGD.vassals.get((int)n3).iCivID == n || CFG.core.getCiv((int)n).civGD.vassals.get((int)n3).iCivID == n2 || arrayList.contains(CFG.core.getCiv((int)n).civGD.vassals.get((int)n3).iCivID)) continue;
-            arrayList.add(CFG.core.getCiv((int)n).civGD.vassals.get((int)n3).iCivID);
-        }
-        for (n3 = arrayList.size() - 1; n3 >= 0; --n3) {
-            if (arrayList.get(n3) < 1 || CFG.core.getCiv(arrayList.get(n3)).getNumOfProvs() <= 0) {
-                arrayList.remove(n3);
-                continue;
-            }
-            if (arrayList.get(n3) != n && arrayList.get(n3) != n2) continue;
-            arrayList.remove(n3);
-        }
-        return arrayList;
-    }
-
-    public static final List<Integer> declareWar_AlliesDefender(int n, int n2) {
-        int n3;
-        ArrayList<Integer> arrayList = new ArrayList<Integer>();
-        Civilization civilization = CFG.core.getCiv(n);
-        if (civilization.getAlliance() > 0) {
-            for (n3 = 0; n3 < CFG.core.getAlliance(civilization.getAlliance()).getCivilizationsSize(); ++n3) {
-                if (n == CFG.core.getAlliance(civilization.getAlliance()).getCivilization(n3) || arrayList.contains(CFG.core.getAlliance(civilization.getAlliance()).getCivilization(n3))) continue;
-                arrayList.add(CFG.core.getAlliance(civilization.getAlliance()).getCivilization(n3));
-            }
-        }
-        for (n3 = 1; n3 < n; ++n3) {
-            if (CFG.core.getDefensivePact(n, n3) > 0) {
-                if (CFG.core.getCiv(n3).getNumOfProvs() <= 0 || arrayList.contains(n3)) continue;
-                arrayList.add(n3);
-                continue;
-            }
-            if (CFG.core.getGuarantee(n3, n) <= 0 || CFG.core.getCiv(n3).getNumOfProvs() <= 0 || arrayList.contains(n3)) continue;
-            arrayList.add(n3);
-        }
-        for (n3 = n; n3 < CFG.core.getCivsSize(); ++n3) {
-            if (CFG.core.getDefensivePact(n, n3) > 0) {
-                if (CFG.core.getCiv(n3).getNumOfProvs() <= 0 || arrayList.contains(n3)) continue;
-                arrayList.add(n3);
-                continue;
-            }
-            if (CFG.core.getGuarantee(n, n3) <= 0 || CFG.core.getCiv(n3).getNumOfProvs() <= 0 || arrayList.contains(n3)) continue;
-            arrayList.add(n3);
-        }
-        for (n3 = 0; n3 < civilization.civGD.iVassalsSize; ++n3) {
-            if (civilization.civGD.vassals.get((int)n3).iCivID == n || civilization.civGD.vassals.get((int)n3).iCivID == n2 || arrayList.contains(civilization.civGD.vassals.get((int)n3).iCivID)) continue;
-            arrayList.add(civilization.civGD.vassals.get((int)n3).iCivID);
-        }
-        if (civilization.getPuppetOfCiv() != n && CFG.core.getCiv(n2).getPuppetOfCiv() != civilization.getPuppetOfCiv() && !arrayList.contains(civilization.getPuppetOfCiv())) {
-            arrayList.add(civilization.getPuppetOfCiv());
-        }
-        for (n3 = arrayList.size() - 1; n3 >= 0; --n3) {
-            if (arrayList.get(n3) < 1 || CFG.core.getCiv(arrayList.get(n3)).getNumOfProvs() <= 0) {
-                arrayList.remove(n3);
-                continue;
-            }
-            if (arrayList.get(n3) != n2 && arrayList.get(n3) != n) continue;
-            arrayList.remove(n3);
-        }
-        return arrayList;
-    }
-
     public static final List<Integer> declareWar_AlliesDefender2(int n) {
         int n2;
         ArrayList<Integer> arrayList = new ArrayList<Integer>();
@@ -1246,7 +847,144 @@ public class AIPlaystyle {
         return arrayList;
     }
 
+    /** Rank proximity divisor for direct war chance (1.0 = no reduction). */
+    public static float rankProximityDivisor(int rankDiff, boolean bigCountry) {
+        if (!bigCountry) return 1.0f;
+        int d = Math.abs(rankDiff);
+        if (d <= Math.max(0, GameValues.gvAiDeclareWar.RANK_AVOID_DIFF_1)) return Math.max(1.0f, GameValues.gvAiDeclareWar.RANK_AVOID_DIVISOR_1);
+        if (d <= Math.max(0, GameValues.gvAiDeclareWar.RANK_AVOID_DIFF_2)) return Math.max(1.0f, GameValues.gvAiDeclareWar.RANK_AVOID_DIVISOR_2);
+        if (d <= Math.max(0, GameValues.gvAiDeclareWar.RANK_AVOID_DIFF_3)) return Math.max(1.0f, GameValues.gvAiDeclareWar.RANK_AVOID_DIVISOR_3);
+        return 1.0f;
+    }
+
+    /**
+     * Direct war chance divisor for attacker vs target.
+     * Big countries (rank <= RANK_AVOID_BIG_COUNTRY_RANK_MAX) avoid similar
+     * ranked peers: rank diff 0-1 = /3, 2-3 = /2, 4-8 = /1.4, >8 = /1.
+     * Very negative relations erode the avoidance so war can still happen.
+     */
+    public static float rankWarChanceDivisor(int attackerCivID, int targetCivID) {
+        if (!GameValues.gvAiDeclareWar.RANK_AVOID_ENABLED) return 1.0f;
+        if (attackerCivID <= 0 || targetCivID <= 0 || attackerCivID == targetCivID) return 1.0f;
+        if (attackerCivID >= CFG.core.getCivsSize() || targetCivID >= CFG.core.getCivsSize()) return 1.0f;
+        Civilization attacker = CFG.core.getCiv(attackerCivID);
+        Civilization target = CFG.core.getCiv(targetCivID);
+        if (attacker == null || target == null) return 1.0f;
+        if (attacker.getRankPos() > GameValues.gvAiDeclareWar.RANK_AVOID_BIG_COUNTRY_RANK_MAX) return 1.0f;
+        float d = rankProximityDivisor(attacker.getRankPos() - target.getRankPos(), true);
+        if (d <= 1.0f) return 1.0f;
+        float rel = CFG.core.getCivRelationOfCivB(attackerCivID, targetCivID);
+        if (rel < GameValues.gvAiDeclareWar.RANK_AVOID_RELATION_START) {
+            float span = GameValues.gvAiDeclareWar.RANK_AVOID_RELATION_START - GameValues.gvAiDeclareWar.RANK_AVOID_RELATION_FULL;
+            float t = span > 0.0f ? Math.min(1.0f, (GameValues.gvAiDeclareWar.RANK_AVOID_RELATION_START - rel) / span) : 1.0f;
+            float relax = Math.max(0.0f, Math.min(1.0f, GameValues.gvAiDeclareWar.RANK_AVOID_MAX_RELAX)) * t;
+            d = 1.0f + (d - 1.0f) * (1.0f - relax);
+        }
+        return d;
+    }
+
+    /** roll in [0,1): returns true when the rank-avoidance check blocks direct war. */
+    public static boolean isRankWarSuppressed(int attackerCivID, int targetCivID, float roll) {
+        float d = rankWarChanceDivisor(attackerCivID, targetCivID);
+        return d > 1.0f && roll >= (1.0f / d);
+    }
+
+    /** Gold a sponsoring country must pay a proxy to declare war on the target. */
+    public static long proxyWarGoldRequired(int proxyCivID, int targetCivID) {
+        Civilization proxy = CFG.core.getCiv(proxyCivID);
+        Civilization target = CFG.core.getCiv(targetCivID);
+        long proxyIncome = Math.max(1L, proxy.incomeTaxation + proxy.incomeProduction);
+        double need = (double)GameValues.gvAiDeclareWar.PROXY_WAR_GOLD_BASE
+                + (double)target.getNumberOfUnits() * (double)GameValues.gvAiDeclareWar.PROXY_WAR_GOLD_PER_ENEMY_UNIT
+                + (double)target.getNumOfProvs() * (double)GameValues.gvAiDeclareWar.PROXY_WAR_GOLD_PER_ENEMY_PROVINCE
+                + (double)proxyIncome * (double)GameValues.gvAiDeclareWar.PROXY_WAR_GOLD_INCOME_MULTIPLIER;
+        if (!(need > 0.0)) return 1L;
+        return Math.max(1L, (long)Math.ceil(need));
+    }
+
+    /** Shared accept rule for AI proxy-war trade offers (game + selftest). */
+    public static boolean willAcceptProxyWarOffer(int proxyCivID, int sponsorCivID, int targetCivID, long offeredGold) {
+        if (!GameValues.gvAiDeclareWar.PROXY_WAR_ENABLED) return false;
+        if (proxyCivID <= 0 || sponsorCivID <= 0 || targetCivID <= 0) return false;
+        if (proxyCivID == sponsorCivID || proxyCivID == targetCivID || sponsorCivID == targetCivID) return false;
+        if (proxyCivID >= CFG.core.getCivsSize() || sponsorCivID >= CFG.core.getCivsSize() || targetCivID >= CFG.core.getCivsSize()) return false;
+        Civilization proxy = CFG.core.getCiv(proxyCivID);
+        Civilization sponsor = CFG.core.getCiv(sponsorCivID);
+        Civilization target = CFG.core.getCiv(targetCivID);
+        if (proxy.getNumOfProvs() <= 0 || target.getNumOfProvs() <= 0 || sponsor.getNumOfProvs() <= 0) return false;
+        if (CFG.core.getCivsAtWar(proxyCivID, targetCivID)) return false;
+        if (CFG.core.isAlly(proxyCivID, targetCivID)) return false;
+        if (proxy.isHatedCiv(sponsorCivID) || sponsor.isHatedCiv(proxyCivID)) return false;
+        if (proxy.getCivDiploGD().getIsEmbassyClosed(sponsorCivID)) return false;
+        if (CFG.core.getCivRelationOfCivB(proxyCivID, sponsorCivID) < GameValues.gvAiDeclareWar.PROXY_WAR_MIN_RELATION_TO_SPONSOR) return false;
+        if (proxy.isFriendlyCiv(targetCivID) >= 0) return false;
+        if (CFG.core.getCivTruce(proxyCivID, targetCivID) > 0) return false;
+        if (CFG.core.getCivNonAggressionPact(proxyCivID, targetCivID) > 0) return false;
+        if (CFG.core.getGuarantee(proxyCivID, targetCivID) > 0 || CFG.core.getGuarantee(targetCivID, proxyCivID) > 0) return false;
+        if (!CFG.core.canDeclareWar_TribalColonize_NeedsToBorder(proxyCivID, targetCivID)) return false;
+        return offeredGold >= proxyWarGoldRequired(proxyCivID, targetCivID);
+    }
+
+    /**
+     * Big-country proxy war: sponsor pays a third country (prefer target's
+     * neighbour / hostile rival) to declare war on the target. The sponsor
+     * stays out of the war. Returns true when a trade offer was queued.
+     */
+    public static boolean trySpawnProxyWar(int sponsorCivID, int targetCivID) {
+        if (!GameValues.gvAiDeclareWar.PROXY_WAR_ENABLED) return false;
+        if (sponsorCivID <= 0 || targetCivID <= 0 || sponsorCivID == targetCivID) return false;
+        if (sponsorCivID >= CFG.core.getCivsSize() || targetCivID >= CFG.core.getCivsSize()) return false;
+        Civilization sponsor = CFG.core.getCiv(sponsorCivID);
+        Civilization target = CFG.core.getCiv(targetCivID);
+        if (sponsor.getNumOfProvs() <= 0 || target.getNumOfProvs() <= 0) return false;
+        if (CFG.core.getCivsAtWar(sponsorCivID, targetCivID)) return false;
+        long spare = Math.max(0L, sponsor.getGold());
+        if (spare <= 0L) return false;
+        int bestProxy = -1;
+        double bestScore = -Double.MAX_VALUE;
+        long bestGold = 0L;
+        for (int i = 1; i < CFG.core.getCivsSize(); ++i) {
+            if (i == sponsorCivID || i == targetCivID) continue;
+            Civilization p = CFG.core.getCiv(i);
+            if (p.getNumOfProvs() <= 0 || p.getIsPlayer() || p.getPuppetOfCiv() != i) continue;
+            if (CFG.core.getCivsAtWar(i, sponsorCivID)) continue;
+            long gold = proxyWarGoldRequired(i, targetCivID);
+            if (gold > spare) continue;
+            if (!willAcceptProxyWarOffer(i, sponsorCivID, targetCivID, gold)) continue;
+            double score = 0.0;
+            if (p.civNeighbors.isNeighbor(targetCivID)) score += 60.0;
+            float rel = CFG.core.getCivRelationOfCivB(i, targetCivID);
+            score += Math.max(-40.0f, -rel) * 0.75;
+            if (p.isHatedCiv(targetCivID) || target.isHatedCiv(i)) score += 30.0;
+            double ratioArmy = (double)p.getNumberOfUnits() / (double)Math.max(1L, target.getNumberOfUnits());
+            score += Math.min(50.0, ratioArmy * 50.0);
+            double ratioProv = (double)p.getNumOfProvs() / (double)Math.max(1, target.getNumOfProvs());
+            score += Math.min(25.0, ratioProv * 25.0);
+            score -= (double)gold / 2500.0;
+            if (score > bestScore) {
+                bestScore = score;
+                bestProxy = i;
+                bestGold = gold;
+            }
+        }
+        if (bestProxy < 0) return false;
+        TradeRequest_GameData tr = new TradeRequest_GameData();
+        tr.iCivLEFT = sponsorCivID;
+        tr.iCivRIGHT = bestProxy;
+        tr.listLEFT.iGold = bestGold;
+        tr.listRight.proxyWar = true;
+        tr.listRight.lDeclareWarOnCivID.add(targetCivID);
+        boolean sent = GameManager.sendTradeRequest(bestProxy, sponsorCivID, tr);
+        if (sent) {
+            CFG.aiLog("WAR", "turn=" + GameCalendar.TURNID + " civ=" + sponsorCivID + " PROXY sponsor=" + sponsorCivID + " proxy=" + bestProxy + " target=" + targetCivID + " gold=" + bestGold + " score=" + (int)bestScore);
+        }
+        return sent;
+    }
+
+    public static int declareWarLegacyEntryCount = 0;
+
     public final void diplomacyActions_DeclareWar_Old(int n) {
+        ++declareWarLegacyEntryCount;
         if (CFG.core.getCiv((int)n).civGD.declareWarCheckNextTurnID <= GameCalendar.TURNID && GameCalendar.AI_AGGRESSIVENESS > 0.0f) {
             int n2;
             if (CFG.core.getCiv(CFG.core.getCiv(n).getPuppetOfCiv()).getIsPlayer() && CFG.core.getCiv(CFG.core.getCiv(n).getPuppetOfCiv()).getNumOfProvs() > 0 && (n2 = CFG.core.getPlayerIDbyCivID(CFG.core.getCiv(n).getPuppetOfCiv())) >= 0 && !CFG.core.getPlayer((int)n2).playerGD.VASSALS_CAN_DECLARE_WARS) {
@@ -1370,6 +1108,7 @@ public class AIPlaystyle {
                     }
                     if (!arrayList.isEmpty()) {
                         boolean bl2 = false;
+                        boolean rankSuppressed = false;
                         if (!CFG.core.getCiv((int)n).civGD.coloniesFounded.isEmpty() && CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).CAN_BECOME_CIVILIZED < 0) {
                             ArrayList<Integer> arrayList2 = new ArrayList<Integer>();
                             for (n3 = 0; n3 < arrayList.size(); ++n3) {
@@ -1397,6 +1136,16 @@ public class AIPlaystyle {
                                 if (!(((Float)arrayList3.get(n10)).floatValue() < ((Float)arrayList3.get(n9)).floatValue())) continue;
                                 n10 = n9;
                             }
+                            int tTargetCivID = (Integer)arrayList.get(n10);
+                            float rankDiv = rankWarChanceDivisor(n, tTargetCivID);
+                            rankSuppressed = rankDiv > 1.0f && isRankWarSuppressed(n, tTargetCivID, CFG.oR.nextFloat());
+                            if (rankSuppressed) {
+                                boolean proxySent = trySpawnProxyWar(n, tTargetCivID);
+                                CFG.aiLog("WAR", "turn=" + GameCalendar.TURNID + " civ=" + n + " RANK_AVOID target=" + tTargetCivID
+                                        + " rank=" + CFG.core.getCiv(n).getRankPos() + " targetRank=" + CFG.core.getCiv(tTargetCivID).getRankPos()
+                                        + " divisor=" + String.format(java.util.Locale.US, "%.2f", rankDiv)
+                                        + " relation=" + CFG.core.getCivRelationOfCivB(n, tTargetCivID) + " proxy=" + proxySent);
+                            } else {
                             long n9_budgets = this.diplomacyActions_DeclareWar_Budgets(n, false);
                             long n11 = this.diplomacyActions_DeclareWar_Budgets((Integer)arrayList.get(n10), true);
                             if ((float)n9_budgets > (float)n11 * GameValues.gvAiDeclareWar.WAR_PREPARATION_MIN_BUDGET_RATIO) {
@@ -1437,8 +1186,9 @@ public class AIPlaystyle {
                                     GameManager.sendDefensivePactProposal((Integer)arrayList.get(n10), n, GameValues.gvAiDeclareWar.COALITION_DEFENSIVE_PACT_TURNS);
                                 }
                             }
+                            }
                         }
-                        CFG.core.getCiv((int)n).civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + (int)(((float)(GameValues.gvAiDeclareWar.BASE_WAR_CHECK_DELAY_TURNS + CFG.core.getCiv((Integer)arrayList.get(CFG.oR.nextInt(arrayList.size()))).getNumOfProvs() + CFG.oR.nextInt(GameValues.gvAiDeclareWar.WAR_CHECK_DELAY_RANDOM_TURNS_AFTER_PREPARATION)) + (float)CFG.oR.nextInt(CFG.oAI.NUM_OF_CIVS_IN_THE_GAME + 1) / GameValues.gvAiDeclareWar.WAR_CHECK_CIV_COUNT_RANDOM_DIVISOR_2) / Math.max(0.01f, GameCalendar.AI_AGGRESSIVENESS));
+                        CFG.core.getCiv((int)n).civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + (int)(((float)(GameValues.gvAiDeclareWar.BASE_WAR_CHECK_DELAY_TURNS + (rankSuppressed ? GameValues.gvAiDeclareWar.RANK_AVOID_RETRY_EXTRA_TURNS : 0) + CFG.core.getCiv((Integer)arrayList.get(CFG.oR.nextInt(arrayList.size()))).getNumOfProvs() + CFG.oR.nextInt(GameValues.gvAiDeclareWar.WAR_CHECK_DELAY_RANDOM_TURNS_AFTER_PREPARATION)) + (float)CFG.oR.nextInt(CFG.oAI.NUM_OF_CIVS_IN_THE_GAME + 1) / GameValues.gvAiDeclareWar.WAR_CHECK_CIV_COUNT_RANDOM_DIVISOR_2) / Math.max(0.01f, GameCalendar.AI_AGGRESSIVENESS));
                     } else {
                         CFG.core.getCiv((int)n).civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + (int)(((float)(GameValues.gvAiDeclareWar.BASE_WAR_CHECK_DELAY_TURNS + CFG.oR.nextInt(GameValues.gvAiDeclareWar.WAR_CHECK_DELAY_RANDOM_TURNS)) + (float)CFG.oR.nextInt(CFG.oAI.NUM_OF_CIVS_IN_THE_GAME + 1) / GameValues.gvAiDeclareWar.WAR_CHECK_CIV_COUNT_RANDOM_DIVISOR_2) / Math.max(0.01f, GameCalendar.AI_AGGRESSIVENESS));
                     }
@@ -3228,6 +2978,14 @@ public class AIPlaystyle {
     public final void moveAtWar(int n) {
         Civilization civilization = CFG.core.getCiv(n);
         try {
+            // Sea invasions/missions are resolved before land orders so an
+            // ongoing land war does not consume all movement points and starve
+            // the overseas front.
+            if (GameValues.gvAiWar.USE_NEW_NAVAL_INVASION) {
+                this.moveAtWar_AtSea_New(n);
+            } else {
+                this.moveAtWar_AtSea(n);
+            }
             block100: {
                 int n2;
                 int n3;
@@ -3634,11 +3392,6 @@ public class AIPlaystyle {
             }
             this.moveAtWar_AtSeaBorderRetry(n);
             this.moveAtWar_EnemyProvinceFallback(n);
-            if (GameValues.gvAiWar.USE_NEW_NAVAL_INVASION) {
-                this.moveAtWar_AtSea_New(n);
-            } else {
-                this.moveAtWar_AtSea(n);
-            }
         }
         catch (Exception exception) {
             CFG.exceptionStack(exception);
@@ -3766,6 +3519,15 @@ public class AIPlaystyle {
         return n2;
     }
 
+    private boolean hasExistingOrBuildablePort(int nCivID) {
+        Civilization civ = CFG.core.getCiv(nCivID);
+        if (civ.getSeaAccess_PortProvinces_Size() > 0) return true;
+        for (int i = civ.getSeaAccess_Provinces_Size() - 1; i >= 0; --i) {
+            if (BuildingsManager.canBuildPort(civ.getSeaAccessProvinces().get(i))) return true;
+        }
+        return false;
+    }
+
     public final void moveAtWar_AtSea_New(int n) {
         block29: {
             int n2;
@@ -3789,9 +3551,7 @@ public class AIPlaystyle {
                 if ((float)n7 >= Math.max(1.0f, (float)civilization.getNumOfProvs() / 10.0f)) {
                     return;
                 }
-                if (civilization.getBordersWithEnemy() != 0) break block29;
-                boolean bl = BuildingsManager.canBuildPort(civilization.getProvID(0));
-                if (civilization.getSeaAccess_PortProvinces_Size() == 0 && !bl) {
+                if (!this.hasExistingOrBuildablePort(n)) {
                     return;
                 }
                 if (civilization.getSeaAccess() <= 0) break block29;
@@ -3809,7 +3569,7 @@ public class AIPlaystyle {
                     arrayList3.add(new ArrayList());
                     arrayList4.add(new ArrayList());
                 }
-                if (!bl) {
+                if (civilization.getSeaAccess_PortProvinces_Size() > 0) {
                     for (n6 = civilization.getSeaAccess_PortProvinces_Size() - 1; n6 >= 0; --n6) {
                         for (n2 = 0; n2 < CFG.core.getProv(civilization.getSeaAccess_PortProvinces().get(n6)).getNeighSeaProvincesSize(); ++n2) {
                             CFG.basinSet(arrayList2, CFG.core.getProv(CFG.core.getProv(civilization.getSeaAccess_PortProvinces().get(n6)).getNeighSeaProvinces(n2)).getBasinID(), true);
@@ -3917,17 +3677,17 @@ public class AIPlaystyle {
             }
             int n6 = -1;
             float f = -1.0f;
-            long n7 = 0L;
-            if (CFG.core.getCiv(n).getGold() > (long)(GameValues.gvArmyRecruit.COST_OF_RECRUIT_ARMY_GOLD_PER_UNIT * CFG.MIN_ARMY_REQUIRED_TO_ATTACK * 2)) {
-                n7 = CFG.core.getCiv(n).getGold() / (long)GameValues.gvArmyRecruit.COST_OF_RECRUIT_ARMY_GOLD_PER_UNIT;
-            }
+            long n7 = Math.max(0L, CFG.core.getCiv(n).getGold()) / Math.max(1L, (long)GameValues.gvArmyRecruit.COST_OF_RECRUIT_ARMY_GOLD_PER_UNIT);
+            boolean hasPortProvince = CFG.core.getCiv(n).getSeaAccess_PortProvinces_Size() > 0;
             block4: for (n4 = CFG.core.getCiv(n).getSeaAccess_Provinces_Size() - 1; n4 >= 0; --n4) {
-                if (CFG.core.getProv(CFG.core.getCiv(n).getSeaAccessProvinces().get(n4)).isOccupied() && GameCalendar.TURNID % GameValues.gvAiWar.NAVAL_INVASION_FROM_OCCUPIED_ONLY_EVERY_X_TURNS != 0) continue;
-                for (n3 = 0; n3 < CFG.core.getProv(CFG.core.getCiv(n).getSeaAccessProvinces().get(n4)).getNeighSeaProvincesSize(); ++n3) {
+                int srcProvID = CFG.core.getCiv(n).getSeaAccessProvinces().get(n4);
+                if (hasPortProvince && CFG.core.getProv(srcProvID).getLvlOfPort() <= 0) continue;
+                if (CFG.core.getProv(srcProvID).isOccupied() && GameCalendar.TURNID % GameValues.gvAiWar.NAVAL_INVASION_FROM_OCCUPIED_ONLY_EVERY_X_TURNS != 0) continue;
+                for (n3 = 0; n3 < CFG.core.getProv(srcProvID).getNeighSeaProvincesSize(); ++n3) {
                     float f2;
-                    if (!CFG.basinGet(arrayList, CFG.core.getProv(CFG.core.getProv(CFG.core.getCiv(n).getSeaAccessProvinces().get(n4)).getNeighSeaProvinces(n3)).getBasinID())) continue;
-                    if (CFG.core.getCiv(n).getCivRegion(CFG.core.getProv(CFG.core.getCiv(n).getSeaAccessProvinces().get(n4)).getCivRegionID()).checkRegionBordersWithEnemy(n) || !((f2 = this.moveAtWar_AtSea_FromProvinceID_Score_New(n, CFG.core.getCiv(n).getSeaAccessProvinces().get(n4), n2, false, n7)) > f)) continue block4;
-                    n6 = CFG.core.getCiv(n).getSeaAccessProvinces().get(n4);
+                    if (!CFG.basinGet(arrayList, CFG.core.getProv(CFG.core.getProv(srcProvID).getNeighSeaProvinces(n3)).getBasinID())) continue;
+                    if (CFG.core.getCiv(n).getCivRegion(CFG.core.getProv(srcProvID).getCivRegionID()).checkRegionBordersWithEnemy(n) || !((f2 = this.moveAtWar_AtSea_FromProvinceID_Score_New(n, srcProvID, n2, false, n7)) > f)) continue block4;
+                    n6 = srcProvID;
                     f = f2;
                     continue block4;
                 }
@@ -3979,18 +3739,13 @@ public class AIPlaystyle {
             if (GameCalendar.TURNID <= civilization.civGD.iNextPossibleNavalInvasionTurnID) {
                 return;
             }
-            if (civilization.getBordersWithEnemy() == 0 && n2 > 0) {
-                return;
-            }
             if ((float)n2 >= Math.max(1.0f, (float)civilization.getNumOfProvs() / 10.0f)) {
                 return;
             }
-            if (civilization.getBordersWithEnemy() == 0) {
-                boolean bl = BuildingsManager.canBuildPort(civilization.getProvID(0));
-                if (civilization.getSeaAccess_PortProvinces_Size() == 0 && !bl) {
-                    return;
-                }
-                if (civilization.getSeaAccess() > 0) {
+            if (!this.hasExistingOrBuildablePort(n)) {
+                return;
+            }
+            if (civilization.getSeaAccess() > 0) {
                     int n3;
                     ArrayList<Integer> arrayList = new ArrayList<Integer>();
                     for (n3 = civilization.isAtWarWithCivs.size() - 1; n3 >= 0; --n3) {
@@ -4010,7 +3765,7 @@ public class AIPlaystyle {
                             arrayList3.add(new ArrayList());
                             arrayList4.add(new ArrayList());
                         }
-                        if (!bl) {
+                        if (civilization.getSeaAccess_PortProvinces_Size() > 0) {
                             for (n7 = civilization.getSeaAccess_PortProvinces_Size() - 1; n7 >= 0; --n7) {
                                 for (n3 = 0; n3 < CFG.core.getProv(civilization.getSeaAccess_PortProvinces().get(n7)).getNeighSeaProvincesSize(); ++n3) {
                                     CFG.basinSet(arrayList2, CFG.core.getProv(CFG.core.getProv(civilization.getSeaAccess_PortProvinces().get(n7)).getNeighSeaProvinces(n3)).getBasinID(), true);
@@ -4074,7 +3829,6 @@ public class AIPlaystyle {
                         }
                     }
                 }
-            }
         }
     }
 
@@ -4091,13 +3845,16 @@ public class AIPlaystyle {
         }
         int n6 = -1;
         float f = -1.0f;
-        long n7 = CFG.core.getCiv(n).getGold() > (long)GameValues.gvArmyRecruit.COST_OF_RECRUIT_ARMY_GOLD_PER_UNIT ? CFG.core.getCiv(n).getGold() / (long)GameValues.gvArmyRecruit.COST_OF_RECRUIT_ARMY_GOLD_PER_UNIT : 0L;
+        long n7 = Math.max(0L, CFG.core.getCiv(n).getGold()) / Math.max(1L, (long)GameValues.gvArmyRecruit.COST_OF_RECRUIT_ARMY_GOLD_PER_UNIT);
+        boolean hasPortProvince = CFG.core.getCiv(n).getSeaAccess_PortProvinces_Size() > 0;
         block2: for (n4 = CFG.core.getCiv(n).getSeaAccess_Provinces_Size() - 1; n4 >= 0; --n4) {
-            for (n3 = 0; n3 < CFG.core.getProv(CFG.core.getCiv(n).getSeaAccessProvinces().get(n4)).getNeighSeaProvincesSize(); ++n3) {
+            int srcProvID = CFG.core.getCiv(n).getSeaAccessProvinces().get(n4);
+            if (hasPortProvince && CFG.core.getProv(srcProvID).getLvlOfPort() <= 0) continue;
+            for (n3 = 0; n3 < CFG.core.getProv(srcProvID).getNeighSeaProvincesSize(); ++n3) {
                 float f2;
-                if (!CFG.basinGet(arrayList, CFG.core.getProv(CFG.core.getProv(CFG.core.getCiv(n).getSeaAccessProvinces().get(n4)).getNeighSeaProvinces(n3)).getBasinID())) continue;
-                if (CFG.core.getCiv(n).getCivRegion(CFG.core.getProv(CFG.core.getCiv(n).getSeaAccessProvinces().get(n4)).getCivRegionID()).checkRegionBordersWithEnemy(n) || !((f2 = this.moveAtWar_AtSea_FromProvinceID_Score(n, CFG.core.getCiv(n).getSeaAccessProvinces().get(n4), n2, false, n7)) > f)) continue block2;
-                n6 = CFG.core.getCiv(n).getSeaAccessProvinces().get(n4);
+                if (!CFG.basinGet(arrayList, CFG.core.getProv(CFG.core.getProv(srcProvID).getNeighSeaProvinces(n3)).getBasinID())) continue;
+                if (CFG.core.getCiv(n).getCivRegion(CFG.core.getProv(srcProvID).getCivRegionID()).checkRegionBordersWithEnemy(n) || !((f2 = this.moveAtWar_AtSea_FromProvinceID_Score(n, srcProvID, n2, false, n7)) > f)) continue block2;
+                n6 = srcProvID;
                 f = f2;
                 continue block2;
             }
@@ -5402,13 +5159,23 @@ public class AIPlaystyle {
         civ.iMilitaryUpkeep_Total = totalUpkeep;
         civ.iMilitaryUpkeep_PERC = civ.iBudget <= 0L && civ.getNumberOfUnits() > 0L ? 100.0f : Math.max(0.0f, (float)totalUpkeep / (float)civ.iBudget);
         if (!isAtWar && civ.getNumberOfUnits() > 0L) {
-            long baseUpkeep = (long)((float)civ.getNumberOfUnits() * CFG.gameAges.getAge_MilitaryUpkeep(GameCalendar.CURRENT_AGEID) * GameCalendar.GAME_SPEED);
-            float peaceBudget = civ.iBudget > 0L ? (float)baseUpkeep / (float)civ.iBudget : 0.0f;
-            float minSpending = civ.civGD.civPers.MIN_MILITARY_SPENDINGS;
-            if (peaceBudget > minSpending + 0.1f) {
-                civ.iMilitaryUpkeep_PERC = Math.max(civ.iMilitaryUpkeep_PERC, peaceBudget);
-            }
+            float baseUpkeep = (float)civ.getNumberOfUnits() * CFG.gameAges.getAge_MilitaryUpkeep(GameCalendar.CURRENT_AGEID) * GameCalendar.GAME_SPEED;
+            float peaceBudget = civ.iBudget > 0L ? baseUpkeep / (float)civ.iBudget : 100.0f;
+            civ.iMilitaryUpkeep_PERC = Math.max(civ.iMilitaryUpkeep_PERC, peaceBudget);
         }
+    }
+
+    /** Total units a peaceful civ may keep within the target military budget. */
+    public static long getPeaceTargetUnits(int nCivID, float targetMilitarySpending) {
+        Civilization civ = CFG.core.getCiv(nCivID);
+        if (civ.iBudget <= 0L || targetMilitarySpending <= 0.0f) {
+            return 0L;
+        }
+        double perUnit = (double)CFG.gameAges.getAge_MilitaryUpkeep(GameCalendar.CURRENT_AGEID) * (double)GameCalendar.GAME_SPEED;
+        if (perUnit <= 0.0) {
+            return Long.MAX_VALUE;
+        }
+        return Math.max(0L, (long)Math.floor((double)civ.iBudget * (double)targetMilitarySpending / perUnit));
     }
 
     public long build_GetMoney(int n) {
@@ -6238,6 +6005,13 @@ public class AIPlaystyle {
                     case TRADE_REQUEST: {
                         if (CFG.SANDBOX_MODE) {
                             message.onAccept(n);
+                        } else if (message.tradeRequest.listRight.proxyWar && message.tradeRequest.listRight.lDeclareWarOnCivID.size() > 0) {
+                            int targetCivID = message.tradeRequest.listRight.lDeclareWarOnCivID.get(0);
+                            if (AIPlaystyle.willAcceptProxyWarOffer(n, message.fromCivID, targetCivID, message.tradeRequest.listLEFT.iGold)) {
+                                message.onAccept(n);
+                            } else {
+                                message.onDecline(n);
+                            }
                         } else if (message.tradeRequest.listRight.lDeclareWarOnCivID.size() > 0) {
                             int targetCivID = message.tradeRequest.listRight.lDeclareWarOnCivID.get(0);
                             if (message.tradeRequest.listLEFT.iGold == GameValues.gvTrade.DECLARE_WAR_MAGIC_NUM_ALWAYS_ACCEPT) {
@@ -7507,12 +7281,12 @@ public class AIPlaystyle {
             float triggerMultiplier = forcedPeace ? 1.0f : 1.1f;
             int disbandTrigger = atWar ? spendingsOnArmy : Math.max(spendingsOnArmy + 1, (int)Math.ceil((double)((float)CFG.core.getCiv((int)nCivID).iBudget * militarySpendTarget * triggerMultiplier)));
             int budgetForArmyisOver = (int)Math.abs((float)CFG.core.getCiv((int)nCivID).iBudget * militarySpendTarget - (float)CFG.core.getCiv((int)nCivID).iBudget * CFG.core.getCiv((int)nCivID).iMilitaryUpkeep_PERC);
-            if (CFG.core.getCiv((int)nCivID).iMilitaryUpkeep_Total > disbandTrigger) {
+            if (CFG.core.getCiv((int)nCivID).iMilitaryUpkeep_Total > disbandTrigger || this.isPeaceArmyAboveDisbandTarget(nCivID)) {
                 if (logDisband) {
                     CFG.LOG("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " DISBAND upkeep=" + civLog.iMilitaryUpkeep_Total + " trigger=" + disbandTrigger + " budget=" + civLog.iBudget + " spendTarget=" + militarySpendTarget + " forced=" + forcedPeace + " peaceForce=" + peaceForce + " movem=" + civLog.getMovemPoints());
                 }
                 if (forcedPeace || peaceForce) {
-                    this.armyOverBudget_Disband_ForcedPeace(nCivID, Math.max(1, (int)Math.ceil((float)CFG.core.getCiv((int)nCivID).iMilitaryUpkeep_Total - (float)CFG.core.getCiv((int)nCivID).iBudget * militarySpendTarget)));
+                    this.armyOverBudget_Disband_ForcedPeace(nCivID, militarySpendTarget);
                     return;
                 }
                 int i;
@@ -7586,64 +7360,99 @@ public class AIPlaystyle {
         }
     }
 
-    private void armyOverBudget_Disband_ForcedPeace(int nCivID, int budgetOver) {
+    private void armyOverBudget_Disband_ForcedPeace(int nCivID, float targetMilitarySpending) {
         Civilization civ = CFG.core.getCiv(nCivID);
-        ArrayList<AI_ArmyUpkeep> armies = new ArrayList<AI_ArmyUpkeep>();
+        float targetSpend = Math.max(0.0f, targetMilitarySpending);
+        long targetCost = civ.iBudget > 0L ? Math.max(0L, (long)Math.ceil((double)civ.iBudget * (double)targetSpend)) : 0L;
+        long targetUnits = getPeaceTargetUnits(nCivID, targetSpend);
+        ArrayList<Integer> provinces = new ArrayList<Integer>();
         // Scan the civ's provinces directly: armiesPosition is a per-turn AI cache
         // and was empty in some turns, which made the forced disband silently do
         // nothing despite an over-budget army.
         for (int i = 0; i < civ.getNumOfProvs(); ++i) {
             int provID = civ.getProvID(i);
             if (CFG.core.getProv(provID).getArmyCivID1(nCivID) <= 0L) continue;
-            armies.add(new AI_ArmyUpkeep(nCivID, provID));
+            if (!provinces.contains(provID)) provinces.add(provID);
         }
         for (int i = 0; i < civ.getArmyInAnotherProvinceSize(); ++i) {
             int provID = civ.getArmyInAnotherProviP(i);
-            boolean duplicate = false;
-            for (int k = 0; k < armies.size(); ++k) {
-                if (armies.get(k).iProvinceID == provID) {
-                    duplicate = true;
-                    break;
-                }
-            }
-            if (!duplicate) armies.add(new AI_ArmyUpkeep(nCivID, provID));
+            if (provID < 0 || CFG.core.getProv(provID).getArmyCivID1(nCivID) <= 0L) continue;
+            if (!provinces.contains(provID)) provinces.add(provID);
         }
-        for (int i = armies.size() - 1; i >= 0; --i) {
-            if (armies.get(i).iCost > 0 && CFG.core.getProv(armies.get(i).iProvinceID).getArmyCivID1(nCivID) > 0L) continue;
-            armies.remove(i);
-        }
-        long remaining = Math.max(1, budgetOver);
         long totalDisbanded = 0L;
         int provincesTouched = 0;
-        while (remaining > 0L && !armies.isEmpty()) {
-            int bestID = 0;
-            for (int i = 1; i < armies.size(); ++i) {
-                if (armies.get(bestID).iCost >= armies.get(i).iCost) continue;
-                bestID = i;
+        int guard = 0;
+        while (!provinces.isEmpty() && ++guard <= 4096) {
+            long totalUnitsNow = 0L;
+            long currentUpkeep = CFG.gameUpdate.getMilitaryUpkeep_Total(nCivID);
+            long bestArmy = 0L;
+            int bestIdx = -1;
+            float bestPerUnit = -1.0f;
+            for (int i = provinces.size() - 1; i >= 0; --i) {
+                int provID = provinces.get(i);
+                long army = CFG.core.getProv(provID).getArmyCivID1(nCivID);
+                if (army <= 0L) {
+                    provinces.remove(i);
+                    continue;
+                }
+                totalUnitsNow += army;
+                float cost = CFG.gameUpdate.getMilitaryUpkeepP(provID, army, nCivID);
+                float perUnit = cost / (float)army;
+                if (perUnit < 0.0f) perUnit = 0.0f;
+                if (bestIdx < 0 || perUnit > bestPerUnit) {
+                    bestIdx = i;
+                    bestPerUnit = perUnit;
+                    bestArmy = army;
+                }
             }
-            AI_ArmyUpkeep best = armies.get(bestID);
-            float costPerUnit = CFG.gameUpdate.getMilitaryUpkeepP(best.iProvinceID, 1000, nCivID) / 1000.0f * 1.05f;
-            long available = CFG.core.getProv(best.iProvinceID).getArmyCivID1(nCivID);
-            if (costPerUnit <= 0.0f || available <= 0L) {
-                armies.remove(bestID);
-                continue;
+            if (bestIdx < 0) break;
+            boolean overUnits = civ.iBudget > 0L && totalUnitsNow > targetUnits;
+            boolean overCost = currentUpkeep > targetCost;
+            if (!overUnits && !overCost) break;
+            int bestProvID = provinces.get(bestIdx);
+            long toRemove = 0L;
+            if (overUnits) {
+                toRemove = Math.min(bestArmy, totalUnitsNow - targetUnits);
             }
-            long toDisband = Math.min(available, Math.max(1L, (long)Math.ceil((double)((float)remaining / costPerUnit))));
-            CFG.gameAction.disbandArmy(best.iProvinceID, toDisband, nCivID, true);
-            long removed = available - CFG.core.getProv(best.iProvinceID).getArmyCivID1(nCivID);
+            if (overCost) {
+                float provCost = CFG.gameUpdate.getMilitaryUpkeepP(bestProvID, bestArmy, nCivID);
+                long kCost;
+                float costAfterAll = (float)currentUpkeep - provCost;
+                if (costAfterAll > (float)targetCost) {
+                    kCost = bestArmy;
+                } else {
+                    long lo = 1L;
+                    long hi = bestArmy;
+                    while (lo < hi) {
+                        long mid = (lo + hi) >>> 1;
+                        float provAfter = CFG.gameUpdate.getMilitaryUpkeepP(bestProvID, bestArmy - mid, nCivID);
+                        if (costAfterAll + provAfter <= (float)targetCost) {
+                            hi = mid;
+                        } else {
+                            lo = mid + 1L;
+                        }
+                    }
+                    kCost = lo;
+                }
+                if (kCost > toRemove) toRemove = kCost;
+            }
+            if (toRemove <= 0L) break;
+            if (toRemove > bestArmy) toRemove = bestArmy;
+            CFG.gameAction.disbandArmy(bestProvID, toRemove, nCivID, true);
+            long after = CFG.core.getProv(bestProvID).getArmyCivID1(nCivID);
+            long removed = bestArmy - after;
             if (removed <= 0L) {
-                armies.remove(bestID);
+                provinces.remove(bestIdx);
                 continue;
             }
             totalDisbanded += removed;
             ++provincesTouched;
-            remaining -= (long)((float)removed * costPerUnit);
-            if (CFG.core.getProv(best.iProvinceID).getArmyCivID1(nCivID) <= 0L) {
-                armies.remove(bestID);
-            }
+            if (after <= 0L) provinces.remove(bestIdx);
         }
+        this.updateMilitarySpending(nCivID);
+        long remaining = Math.max(0L, CFG.gameUpdate.getMilitaryUpkeep_Total(nCivID) - targetCost);
         if ((CFG.DEBUG_LOG_AI || CFG.LOGs) && (totalDisbanded > 0L || remaining > 0L)) {
-            CFG.LOG("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " FORCED DISBAND units=" + totalDisbanded + " provinces=" + provincesTouched + " remainingOverTarget=" + remaining + " armiesAvail=" + armies.size() + " movem=" + civ.getMovemPoints());
+            CFG.LOG("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " FORCED DISBAND units=" + totalDisbanded + " provinces=" + provincesTouched + " remainingOverTarget=" + remaining + " armiesAvail=" + provinces.size() + " targetUnits=" + targetUnits + " unitsNow=" + civ.getNumberOfUnits() + " movem=" + civ.getMovemPoints());
         }
     }
 
@@ -7832,6 +7641,10 @@ public class AIPlaystyle {
             return 2;
         }
         Civilization civ = CFG.core.getCiv(nCivID);
+        if (tradeRequest.listRight.proxyWar && tradeRequest.listRight.lDeclareWarOnCivID.size() > 0) {
+            int targetCivID = tradeRequest.listRight.lDeclareWarOnCivID.get(0);
+            return AIPlaystyle.willAcceptProxyWarOffer(nCivID, fromCivID, targetCivID, tradeRequest.listLEFT.iGold) ? 2 : -1;
+        }
         if (tradeRequest.listRight.lDeclareWarOnCivID.size() > 0) {
             int targetCivID = tradeRequest.listRight.lDeclareWarOnCivID.get(0);
             if (tradeRequest.listLEFT.iGold == GameValues.gvTrade.DECLARE_WAR_MAGIC_NUM_ALWAYS_ACCEPT) {

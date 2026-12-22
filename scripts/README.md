@@ -55,6 +55,24 @@ existing war, and a `setProviPoint` grid-vs-linear parity sample.
 - **Outputs:** `logs/runs/<ts>_alliance/{run.json,summary.md,game.log,selftest.jsonl}`.
 - **Unit tests:** `scripts/test_verify_alliance_call.py` (fixtures for pass, failed
   check, missing done/header, error record, empty records → `ERR_ALLIANCE_NO_RECORDS`).
+
+## `verify_ai_fixes.py` — AI war / peace / sea invasion selftest
+
+Launches the game with `-Daoh2.bench.enabled=1 -Daoh2.selftest=ai_fixes`
+(`TurnBench.tryAiFixesSelftest`): loads Earth14K 1440 and exercises:
+
+- **Checks (8 + static source check):** `rank_avoid_divisors` (diff 0–1 `/3`,
+  2–3 `/2`, 4–8 `/1.4`, >8 `/1`, non-big `/1`, relation erosion at -100),
+  `rank_avoid_suppression_roll`, `legacy_declare_war_dispatch`,
+  `proxy_war_offer_created` (and `gold=0` rejection),
+  `proxy_war_proxy_declares_sponsor_stays_out`,
+  `sea_invasion_land_border_low_gold_mission`, `sea_invasion_poor_sends_army`,
+  `peace_disband_to_military_target`; plus source check `source_new_declare_war_removed`.
+- **Exit codes:** `0` MATCH, `1` FAIL (`ERR_AI_FIXES_*`), `2` setup
+  (`ERR_AI_FIXES_BUILD_FAIL`, `ERR_AI_FIXES_NO_JAR`).
+- **Outputs:** `logs/runs/<ts>_ai_fixes/{run.json,summary.md,game.log,selftest.jsonl}`.
+- **Unit tests:** `scripts/test_verify_ai_fixes.py` (pass/failed check/missing
+  done/error/empty/missing header/done failed/source check).
 - **Exit codes:** `0` MATCH / BASELINE_CAPTURED, `1` FAIL / DRIFT (budget, regression,
   anti-cheat `ERR_BENCH_FAKE_TURNS`, seed `ERR_BENCH_SEED`), `2` setup
   (`ERR_BENCH_NO_JAR`, `ERR_BENCH_BUILD_FAIL`, `ERR_BENCH_NO_APK`,
