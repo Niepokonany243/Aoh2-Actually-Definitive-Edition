@@ -130,3 +130,23 @@ run: `Actions.turnOrders_main` ~232 ms (`ai.moveAtWar` ~153 ms),
 parallel/algorithmic work inside `moveAtWar` (repeated `isMovingUnitsToProvID`
 scans), per-turn primitive relation matrix for `buildAI_Data`, `updateNumberOfUnits`
 incremental counter, and `turnMoves.loop2` dynamic-min-army/pop lookups.
+
+## 7. Session-5 allocation profile (JFR) and long-run stutter
+
+A 30-turn total-war bench with `-Xmx4G` showed heap after GC stable at ~350 MB
+(no live leak) but ~46–53 MB allocated per turn (median), a GC every ~11 turns
+costing 13–17 ms, and `ai.moveAtWar` growing 155 ms → 217 ms as move groups grow.
+
+JFR (`-XX:StartFlightRecording=settings=profile`, `jfr print --events
+jdk.ObjectAllocationSample`) ranked the game allocation sites. Per-turn ones:
+
+| Site | Before | Fix | After |
+|---|---|---|---|
+| `Civilization.getRelationD` (`ConcurrentHashMap<Integer,Float>` get) | 276 MB boxed `Integer` | shared growable `Integer[]` key cache for get/put | no per-call boxing |
+| `Civilization_Region.buildDrawData` spline sampling | 89 MB `Vector2` | thread-local `float[]` scratch (`TEXT_POINTS_*`, `PATH_POINTS_*`) | no per-point objects |
+| `Civilization_Region.buildDrawData` text metrics | `GlyphLayout` + String/char[] per character | thread-local reused `GlyphLayout` + one-char `CharSequence` | no per-char objects |
+
+Measured 30-turn result after the fixes: `heapDeltaMB` median ~28–41 MB/turn
+(~25–40% less churn), 2 GCs / ~40 ms total, heap stable. The 5-turn gate still
+MATCHes (p50 572 ms, ratio 1.12). Remaining growth is `moveAtWar` work as wars
+mature (more front-line provinces and move groups), not a memory leak.

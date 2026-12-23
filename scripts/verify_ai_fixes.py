@@ -40,7 +40,9 @@ EXPECTED_CHECKS = [
     ("sea_invasion_poor_sends_army", 1),
     ("peace_disband_to_military_target", 1),
     ("multi_attacker_survivors_kept", 1),
+    ("peace_ends_war_and_cleans_war_object", 1),
     ("click_hold_window", 1),
+    ("input_selection_reset_after_turn", 1),
 ]
 EXPECTED_TOTAL = sum(n for _, n in EXPECTED_CHECKS)
 
@@ -83,6 +85,26 @@ def source_checks(root=ROOT):
                  "reality": "elements=%d targets=%d duplicates=%s inRange=%s noRemovedKeys=%s"
                             % (element_count, len(text_targets), duplicates, in_range, no_removed_keys),
                  "verdict": "MATCH" if options_ok else "FAIL"})
+
+    # Auto peace is gone and a new turn clears stale selection state.
+    ai_main = root / "output/age/of/civilizations2/jakowski/lukasz/AI/AI.java"
+    action = root / "output/age/of/civilizations2/jakowski/lukasz/GameAction.java"
+    try:
+        ai_main_text = ai_main.read_text(encoding="utf-8", errors="replace")
+        action_text = action.read_text(encoding="utf-8", errors="replace")
+    except OSError as exc:
+        rows.append({"check": "source_auto_peace_removed_and_input_reset",
+                     "expected": "readable sources",
+                     "reality": "ERR_AI_FIXES_SOURCE_IO %s" % exc, "verdict": "FAIL"})
+        return rows
+    no_auto_peace = ("checkWarsLookingForPeace" not in ai_main_text
+                     and "case WE_CAN_SIGN_PEACE" not in ai_text)
+    turn_reset = "resetInputSelectionState();" in action_text and "public static void resetInputSelectionState()" in action_text
+    auto_ok = no_auto_peace and turn_reset
+    rows.append({"check": "source_auto_peace_removed_and_input_reset",
+                 "expected": "no auto-peace generator/response; turn start resets selection",
+                 "reality": "noAutoPeace=%s turnReset=%s" % (no_auto_peace, turn_reset),
+                 "verdict": "MATCH" if auto_ok else "FAIL"})
     return rows
 
 

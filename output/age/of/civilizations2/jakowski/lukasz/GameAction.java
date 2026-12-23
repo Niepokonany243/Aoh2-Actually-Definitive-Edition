@@ -875,6 +875,26 @@ public class GameAction {
     }
 
     /**
+     * Clears pending map-selection UI state (army choose/regroup mode, selected
+     * armies). Called when a new turn starts: a half-finished selection from the
+     * previous turn used to swallow the first click after every turn.
+     */
+    public static void resetInputSelectionState() {
+        try {
+            CFG.core.resetChooseProvinceData_Immediately();
+        } catch (Throwable ignore) {
+        }
+        try {
+            CFG.core.resetRegroupArmy_Data();
+        } catch (Throwable ignore) {
+        }
+        try {
+            TouchManager.cMABX();
+        } catch (Throwable ignore) {
+        }
+    }
+
+    /**
      * Zero-touch selftest hook: runs one queued multi-civ move through the real
      * battle resolution (TurnBench -Daoh2.selftest=ai_fixes).
      */
@@ -3116,6 +3136,7 @@ public class GameAction {
             CFG.map.getMpC().clearDisableMovingMapRefs();
             CFG.map.getMpC().setDisableMovingMap(false);
             Touch.resetAllModes();
+            GameAction.resetInputSelectionState();
         } catch (Throwable ignore) {
         }
         try {

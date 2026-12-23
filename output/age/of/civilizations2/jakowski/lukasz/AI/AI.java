@@ -31,7 +31,6 @@ import age.of.civilizations2.jakowski.lukasz.MapA.Wonders.Wonders_Manager;
 import age.of.civilizations2.jakowski.lukasz.Menus.PeaceTreaty.Menu_PeaceTreaty;
 import age.of.civilizations2.jakowski.lukasz.Menus.Vassal.Menu_InGame_Tribute;
 import age.of.civilizations2.jakowski.lukasz.Messages.Alliance.Become.Message_BecomeVassal;
-import age.of.civilizations2.jakowski.lukasz.Messages.Truce.SignPeace.Message_WeCanSignPeace;
 import age.of.civilizations2.jakowski.lukasz.Parallel;
 import age.of.civilizations2.jakowski.lukasz.Province;
 import age.of.civilizations2.jakowski.lukasz.RegroupArmy.RegroupArmy;
@@ -100,7 +99,6 @@ public class AI {
             CFG.exceptionStack(ex);
         }
         try {
-            this.checkWarsLookingForPeace();
         }
         catch (Exception ex) {
             CFG.exceptionStack(ex);
@@ -233,66 +231,6 @@ public class AI {
 
     public final void rebuildPersonality() {
         REBUILD_PERSONALITYX = GameValues.gvAiCivPersonality.UPDATE_REBUILD_PERSONALITY_BASE + CFG.oR.nextInt(GameValues.gvAiCivPersonality.UPDATE_REBUILD_PERSONALITY_RANDOM);
-    }
-
-    /**
-     * Adds the "we can sign peace" notice only when it is not already pending.
-     * It used to be created for every war pair every turn, which grew the
-     * message boxes without bound while the world was at war.
-     */
-    private static void addPeaceMessage(int toCivID, int fromCivID) {
-        try {
-            age.of.civilizations2.jakowski.lukasz.Messages.MessageBox_GameData box = CFG.core.getCiv(toCivID).getCivDiploGD().messageBox;
-            if (box.hasMessage(age.of.civilizations2.jakowski.lukasz.Messages.MessageType.WE_CAN_SIGN_PEACE, fromCivID)) return;
-            box.addMessage(new Message_WeCanSignPeace(fromCivID));
-        } catch (Exception ex) {
-        }
-    }
-
-    public final void checkWarsLookingForPeace() {
-        try {
-            for (int i = CFG.core.getWarsSize() - 1; i >= 0; --i) {
-                int k;
-                int j;
-                War_GameData warData = CFG.core.getWar(i);
-                boolean next = false;
-
-                int currentWarScore = CFG.core.getCachedWarScore(warData);
-                
-                for (j = 0; j < warData.getDefendersSize(); ++j) {
-                    int defenderCivID = warData.getDefenderID(j).getCivID();
-                    if (currentWarScore > -100) continue;
-                    if (CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)defenderCivID).getIdeology()).REVOLUTIONARY) continue;
-                    for (k = 0; k < warData.getAggressorsSize(); ++k) {
-                        if (CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)warData.getAggressorID((int)k).getCivID()).getIdeology()).REVOLUTIONARY) continue;
-                        addPeaceMessage(warData.getAggressorID(k).getCivID(), defenderCivID);
-                    }
-                }
-                for (j = 0; j < warData.getAggressorsSize(); ++j) {
-                    int aggressorCivID = warData.getAggressorID(j).getCivID();
-                    if (currentWarScore < 100) continue;
-                    if (CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)aggressorCivID).getIdeology()).REVOLUTIONARY) continue;
-                    for (k = 0; k < warData.getDefendersSize(); ++k) {
-                        if (CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)warData.getDefenderID((int)k).getCivID()).getIdeology()).REVOLUTIONARY) continue;
-                        addPeaceMessage(warData.getDefenderID(k).getCivID(), aggressorCivID);
-                    }
-                }
-
-                // No automatic peace: wars are only ended by a treaty the
-                // player or the AI actually signs.
-                if (warData.iLastFight_InTurns <= (warData.wasAnyAttack ? GameValues.gvAiWar.STATUS_QUO_SINCE_LAST_ATTACK_TURNS : GameValues.gvAiWar.STATUS_QUO_TURNS_NO_ONE_ATTACKED) && warData.iLastTurn_ConqueredProvince >= GameCalendar.TURNID - GameValues.gvAiWar.STATUS_QUO_NO_PROGRESS) continue;
-                for (int j2 = 0; j2 < warData.getAggressorsSize(); ++j2) {
-                    if (CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)warData.getAggressorID((int)j2).getCivID()).getIdeology()).REVOLUTIONARY) continue;
-                    for (k = 0; k < warData.getDefendersSize(); ++k) {
-                        if (CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)warData.getDefenderID((int)k).getCivID()).getIdeology()).REVOLUTIONARY) continue;
-                        addPeaceMessage(warData.getDefenderID(k).getCivID(), warData.getAggressorID(j2).getCivID());
-                    }
-                }
-            }
-        }
-        catch (Exception ex) {
-            CFG.exceptionStack(ex);
-        }
     }
 
     public final void turnOrders_InvestForeign() {

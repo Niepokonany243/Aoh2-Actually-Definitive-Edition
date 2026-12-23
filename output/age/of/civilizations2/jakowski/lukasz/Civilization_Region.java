@@ -15,6 +15,85 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class Civilization_Region {
+    // Reused text-metric scratch: measuring every civ-name character used to
+    // allocate a GlyphLayout + String + char[] per character per region rebuild.
+    private static final ThreadLocal<GlyphLayout> GLYPH_SCRATCH = new ThreadLocal<GlyphLayout>() {
+        @Override
+        protected GlyphLayout initialValue() {
+            return new GlyphLayout();
+        }
+    };
+    private static final ThreadLocal<OneCharSequence> ONE_CHAR = new ThreadLocal<OneCharSequence>() {
+        @Override
+        protected OneCharSequence initialValue() {
+            return new OneCharSequence();
+        }
+    };
+    // Spline point scratch (separate per method: buildRegionPath may recurse and
+    // calls canDrawTextProperly, so the two must not share arrays).
+    private static final ThreadLocal<float[]> TEXT_POINTS_X = new ThreadLocal<float[]>() {
+        @Override
+        protected float[] initialValue() {
+            return new float[0];
+        }
+    };
+    private static final ThreadLocal<float[]> TEXT_POINTS_Y = new ThreadLocal<float[]>() {
+        @Override
+        protected float[] initialValue() {
+            return new float[0];
+        }
+    };
+    private static final ThreadLocal<float[]> PATH_POINTS_X = new ThreadLocal<float[]>() {
+        @Override
+        protected float[] initialValue() {
+            return new float[0];
+        }
+    };
+    private static final ThreadLocal<float[]> PATH_POINTS_Y = new ThreadLocal<float[]>() {
+        @Override
+        protected float[] initialValue() {
+            return new float[0];
+        }
+    };
+
+    private static float[] scratchPoints(ThreadLocal<float[]> holder, int needed) {
+        float[] arr = holder.get();
+        if (arr.length < needed) {
+            arr = new float[needed];
+            holder.set(arr);
+        }
+        return arr;
+    }
+
+    private static final class OneCharSequence implements CharSequence {
+        private char c;
+
+        OneCharSequence set(char c) {
+            this.c = c;
+            return this;
+        }
+
+        @Override
+        public int length() {
+            return 1;
+        }
+
+        @Override
+        public char charAt(int index) {
+            return this.c;
+        }
+
+        @Override
+        public CharSequence subSequence(int start, int end) {
+            return this;
+        }
+
+        @Override
+        public String toString() {
+            return String.valueOf(this.c);
+        }
+    }
+
     private int iRegionID;
     private List<Integer> lProvinces;
     private int iProvincesSize;
@@ -330,7 +409,8 @@ public class Civilization_Region {
     private final Point_XY2 canDrawTextProperly(int fromProvinceID, int toProvinceID) {
         int i;
         float acceptableWidth;
-        Vector2[] vPoints;
+        float[] vPointsX;
+        float[] vPointsY;
         int iPrecision;
         ArrayList<Point_XY2> tempPoints;
         block8: {
@@ -345,18 +425,21 @@ public class Civilization_Region {
             int extra10Y = tY + (int)Math.abs((float)(tY2 - tY) * 0.15f) * (tY > tY2 ? -1 : 1);
             int extra10Y2 = tY2 + (int)Math.abs((float)(tY2 - tY) * 0.15f) * (tY2 > tY ? -1 : 1);
             iPrecision = CFG.core.getCiv(CFG.core.getProv(fromProvinceID).getCivId()).getCivNameLength() * 10;
-            vPoints = new Vector2[iPrecision];
+            vPointsX = scratchPoints(TEXT_POINTS_X, iPrecision);
+            vPointsY = scratchPoints(TEXT_POINTS_Y, iPrecision);
             Vector[] dataSet = new Vector2[]{new Vector2(extra10X, extra10Y), new Vector2(extra10X, extra10Y), new Vector2(this.iAveragePointPosX, this.iAveragePointPosY), new Vector2(extra10X2, extra10Y2), new Vector2(extra10X2, extra10Y2)};
             CatmullRomSpline oCatmull = new CatmullRomSpline(dataSet, false);
+            Vector2 tSplinePoint = new Vector2();
             for (int i2 = 0; i2 < iPrecision; ++i2) {
-                vPoints[i2] = new Vector2();
-                oCatmull.valueAt(vPoints[i2], (float)i2 / ((float)iPrecision - 1.0f));
+                oCatmull.valueAt(tSplinePoint, (float)i2 / ((float)iPrecision - 1.0f));
+                vPointsX[i2] = tSplinePoint.x;
+                vPointsY[i2] = tSplinePoint.y;
             }
             float tempPrecisionWidth = 0.0f;
             for (int i3 = 0; i3 < iPrecision - 1; ++i3) {
-                tempPrecisionWidth += Civilization_Region.getLineWidth2((int)vPoints[i3].x, (int)vPoints[i3].y, (int)vPoints[i3 + 1].x, (int)vPoints[i3 + 1].y);
+                tempPrecisionWidth += Civilization_Region.getLineWidth2((int)vPointsX[i3], (int)vPointsY[i3], (int)vPointsX[i3 + 1], (int)vPointsY[i3 + 1]);
             }
-            tempPoints.add(new Point_XY2((int)vPoints[0].x, (int)vPoints[0].y));
+            tempPoints.add(new Point_XY2((int)vPointsX[0], (int)vPointsY[0]));
             acceptableWidth = 0.0f;
             try {
                 acceptableWidth = tempPrecisionWidth / (float)(CFG.core.getCiv(CFG.core.getProv(fromProvinceID).getCivId()).getCivNameLength() - 1);
@@ -370,9 +453,9 @@ public class Civilization_Region {
         int startPrecision = 0;
         block4: for (i = 1; i < CFG.core.getCiv(CFG.core.getProv(fromProvinceID).getCivId()).getCivNameLength(); ++i) {
             while (startPrecision < iPrecision - 1) {
-                float tempPrecisionWidth2 = Civilization_Region.getLineWidth2((int)vPoints[startPrecision].x, (int)vPoints[startPrecision].y, (int)vPoints[startPrecision + 1].x, (int)vPoints[startPrecision + 1].y);
+                float tempPrecisionWidth2 = Civilization_Region.getLineWidth2((int)vPointsX[startPrecision], (int)vPointsY[startPrecision], (int)vPointsX[startPrecision + 1], (int)vPointsY[startPrecision + 1]);
                 if (currentPointsWidth + tempPrecisionWidth2 >= acceptableWidth && currentPointsWidth <= acceptableWidth) {
-                    tempPoints.add(new Point_XY2((int)vPoints[startPrecision].x, (int)vPoints[startPrecision].y));
+                    tempPoints.add(new Point_XY2((int)vPointsX[startPrecision], (int)vPointsY[startPrecision]));
                     currentPointsWidth = acceptableWidth - (currentPointsWidth + tempPrecisionWidth2);
                     continue block4;
                 }
@@ -381,7 +464,7 @@ public class Civilization_Region {
             }
         }
         this.buildScaleOfText();
-        tempPoints.add(new Point_XY2((int)vPoints[vPoints.length - 1].x, (int)vPoints[vPoints.length - 1].y));
+        tempPoints.add(new Point_XY2((int)vPointsX[iPrecision - 1], (int)vPointsY[iPrecision - 1]));
         for (i = tempPoints.size() - 1; i >= 0; --i) {
             int nNewChosenProvinceID = CFG.core.setProviPoint(((Point_XY2)tempPoints.get(i)).getPX(), ((Point_XY2)tempPoints.get(i)).getPY());
             if (nNewChosenProvinceID < 0 || CFG.core.getProv(fromProvinceID).getCivId() == CFG.core.getProv(nNewChosenProvinceID).getCivId()) continue;
@@ -521,9 +604,10 @@ public class Civilization_Region {
                 if (civ == null || CFG.fontBorder2 == null) return;
                 for (int i = 0; i < civ.getCivNameLength(); ++i) {
                     try {
-                        GlyphLayout glyphLayout = new GlyphLayout();
+                        GlyphLayout glyphLayout = GLYPH_SCRATCH.get();
                         if (CFG.fontBorder2 != null) {
-                            String charStr = "" + civ.getCivNameCharacter(i);
+                            OneCharSequence charStr = ONE_CHAR.get();
+                            charStr.set(civ.getCivNameCharacter(i));
                             glyphLayout.setText(CFG.fontBorder2, charStr);
                             if (glyphLayout.width > (float)this.iCharMaxWidth) {
                                 this.iCharMaxWidth = (int)glyphLayout.width;
@@ -575,18 +659,21 @@ public class Civilization_Region {
                 int extra10Y = tY + (int)Math.abs((float)(tY2 - tY) * 0.15f) * (tY > tY2 ? -1 : 1);
                 int extra10Y2 = tY2 + (int)Math.abs((float)(tY2 - tY) * 0.15f) * (tY2 > tY ? -1 : 1);
                 int iPrecision = Math.max(3, CFG.core.getCiv(CFG.core.getProv(fromProvinceID).getCivId()).getCivNameLength()) * 100;
-                Vector2[] vPoints = new Vector2[iPrecision];
+                float[] vPointsX = scratchPoints(PATH_POINTS_X, iPrecision);
+                float[] vPointsY = scratchPoints(PATH_POINTS_Y, iPrecision);
                 Vector[] dataSet = new Vector2[]{new Vector2(extra10X, extra10Y), new Vector2(extra10X, extra10Y), new Vector2(this.iAveragePointPosX, this.iAveragePointPosY), new Vector2(extra10X2, extra10Y2), new Vector2(extra10X2, extra10Y2)};
                 CatmullRomSpline oCatmull = new CatmullRomSpline(dataSet, false);
+                Vector2 tSplinePoint = new Vector2();
                 for (int i2 = 0; i2 < iPrecision; ++i2) {
-                    vPoints[i2] = new Vector2();
-                    oCatmull.valueAt(vPoints[i2], (float)i2 / ((float)iPrecision - 1.0f));
+                    oCatmull.valueAt(tSplinePoint, (float)i2 / ((float)iPrecision - 1.0f));
+                    vPointsX[i2] = tSplinePoint.x;
+                    vPointsY[i2] = tSplinePoint.y;
                 }
                 float tempPrecissionWidth = 0.0f;
                 for (int i3 = 0; i3 < iPrecision - 1; ++i3) {
-                    tempPrecissionWidth += Civilization_Region.getLineWidth2((int)vPoints[i3].x, (int)vPoints[i3].y, (int)vPoints[i3 + 1].x, (int)vPoints[i3 + 1].y);
+                    tempPrecissionWidth += Civilization_Region.getLineWidth2((int)vPointsX[i3], (int)vPointsY[i3], (int)vPointsX[i3 + 1], (int)vPointsY[i3 + 1]);
                 }
-                this.lPoints.add(new Point_XY2((int)vPoints[0].x, (int)vPoints[0].y));
+                this.lPoints.add(new Point_XY2((int)vPointsX[0], (int)vPointsY[0]));
                 float acceptableWidth = 0.0f;
                 try {
                     acceptableWidth = tempPrecissionWidth / (float)(CFG.core.getCiv(CFG.core.getProv(fromProvinceID).getCivId()).getCivNameLength() - 1);
@@ -598,9 +685,9 @@ public class Civilization_Region {
                 int startPrecision = 0;
                 block37: for (i = 1; i < CFG.core.getCiv(CFG.core.getProv(fromProvinceID).getCivId()).getCivNameLength(); ++i) {
                     while (startPrecision < iPrecision - 1) {
-                        float tempPrecisionWidth = Civilization_Region.getLineWidth2((int)vPoints[startPrecision].x, (int)vPoints[startPrecision].y, (int)vPoints[startPrecision + 1].x, (int)vPoints[startPrecision + 1].y);
+                        float tempPrecisionWidth = Civilization_Region.getLineWidth2((int)vPointsX[startPrecision], (int)vPointsY[startPrecision], (int)vPointsX[startPrecision + 1], (int)vPointsY[startPrecision + 1]);
                         if (currentPointsWidth + tempPrecisionWidth >= acceptableWidth) {
-                            this.lPoints.add(new Point_XY2((int)vPoints[startPrecision].x, (int)vPoints[startPrecision].y));
+                            this.lPoints.add(new Point_XY2((int)vPointsX[startPrecision], (int)vPointsY[startPrecision]));
                             currentPointsWidth = acceptableWidth - (currentPointsWidth + tempPrecisionWidth);
                             continue block37;
                         }
@@ -608,7 +695,7 @@ public class Civilization_Region {
                         ++startPrecision;
                     }
                 }
-                this.lPoints.add(new Point_XY2((int)vPoints[vPoints.length - 1].x, (int)vPoints[vPoints.length - 1].y));
+                this.lPoints.add(new Point_XY2((int)vPointsX[iPrecision - 1], (int)vPointsY[iPrecision - 1]));
                 try {
                     for (i = 0; i < CFG.core.getCiv(CFG.core.getProv(fromProvinceID).getCivId()).getCivNameLength(); ++i) {
                         float tempPointsAngle = 0.0f;

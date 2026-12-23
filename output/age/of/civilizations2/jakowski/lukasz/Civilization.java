@@ -2222,6 +2222,32 @@ public class Civilization {
         return this.armyInAnotherProvinceSize;
     }
 
+    // Boxed keys reused for relation lookups: ConcurrentHashMap<Integer, Float>
+    // cannot take a primitive key, and autoboxing here allocated a fresh
+    // Integer on every getRelationD call (276 MB in a 12-turn JFR profile).
+    private static volatile Integer[] RELATION_KEYS = new Integer[0];
+
+    private static Integer relationKey(int i) {
+        if (i < 0) {
+            return Integer.valueOf(i);
+        }
+        Integer[] keys = RELATION_KEYS;
+        if (i >= keys.length) {
+            synchronized (Civilization.class) {
+                keys = RELATION_KEYS;
+                if (i >= keys.length) {
+                    int newSize = Math.max(i + 1, Math.max(64, keys.length * 2));
+                    Integer[] grown = new Integer[newSize];
+                    for (int k = 0; k < newSize; ++k) {
+                        grown[k] = Integer.valueOf(k);
+                    }
+                    RELATION_KEYS = keys = grown;
+                }
+            }
+        }
+        return keys[i];
+    }
+
     public final float getRelationD(int i) {
         try {
             // Diplomatic relations are not built for every civilization (e.g. ones
@@ -2231,7 +2257,7 @@ public class Civilization {
             }
             // Single map lookup: containsKey + get was two hashes on a hot path
             // (getCivsAtWar is called for every province while recolouring).
-            Float relation = this.civGD.relation.get(i);
+            Float relation = this.civGD.relation.get(relationKey(i));
             if (relation != null) {
                 return relation.floatValue();
             }
@@ -2838,7 +2864,7 @@ public class Civilization {
             if (this.civGD.relation == null) {
                 this.civGD.relation = new java.util.concurrent.ConcurrentHashMap<Integer, Float>();
             }
-            this.civGD.relation.put(iID, Float.valueOf(nOpinion));
+            this.civGD.relation.put(relationKey(iID), Float.valueOf(nOpinion));
         }
         catch (Exception exception) {
             
@@ -2850,7 +2876,7 @@ public class Civilization {
             if (this.civGD.relation == null) {
                 this.civGD.relation = new java.util.concurrent.ConcurrentHashMap<Integer, Float>();
             }
-            this.civGD.relation.put(iID, Float.valueOf(GameValues.gvDiplomacy.RELATION_AT_WAR));
+            this.civGD.relation.put(relationKey(iID), Float.valueOf(GameValues.gvDiplomacy.RELATION_AT_WAR));
         }
         catch (Exception exception) {
             

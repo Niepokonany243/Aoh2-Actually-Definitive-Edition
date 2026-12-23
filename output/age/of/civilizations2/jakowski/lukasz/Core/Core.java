@@ -6153,11 +6153,69 @@ lbl94:
         GameManager.sNCST(iCivA, iCivB);
         CFG.core.getCiv((int)iCivA).getCivDiploGD().messageBox.removeMessage_TypeFrom(iCivB, MessageType.WE_CAN_SIGN_PEACE);
         CFG.core.getCiv((int)iCivA).getCivDiploGD().messageBox.removeMessage_TypeFrom(iCivB, MessageType.WE_CAN_SIGN_PEACE_STATUS_QUO);
-        CFG.core.getCiv((int)iCivB).getCivDiploGD().messageBox.removeMessage_TypeFrom(iCivB, MessageType.WE_CAN_SIGN_PEACE);
+        CFG.core.getCiv((int)iCivB).getCivDiploGD().messageBox.removeMessage_TypeFrom(iCivA, MessageType.WE_CAN_SIGN_PEACE);
         CFG.core.getCiv((int)iCivB).getCivDiploGD().messageBox.removeMessage_TypeFrom(iCivA, MessageType.WE_CAN_SIGN_PEACE_STATUS_QUO);
         CFG.historyManager.addHistoryLog(new HistoryLog_Peace(iCivA, iCivB));
         this.setCivTruce(iCivA, iCivB, nTruceNumOfTurns);
         this.returnOccupiedProvinces_AfterPeace(iCivA, iCivB);
+        this.cleanupWarParticipants_AfterPeace(iCivA, iCivB);
+    }
+
+    /**
+     * After a peace the war object may still list civs that no longer fight
+     * each other (the UI kept showing a war that was already over). Drop every
+     * participant with no remaining enemy on the other side and remove the war
+     * when one side is empty.
+     */
+    public final void cleanupWarParticipants_AfterPeace(int iCivA, int iCivB) {
+        try {
+            int warID = this.getWarID(iCivA, iCivB);
+            if (warID < 0 || warID >= this.getWarsSize()) {
+                this.invalidateWarCache();
+                return;
+            }
+            War_GameData war = this.getWar(warID);
+            this.removeWarParticipantIfNoEnemies(war, iCivA);
+            this.removeWarParticipantIfNoEnemies(war, iCivB);
+            if (war.getAggressorsSize() <= 0 || war.getDefendersSize() <= 0) {
+                this.removeWarData(warID);
+            } else {
+                this.invalidateWarCache();
+            }
+        }
+        catch (Exception ex) {
+            CFG.exceptionStack(ex);
+        }
+    }
+
+    private final void removeWarParticipantIfNoEnemies(War_GameData war, int civID) {
+        boolean aggressor = war.getIsInAggressors(civID);
+        boolean defender = war.getIsInDefenders(civID);
+        if (!aggressor && !defender) {
+            return;
+        }
+        boolean stillAtWar = false;
+        if (aggressor) {
+            for (int d = 0; d < war.getDefendersSize(); ++d) {
+                if (!this.getCivsAtWar(civID, war.getDefenderID(d).getCivID())) continue;
+                stillAtWar = true;
+                break;
+            }
+        } else {
+            for (int a = 0; a < war.getAggressorsSize(); ++a) {
+                if (!this.getCivsAtWar(civID, war.getAggressorID(a).getCivID())) continue;
+                stillAtWar = true;
+                break;
+            }
+        }
+        if (stillAtWar) {
+            return;
+        }
+        if (aggressor) {
+            war.removeAggressor(civID);
+        } else {
+            war.removeDefender(civID);
+        }
     }
 
     /**

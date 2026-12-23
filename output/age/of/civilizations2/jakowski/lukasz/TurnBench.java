@@ -57,6 +57,8 @@ public final class TurnBench {
     private static int turnsCompleted;
     private static long turnStartNanos;
     private static long heapStartBytes;
+    private static long gcTimeStartMs;
+    private static long gcCountStart;
     private static int moveGroups; // turnMoves_MoveCurrentArmy() entries this turn
     private static final Map<String, Long> phases = new LinkedHashMap<String, Long>();
     private static final Map<String, Long> phaseNanos = new LinkedHashMap<String, Long>();
@@ -143,6 +145,8 @@ public final class TurnBench {
         synchronized (LOCK) {
             turnStartNanos = System.nanoTime();
             heapStartBytes = usedHeapBytes();
+            gcTimeStartMs = gcTimeMs();
+            gcCountStart = gcCount();
             phases.clear();
             phaseNanos.clear();
             counts.clear();
@@ -232,6 +236,9 @@ public final class TurnBench {
             sb.append(",\"civsAlive\":").append(safeAliveCivs());
             sb.append(",\"armiesMoving\":").append(safeArmiesMoving());
             sb.append(",\"heapDeltaMB\":").append((usedHeapBytes() - heapStartBytes) / (1024L * 1024L));
+            sb.append(",\"heapUsedMB\":").append(usedHeapBytes() / (1024L * 1024L));
+            sb.append(",\"gcTimeMs\":").append(gcTimeMs() - gcTimeStartMs);
+            sb.append(",\"gcCount\":").append(gcCount() - gcCountStart);
             sb.append('}');
             CFG.LOG("BENCHJSON", sb.toString());
             emit(sb.toString(), false);
@@ -338,6 +345,32 @@ public final class TurnBench {
         try {
             Runtime rt = Runtime.getRuntime();
             return rt.totalMemory() - rt.freeMemory();
+        } catch (Throwable t) {
+            return 0L;
+        }
+    }
+
+    private static long gcTimeMs() {
+        try {
+            long total = 0L;
+            for (java.lang.management.GarbageCollectorMXBean gc : java.lang.management.ManagementFactory.getGarbageCollectorMXBeans()) {
+                long t = gc.getCollectionTime();
+                if (t > 0L) total += t;
+            }
+            return total;
+        } catch (Throwable t) {
+            return 0L;
+        }
+    }
+
+    private static long gcCount() {
+        try {
+            long total = 0L;
+            for (java.lang.management.GarbageCollectorMXBean gc : java.lang.management.ManagementFactory.getGarbageCollectorMXBeans()) {
+                long c = gc.getCollectionCount();
+                if (c > 0L) total += c;
+            }
+            return total;
         } catch (Throwable t) {
             return 0L;
         }
@@ -873,6 +906,29 @@ public final class TurnBench {
                     "two allied attackers into one province both keep surviving armies",
                     multiActual);
 
+            // F2) Peace removes the pair from the war object (no lingering war).
+            boolean peaceWarOk = false;
+            String peaceWarActual = "need_pair";
+            if (atkA > 0 && defD > 0) {
+                boolean atWarBefore = CFG.core.getCivsAtWar(atkA, defD);
+                boolean otherEnemyBefore = atkB > 0 && CFG.core.getCivsAtWar(atkB, defD);
+                int warBefore = CFG.core.getWarID(atkA, defD);
+                if (atWarBefore) {
+                    CFG.core.acceptPeaceOffer(atkA, defD, 10);
+                }
+                boolean atWarAfter = CFG.core.getCivsAtWar(atkA, defD);
+                int warAfter = CFG.core.getWarID(atkA, defD);
+                boolean otherEnemyAfter = atkB > 0 && CFG.core.getCivsAtWar(atkB, defD);
+                peaceWarOk = atWarBefore && !atWarAfter && warAfter < 0 && (!otherEnemyBefore || otherEnemyAfter);
+                peaceWarActual = "atWarBefore=" + atWarBefore + " atWarAfter=" + atWarAfter + " warBefore=" + warBefore
+                        + " warAfter=" + warAfter + " otherEnemyBefore=" + otherEnemyBefore + " otherEnemyAfter=" + otherEnemyAfter;
+            }
+            total++;
+            if (!peaceWarOk) failed++;
+            recordCheck("peace_ends_war_and_cleans_war_object", peaceWarOk,
+                    "peace ends the pair and the war object no longer lists them",
+                    peaceWarActual);
+
             // G) Click acceptance window: a slow desktop click is still a click,
             //    a slow touch press or a drag is not.
             int px = (int)(CFG.PADD * CFG.DENSITY) + 5;
@@ -886,6 +942,27 @@ public final class TurnBench {
             recordCheck("click_hold_window", clickOk,
                     "desktop 800ms click ok; touch 800ms rejected; >max rejected; drag rejected",
                     "desktop800=" + clickDesktop + " touch800=" + clickTouch + " tooLong=" + clickTooLong + " drag=" + clickDrag);
+
+            // H) Stale map selection from the previous turn is cleared at turn
+            //    start (it used to swallow the first click after every turn).
+            boolean resetOk = false;
+            String resetActual = "exception";
+            try {
+                CFG.chooseProvinceMode = true;
+                CFG.regroupArmyMode = true;
+                TouchManager.lMABX.add(CFG.core.getCiv(1).getProvID(0));
+                GameAction.resetInputSelectionState();
+                resetOk = !CFG.chooseProvinceMode && !CFG.regroupArmyMode && TouchManager.lMABX.isEmpty();
+                resetActual = "chooseMode=" + CFG.chooseProvinceMode + " regroupMode=" + CFG.regroupArmyMode
+                        + " lMABX=" + TouchManager.lMABX.size();
+            } catch (Throwable t) {
+                resetActual = "exception " + t;
+            }
+            total++;
+            if (!resetOk) failed++;
+            recordCheck("input_selection_reset_after_turn", resetOk,
+                    "stale choose/regroup modes and selected armies cleared",
+                    resetActual);
 
             String done = "{\"ev\":\"done\",\"selftest\":\"ai_fixes\",\"passed\":" + (total - failed) + ",\"failed\":" + failed + "}";
             CFG.LOG("BENCHJSON", done);

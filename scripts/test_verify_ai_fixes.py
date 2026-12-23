@@ -56,8 +56,10 @@ def main():
 
     src = vf.source_checks()
     ok &= check("repo sources: new declare-war system removed",
-                len(src) == 2 and src[0]["verdict"] == "MATCH")
-    ok &= check("repo sources: New Game options aligned", len(src) == 2 and src[1]["verdict"] == "MATCH")
+                len(src) == 3 and src[0]["verdict"] == "MATCH")
+    ok &= check("repo sources: New Game options aligned", len(src) == 3 and src[1]["verdict"] == "MATCH")
+    ok &= check("repo sources: auto peace removed, turn resets selection",
+                len(src) == 3 and src[2]["verdict"] == "MATCH")
 
     print("ALL PASS" if ok else "SOME FAILED")
     return 0 if ok else 1
