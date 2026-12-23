@@ -238,6 +238,7 @@ extends Menu {
         CFG.WAR_CANT_BE_DECLARED_IN_FIRST_X_TURNS = GameValues.gvWar.WAR_CANT_BE_DECLARED_IN_FIRST_X_TURNS_DEFAULT;
         CFG.PEACE_TREATY_VICTORY_POINTS_MODIFIER = 1.0f;
         CFG.MOVE_AND_RECRUIT_ARMY_AT_WAR_BY_AI = false;
+        CFG.AI_ARMY_CONTROL_SPEND_PERC = 0;
         CFG.clCPNC();
         GameCalendar.currYear = -4000 - CFG.oR.nextInt(1000);
         GameCalendar.currDay = 15;

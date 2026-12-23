@@ -475,6 +475,8 @@ public class CFG {
     public static int SPECTATOR_MODE_DECLARE_WAR_MODE;
     public static boolean SPECTATOR_MODE_DIPLOMACY_ACTIONS_MODE;
     public static boolean MOVE_AND_RECRUIT_ARMY_AT_WAR_BY_AI;
+    /** Max percent of treasury the AI may spend while controlling the player army (0 = move only). */
+    public static int AI_ARMY_CONTROL_SPEND_PERC;
     public static boolean RECRUIT_AND_COUNTERATTACK;
     public static boolean SAVED_GAME_LOADED;
     public static boolean SAVED_GAME_LOADED_2;
@@ -8149,6 +8151,7 @@ public class CFG {
         SPECTATOR_MODE_DECLARE_WAR_MODE = -1;
         SPECTATOR_MODE_DIPLOMACY_ACTIONS_MODE = false;
         MOVE_AND_RECRUIT_ARMY_AT_WAR_BY_AI = false;
+        AI_ARMY_CONTROL_SPEND_PERC = 0;
         RECRUIT_AND_COUNTERATTACK = false;
         SAVED_GAME_LOADED = false;
         SAVED_GAME_LOADED_2 = false;

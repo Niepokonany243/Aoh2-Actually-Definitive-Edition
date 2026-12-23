@@ -983,6 +983,20 @@ public class AIPlaystyle {
 
     public static int declareWarLegacyEntryCount = 0;
 
+    /** AI-controlled player army: gold it may spend (percent of treasury, 0 = move only). */
+    public static long getAiArmySpendCap(long gold, int perc) {
+        if (gold <= 0L) return 0L;
+        int p = Math.max(0, Math.min(100, perc));
+        return (long)Math.floor((double)gold * (double)p / 100.0);
+    }
+
+    /** Restores real gold after the AI ran with a temporary capped treasury. */
+    public static long restoreGoldAfterAiControl(long originalGold, long cap, long remainingGold) {
+        long spent = Math.max(0L, cap - remainingGold);
+        long gained = Math.max(0L, remainingGold - cap);
+        return originalGold - spent + gained;
+    }
+
     /** AI may sign a peace treaty automatically unless the player is in that war. */
     public static boolean aiMayAutoAcceptPeaceTreaty(boolean playerInvolved) {
         return !playerInvolved;

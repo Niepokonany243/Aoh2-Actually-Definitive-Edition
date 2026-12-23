@@ -196,12 +196,25 @@ public class AI {
                             Civilization pCiv = CFG.core.getCiv(CFG.core.getPlayer(i).getCivId());
                             if (pCiv.getNumOfProvs() <= 0) continue;
                             AIPlaystyle pAI = this.aiPlaystyles.get(pCiv.getAIStyleID());
-                            if (pCiv.isAtWarC()) {
-                                pAI.moveAtWar(CFG.core.getPlayer(i).getCivId());
-                            } else {
-                                pAI.regroupArmy_AtPeace(CFG.core.getPlayer(i).getCivId());
+                            // Move the army but cap what it may spend from the treasury.
+                            long pGold = pCiv.getGold();
+                            long pCap = AIPlaystyle.getAiArmySpendCap(pGold, CFG.AI_ARMY_CONTROL_SPEND_PERC);
+                            boolean capped = pGold > 0L && pCap < pGold;
+                            if (capped) {
+                                pCiv.setGold(pCap);
                             }
-                            pAI.regroupArmyAfterRecruitment(CFG.core.getPlayer(i).getCivId());
+                            try {
+                                if (pCiv.isAtWarC()) {
+                                    pAI.moveAtWar(CFG.core.getPlayer(i).getCivId());
+                                } else {
+                                    pAI.regroupArmy_AtPeace(CFG.core.getPlayer(i).getCivId());
+                                }
+                                pAI.regroupArmyAfterRecruitment(CFG.core.getPlayer(i).getCivId());
+                            } finally {
+                                if (capped) {
+                                    pCiv.setGold(AIPlaystyle.restoreGoldAfterAiControl(pGold, pCap, pCiv.getGold()));
+                                }
+                            }
                             continue;
                         }
                         catch (Exception exr) {

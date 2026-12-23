@@ -207,6 +207,35 @@ extends Menu {
                     }
                 });
                 tY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
+                menuElements.add(new Button_CNG_Options2("AI army spend limit: " + (CFG.AI_ARMY_CONTROL_SPEND_PERC == 0 ? "0% (move only)" : CFG.AI_ARMY_CONTROL_SPEND_PERC + "% of gold"), CFG.PADD * 2, 0, tY, tempW, CFG.BUTTON_H * 3 / 4, true, CFG.AI_ARMY_CONTROL_SPEND_PERC > 0){
+
+                    @Override
+                    public void actionElem(int iID) {
+                        int v = CFG.AI_ARMY_CONTROL_SPEND_PERC;
+                        if (v < 10) v = 10;
+                        else if (v < 25) v = 25;
+                        else if (v < 50) v = 50;
+                        else if (v < 100) v = 100;
+                        else v = 0;
+                        CFG.AI_ARMY_CONTROL_SPEND_PERC = v;
+                        this.setCheckboxSt(v > 0);
+                        this.setTextE("AI army spend limit: " + (v == 0 ? "0% (move only)" : v + "% of gold"));
+                    }
+
+                    @Override
+                    public void buildElemHover() {
+                        ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
+                        ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
+                        nData.add(new ME_Hover_2Type_Text_Big("AI army spend limit: " + CFG.AI_ARMY_CONTROL_SPEND_PERC + "%", CFG.COLOR_HOVER_TITLE));
+                        nElements.add(new MEHover_2E(nData));
+                        nData.clear();
+                        nData.add(new ME_Hover_2Type_TextDesc("How much of your gold the AI may spend while it controls your army. 0% only moves existing armies."));
+                        nElements.add(new MEHover_2E(nData));
+                        nData.clear();
+                        this.menuElemHover = new ME_Hover_v2(nElements);
+                    }
+                });
+                tY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
             }
             if (GameValues.gvInGame.RECRUIT_AND_COUNTERATTACK_ENABLE_BUTTON) {
                 menuElements.add(new Button_CNG_Options2(CFG.lang.get("RecruitAndCounterattack") + ": " + (CFG.RECRUIT_AND_COUNTERATTACK ? CFG.lang.get("On") : CFG.lang.get("Off")), CFG.PADD * 2, 0, tY, tempW, CFG.BUTTON_H * 3 / 4, true, CFG.RECRUIT_AND_COUNTERATTACK){

@@ -1008,6 +1008,24 @@ public final class TurnBench {
                     "playerInvolvedMayAccept=" + AIPlaystyle.aiMayAutoAcceptPeaceTreaty(true)
                             + " aiOnlyMayAccept=" + AIPlaystyle.aiMayAutoAcceptPeaceTreaty(false));
 
+            // J) AI-controlled army spending cap: 0% = move only, limit = % of gold.
+            boolean spendCapOk = AIPlaystyle.getAiArmySpendCap(100000L, 0) == 0L
+                    && AIPlaystyle.getAiArmySpendCap(100000L, 10) == 10000L
+                    && AIPlaystyle.getAiArmySpendCap(100000L, 100) == 100000L
+                    && AIPlaystyle.getAiArmySpendCap(100000L, 150) == 100000L
+                    && AIPlaystyle.getAiArmySpendCap(-5L, 50) == 0L
+                    && AIPlaystyle.restoreGoldAfterAiControl(50000L, 10000L, 10000L) == 50000L
+                    && AIPlaystyle.restoreGoldAfterAiControl(50000L, 10000L, 4000L) == 44000L
+                    && AIPlaystyle.restoreGoldAfterAiControl(50000L, 10000L, 12000L) == 52000L;
+            total++;
+            if (!spendCapOk) failed++;
+            recordCheck("ai_army_spend_cap", spendCapOk,
+                    "cap 0/10/100/150% and exact gold restore (no spend, spend, gain)",
+                    "cap0=" + AIPlaystyle.getAiArmySpendCap(100000L, 0)
+                            + " cap10=" + AIPlaystyle.getAiArmySpendCap(100000L, 10)
+                            + " restoreNoSpend=" + AIPlaystyle.restoreGoldAfterAiControl(50000L, 10000L, 10000L)
+                            + " restoreSpent=" + AIPlaystyle.restoreGoldAfterAiControl(50000L, 10000L, 4000L));
+
             String done = "{\"ev\":\"done\",\"selftest\":\"ai_fixes\",\"passed\":" + (total - failed) + ",\"failed\":" + failed + "}";
             CFG.LOG("BENCHJSON", done);
             emit(done, false);
