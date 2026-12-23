@@ -62,3 +62,20 @@ Changed: `RegroupArmy.bfsFindPath` (touched-node clearing instead of full-array 
 | Bench gate | MATCH | MATCH, final p50 618 ms, ratio 1.21 (earlier 519/1.02; jitter R13.11) | `bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --no-build` | 0 | MATCH |
 | Save/load round-trip | exact | MATCH | `verify_gui_flows.py --mode saveload --save-id 50 --no-build` | 0 | MATCH |
 | Unit suites | all pass | ALL PASS x4 | 4 test scripts | 0 | MATCH |
+
+### Session 10: met-province discovery pass
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| Build PC + mobile-core | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar :mobile-core:compileJava --offline` | 0 | MATCH |
+| Unit suites | all pass | ALL PASS x4 | `test_verify_ai_fixes/test_bench_turns/test_verify_alliance_call/test_verify_gui_flows` | 0 | MATCH |
+| AI selftest | all MATCH | MATCH | `verify_ai_fixes.py --no-build` | 0 | MATCH |
+| Alliance regression | 8/8 | 8/8 MATCH | `verify_alliance_call.py --no-build` | 0 | MATCH |
+| Bench gate | MATCH | MATCH, wall p50 607 ms, ratio 1.19 | `bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --no-build` | 0 | MATCH |
+| Real-save autoplay (save #50, 3 turns) | no regression | MATCH, 0 exceptions; wall 1224/1919/1194 ms | `verify_gui_flows.py --mode autoplay --save-id 50 --turns 3 --no-build` | 0 | MATCH |
+| Save/load round-trip | exact | MATCH | `verify_gui_flows.py --mode saveload --save-id 50 --no-build` | 0 | MATCH |
+| JFR: Distance-from-capital in met pass | much less | 119 -> 0 samples (8-turn profile) | JFR `jdk.ExecutionSample` on autoplay 8 turns | 0 | MATCH |
+| Mobile lane | SKIP:TERMUX | SKIP:TERMUX | `bench_turns.py --platform mobile --no-build` | 3 | SKIP:TERMUX |
+
+Changed: `Player.buildMetProvinces_BasedOnDistance` (hoisted invariants), `MapA/Distance.java` (Province overload), `AI.buildProvinceData` (single neighbor lookup). Rule R13.49 added.
+

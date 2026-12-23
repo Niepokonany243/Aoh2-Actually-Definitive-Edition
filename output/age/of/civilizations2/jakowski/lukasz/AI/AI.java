@@ -546,12 +546,14 @@ public class AI {
                 CFG.core.getCiv((int)province.getCivId((int)k)).armiesPosition.add(i);
             }
             for (j = 0; j < province.getNeighProvincesSize(); ++j) {
-                if (CFG.core.getProv(province.getNeighProvinces(j)).getWastelandLvl() >= 0) {
-                    civProvince.bordersWithWastelandProvsID.add(province.getNeighProvinces(j));
+                int neighProvID = province.getNeighProvinces(j);
+                Province neighProv = CFG.core.getProv(neighProvID);
+                if (neighProv.getWastelandLvl() >= 0) {
+                    civProvince.bordersWithWastelandProvsID.add(neighProvID);
                     continue;
                 }
-                if (CFG.core.getProv(province.getNeighProvinces(j)).getCivId() != 0) continue;
-                civProvince.bordersWithNeutralProvcsID.add(province.getNeighProvinces(j));
+                if (neighProv.getCivId() != 0) continue;
+                civProvince.bordersWithNeutralProvcsID.add(neighProvID);
             }
         } else if (province.getSeaProv()) {
             for (k = 1; k < province.getCivsSize(); ++k) {

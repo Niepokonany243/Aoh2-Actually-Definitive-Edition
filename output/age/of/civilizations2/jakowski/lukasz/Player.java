@@ -151,18 +151,33 @@ public class Player {
 
     public final void buildMetProvinces_BasedOnDistance() {
         float tempDis = CFG.gameAges.getAge_FogOfWarDiscovery_MetProvinces(GameCalendar.CURRENT_AGEID);
+        Civilization playerCiv = CFG.core.getCiv(this.getCivId());
+        int playerProvsSize = playerCiv.getNumOfProvs();
+        // Hoisted out of the O(provinces x playerProvinces) loop below: none of
+        // these change while the pass runs, and each lookup was an ArrayList.get.
+        int[] playerProvIDs = new int[playerProvsSize];
+        Province[] playerProvObjs = new Province[playerProvsSize];
+        for (int j = 0; j < playerProvsSize; ++j) {
+            playerProvIDs[j] = playerCiv.getProvID(j);
+            playerProvObjs[j] = CFG.core.getProv(playerProvIDs[j]);
+        }
+        float techLevel = playerCiv.getTechLevel();
+        float maxDistance = (float)CFG.map.getMpB().getMaxDistance();
+        float heightM10 = (float)CFG.map.getMpB().getHeightM() / 10.0f;
         block0: for (int i = 0; i < CFG.core.getProvinSize(); ++i) {
             if (this.getMetProv(i)) continue;
-            if (!GameCalendar.getColonizationOfWastelandIsEnabled() && CFG.core.getProv(i).getWastelandLvl() >= 0) {
+            Province provinceI = CFG.core.getProv(i);
+            if (!GameCalendar.getColonizationOfWastelandIsEnabled() && provinceI.getWastelandLvl() >= 0) {
                 this.playerGD.metProvin.set(i, true);
-                this.playerGD.metCiv.set(CFG.core.getProv(i).getCivId(), true);
+                this.playerGD.metCiv.set(provinceI.getCivId(), true);
             }
-            for (int j = 0; j < CFG.core.getCiv(this.getCivId()).getNumOfProvs(); ++j) {
-                float f = Distance.getDistanceFromAToB_PercOfMax(CFG.core.getCiv(this.getCivId()).getProvID(j), i);
-                float f2 = CFG.core.getProv(CFG.core.getCiv(this.getCivId()).getProvID(j)).getContinent() == CFG.core.getProv(i).getContinent() ? 0.715f : 1.0f;
-                if (!(f * f2 < (tempDis + tempDis * 0.325f * (1.0f - Math.min((float)Math.abs(CFG.core.getProv(CFG.core.getCiv(this.getCivId()).getProvID(j)).getCeY() - CFG.core.getProv(i).getCeY()) / ((float)CFG.map.getMpB().getHeightM() / 10.0f), 1.0f))) * CFG.core.getCiv(this.getCivId()).getTechLevel())) continue;
+            for (int j = 0; j < playerProvsSize; ++j) {
+                Province provinceJ = playerProvObjs[j];
+                float f = Distance.getDistanceFromCapital(provinceJ, provinceI) / maxDistance;
+                float f2 = provinceJ.getContinent() == provinceI.getContinent() ? 0.715f : 1.0f;
+                if (!(f * f2 < (tempDis + tempDis * 0.325f * (1.0f - Math.min((float)Math.abs(provinceJ.getCeY() - provinceI.getCeY()) / heightM10, 1.0f))) * techLevel)) continue;
                 this.playerGD.metProvin.set(i, true);
-                this.playerGD.metCiv.set(CFG.core.getProv(i).getCivId(), true);
+                this.playerGD.metCiv.set(provinceI.getCivId(), true);
                 continue block0;
             }
         }

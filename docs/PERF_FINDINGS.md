@@ -259,3 +259,21 @@ battleResolve -75%/-68%. The standard bench gate stayed MATCH (final run
 p50 618 ms, ratio 1.21; an earlier run of the same code measured 519 ms /
 1.02 - run-to-run jitter per R13.11) and the save/load round-trip still
 passed exactly.
+
+## 12. Met-province discovery pass
+
+JFR on save #50 attributed 119 `Core.getProv` bounds-check samples to
+`Player.buildMetProvinces_BasedOnDistance`: for every province it looped all of
+the player's provinces and re-fetched the civ, tech level, map max distance,
+map height and ~8 ArrayList elements per inner iteration.
+
+Changes: player province IDs/objects, tech level, max distance and
+`heightM / 10` are hoisted out of both loops; `Distance` gained a
+`getDistanceFromCapital(Province, Province)` overload (the int version
+delegates to it); `AI.buildProvinceData` resolves each neighbor province once
+instead of four times.
+
+Result: in the identical 8-turn autoplay JFR profile, samples of
+`Distance.getDistanceFromCapital` reached through this caller went 119 -> 0.
+Standard bench gate MATCH (p50 607 ms, ratio 1.19; run-to-run jitter R13.11).
+
