@@ -3086,6 +3086,14 @@ public class Civilization {
         this.numOfUnits = Math.max(iNumOfUnits, 0);
     }
 
+    /** O(1) adjustment used when a province army slot changes (avoids O(provinces) recompute per battle tick). */
+    public final void addNumberOfUnits(long delta) {
+        if (delta == 0L) {
+            return;
+        }
+        this.numOfUnits = Math.max(0L, this.numOfUnits + delta);
+    }
+
     public final void updateNumberOfUnits() {
         int i;
         this.numOfUnits = 0;

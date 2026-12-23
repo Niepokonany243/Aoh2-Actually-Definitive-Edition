@@ -51,3 +51,14 @@ Host: Windows, JDK 17.0.11, Python 3.12.6, adb present, **no device attached**.
 | Mobile lane | SKIP:TERMUX | SKIP:TERMUX | `bench_turns.py --platform mobile --no-build` | 3 | SKIP:TERMUX |
 
 Changed: `RegroupArmy.bfsFindPath` (touched-node clearing instead of full-array fills), `RegroupArmy.canBeUsedInPath` (per-search civ facts), `Province.getArmyCivID1` (single-slot fast path). Rule R13.47 added.
+
+### Session 9 follow-up: battle update cost
+
+`Province.updateArmy4` recomputed the whole civilization unit count on every battle tick (JFR: 58/69 `turnMoves` samples). The existing-slot path now applies the exact delta (`Civilization.addNumberOfUnits`), with the once-per-turn full recompute kept as the baseline.
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| Real-save turnMoves/battleResolve | much faster | turnMoves 37/283/208 -> 45/67/77 ms; battleResolve 23/218/189 -> 30/54/61 ms; wall 1291/2121/1357 -> 1259/1698/1068 ms | `verify_gui_flows.py --mode autoplay --save-id 50 --turns 3 --no-build` | 0 | MATCH |
+| Bench gate | MATCH | MATCH, final p50 618 ms, ratio 1.21 (earlier 519/1.02; jitter R13.11) | `bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --no-build` | 0 | MATCH |
+| Save/load round-trip | exact | MATCH | `verify_gui_flows.py --mode saveload --save-id 50 --no-build` | 0 | MATCH |
+| Unit suites | all pass | ALL PASS x4 | 4 test scripts | 0 | MATCH |

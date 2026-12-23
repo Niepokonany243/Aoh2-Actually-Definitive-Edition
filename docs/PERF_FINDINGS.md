@@ -240,3 +240,22 @@ Measured on save #50 (`verify_gui_flows.py --mode autoplay --save-id 50 --turns 
 Standard bench gate after the changes: MATCH, wall p50 519 ms, ratio 1.02.
 Remaining: `turnOrders_main` on the mature save is still 0.5–1.3 s (per-civ AI
 work), and regroup armies still grow with war activity.
+
+Follow-up JFR pass ranked `Civilization.updateNumberOfUnits()` first in
+`turnMoves` (58/69 samples): `Province.updateArmy4` recomputed the civ's whole
+unit count for every battle tick. The existing-slot path now applies the exact
+delta (`Civilization.addNumberOfUnits(new - old)`), keeping the once-per-turn
+full recompute as the self-healing baseline. Real-save measurements after this:
+
+| turn | wallMs | turnOrders_main | turnMoves | battleResolve |
+|---|---|---|---|---|
+| 2877 | 1259 | 519 | 45 | 30 |
+| 2878 | 1698 | 1163 | 67 | 54 |
+| 2879 | 1068 | 588 | 77 | 61 |
+
+vs. the session start (1629/2450/1748 wall, 43/291/390 turnMoves,
+27/276/368 battleResolve): wall -21% on turns 2–3, turnMoves -76%/-63%,
+battleResolve -75%/-68%. The standard bench gate stayed MATCH (final run
+p50 618 ms, ratio 1.21; an earlier run of the same code measured 519 ms /
+1.02 - run-to-run jitter per R13.11) and the save/load round-trip still
+passed exactly.

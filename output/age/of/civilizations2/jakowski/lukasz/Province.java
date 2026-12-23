@@ -3122,9 +3122,10 @@ public class Province {
         try {
             for (int i = 0; i < this.provGD.civsSize; ++i) {
                 if (this.provGD.armiesC.get(i).getCivID() != iCivID) continue;
+                long oldArmy = this.provGD.armiesC.get(i).getArmy();
                 this.provGD.armiesC.get(i).setArmy(iArmy, this.getProvID());
                 if (iCivID >= 0) {
-                    CFG.core.getCiv(iCivID).updateNumberOfUnits();
+                    CFG.core.getCiv(iCivID).addNumberOfUnits(iArmy - oldArmy);
                 }
                 return;
             }
