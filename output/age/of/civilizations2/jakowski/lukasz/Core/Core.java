@@ -12131,7 +12131,7 @@ lbl94:
                 // Remove dead rebels (0 provinces) from wars — neutral relation (no truce) so they can respawn
                 for (int a = war.getAggressorsSize() - 1; a >= 0; --a) {
                     int civID = war.getAggressorID(a).getCivID();
-                    if (civID > 0 && this.getCiv(civID).getNumOfProvs() <= 0 && this.getCiv(civID).getIdeology() == CFG.ideologiesMgr.REBELS_ID) {
+                    if (civID > 0 && this.getCiv(civID).getNumOfProvs() <= 0) {
                         for (int d = 0; d < war.getDefendersSize(); ++d) {
                             int defID = war.getDefenderID(d).getCivID();
                             if (defID > 0 && this.getCivsAtWar(civID, defID)) {
@@ -12144,7 +12144,7 @@ lbl94:
                 }
                 for (int d = war.getDefendersSize() - 1; d >= 0; --d) {
                     int civID = war.getDefenderID(d).getCivID();
-                    if (civID > 0 && this.getCiv(civID).getNumOfProvs() <= 0 && this.getCiv(civID).getIdeology() == CFG.ideologiesMgr.REBELS_ID) {
+                    if (civID > 0 && this.getCiv(civID).getNumOfProvs() <= 0) {
                         for (int a = 0; a < war.getAggressorsSize(); ++a) {
                             int aggrID = war.getAggressorID(a).getCivID();
                             if (aggrID > 0 && this.getCivsAtWar(civID, aggrID)) {
@@ -12159,6 +12159,24 @@ lbl94:
                 if (war.getAggressorsSize() == 0 || war.getDefendersSize() == 0) {
                     if (CFG.LOGs) {
                         System.out.println("Core: Removed empty war: " + war.WAR_TAG);
+                    }
+                    this.removeWarData(i);
+                    continue;
+                }
+                // A war whose participants no longer fight each other is a ghost
+                // (it stayed in the UI after peace / a dead country).
+                boolean anyEnemyPair = false;
+                outer:
+                for (int a = 0; a < war.getAggressorsSize(); ++a) {
+                    for (int d = 0; d < war.getDefendersSize(); ++d) {
+                        if (!this.getCivsAtWar(war.getAggressorID(a).getCivID(), war.getDefenderID(d).getCivID())) continue;
+                        anyEnemyPair = true;
+                        break outer;
+                    }
+                }
+                if (!anyEnemyPair) {
+                    if (CFG.LOGs) {
+                        System.out.println("Core: Removed ghost war: " + war.WAR_TAG);
                     }
                     this.removeWarData(i);
                     continue;

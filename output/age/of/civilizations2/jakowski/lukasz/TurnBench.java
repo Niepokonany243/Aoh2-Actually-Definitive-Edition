@@ -1009,7 +1009,8 @@ public final class TurnBench {
                             + " aiOnlyMayAccept=" + AIPlaystyle.aiMayAutoAcceptPeaceTreaty(false));
 
             // J) AI-controlled army spending cap: 0% = move only, limit = % of gold.
-            boolean spendCapOk = AIPlaystyle.getAiArmySpendCap(100000L, 0) == 0L
+            boolean spendCapOk = AIPlaystyle.getAiArmySpendCap(100000L, -1) == 100000L
+                    && AIPlaystyle.getAiArmySpendCap(100000L, 0) == 0L
                     && AIPlaystyle.getAiArmySpendCap(100000L, 10) == 10000L
                     && AIPlaystyle.getAiArmySpendCap(100000L, 100) == 100000L
                     && AIPlaystyle.getAiArmySpendCap(100000L, 150) == 100000L
@@ -1020,11 +1021,77 @@ public final class TurnBench {
             total++;
             if (!spendCapOk) failed++;
             recordCheck("ai_army_spend_cap", spendCapOk,
-                    "cap 0/10/100/150% and exact gold restore (no spend, spend, gain)",
-                    "cap0=" + AIPlaystyle.getAiArmySpendCap(100000L, 0)
+                    "AI decides/-1 = full, cap 0/10/100/150% and exact gold restore (no spend, spend, gain)",
+                    "capAi=" + AIPlaystyle.getAiArmySpendCap(100000L, -1)
+                            + " cap0=" + AIPlaystyle.getAiArmySpendCap(100000L, 0)
                             + " cap10=" + AIPlaystyle.getAiArmySpendCap(100000L, 10)
                             + " restoreNoSpend=" + AIPlaystyle.restoreGoldAfterAiControl(50000L, 10000L, 10000L)
                             + " restoreSpent=" + AIPlaystyle.restoreGoldAfterAiControl(50000L, 10000L, 4000L));
+
+            // K) Relation fast cache returns exactly what the map holds.
+            boolean relationOk = false;
+            String relationActual = "exception";
+            try {
+                int rA = CFG.core.getCiv(1).getNumOfProvs() > 0 ? 1 : CFG.core.getNextAliveCiv(1);
+                int rB = CFG.core.getNextAliveCiv(rA + 1);
+                if (rB >= 0) {
+                    CFG.core.setCivRelationOfCivB(rA, rB, -42.5f);
+                    float v1 = CFG.core.getCiv(rA).getRelationD(rB);
+                    CFG.core.setCivRelationOfCivB(rA, rB, 12.25f);
+                    float v2 = CFG.core.getCiv(rA).getRelationD(rB);
+                    float map = CFG.core.getCiv(rA).civGD.relation.get(Integer.valueOf(rB)).floatValue();
+                    relationOk = Math.abs(v1 + 42.5f) < 0.001f && Math.abs(v2 - 12.25f) < 0.001f && Math.abs(map - v2) < 0.001f;
+                    relationActual = "read1=" + v1 + " read2=" + v2 + " map=" + map;
+                }
+            } catch (Throwable t) {
+                relationActual = "exception " + t;
+            }
+            total++;
+            if (!relationOk) failed++;
+            recordCheck("relation_cache_parity", relationOk,
+                    "cached reads match set values and the underlying map",
+                    relationActual);
+
+            // L) A war with a non-existing civilization is removed by cleanupWars.
+            boolean deadWarOk = false;
+            String deadWarActual = "need_civs";
+            int keepCiv = -1, deadCiv = -1;
+            int[] usedNow = {seaA, seaB, sponsor, target, proxy, peace, atkA, atkB, defD, 1};
+            for (int i = 1; i < CFG.core.getCivsSize(); i++) {
+                Civilization c = CFG.core.getCiv(i);
+                if (c.getNumOfProvs() < 1 || c.getIsPlayer() || c.getPuppetOfCiv() != i) continue;
+                boolean skip = false;
+                for (int u : usedNow) if (u == i) skip = true;
+                if (skip) continue;
+                if (keepCiv < 0) keepCiv = i;
+                else { deadCiv = i; break; }
+            }
+            if (keepCiv > 0 && deadCiv > 0) {
+                resetPairDiplomacy(keepCiv, deadCiv);
+                prepareIndependent(keepCiv);
+                prepareIndependent(deadCiv);
+                CFG.core.declareWar(keepCiv, deadCiv, true);
+                int warBefore = CFG.core.getWarID(keepCiv, deadCiv);
+                Civilization doomed = CFG.core.getCiv(deadCiv);
+                for (int i = doomed.getNumOfProvs() - 1; i >= 0; --i) {
+                    int pid = doomed.getProvID(i);
+                    CFG.core.getProv(pid).setTrueOwnerOfProv(keepCiv);
+                    CFG.core.getProv(pid).setCivId(keepCiv, true);
+                }
+                CFG.core.cleanupWars();
+                boolean stillListed = false;
+                for (int w = 0; w < CFG.core.getWarsSize(); w++) {
+                    if (CFG.core.getWar(w).getIsInAggressors(deadCiv) || CFG.core.getWar(w).getIsInDefenders(deadCiv)) stillListed = true;
+                }
+                deadWarOk = warBefore >= 0 && doomed.getNumOfProvs() == 0 && !stillListed && CFG.core.getWarID(keepCiv, deadCiv) < 0;
+                deadWarActual = "warBefore=" + warBefore + " deadProvs=" + doomed.getNumOfProvs()
+                        + " stillListed=" + stillListed + " warAfter=" + CFG.core.getWarID(keepCiv, deadCiv);
+            }
+            total++;
+            if (!deadWarOk) failed++;
+            recordCheck("war_dead_civ_cleaned", deadWarOk,
+                    "dead civ removed from every war, war no longer queryable",
+                    deadWarActual);
 
             String done = "{\"ev\":\"done\",\"selftest\":\"ai_fixes\",\"passed\":" + (total - failed) + ",\"failed\":" + failed + "}";
             CFG.LOG("BENCHJSON", done);

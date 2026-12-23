@@ -167,3 +167,29 @@ limited and pointer state self-heals each click; brush drag resumes painting
 after leaving an invalid province; AI cannot auto-sign peace for player wars and
 peace removes stale war participants; stale army/regroup selection is cleared
 at turn start.
+
+## 9. Session-7 profiler reports (85 live 30 s sessions)
+
+The attached `perf_report_*.txt` files are temporary CPU/RAM profiler reports
+from real play. Aggregated findings:
+
+- Main thread dominates CPU; worker pool is mostly parked (waiting), so the
+  bottleneck is not thread starvation.
+- Top game frames by summed `topHits`: `Province.getArmyCivID1` 620,
+  `Core.getProvinceValue_Capital` 531, `drawCities_OnlyCapitals_Images_FogOfWarDiscovery`
+  483, `Province.draw_FogOfWarDiscovery` 321, `drawProvincesBorder_Only_CivilizationBorder_InGame`
+  233, `CFG.updateActiveCivilizationInfoInGame` 174, `Render.updateRegionsInView`
+  139, `RegroupArmy.bfsFindPath` 138.
+- Heap used oscillates ~350–950 MB and is fully reclaimed by GC; there is no
+  monotonic leak across the reports (first/last sample per report bounce between
+  the same band).
+- JFR execution samples filtered to turn processing show
+  `ConcurrentHashMap.get` (relation lookups), `CopyOnWriteArrayList.elementAt`,
+  `Province.getArmyCivID1` and `Core.getProv` as the leading leaves.
+
+Fix applied from this: `Civilization.getRelationD` now reads a transient
+primitive cache (`float[]` + `boolean[]`) instead of hashing the
+`ConcurrentHashMap` on every call, with the map kept as the save source of truth.
+Remaining candidates (documented, not yet changed): army-slot lookup caching,
+`Core.getProv` array access, and region/view rebuild throttling. Final bench gate
+after the change: MATCH, wall p50 536 ms (ratio 1.05).

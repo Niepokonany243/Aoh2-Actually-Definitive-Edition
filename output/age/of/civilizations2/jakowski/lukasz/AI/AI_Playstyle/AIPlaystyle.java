@@ -986,6 +986,7 @@ public class AIPlaystyle {
     /** AI-controlled player army: gold it may spend (percent of treasury, 0 = move only). */
     public static long getAiArmySpendCap(long gold, int perc) {
         if (gold <= 0L) return 0L;
+        if (perc < 0) return gold; // AI decides (no cap)
         int p = Math.max(0, Math.min(100, perc));
         return (long)Math.floor((double)gold * (double)p / 100.0);
     }

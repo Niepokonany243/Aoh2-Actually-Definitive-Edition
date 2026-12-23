@@ -686,6 +686,8 @@ public class Civilization {
     public final void buildDiplomacy(boolean buildRelations) {
         if (buildRelations) {
             this.civGD.relation.clear();
+            this.relationFast = null;
+            this.relationFastHas = null;
         }
         this.guarantee.clear();
         this.militaryAccess.clear();
@@ -710,6 +712,8 @@ public class Civilization {
                 nRelation.put(entry.getKey(), entry.getValue());
             }
             this.civGD.relation = nRelation;
+            this.relationFast = null;
+            this.relationFastHas = null;
         }
         catch (Exception ex) {
             CFG.exceptionStack(ex);
@@ -2248,6 +2252,39 @@ public class Civilization {
         return keys[i];
     }
 
+    // Primitive read cache for civGD.relation (ConcurrentHashMap<Integer, Float>):
+    // getCivsAtWar is called millions of times per turn and hashing dominated.
+    // The map stays the source of truth (save compatibility); the cache is rebuilt
+    // lazily and updated by setRelationD.
+    private transient volatile float[] relationFast;
+    private transient boolean[] relationFastHas;
+
+    private final void ensureRelationFast(int i) {
+        float[] fast = this.relationFast;
+        if (fast != null && i >= 0 && i < fast.length) {
+            return;
+        }
+        int size = Math.max(i + 1, 64);
+        try {
+            if (CFG.core != null) size = Math.max(size, CFG.core.getCivsSize());
+        } catch (Throwable ignore) {}
+        float[] nf = new float[size];
+        boolean[] nh = new boolean[size];
+        try {
+            if (this.civGD.relation != null) {
+                for (Map.Entry<Integer, Float> e : this.civGD.relation.entrySet()) {
+                    if (e.getKey() == null || e.getValue() == null) continue;
+                    int k = e.getKey();
+                    if (k < 0 || k >= size) continue;
+                    nf[k] = e.getValue().floatValue();
+                    nh[k] = true;
+                }
+            }
+        } catch (Throwable ignore) {}
+        this.relationFastHas = nh;
+        this.relationFast = nf;
+    }
+
     public final float getRelationD(int i) {
         try {
             // Diplomatic relations are not built for every civilization (e.g. ones
@@ -2255,12 +2292,19 @@ public class Civilization {
             if (this.civGD.relation == null) {
                 return 0.0f;
             }
-            // Single map lookup: containsKey + get was two hashes on a hot path
-            // (getCivsAtWar is called for every province while recolouring).
-            Float relation = this.civGD.relation.get(relationKey(i));
-            if (relation != null) {
-                return relation.floatValue();
+            if (i < 0) {
+                return 0.0f;
             }
+            float[] fast = this.relationFast;
+            if (fast == null || i >= fast.length) {
+                this.ensureRelationFast(i);
+                fast = this.relationFast;
+            }
+            boolean[] has = this.relationFastHas;
+            if (fast != null && has != null && i < fast.length && has[i]) {
+                return fast[i];
+            }
+            return 0.0f;
         }
         catch (Exception ex) {
             CFG.exceptionStack(ex);
@@ -2865,6 +2909,12 @@ public class Civilization {
                 this.civGD.relation = new java.util.concurrent.ConcurrentHashMap<Integer, Float>();
             }
             this.civGD.relation.put(relationKey(iID), Float.valueOf(nOpinion));
+        float[] fast = this.relationFast;
+        boolean[] has = this.relationFastHas;
+        if (fast != null && has != null && iID >= 0 && iID < fast.length) {
+            fast[iID] = nOpinion;
+            has[iID] = true;
+        }
         }
         catch (Exception exception) {
             
@@ -2877,6 +2927,12 @@ public class Civilization {
                 this.civGD.relation = new java.util.concurrent.ConcurrentHashMap<Integer, Float>();
             }
             this.civGD.relation.put(relationKey(iID), Float.valueOf(GameValues.gvDiplomacy.RELATION_AT_WAR));
+        float[] fast = this.relationFast;
+        boolean[] has = this.relationFastHas;
+        if (fast != null && has != null && iID >= 0 && iID < fast.length) {
+            fast[iID] = GameValues.gvDiplomacy.RELATION_AT_WAR;
+            has[iID] = true;
+        }
         }
         catch (Exception exception) {
             
