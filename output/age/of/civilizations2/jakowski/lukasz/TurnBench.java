@@ -6,6 +6,8 @@ import age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle;
 import age.of.civilizations2.jakowski.lukasz.Civilizations.CivArmy_Mission.CivArmyMission_Type;
 import age.of.civilizations2.jakowski.lukasz.Messages.Message;
 import age.of.civilizations2.jakowski.lukasz.Messages.MessageType;
+import age.of.civilizations2.jakowski.lukasz.MoveUnitsB.MoveUnits;
+import age.of.civilizations2.jakowski.lukasz.MoveUnitsB.MoveUnits_TurnData;
 import com.badlogic.gdx.Application;
 import com.badlogic.gdx.Gdx;
 
@@ -802,6 +804,88 @@ public final class TurnBench {
             recordCheck("peace_disband_to_military_target", peaceOk,
                     "over-target peace army disbands to <= target units, not wiped, idempotent",
                     peaceActual);
+
+            // F) Simultaneous allied attackers: both keep their surviving army.
+            int atkA = -1, atkB = -1, defD = -1;
+            int[] used = {seaA, seaB, sponsor, target, proxy, peace};
+            for (int i = 1; i < CFG.core.getCivsSize(); i++) {
+                Civilization c = CFG.core.getCiv(i);
+                if (c.getNumOfProvs() < 1 || c.getIsPlayer() || c.getPuppetOfCiv() != i) continue;
+                boolean skip = false;
+                for (int u : used) if (u == i) skip = true;
+                if (skip) continue;
+                if (atkA < 0) atkA = i;
+                else if (atkB < 0) atkB = i;
+                else if (defD < 0) { defD = i; break; }
+            }
+            boolean multiOk = false;
+            String multiActual = "need_civs";
+            if (atkA > 0 && atkB > 0 && defD > 0) {
+                resetPairDiplomacy(atkA, atkB);
+                resetPairDiplomacy(atkA, defD);
+                resetPairDiplomacy(atkB, defD);
+                prepareIndependent(atkA);
+                prepareIndependent(atkB);
+                prepareIndependent(defD);
+                CFG.core.addAlliance("BENCH_MULTI");
+                int alMulti = CFG.core.getAlliancesSize() - 1;
+                CFG.core.getAlliance(alMulti).addCivilization(atkA);
+                CFG.core.getAlliance(alMulti).addCivilization(atkB);
+                CFG.core.getCiv(atkA).setAlliance(alMulti);
+                CFG.core.getCiv(atkB).setAlliance(alMulti);
+                CFG.core.declareWar(atkA, defD, true);
+                CFG.core.declareWar(atkB, defD, true);
+                int targetP = -1;
+                for (int i = 0; i < CFG.core.getCiv(defD).getNumOfProvs(); i++) {
+                    int pid = CFG.core.getCiv(defD).getProvID(i);
+                    if (CFG.core.getProv(pid).getCivId() != defD || CFG.core.getProv(pid).getSeaProv()) continue;
+                    if (targetP < 0 || (!CFG.core.getProv(pid).isCapital() && CFG.core.getProv(pid).getLvlOfFort() < CFG.core.getProv(targetP).getLvlOfFort())) targetP = pid;
+                }
+                if (targetP < 0) {
+                    multiActual = "no_defender_province";
+                } else {
+                    int fromA = CFG.core.getCiv(atkA).getProvID(0);
+                    int fromB = CFG.core.getCiv(atkB).getProvID(0);
+                    CFG.core.getProv(targetP).updateArmy4(0);
+                    for (int i = CFG.core.getProv(targetP).getCivsSize() - 1; i > 0; i--) {
+                        CFG.core.getProv(targetP).updateArmy4(CFG.core.getProv(targetP).getCivId(i), 0);
+                    }
+                    CFG.core.getProv(targetP).updateArmy4(defD, 10000L);
+                    CFG.core.getProv(fromA).updateArmy4(atkA, 2000000L);
+                    CFG.core.getProv(fromB).updateArmy4(atkB, 1000000L);
+                    CFG.core.getCiv(atkA).updateNumberOfUnits();
+                    CFG.core.getCiv(atkB).updateNumberOfUnits();
+                    long defBefore = CFG.core.getProvinceArmy(targetP);
+                    MoveUnits_TurnData data = new MoveUnits_TurnData(atkA);
+                    data.addMoveUnits(new MoveUnits(fromA, targetP, 2000000L, true), atkA);
+                    data.addMoveUnits(new MoveUnits(fromB, targetP, 1000000L, true), atkB);
+                    CFG.gameAction.selftestRunMoveUnits(data);
+                    long armyA = CFG.core.getProv(targetP).getArmyCivID1(atkA);
+                    long armyB = CFG.core.getProv(targetP).getArmyCivID1(atkB);
+                    multiOk = armyA > 0L && armyB > 0L;
+                    multiActual = "prov=" + targetP + " defBefore=" + defBefore + " atkA(" + atkA + ")=" + armyA + " atkB(" + atkB + ")=" + armyB
+                            + " owner=" + CFG.core.getProv(targetP).getCivId() + " warAD=" + CFG.core.getCivsAtWar(atkA, defD) + " warBD=" + CFG.core.getCivsAtWar(atkB, defD);
+                }
+            }
+            total++;
+            if (!multiOk) failed++;
+            recordCheck("multi_attacker_survivors_kept", multiOk,
+                    "two allied attackers into one province both keep surviving armies",
+                    multiActual);
+
+            // G) Click acceptance window: a slow desktop click is still a click,
+            //    a slow touch press or a drag is not.
+            int px = (int)(CFG.PADD * CFG.DENSITY) + 5;
+            boolean clickDesktop = TouchManager.isClickWithinLimits(100, 100, 101, 101, 800L, true);
+            boolean clickTouch = TouchManager.isClickWithinLimits(100, 100, 101, 101, 800L, false);
+            boolean clickTooLong = TouchManager.isClickWithinLimits(100, 100, 101, 101, TouchManager.CLICK_MAX_HOLD_MS_DESKTOP + 1L, true);
+            boolean clickDrag = TouchManager.isClickWithinLimits(100, 100, 100 + px, 100, 10L, true);
+            boolean clickOk = clickDesktop && !clickTouch && !clickTooLong && !clickDrag;
+            total++;
+            if (!clickOk) failed++;
+            recordCheck("click_hold_window", clickOk,
+                    "desktop 800ms click ok; touch 800ms rejected; >max rejected; drag rejected",
+                    "desktop800=" + clickDesktop + " touch800=" + clickTouch + " tooLong=" + clickTooLong + " drag=" + clickDrag);
 
             String done = "{\"ev\":\"done\",\"selftest\":\"ai_fixes\",\"passed\":" + (total - failed) + ",\"failed\":" + failed + "}";
             CFG.LOG("BENCHJSON", done);

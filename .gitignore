@@ -40,6 +40,7 @@ Thumbs.db
 settings/
 saves/
 logs/
+.lwjgl/
 
 # JRE
 jre/

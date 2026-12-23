@@ -39,6 +39,8 @@ EXPECTED_CHECKS = [
     ("sea_invasion_land_border_low_gold_mission", 1),
     ("sea_invasion_poor_sends_army", 1),
     ("peace_disband_to_military_target", 1),
+    ("multi_attacker_survivors_kept", 1),
+    ("click_hold_window", 1),
 ]
 EXPECTED_TOTAL = sum(n for _, n in EXPECTED_CHECKS)
 
@@ -47,9 +49,11 @@ def source_checks(root=ROOT):
     """Static checks: the new AI declare-war system is gone and legacy is the only entry."""
     ai = root / "output/age/of/civilizations2/jakowski/lukasz/AI/AI_Playstyle/AIPlaystyle.java"
     cfg = root / "output/age/of/civilizations2/jakowski/lukasz/CFG.java"
+    options = root / "output/age/of/civilizations2/jakowski/lukasz/Menus/Options/Menu_CreateNewGame_Options2.java"
     try:
         ai_text = ai.read_text(encoding="utf-8", errors="replace")
         cfg_text = cfg.read_text(encoding="utf-8", errors="replace")
+        options_text = options.read_text(encoding="utf-8", errors="replace")
     except OSError as exc:
         return [{"check": "source_new_declare_war_removed", "expected": "readable sources",
                  "reality": "ERR_AI_FIXES_SOURCE_IO %s" % exc, "verdict": "FAIL"}]
@@ -59,10 +63,27 @@ def source_checks(root=ROOT):
     legacy_only = ("this.diplomacyActions_DeclareWar_Old(nCivID);" in ai_text
                    and "this.diplomacyActions_DeclareWar(nCivID);" not in ai_text)
     ok = no_new_method and no_new_flags and legacy_only
-    return [{"check": "source_new_declare_war_removed",
+    rows = [{"check": "source_new_declare_war_removed",
              "expected": "no new declare-war method/flags; dispatch calls Old",
              "reality": "noNewMethod=%s noNewFlags=%s legacyOnly=%s" % (no_new_method, no_new_flags, legacy_only),
              "verdict": "MATCH" if ok else "FAIL"}]
+
+    # New Game options: constructor text setters must target each element at most
+    # once and stay in range; duplicates mean labels were shifted onto the wrong row.
+    import re
+    build = options_text[:options_text.index("public void actionEL")]
+    element_count = len(re.findall(r"menuElements\.add\(new ", build))
+    text_targets = [int(x) for x in re.findall(r"this\.getMenuElem\((\d+)\)\.setTextE", build)]
+    duplicates = sorted({x for x in text_targets if text_targets.count(x) > 1})
+    in_range = all(0 <= x < element_count for x in text_targets)
+    no_removed_keys = ("UseNewAIWarDeclarationSystem" not in build and "OldAIWar" not in build)
+    options_ok = element_count > 0 and not duplicates and in_range and no_removed_keys
+    rows.append({"check": "source_new_game_options_aligned",
+                 "expected": "unique in-range text targets, no removed war rows",
+                 "reality": "elements=%d targets=%d duplicates=%s inRange=%s noRemovedKeys=%s"
+                            % (element_count, len(text_targets), duplicates, in_range, no_removed_keys),
+                 "verdict": "MATCH" if options_ok else "FAIL"})
+    return rows
 
 
 def evaluate(records):

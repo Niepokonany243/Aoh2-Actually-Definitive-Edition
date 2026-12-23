@@ -992,9 +992,27 @@ public class TouchManager {
         return false;
     }
 
+    /** Longest press still treated as a click on desktop; drags are rejected by distance. */
+    public static final long CLICK_MAX_HOLD_MS_DESKTOP = 2000L;
+    public static final long CLICK_MAX_HOLD_MS_TOUCH = 350L;
+
+    /**
+     * A press is a click when it is released quickly enough and without moving
+     * beyond the touch padding. Desktop holds are allowed much longer than
+     * touch taps (a deliberate mouse click easily exceeds 350 ms).
+     */
+    public static boolean isClickWithinLimits(int downX, int downY, int upX, int upY, long elapsedMs, boolean desktop) {
+        long maxHold = desktop ? CLICK_MAX_HOLD_MS_DESKTOP : CLICK_MAX_HOLD_MS_TOUCH;
+        return elapsedMs >= 0L && elapsedMs < maxHold
+                && (float)downX + (float)CFG.PADD * CFG.DENSITY > (float)upX
+                && (float)downX - (float)CFG.PADD * CFG.DENSITY < (float)upX
+                && (float)downY + (float)CFG.PADD * CFG.DENSITY > (float)upY
+                && (float)downY - (float)CFG.PADD * CFG.DENSITY < (float)upY;
+    }
+
     public final void actionUp_setActiveProvinceID(int nPosX, int nPosY) {
         try {
-            if (CFG.brushMode || System.currentTimeMillis() - this.lSelectionTime < 350L && !CFG.map.getMpS().getScaleMode() && (float)this.actDPoX + (float)CFG.PADD * CFG.DENSITY > (float)nPosX && (float)this.actDPoX - (float)CFG.PADD * CFG.DENSITY < (float)nPosX && (float)this.actDPoY + (float)CFG.PADD * CFG.DENSITY > (float)nPosY && (float)this.actDPoY - (float)CFG.PADD * CFG.DENSITY < (float)nPosY) {
+            if (CFG.brushMode || isClickWithinLimits(this.actDPoX, this.actDPoY, nPosX, nPosY, System.currentTimeMillis() - this.lSelectionTime, CFG.getIsDesktop()) && !CFG.map.getMpS().getScaleMode()) {
                 com.badlogic.gdx.math.Vector2 worldPos = MapTransform.screenToWorld(nPosX, nPosY);
                 CFG.core.setProvinceID((int)worldPos.x, (int)worldPos.y);
                 if (!CFG.brushMode) {

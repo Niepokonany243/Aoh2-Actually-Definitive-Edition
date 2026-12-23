@@ -874,6 +874,20 @@ public class GameAction {
         this.currentMoveUnits = null;
     }
 
+    /**
+     * Zero-touch selftest hook: runs one queued multi-civ move through the real
+     * battle resolution (TurnBench -Daoh2.selftest=ai_fixes).
+     */
+    public final void selftestRunMoveUnits(age.of.civilizations2.jakowski.lukasz.MoveUnitsB.MoveUnits_TurnData data) {
+        this.currentMoveUnits = data;
+        try {
+            this.turnMoves_MoveCurrentArmy_Impl();
+        }
+        finally {
+            this.currentMoveUnits = null;
+        }
+    }
+
     public final void buildFogOfWar_CivID(int nPlayerID, int nCivID) {
         try {
             int j;
@@ -2270,6 +2284,19 @@ public class GameAction {
                                         CFG.core.getProv(moveUnits.getMoveUnits(0).getToProvID()).setCivId((Integer)tempAttackersCivID.get(0), true);
                                         if (moveUnits.getMoveUnits(0).getToProvID() == CFG.core.getActiveProvID()) {
                                             this.updateInGame_ProvinceInfo();
+                                        }
+                                    }
+                                    // Ownership changes above clear the province army list; put every
+                                    // attacker's share of the survivors back (the main attacker was
+                                    // silently dropped in several branches while only secondary
+                                    // attackers were restored at line ~2188).
+                                    if (tempNumOfUnits > 0L) {
+                                        long survivorsTotal = Math.max(0L, attackersArmy - defendersArmy);
+                                        for (int st = 0; st < tempAttackersCivID.size(); ++st) {
+                                            long stArmy = st == 0
+                                                    ? Math.max(0L, mainAttackerRemaining)
+                                                    : Math.max(0L, (long)Math.floor((double)((Long)tempAttackersArmy.get(st)).longValue() / (double)tempNumOfUnits * (double)survivorsTotal));
+                                            CFG.core.getProv(moveUnits.getMoveUnits(0).getToProvID()).updateArmy4(((Integer)tempAttackersCivID.get(st)).intValue(), stArmy);
                                         }
                                     }
                                 }

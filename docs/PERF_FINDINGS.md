@@ -120,11 +120,13 @@ Before/after on the same session/trajectory: timed-turn wall median ~680–700 m
 (diag runs `bench_diag4`–`diag6`, `simple.regions` 275 ms spikes) → **~488–522 ms**
 (`bench_diag8/9`, final gate). Session-3 AI/sea/peace fixes re-ran the same bench
 gate (`20261222_194537`): wall p50 **569 ms** (p95 710 ms), sim p50 120 ms,
-moveGroups 339, ratio **1.11** vs baseline 511 ms — still MATCH (≤1500 ms budget,
-≤1.25 tolerance). Remaining top costs in the current light-trajectory
-state: `Actions.turnOrders` ~250 ms (`ai.moveAtWar` ~145 ms, `ai.recruit` ~9 ms),
-`Actions.buildAI_Data` ~41 ms, `NewTurn.updateCivs_Money` ~32 ms, `turnMoves.loop2`
-~35 ms. Next candidates (unchanged from §3): parallel/algorithmic work inside
-`moveAtWar` (O(F²) selection sort, repeated `isMovingUnitsToProvID` scans),
-per-turn primitive relation matrix for `buildAI_Data`, `updateNumberOfUnits`
+moveGroups 339, ratio **1.11** vs baseline 511 ms. Session-4 (multi-attacker
+survivors, click window, New Game options) plus the `moveAtWar` sort rewrite:
+wall p50 **535 ms** (p95 715.8 ms), sim p50 95 ms, moveGroups 339, ratio **1.05**,
+gate MATCH (≤1500 ms budget, ≤1.25 tolerance). Remaining top costs in the final
+run: `Actions.turnOrders_main` ~232 ms (`ai.moveAtWar` ~153 ms),
+`Actions.buildAI_Data` ~47 ms, `turnMoves.loop2` ~36 ms,
+`NewTurn.updateCivs_Money` ~27 ms. Next candidates (unchanged from §3):
+parallel/algorithmic work inside `moveAtWar` (repeated `isMovingUnitsToProvID`
+scans), per-turn primitive relation matrix for `buildAI_Data`, `updateNumberOfUnits`
 incremental counter, and `turnMoves.loop2` dynamic-min-army/pop lookups.

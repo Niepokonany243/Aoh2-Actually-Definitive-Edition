@@ -3124,24 +3124,15 @@ public class AIPlaystyle {
                                     ((AI_ProvinceInfo_War)arrayList3.get((int)n9)).iValue = (civilization.civGD.civPers.WAR_POTENTIAL * (((AI_ProvinceInfo_War)arrayList3.get((int)n9)).iValue / f) + civilization.civGD.civPers.WAR_DANGER * ((float)province.getDangerLevel_WithArmy() / (float)n14) + (1.0f - civilization.civGD.civPers.WAR_REGION_NUM_OF_PROVINCES + civilization.civGD.civPers.WAR_REGION_NUM_OF_PROVINCES * (float)province.getRegion_NumOfProvinces() / f3 - civilization.civGD.civPers.WAR_REGION_POTENTIAL + civilization.civGD.civPers.WAR_REGION_POTENTIAL * (float)province.getPotentialRegion() / f4)) * (1.0f - civilization.civGD.civPers.WAR_ATTACK_DISTANCE * Distance.getDistanceFromAToB_PercOfMax(CFG.gameUpdate.getAdministration_Capital(n), ((AI_ProvinceInfo_War)arrayList3.get((int)n9)).iProvinceID)) + (1.0f - civilization.civGD.civPers.WAR_NUM_OF_UNITS + civilization.civGD.civPers.WAR_NUM_OF_UNITS * (1.0f - (float)(CFG.core.getProvinceArmy(((AI_ProvinceInfo_War)arrayList3.get((int)n9)).iProvinceID) + (Integer)arrayList4.get(n9)) / (float)n15) * (province.getNeighProvinceOfCivWasLost() > 0 ? 0.55f + (float)CFG.oR.nextInt(30) / 100.0f : 1.0f));
                                 }
                                 arrayList = new ArrayList<AI_ProvinceInfo_War>();
-                                n6 = 0;
-                                while (!arrayList3.isEmpty()) {
-                                    n8 = 0;
-                                    int n16 = arrayList3.size();
-                                    for (int i = 1; i < n16; ++i) {
-                                        if (((AI_ProvinceInfo_War)arrayList3.get((int)n8)).iValue < ((AI_ProvinceInfo_War)arrayList3.get((int)i)).iValue) {
-                                            n8 = i;
-                                            continue;
-                                        }
-                                        if (((AI_ProvinceInfo_War)arrayList3.get((int)n8)).iValue != ((AI_ProvinceInfo_War)arrayList3.get((int)i)).iValue || CFG.oR.nextInt(100) >= 50) continue;
-                                        n8 = i;
-                                    }
-                                    if (CFG.core.getProv(((AI_ProvinceInfo_War)arrayList3.get((int)n8)).iProvinceID).getArmyCivID1(n) > 0) {
+                                for (int q = 0; q < arrayList3.size(); ++q) {
+                                    arrayList.add((AI_ProvinceInfo_War)arrayList3.get(q));
+                                }
+                                arrayList.sort((x, y) -> Float.compare(y.iValue, x.iValue));
+                                arrayList3.clear();
+                                for (n6 = 0; n6 < arrayList.size(); ++n6) {
+                                    if (CFG.core.getProv(arrayList.get(n6).iProvinceID).getArmyCivID1(n) > 0) {
                                         arrayList2.add(n6);
                                     }
-                                    arrayList.add((AI_ProvinceInfo_War)arrayList3.get(n8));
-                                    arrayList3.remove(n8);
-                                    ++n6;
                                 }
                                 this.moveAtWar_Regroup(n, arrayList, arrayList2);
                                 if (civilization.getGold() > (long)GameValues.gvArmyRecruit.COST_OF_RECRUIT_ARMY_GOLD_PER_UNIT) {
@@ -3188,15 +3179,9 @@ public class AIPlaystyle {
                         for (n5 = arrayList2.size() - 1; n5 >= 0; --n5) {
                             arrayList6.add(n5);
                         }
-                        while (!arrayList6.isEmpty()) {
-                            int n18 = 0;
-                            for (int i = arrayList6.size() - 1; i > 0; --i) {
-                                if (!(((Float)arrayList3.get((Integer)arrayList6.get(n18))).floatValue() < ((Float)arrayList3.get((Integer)arrayList6.get(i))).floatValue())) continue;
-                                n18 = i;
-                            }
-                            arrayList5.add((Integer)arrayList6.get(n18));
-                            arrayList6.remove(n18);
-                        }
+                        final ArrayList<Object> sortScores = arrayList3;
+                        arrayList6.sort((x, y) -> Float.compare(((Float)sortScores.get(y)).floatValue(), ((Float)sortScores.get(x)).floatValue()));
+                        arrayList5.addAll(arrayList6);
                         int n19 = arrayList5.size();
                         for (n5 = 0; n5 < n19; ++n5) {
                             int n20;
