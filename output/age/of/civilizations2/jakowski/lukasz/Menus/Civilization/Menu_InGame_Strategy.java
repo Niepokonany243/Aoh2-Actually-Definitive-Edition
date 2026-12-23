@@ -31,7 +31,7 @@ public class Menu_InGame_Strategy extends Menu {
         tY += CFG.BUTTON_H / 2 + CFG.PADD;
 
         if (MilitaryRealism.isEnabled()) {
-            String currName = civ.civGD.mobilizationManualLevel <= 0 ? "Auto" : GameValues.gvMilitaryRealism.MOBILIZATION_NAME[civ.civGD.mobilizationManualLevel - 1];
+            String currName = civ.civGD.mobilizationManualLevel <= 0 ? "Auto - " + MilitaryRealism.getMobilizationName(civ.getCivId()) : GameValues.gvMilitaryRealism.MOBILIZATION_NAME[civ.civGD.mobilizationManualLevel - 1];
             menuElements.add(new Button_Game_Checkbox("Mobilisation: " + currName, CFG.PADD, CFG.PADD, tY, tempWidth - CFG.PADD * 2, true, Menu_InGame_Strategy.mobilizationExpanded) {
                 @Override
                 public void actionElem(int iID) {

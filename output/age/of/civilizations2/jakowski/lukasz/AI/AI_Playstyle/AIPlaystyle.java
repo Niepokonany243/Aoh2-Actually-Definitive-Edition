@@ -3691,7 +3691,9 @@ public class AIPlaystyle {
                 for (n3 = 0; n3 < CFG.core.getProv(srcProvID).getNeighSeaProvincesSize(); ++n3) {
                     float f2;
                     if (!CFG.basinGet(arrayList, CFG.core.getProv(CFG.core.getProv(srcProvID).getNeighSeaProvinces(n3)).getBasinID())) continue;
-                    if (CFG.core.getCiv(n).getCivRegion(CFG.core.getProv(srcProvID).getCivRegionID()).checkRegionBordersWithEnemy(n) || !((f2 = this.moveAtWar_AtSea_FromProvinceID_Score_New(n, srcProvID, n2, false, n7)) > f)) continue block4;
+                    // Province-level safety only: a region-wide border check here
+                    // starved naval invasions whenever the country had other wars.
+                    if (CFG.core.getProv(srcProvID).getBordersWithEnemy() || !((f2 = this.moveAtWar_AtSea_FromProvinceID_Score_New(n, srcProvID, n2, false, n7)) > f)) continue block4;
                     n6 = srcProvID;
                     f = f2;
                     continue block4;
@@ -3908,17 +3910,19 @@ public class AIPlaystyle {
     }
 
     public final float moveAtWar_AttackTo_Score(int n, int n2) {
-        float f = CFG.core.getProv(n2).getPotentialModified_WAR_MoveTo(n);
+        Province target = CFG.core.getProv(n2);
+        float f = target.getPotentialModified_WAR_MoveTo(n);
         if (CFG.settingsGD.AI_GROUP_UNITS) {
             int n3 = 0;
             int n4 = 0;
-            for (int i = 0; i < CFG.core.getProv(n2).getNeighProvincesSize(); ++i) {
-                int n5 = CFG.core.getProv(n2).getNeighProvinces(i);
-                if (CFG.core.getProv(n5).getCivId() == n) {
+            for (int i = 0; i < target.getNeighProvincesSize(); ++i) {
+                int n5 = target.getNeighProvinces(i);
+                Province neigh = CFG.core.getProv(n5);
+                if (neigh.getCivId() == n) {
                     ++n4;
                     continue;
                 }
-                if (!CFG.core.getCivsAtWar(n, CFG.core.getProv(n5).getCivId())) continue;
+                if (!CFG.core.getCivsAtWar(n, neigh.getCivId())) continue;
                 ++n3;
             }
             if (n3 > n4 + 1) {
@@ -5036,7 +5040,16 @@ public class AIPlaystyle {
             this.updateMilitarySpending(n);
             CFG.core.getCiv(n).setSpendingGoodsB(CFG.ideologiesMgr.getIdeologyID(CFG.core.getCiv(n).getIdeology()).getMin_Goods(n));
             CFG.core.getCiv(n).setSpendingInvestmentsB(CFG.ideologiesMgr.getInvestments(CFG.core.getCiv(n).getIdeology(), n));
-            CFG.core.getCiv(n).setSpendingResearchB(0.0f);
+            // War is not a reason to stop researching: keep a share of the
+            // peaceful research budget, boosted when behind the world average.
+            float fResearchWar = CFG.core.getCiv((int)n).civGD.civPers.RESEARCH_PERC_OF_BUDGET * GameValues.gvAiBudget.WAR_RESEARCH_SHARE;
+            if (CFG.core.getCiv(n).getTechLevel() < age.of.civilizations2.jakowski.lukasz.TechManager.fAverageTechLevel) {
+                fResearchWar *= GameValues.gvAiBudget.WAR_RESEARCH_BEHIND_MULT;
+            }
+            if (CFG.core.getCiv(n).getGold() < (long)GameValues.gvTechnology.MIN_MONEY_REQUIRED_TO_ENABLE_RESEARCH) {
+                fResearchWar = 0.0f;
+            }
+            CFG.core.getCiv(n).setSpendingResearchB(Math.min(fResearchWar, GameValues.gvAiBudget.WAR_RESEARCH_MAX));
         } else {
             float f;
             float f9 = GameValues.gvAiBudget.GOLD_RESERVE_BASE;
@@ -5105,6 +5118,13 @@ public class AIPlaystyle {
             }
             if (CFG.core.getCiv(n).getGold() > (long)GameValues.gvAiBudget.MAX_RESEARCH_IF_GOLD_OVER && CFG.core.getCiv(n).getTechLevel() < GameValues.gvTechnology.MAX_TECHNOLOGY_LEVEL) {
                 CFG.core.getCiv(n).setSpendingResearchB(1.0f);
+            }
+            // Floor: a civ behind the world average keeps researching even when the
+            // regular budget split would give research nothing, scaling with the deficit.
+            if (CFG.core.getCiv(n).getTechLevel() < age.of.civilizations2.jakowski.lukasz.TechManager.fAverageTechLevel && CFG.core.getCiv(n).getGold() >= (long)GameValues.gvTechnology.MIN_MONEY_REQUIRED_TO_ENABLE_RESEARCH) {
+                float techDeficit = age.of.civilizations2.jakowski.lukasz.TechManager.fAverageTechLevel - CFG.core.getCiv(n).getTechLevel();
+                float researchFloor = Math.min(GameValues.gvAiBudget.RESEARCH_BEHIND_MAX, CFG.core.getCiv((int)n).civGD.civPers.RESEARCH_PERC_OF_BUDGET + techDeficit * GameValues.gvAiBudget.RESEARCH_BEHIND_PER_TECH);
+                CFG.core.getCiv(n).setSpendingResearchB(Math.max(CFG.core.getCiv(n).getSpendingResearchB(), researchFloor));
             }
         }
     }

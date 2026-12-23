@@ -119,7 +119,13 @@ public class MilitaryRealism {
         if (civ.civGD.mobilizationManualLevel > 0) return civ.civGD.mobilizationManualLevel - 1;
         if (civ.civGD.sandboxMilitarise) return 4;
         if (civ.civGD.civPlans.isPreparingForTheWar()) return 4;
-        if (civ.isAtWarC()) return 3;
+        if (civ.isAtWarC()) {
+            // Trait-driven posture: a peaceful nation keeps a partial mobilisation
+            // while at war, an aggressive one escalates towards total mobilisation
+            // (Switzerland vs Russia). AI_CIV_AGGRESSION is per-civ and saved.
+            float aggression = Math.max(0.0f, Math.min(1.0f, civ.civGD.civPers.AI_CIV_AGGRESSION));
+            return Math.min(4, 1 + Math.round(aggression * 4.0f));
+        }
         return 0;
     }
 

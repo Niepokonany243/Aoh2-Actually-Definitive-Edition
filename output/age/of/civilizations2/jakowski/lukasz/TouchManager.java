@@ -131,6 +131,14 @@ public class TouchManager {
 
     public final void actionMove(int nPosX, int nPosY) {
         if (bSMD) {
+            if (CFG.menus.getInGame_SelectProvinces() && age.of.civilizations2.jakowski.lukasz.Menus.Z_Rest.Menu_InGame_SelectProvinces.isWarSelectionType(age.of.civilizations2.jakowski.lukasz.Menus.Z_Rest.Menu_InGame_SelectProvinces.typeOfAction)) {
+                // Middle-drag paints the hovered area (live feedback); the box is
+                // still applied on release, so the final selection is the union.
+                this.actDPoX = nPosX;
+                this.actDPoY = nPosY;
+                this.actionUp_setActiveProvinceID(nPosX, nPosY);
+                return;
+            }
             this.iSBXW = nPosX - this.iSBXX;
             this.iSBXH = nPosY - this.iSBXY;
             return;
@@ -531,7 +539,7 @@ public class TouchManager {
                             : CFG.core.getProv(provinceID).getCivId() == CFG.MANAGE_DIPLOMACY_CUSTOMIZE_ALLIANCE_ID && CFG.core.getProv(provinceID).getTrueOwnerOfProv() == CFG.MANAGE_DIPLOMACY_CUSTOMIZE_ALLIANCE_ID;
                     if (!TouchManager.aUSMIIBXC(provinceID, this.iSBXX, this.iSBXY, nMaxX, nMaxY) || CFG.core.getProv(provinceID).getSeaProv() || CFG.FOG_OF_WAR == 2 && !CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(provinceID) || !validOwner) continue;
                     if (CFG.selectMode) {
-                        CFG.core.getProvSelected().addProv(provinceID);
+                        age.of.civilizations2.jakowski.lukasz.Menus.Z_Rest.Menu_InGame_SelectProvinces.addProvinceToWarSelection(provinceID);
                         continue;
                     }
                     CFG.core.getProvSelected().removeProv(provinceID);
@@ -1819,7 +1827,7 @@ public class TouchManager {
                         TouchManager.this.actionBrush = true;
                     }
                     if (CFG.selectMode) {
-                        CFG.core.getProvSelected().addProv(CFG.core.getActiveProvID());
+                        age.of.civilizations2.jakowski.lukasz.Menus.Z_Rest.Menu_InGame_SelectProvinces.addProvinceToWarSelection(CFG.core.getActiveProvID());
                     } else {
                         CFG.core.getProvSelected().removeProv(CFG.core.getActiveProvID());
                     }

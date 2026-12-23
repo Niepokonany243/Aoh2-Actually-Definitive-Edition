@@ -382,6 +382,7 @@ extends Menu {
                 }
                 if (loadStepID == 41) {
                     RTS.reset();
+                    CFG.core.sanitizeWarsAfterLoad();
                     CFG.core.disableDrawCivlizationsRegions_Players();
                     CFG.mapModesManager.disableAllViews();
                     if (CFG.map.getMpS().getCurrSc() < MapScale.STANDARD_SCALE) {

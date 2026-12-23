@@ -45,5 +45,14 @@ public class GV_AI_Budget {
     public int EXTRA_RESEARCH_MIN_GOLD = 1000;
     public float EXTRA_RESEARCH_MIN = 0.3f;
     public int EXTRA_RESEARCH_RAND_100 = 32;
+    // Research is not dropped to zero at war, but it is capped at a small share
+    // (the user-facing rule: max 5% of the budget while at war).
+    public float WAR_RESEARCH_SHARE = 0.5f;
+    public float WAR_RESEARCH_BEHIND_MULT = 1.6f;
+    public float WAR_RESEARCH_MAX = 0.05f;
+    // At peace, a civ behind the world average reallocates budget to research,
+    // scaling with the deficit so AI tech keeps up with the player.
+    public float RESEARCH_BEHIND_PER_TECH = 0.05f;
+    public float RESEARCH_BEHIND_MAX = 0.5f;
 }
 

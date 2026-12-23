@@ -79,3 +79,24 @@ Changed: `RegroupArmy.bfsFindPath` (touched-node clearing instead of full-array 
 
 Changed: `Player.buildMetProvinces_BasedOnDistance` (hoisted invariants), `MapA/Distance.java` (Province overload), `AI.buildProvinceData` (single neighbor lookup). Rule R13.49 added.
 
+## Session 11: latest long save, war hygiene, mobilisation/research, 2000-turn rerun
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| Build PC + mobile-core | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar :mobile-core:compileJava --offline` | 0 | MATCH |
+| Unit suites | all pass | ALL PASS x4 | `test_verify_ai_fixes/test_bench_turns/test_verify_alliance_call/test_verify_gui_flows` | 0 | MATCH |
+| AI selftest | all MATCH | MATCH | `verify_ai_fixes.py --no-build` | 0 | MATCH |
+| Alliance regression | 8/8 | 8/8 MATCH | `verify_alliance_call.py --no-build` | 0 | MATCH |
+| Bench gate (5 turns) | MATCH | MATCH, wall p50 542 ms, ratio 1.06 | `bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --no-build` | 0 | MATCH |
+| 2000-turn total-war rerun | MATCH, faster | MATCH: wall p50 272 -> 253 ms, p95 524 -> 490, max 1139 -> 772; sim p50 52 -> 49 | `bench_turns.py --turns 2000 --warmup 3 --seed 1337 --baseline logs/runs/20261223_210419/run.json --no-build` | 0 | MATCH |
+| 4x turn-speed target | >=4x | 1.07x p50 (safe optimisations only; no parallel AI) | same as above | 0 | PARTIAL |
+| Latest-save autoplay, player country AI-controlled | advances, 0 exceptions | 10 turns, advanced=true, exceptions=0 | `verify_gui_flows.py --mode autoplay --save-id 50 --turns 10 --no-build` | 0 | MATCH |
+| Load-time war state | no dead participants | warsWithDead 308 -> 0, deadCivsAtWarRelations 232 -> 0, deadCivsAtWarWithPlayer 191 -> 0 | same autoplay run (`autoplay_start`) | 0 | MATCH |
+| Sea-only wars (islands) | progress, not frozen | seaOnlyWars 65 -> 64..66 over 10 turns, navalMissions 33 -> 39, playerSeaOnlyEnemies 8 | same autoplay run | 0 | PARTIAL |
+| AI research | never 0 at war, invested at peace | war share hard-capped at 5%; researchSpendSum 59-60; playerResearch 70820 -> 426591 over 10 turns | same autoplay run | 0 | MATCH |
+| Mobilisation posture | trait-driven | at-war target scales with AI_CIV_AGGRESSION (2-4), manual override kept, UI shows effective tier | `verify_ai_fixes.py` selftest | 0 | MATCH |
+| War multi-country selection | whole country per hover | brush add expands to owner country; middle-drag paints; compile + smoke only | `gradlew :desktop:gameJar` | 0 | PARTIAL |
+| Mobile lane | SKIP:TERMUX | SKIP:TERMUX | `bench_turns.py --platform mobile --no-build` | 3 | SKIP:TERMUX |
+
+Changed: `MilitaryRealism` (trait posture), `AIPlaystyle` (war research cap, peace floor, attack-score hoist), `GV_AI_Budget` (tunables), `Core` (hasLandBorder, dead-participant neutralisation, load sanitizer), `CivArmyMission_NavalInvasion` (sea-only missions), `Menu_InGame_SelectProvinces` + `TouchManager` (whole-country/middle-drag selection), `Menu_InGame_Strategy` (effective mobilisation label), `Menu_LoadSave` (load sanitizer), `TurnBench` (player AI control + diagnostics + tech metrics). Rules R13.50-R13.55.
+

@@ -12153,6 +12153,36 @@ lbl94:
         return this.iWarsSize;
     }
 
+    /** Drops every war relation of a dead (0-province) civ - any war object or leftover relation. */
+    public final void sanitizeWarsAfterLoad() {
+        try {
+            this.cleanupWars();
+            for (int i = 1; i < this.getCivsSize(); ++i) {
+                if (this.getCiv(i).getNumOfProvs() > 0) continue;
+                for (int e = 1; e < this.getCivsSize(); ++e) {
+                    if (e == i || this.getCiv(e).getNumOfProvs() <= 0) continue;
+                    if (!this.getCivsAtWar(i, e)) continue;
+                    this.setCivRelationOfCivB(i, e, 0);
+                    this.setCivRelationOfCivB(e, i, 0);
+                }
+            }
+            this.cleanupWars();
+        } catch (Exception ex) {
+            CFG.exceptionStack(ex);
+        }
+    }
+
+    /** Drops every war relation of a civ that has no provinces left (any war object). */
+    private void neutralizeDeadParticipant(int civID) {
+        Civilization dead = this.getCiv(civID);
+        for (int e = dead.isAtWarWithCivs.size() - 1; e >= 0; --e) {
+            int enemy = dead.isAtWarWithCivs.get(e);
+            if (enemy <= 0 || !this.getCivsAtWar(civID, enemy)) continue;
+            this.setCivRelationOfCivB(civID, enemy, 0);
+            this.setCivRelationOfCivB(enemy, civID, 0);
+        }
+    }
+
     public final void cleanupWars() {
         try {
             for (int i = this.getWarsSize() - 1; i >= 0; --i) {
@@ -12162,26 +12192,14 @@ lbl94:
                 for (int a = war.getAggressorsSize() - 1; a >= 0; --a) {
                     int civID = war.getAggressorID(a).getCivID();
                     if (civID > 0 && this.getCiv(civID).getNumOfProvs() <= 0) {
-                        for (int d = 0; d < war.getDefendersSize(); ++d) {
-                            int defID = war.getDefenderID(d).getCivID();
-                            if (defID > 0 && this.getCivsAtWar(civID, defID)) {
-                                this.setCivRelationOfCivB(civID, defID, 0);
-                                this.setCivRelationOfCivB(defID, civID, 0);
-                            }
-                        }
+                        this.neutralizeDeadParticipant(civID);
                         war.removeAggressor(civID);
                     }
                 }
                 for (int d = war.getDefendersSize() - 1; d >= 0; --d) {
                     int civID = war.getDefenderID(d).getCivID();
                     if (civID > 0 && this.getCiv(civID).getNumOfProvs() <= 0) {
-                        for (int a = 0; a < war.getAggressorsSize(); ++a) {
-                            int aggrID = war.getAggressorID(a).getCivID();
-                            if (aggrID > 0 && this.getCivsAtWar(civID, aggrID)) {
-                                this.setCivRelationOfCivB(civID, aggrID, 0);
-                                this.setCivRelationOfCivB(aggrID, civID, 0);
-                            }
-                        }
+                        this.neutralizeDeadParticipant(civID);
                         war.removeDefender(civID);
                     }
                 }
@@ -15342,6 +15360,24 @@ lbl94:
             CFG.exceptionStack(ex);
             return false;
         }
+    }
+
+    /** True when any province of civA directly neighbours a province of civB. */
+    public final boolean hasLandBorder(int civA, int civB) {
+        try {
+            Civilization a = this.getCiv(civA);
+            for (int i = 0; i < a.getNumOfProvs(); ++i) {
+                Province p = this.getProv(a.getProvID(i));
+                for (int k = 0; k < p.getNeighProvincesSize(); ++k) {
+                    if (this.getProv(p.getNeighProvinces(k)).getCivId() == civB) {
+                        return true;
+                    }
+                }
+            }
+        } catch (Exception ex) {
+            CFG.exceptionStack(ex);
+        }
+        return false;
     }
 
     public final boolean getCivsAreAllied(int iCivA, int iCivB) {

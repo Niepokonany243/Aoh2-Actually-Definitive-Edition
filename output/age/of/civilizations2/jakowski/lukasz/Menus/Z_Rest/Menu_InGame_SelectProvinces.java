@@ -6,6 +6,7 @@ import age.of.civilizations2.jakowski.lukasz.Button.Game.Button_Game;
 import age.of.civilizations2.jakowski.lukasz.Button.Game.Button_Game_Checkbox;
 import age.of.civilizations2.jakowski.lukasz.Button.MenuElemUI;
 import age.of.civilizations2.jakowski.lukasz.CFG;
+import age.of.civilizations2.jakowski.lukasz.Civilization;
 import age.of.civilizations2.jakowski.lukasz.Menu;
 import age.of.civilizations2.jakowski.lukasz.Render;
 import age.of.civilizations2.jakowski.lukasz.RenderProvince;
@@ -205,9 +206,29 @@ extends Menu {
         return t == TypeOfAction.TRADE_LEFT_PREPAREFORWAR || t == TypeOfAction.TRADE_RIGHT_PREPAREFORWAR;
     }
 
+    /** Adds a province to the selection. In war/prepare-war mode the whole owner
+     *  country is added as well, so hovering over any part of a country selects it. */
+    public static void addProvinceToWarSelection(int provinceID) {
+        if (!CFG.core.getProvSelected().addProv(provinceID)) {
+            return;
+        }
+        if (!isWarSelectionType(typeOfAction)) {
+            return;
+        }
+        int owner = CFG.core.getProv(provinceID).getCivId();
+        if (owner <= 0 || owner == CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()) {
+            return;
+        }
+        Civilization civ = CFG.core.getCiv(owner);
+        for (int i = 0; i < civ.getNumOfProvs(); ++i) {
+            int pid = civ.getProvID(i);
+            if (CFG.FOG_OF_WAR == 2 && !CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(pid)) continue;
+            CFG.core.getProvSelected().addProv(pid);
+        }
+    }
+
     /** Applies the brushed provinces to the trade-request war/prepare target lists. */
-    public static void applyWarSelection() {
-        if (CFG.tradeRequest == null) return;
+    public static void applyWarSelection() {        if (CFG.tradeRequest == null) return;
         List<Integer> targets;
         if (isLeftWarSelection(typeOfAction)) {
             targets = isPrepareWarSelection(typeOfAction) ? CFG.tradeRequest.listLEFT.lPrepareForWarCivID : CFG.tradeRequest.listLEFT.lDeclareWarOnCivID;

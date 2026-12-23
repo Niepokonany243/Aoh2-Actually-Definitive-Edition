@@ -61,7 +61,11 @@ extends CivArmyMission {
             this.iObsolete = 0;
             return true;
         }
-        if (CFG.core.getCiv(CFG.core.getProv(this.iProvinceID).getCivId()).getCivRegion(CFG.core.getProv(this.iProvinceID).getCivRegionID()).checkRegionBordersWithEnemy(nCivID)) {
+        // A region-wide border check used to kill every naval mission while the
+        // country had other wars. Keep it only when the target could be reached
+        // by land anyway; a sea-only enemy must be invaded or the war never ends.
+        if (CFG.core.hasLandBorder(nCivID, CFG.core.getProv(this.toProvinceID).getCivId())
+                && CFG.core.getCiv(CFG.core.getProv(this.iProvinceID).getCivId()).getCivRegion(CFG.core.getProv(this.iProvinceID).getCivRegionID()).checkRegionBordersWithEnemy(nCivID)) {
             this.iObsolete = 0;
             return true;
         }

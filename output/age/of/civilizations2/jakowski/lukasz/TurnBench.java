@@ -58,6 +58,7 @@ public final class TurnBench {
     private static long autoPlayStartProvs;
     private static int autoPlayLastDone = -1;
     private static int autoPlayStallFrames;
+    private static int autoPlayLastPlayerTurn = -1;
     private static int slPhase;
     private static int slFrames;
     private static int slTurn;
@@ -273,6 +274,8 @@ public final class TurnBench {
             sb.append(",\"missions\":").append(safeMissions());
             sb.append(",\"regroupArmies\":").append(safeRegroupArmies());
             sb.append(",\"messages\":").append(safeMessages());
+            sb.append(",\"techSum\":").append(safeTechSum());
+            sb.append(",\"researchSpendSum\":").append(Math.round(safeResearchSpendingSum() * 100.0f) / 100.0f);
             sb.append(",\"heapDeltaMB\":").append((usedHeapBytes() - heapStartBytes) / (1024L * 1024L));
             sb.append(",\"heapUsedMB\":").append(usedHeapBytes() / (1024L * 1024L));
             sb.append(",\"gcTimeMs\":").append(gcTimeMs() - gcTimeStartMs);
@@ -308,6 +311,8 @@ public final class TurnBench {
             autoPlayStartCivs = safeAliveCivs();
             autoPlayStartProvs = safeProvinces();
             CFG.LOG("DEBUG", "[autoplay] start turn=" + autoPlayStartTurn + " playerCiv=" + CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId() + " turns=" + autoPlayTurns);
+            emitAutomation("{\"ev\":\"autoplay_start\",\"turn\":" + GameCalendar.TURNID + ",\"techSum\":" + safeTechSum()
+                    + "," + warDiagnosticsJson(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()) + "}");
             return;
         }
         if (autoPlayDone >= autoPlayTurns) {
@@ -318,7 +323,13 @@ public final class TurnBench {
                     + ",\"advanced\":" + advanced + ",\"exceptions\":" + autoPlayExceptions
                     + ",\"playerCiv\":" + playerCiv + ",\"civsAlive\":" + safeAliveCivs()
                     + ",\"provinces\":" + safeProvinces() + ",\"wars\":" + safeWarObjects()
-                    + ",\"gold\":" + CFG.core.getCiv(playerCiv).getGold() + "}");
+                    + ",\"gold\":" + CFG.core.getCiv(playerCiv).getGold()
+                    + ",\"playerTech\":" + CFG.core.getCiv(playerCiv).getTechLevelINT()
+                    + ",\"playerResearch\":" + Math.round(CFG.core.getCiv(playerCiv).getResearchProgressT() * 100.0f) / 100.0f
+                    + ",\"playerMobilization\":" + MilitaryRealism.getMobilizationLevel(playerCiv)
+                    + ",\"techSum\":" + safeTechSum()
+                    + ",\"researchSpendSum\":" + Math.round(safeResearchSpendingSum() * 100.0f) / 100.0f
+                    + "," + warDiagnosticsJson(playerCiv) + "}");
             return;
         }
         if (autoPlayDone == autoPlayLastDone) {
@@ -334,6 +345,13 @@ public final class TurnBench {
         try {
             Civilization civ = CFG.core.getCiv(playerCiv);
             AIPlaystyle ai = CFG.oAI.getAIStyle(civ.getAIStyleID());
+            // Full AI control of the player's country once per turn (budget,
+            // research, diplomacy, buildings, war decisions) so autoplay
+            // exercises the same systems a real player would.
+            if (autoPlayLastPlayerTurn != GameCalendar.TURNID) {
+                autoPlayLastPlayerTurn = GameCalendar.TURNID;
+                ai.turnOrders(playerCiv);
+            }
             if (civ.isAtWarC()) {
                 ai.moveAtWar(playerCiv);
             } else {
@@ -611,6 +629,107 @@ public final class TurnBench {
             return sum;
         } catch (Throwable t) {
             return -1;
+        }
+    }
+
+    /** Sum of technology levels over living civs - proves AI research actually progresses. */
+    private static long safeTechSum() {
+        try {
+            long sum = 0;
+            for (int i = 1; i < CFG.core.getCivsSize(); i++) {
+                if (CFG.core.getCiv(i).getNumOfProvs() > 0) sum += CFG.core.getCiv(i).getTechLevelINT();
+            }
+            return sum;
+        } catch (Throwable t) {
+            return -1L;
+        }
+    }
+
+    /** Sum of the research share of the budget over living civs. */
+    private static float safeResearchSpendingSum() {
+        try {
+            float sum = 0.0f;
+            for (int i = 1; i < CFG.core.getCivsSize(); i++) {
+                if (CFG.core.getCiv(i).getNumOfProvs() > 0) sum += CFG.core.getCiv(i).getSpendingResearchB();
+            }
+            return sum;
+        } catch (Throwable t) {
+            return -1.0f;
+        }
+    }
+
+    /** Long-game war diagnostics: dead participants and wars that can never be fought by land. */
+    private static String warDiagnosticsJson(int playerCiv) {
+        try {
+            int nCivs = CFG.core.getCivsSize();
+            boolean[] borderPair = new boolean[nCivs * nCivs];
+            for (int p = 0; p < CFG.core.getProvinSize(); ++p) {
+                Province prov = CFG.core.getProv(p);
+                int a = prov.getCivId();
+                if (a <= 0 || a >= nCivs) continue;
+                for (int k = 0; k < prov.getNeighProvincesSize(); ++k) {
+                    int b = CFG.core.getProv(prov.getNeighProvinces(k)).getCivId();
+                    if (b <= 0 || b >= nCivs || a == b) continue;
+                    borderPair[a * nCivs + b] = true;
+                    borderPair[b * nCivs + a] = true;
+                }
+            }
+            int warsWithDead = 0;
+            int seaOnlyWars = 0;
+            for (int w = 0; w < CFG.core.getWarsSize(); ++w) {
+                War_GameData war = CFG.core.getWar(w);
+                boolean anyLandPair = false;
+                boolean warDead = false;
+                for (int a = 0; a < war.getAggressorsSize(); ++a) {
+                    int aid = war.getAggressorID(a).getCivID();
+                    if (aid > 0 && CFG.core.getCiv(aid).getNumOfProvs() <= 0) warDead = true;
+                    for (int d = 0; d < war.getDefendersSize(); ++d) {
+                        int did = war.getDefenderID(d).getCivID();
+                        if (aid > 0 && did > 0 && aid < nCivs && did < nCivs && borderPair[aid * nCivs + did]) anyLandPair = true;
+                    }
+                }
+                for (int d = 0; d < war.getDefendersSize(); ++d) {
+                    int did = war.getDefenderID(d).getCivID();
+                    if (did > 0 && CFG.core.getCiv(did).getNumOfProvs() <= 0) warDead = true;
+                }
+                if (warDead) ++warsWithDead;
+                if (!anyLandPair) ++seaOnlyWars;
+            }
+            int deadCivsAtWar = 0;
+            int deadCivsAtWarRelations = 0;
+            int deadCivsAtWarWithPlayer = 0;
+            int playerSeaOnlyEnemies = 0;
+            for (int i = 1; i < nCivs; ++i) {
+                Civilization civ = CFG.core.getCiv(i);
+                if (civ.getNumOfProvs() <= 0) {
+                    if (civ.isAtWarC()) ++deadCivsAtWar;
+                    // Relations can keep a dead civ "at war" even outside any war object.
+                    boolean anyRelation = false;
+                    for (int e = 1; e < nCivs; ++e) {
+                        if (e == i || CFG.core.getCiv(e).getNumOfProvs() <= 0) continue;
+                        if (!CFG.core.getCivsAtWar(i, e)) continue;
+                        anyRelation = true;
+                        if (e == playerCiv) ++deadCivsAtWarWithPlayer;
+                    }
+                    if (anyRelation) ++deadCivsAtWarRelations;
+                } else if (i != playerCiv && CFG.core.getCivsAtWar(playerCiv, i) && !borderPair[playerCiv * nCivs + i]) {
+                    ++playerSeaOnlyEnemies;
+                }
+            }
+            int navalMissions = 0;
+            for (int i = 1; i < nCivs; ++i) {
+                Civilization civ = CFG.core.getCiv(i);
+                for (int m = 0; m < civ.civGD.civPlans.armiesMissions.size(); ++m) {
+                    if (civ.civGD.civPlans.armiesMissions.get(m).MISSION_TYPE == CivArmyMission_Type.NAVAL_INVASION) ++navalMissions;
+                }
+            }
+            return "\"warsWithDead\":" + warsWithDead + ",\"deadCivsAtWar\":" + deadCivsAtWar
+                    + ",\"deadCivsAtWarRelations\":" + deadCivsAtWarRelations
+                    + ",\"deadCivsAtWarWithPlayer\":" + deadCivsAtWarWithPlayer
+                    + ",\"seaOnlyWars\":" + seaOnlyWars + ",\"navalMissions\":" + navalMissions
+                    + ",\"playerSeaOnlyEnemies\":" + playerSeaOnlyEnemies;
+        } catch (Throwable t) {
+            return "\"diagnosticsError\":\"" + t.getClass().getSimpleName() + "\"";
         }
     }
 

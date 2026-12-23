@@ -277,3 +277,50 @@ Result: in the identical 8-turn autoplay JFR profile, samples of
 `Distance.getDistanceFromCapital` reached through this caller went 119 -> 0.
 Standard bench gate MATCH (p50 607 ms, ratio 1.19; run-to-run jitter R13.11).
 
+## 13. Session 11: 2000-turn total-war baseline, GC and render analysis
+
+Baseline: Earth14K, seed 1337, TOTAL_WARMODE, 2003 turns (3 warmup + 2000 timed),
+captured with `bench_turns.py --turns 2000` before this session's AI changes
+(`logs/runs/20261223_210419/run.json`).
+
+| metric | value |
+|---|---|
+| wall p50 / p95 / max | 272 / 524 / 1139 ms |
+| sim p50 / p95 / max | 52 / 96 / 246 ms |
+| GC time per turn (median / mean / max) | 0 / 1 / 37 ms |
+| heap used (median / max) | 649 / 903 MB |
+
+Phase medians of the same run:
+
+| phase | ms |
+|---|---|
+| Actions.turnOrders | 120 |
+| Actions.turnOrders_main | 104 |
+| ai.moveAtWar | 83 |
+| Actions.buildAI_Data | 20 |
+| main.turnMoves | 16 |
+| NewTurn.updateCivs_Money | 14 |
+| Actions.turnOrders_1 | 13 |
+| turnMoves.loop2 | 11 |
+| NewTurn.civLoop | 4 |
+| main.battleResolve | 3 |
+
+Conclusions: GC is not the stutter source (0.3% of wall). The turn is
+CPU-bound in per-civ AI decisions: `turnOrders_main` + `buildAI_Data` are
+about half the wall, and `moveAtWar` alone is ~30%. A JFR profile of a 20-turn
+total-war run shows no single sim-thread leaf above ~7% (bounds checks 42,
+`AI.buildProvinceData` 36, `CopyOnWriteArrayList.elementAt` 32,
+`Civilization.ensureRelationFast` 28, `Core.getProv` 28...), i.e. the cost is
+spread across hundreds of small AI queries rather than one hot function.
+
+Rendering: the main thread uses 17-20 s CPU per 30 s of gameplay, half of it
+parked on vsync/sleep; the remaining render leaves are `sortProvincesInView`
+(primitive quicksort over provinces in view), `updateRegionsInView`,
+`drawCities_*`, region path rebuilds on ownership changes, and GL draw calls.
+Texture-atlas lookups happen at load time only.
+
+Safe optimisations applied this session: `moveAtWar_AttackTo_Score` resolves
+the target province and its neighbours once instead of four lookups each.
+Getting a further large multiple would require parallelising per-civ AI
+(cross-civ army/diplomacy mutations) or cutting AI behaviour, not micro fixes.
+
