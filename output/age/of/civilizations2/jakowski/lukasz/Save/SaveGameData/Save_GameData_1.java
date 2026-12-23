@@ -50,7 +50,7 @@ implements Serializable {
     public boolean TOTAL_WARMODE = false;
     public float BAT_PLUS_BREAKTHROUGH_RATIO_GAME = 0.0f;
     public boolean MOVE_AND_RECRUIT_ARMY_AT_WAR_BY_AI = false;
-    public int AI_ARMY_CONTROL_SPEND_PERC = -1;
+    public int AI_ARMY_CONTROL_SPEND_PERC = 0;
     public boolean RECRUIT_AND_COUNTERATTACK = false;
     public boolean SPECTATOR_MODE_LOCK_CIV = false;
     public int WAR_CANT_BE_DECLARED_IN_FIRST_X_TURNS;

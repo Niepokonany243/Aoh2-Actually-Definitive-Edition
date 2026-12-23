@@ -46,6 +46,27 @@ public final class TurnBench {
     public static final boolean selftestAiFixes = "ai_fixes".equalsIgnoreCase(safeProp("aoh2.selftest"));
     private static boolean selftestDone;
 
+    // ---------- GUI/autoplay automation (-Daoh2.autoLoad=<n> + these) ----------
+    public static final int autoPlayTurns = parseIntProp("aoh2.autoPlayTurns", 0);
+    public static final boolean saveLoadTest = "1".equals(safeProp("aoh2.saveLoadTest")) || "true".equalsIgnoreCase(safeProp("aoh2.saveLoadTest"));
+    private static boolean autoPlayStarted;
+    private static boolean autoPlayFinished;
+    private static int autoPlayDone;
+    private static int autoPlayExceptions;
+    private static int autoPlayStartTurn;
+    private static long autoPlayStartCivs;
+    private static long autoPlayStartProvs;
+    private static int autoPlayLastDone = -1;
+    private static int autoPlayStallFrames;
+    private static int slPhase;
+    private static int slFrames;
+    private static int slTurn;
+    private static int slCiv;
+    private static int slCivs;
+    private static int slProvs;
+    private static long slGold;
+    private static String slTag = "";
+
     private static final Object LOCK = new Object();
     private static BufferedWriter writer;
     private static boolean writerFailed;
@@ -112,6 +133,16 @@ public final class TurnBench {
     public static void tick() {
         if (!enabled || finished) return;
         try {
+            if (autoPlayTurns > 0 || saveLoadTest) {
+                if (CFG.menus == null || CFG.gameAction == null || !CFG.menus.getInGameView()) return;
+                if (CFG.gameAction.getActiveTurnStateID() != GameAction.TurnStates.INPUT_ORDERS) return;
+                if (saveLoadTest) {
+                    tickSaveLoadTest();
+                } else {
+                    tickAutoPlay();
+                }
+                return;
+            }
             if (!seeded) {
                 if (selftestAlliance || selftestAiFixes) {
                     if (!seedFailed && !selftestDone) {
@@ -195,6 +226,9 @@ public final class TurnBench {
     /** Called from GameAction.startNewTurn_End(), once per completed turn. */
     public static void onTurnEnd() {
         if (!enabled || finished) return;
+        if (autoPlayStarted && !autoPlayFinished) {
+            ++autoPlayDone;
+        }
         try {
             long wallMs = turnStartNanos > 0L ? (System.nanoTime() - turnStartNanos) / 1000000L : 0L;
             int idx = turnsCompleted;
@@ -250,6 +284,126 @@ public final class TurnBench {
             if (turnsCompleted >= warmupTurns + timedTurns) finish();
         } catch (Throwable t) {
             try { CFG.exceptionStack(t); } catch (Throwable ignore) {}
+        }
+    }
+
+    // ---------- autoplay / save-load automation ----------
+
+    private static void emitAutomation(String line) {
+        CFG.LOG("BENCHJSON", line);
+        emit(line, false);
+    }
+
+    private static void finishAutomation(String line) {
+        autoPlayFinished = true;
+        emitAutomation(line);
+        closeWriter();
+        try { Gdx.app.exit(); } catch (Throwable ignore) {}
+    }
+
+    private static void tickAutoPlay() {
+        if (!autoPlayStarted) {
+            autoPlayStarted = true;
+            autoPlayStartTurn = GameCalendar.TURNID;
+            autoPlayStartCivs = safeAliveCivs();
+            autoPlayStartProvs = safeProvinces();
+            CFG.LOG("DEBUG", "[autoplay] start turn=" + autoPlayStartTurn + " playerCiv=" + CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId() + " turns=" + autoPlayTurns);
+            return;
+        }
+        if (autoPlayDone >= autoPlayTurns) {
+            int playerCiv = CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId();
+            boolean advanced = GameCalendar.TURNID > autoPlayStartTurn;
+            finishAutomation("{\"ev\":\"autoplay\",\"turns\":" + autoPlayDone
+                    + ",\"startTurn\":" + autoPlayStartTurn + ",\"endTurn\":" + GameCalendar.TURNID
+                    + ",\"advanced\":" + advanced + ",\"exceptions\":" + autoPlayExceptions
+                    + ",\"playerCiv\":" + playerCiv + ",\"civsAlive\":" + safeAliveCivs()
+                    + ",\"provinces\":" + safeProvinces() + ",\"wars\":" + safeWarObjects()
+                    + ",\"gold\":" + CFG.core.getCiv(playerCiv).getGold() + "}");
+            return;
+        }
+        if (autoPlayDone == autoPlayLastDone) {
+            if (++autoPlayStallFrames > 3000) {
+                finishAutomation("{\"ev\":\"autoplay\",\"pass\":false,\"error\":\"ERR_AUTOPLAY_STUCK\",\"turns\":" + autoPlayDone + ",\"turn\":" + GameCalendar.TURNID + "}");
+                return;
+            }
+        } else {
+            autoPlayLastDone = autoPlayDone;
+            autoPlayStallFrames = 0;
+        }
+        int playerCiv = CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId();
+        try {
+            Civilization civ = CFG.core.getCiv(playerCiv);
+            AIPlaystyle ai = CFG.oAI.getAIStyle(civ.getAIStyleID());
+            if (civ.isAtWarC()) {
+                ai.moveAtWar(playerCiv);
+            } else {
+                ai.regroupArmy_AtPeace(playerCiv);
+            }
+            ai.billionaireRecruitment(playerCiv);
+            ai.regroupArmyAfterRecruitment(playerCiv);
+        } catch (Throwable t) {
+            ++autoPlayExceptions;
+            CFG.exceptionStack(t);
+        }
+        Menu_InGame_ProvInfo.clickEndTurn();
+    }
+
+    private static void tickSaveLoadTest() {
+        if (++slFrames > 24000) {
+            finishAutomation("{\"ev\":\"saveload\",\"pass\":false,\"error\":\"ERR_SAVELOAD_TIMEOUT\",\"phase\":" + slPhase + "}");
+            return;
+        }
+        if (slPhase == 0) {
+            slTurn = GameCalendar.TURNID;
+            slCiv = CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId();
+            slCivs = safeCivs();
+            slProvs = safeProvinces();
+            slGold = CFG.core.getCiv(slCiv).getGold();
+            CFG.LOG("DEBUG", "[saveload] state turn=" + slTurn + " civ=" + slCiv + " civs=" + slCivs + " provs=" + slProvs + " gold=" + slGold);
+            CFG.menus.setMenuIDWithoutAnim(View.eSAVE_THE_GAME);
+            slPhase = 1;
+            return;
+        }
+        if (slPhase == 1) {
+            if (CFG.menus.getMenuID() == View.eSAVE_THE_GAME || age.of.civilizations2.jakowski.lukasz.Menus.Z_Rest.Menu_SaveTheGame.iStepID <= age.of.civilizations2.jakowski.lukasz.Menus.Z_Rest.Menu_SaveTheGame.iNumOfSteps) {
+                return;
+            }
+            slTag = age.of.civilizations2.jakowski.lukasz.Save.SaveGameManager.saveTag;
+            int idx = -1;
+            try {
+                String path = "saves/games/" + CFG.map.getFileActiveMapPath() + "Age_of_Civilizations";
+                com.badlogic.gdx.files.FileHandle tagsFile = CFG.readLocalFiles() ? com.badlogic.gdx.Gdx.files.local(path) : age.of.civilizations2.jakowski.lukasz.Files.FileManager.loadFile(path);
+                String tags = tagsFile.readString();
+                String[] split = tags.split(";");
+                for (int i = 0; i < split.length; i++) {
+                    if (split[i].equals(slTag)) { idx = i; break; }
+                }
+            } catch (Throwable t) {
+                CFG.exceptionStack(t);
+            }
+            if (idx < 0) {
+                finishAutomation("{\"ev\":\"saveload\",\"pass\":false,\"error\":\"ERR_SAVELOAD_TAG_NOT_FOUND\",\"tag\":\"" + sanitize(slTag) + "\"}");
+                return;
+            }
+            CFG.LOG("DEBUG", "[saveload] saved tag=" + slTag + " loadIndex=" + idx);
+            CFG.gameNewGame.loadGame(idx);
+            slPhase = 2;
+            return;
+        }
+        if (slPhase == 2) {
+            if (age.of.civilizations2.jakowski.lukasz.Menus.Load.Menu_LoadSave.loadStepID <= 41 || !CFG.menus.getInGameView()) {
+                return;
+            }
+            int turn = GameCalendar.TURNID;
+            int civ = CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId();
+            int civs = safeCivs();
+            int provs = safeProvinces();
+            long gold = CFG.core.getCiv(civ).getGold();
+            boolean pass = turn == slTurn && civ == slCiv && civs == slCivs && provs == slProvs && gold == slGold;
+            finishAutomation("{\"ev\":\"saveload\",\"pass\":" + pass
+                    + ",\"tag\":\"" + sanitize(slTag) + "\""
+                    + ",\"before\":{\"turn\":" + slTurn + ",\"civ\":" + slCiv + ",\"civs\":" + slCivs + ",\"provs\":" + slProvs + ",\"gold\":" + slGold + "}"
+                    + ",\"after\":{\"turn\":" + turn + ",\"civ\":" + civ + ",\"civs\":" + civs + ",\"provs\":" + provs + ",\"gold\":" + gold + "}}");
         }
     }
 

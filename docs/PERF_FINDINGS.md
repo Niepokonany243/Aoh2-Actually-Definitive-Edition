@@ -193,3 +193,27 @@ primitive cache (`float[]` + `boolean[]`) instead of hashing the
 Remaining candidates (documented, not yet changed): army-slot lookup caching,
 `Core.getProv` array access, and region/view rebuild throttling. Final bench gate
 after the change: MATCH, wall p50 536 ms (ratio 1.05).
+
+## 10. Session-8 loading speed and real-save turn cost
+
+**Loading:** bench logs showed `[ProvinceTexture] Preload ... ms=3500` at startup.
+The preload re-read and re-parsed the province scale list file for every one of
+13,892 provinces and read 12,103 texture files serially. Caching the scale list
+once and reading the textures with `Parallel.range` (independent array slots,
+synchronized counters/logging) cut it to **628 ms** in the final gate (5.6×).
+The province texture bytes are the same; only the read scheduling changed.
+
+**Real save (autoplay harness):** loading save #50 (turn 2876, 378 living civs,
+100 war objects, 3 004 478 gold) and playing 3 turns as civ 87 produced:
+
+| turn | wallMs | turnOrders_main | turnMoves | battleResolve | regroupArmies |
+|---|---|---|---|---|---|
+| 2877 | 1629 | 752 | 43 | 27 | 36 |
+| 2878 | 2450 | 1342 | 291 | 276 | 252 |
+| 2879 | 1748 | 650 | 390 | 368 | 363 |
+
+This is the user-reported long-game lag: the AI turn orders dominate, and
+`regroupArmies`/`moveGroups` climb quickly on a mature save. Save/load of the
+same save round-trips exactly (turn/civ/civs/provinces/gold). Next candidates from
+this data: cap or deduplicate regroup armies, and short-circuit `moveAtWar` work
+for civs whose front lines did not change.

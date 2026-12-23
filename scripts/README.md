@@ -56,6 +56,22 @@ existing war, and a `setProviPoint` grid-vs-linear parity sample.
 - **Unit tests:** `scripts/test_verify_alliance_call.py` (fixtures for pass, failed
   check, missing done/header, error record, empty records → `ERR_ALLIANCE_NO_RECORDS`).
 
+## `verify_gui_flows.py` — automated GUI/game flows (no screenshots)
+
+Launches the real game hidden (`-Daoh2.smoke=1`) with an existing save
+(`-Daoh2.autoLoad=<n>`) and drives the real menu state machines:
+
+- `--mode autoplay --turns N` (`-Daoh2.autoPlayTurns=N`): plays N turns as the
+  save's country, running AI army actions each turn (move at war, regroup at
+  peace, recruit, regroup-after-recruit), then ends the turn. Fails on any
+  exception, a stalled turn, or if the turn did not advance.
+- `--mode saveload` (`-Daoh2.saveLoadTest=1`): opens the real save menu, waits
+  for the 26-step save state machine, reloads the new save through the real load
+  menu and compares turn / player civ / civs / provinces / gold before vs after.
+- **Exit codes:** `0` MATCH, `1` FAIL (`ERR_GUI_*`), `2` setup.
+- **Outputs:** `logs/runs/<ts>_gui_<mode>/{run.json,summary.md,game.log,records.jsonl}`.
+- **Unit tests:** `scripts/test_verify_gui_flows.py`.
+
 ## `verify_ai_fixes.py` — AI war / peace / sea invasion selftest
 
 Launches the game with `-Daoh2.bench.enabled=1 -Daoh2.selftest=ai_fixes`

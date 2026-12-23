@@ -1499,10 +1499,12 @@ public class Core {
             FileHandle file = FileManager.loadFile(basePath + scales[i] + "/" + provinceID);
             if (file.exists()) {
                 if (countFallback && scales[i] != requestedScale) {
-                    ++provinceTextureFallbackCount;
-                    if (provinceTextureReadFailuresLogged < PROVINCE_TEXTURE_LOG_LIMIT) {
-                        ++provinceTextureReadFailuresLogged;
-                        logProvinceTexture("Province " + provinceID + " requested scale " + requestedScale + " but loaded scale " + scales[i] + " from " + file.path());
+                    synchronized (Core.class) {
+                        ++provinceTextureFallbackCount;
+                        if (provinceTextureReadFailuresLogged < PROVINCE_TEXTURE_LOG_LIMIT) {
+                            ++provinceTextureReadFailuresLogged;
+                            logProvinceTexture("Province " + provinceID + " requested scale " + requestedScale + " but loaded scale " + scales[i] + " from " + file.path());
+                        }
                     }
                 }
                 return file;
@@ -1511,10 +1513,13 @@ public class Core {
         return null;
     }
 
-    private static int[] getProvinceTextureScaleCandidates(int requestedScale) {
+    private static int[] provinceTextureScaleListCache = null;
+
+    private static int[] getProvinceTextureScaleList() {
+        if (provinceTextureScaleListCache != null) {
+            return provinceTextureScaleListCache;
+        }
         ArrayList<Integer> scales = new ArrayList<Integer>();
-        addProvinceTextureScale(scales, requestedScale);
-        addProvinceTextureScale(scales, 1);
         try {
             FileHandle list = FileManager.loadFile("map/" + CFG.map.getFileActiveMapPath() + "data/scales/provinces/Age_of_Civilizations");
             if (list.exists()) {
@@ -1522,13 +1527,28 @@ public class Core {
                 for (int i = 0; i < split.length; ++i) {
                     String s = split[i].trim();
                     if (s.length() > 0) {
-                        addProvinceTextureScale(scales, Integer.parseInt(s));
+                        scales.add(Integer.valueOf(Integer.parseInt(s)));
                     }
                 }
             }
+        } catch (Exception ex) {
+            CFG.exceptionStack(ex);
         }
-        catch (Exception ex) {
-            logProvinceTexture("Failed reading province scale list: " + ex.getClass().getSimpleName() + " " + ex.getMessage());
+        int[] out = new int[scales.size()];
+        for (int i = 0; i < out.length; ++i) {
+            out[i] = scales.get(i).intValue();
+        }
+        provinceTextureScaleListCache = out;
+        return out;
+    }
+
+    private static int[] getProvinceTextureScaleCandidates(int requestedScale) {
+        ArrayList<Integer> scales = new ArrayList<Integer>();
+        addProvinceTextureScale(scales, requestedScale);
+        addProvinceTextureScale(scales, 1);
+        int[] cachedList = getProvinceTextureScaleList();
+        for (int i = 0; i < cachedList.length; ++i) {
+            addProvinceTextureScale(scales, cachedList[i]);
         }
         int[] result = new int[scales.size()];
         for (int i = 0; i < scales.size(); ++i) {
@@ -1567,33 +1587,43 @@ public class Core {
         provinceTextureDecodeFailuresLogged = 0;
         long startedAt = System.currentTimeMillis();
         logProvinceTexture("Preload start map=" + CFG.map.getFileActiveMapPath() + " provinces=" + nProv + " mapScalePreExtra=" + CFG.map.getMpB().getMapScale_PreExtra() + " android=" + CFG.isAndroid() + " readLocal=" + CFG.readLocalFiles());
-        for (int i = 0; i < nProv; ++i) {
+        final int[] readCount = new int[1];
+        final int[] missingCount = new int[1];
+        final int[] seaSkippedCount = new int[1];
+        Parallel.range(0, nProv, (int i) -> {
             try {
                 Province p = this.getProv(i);
                 if (p.getSeaProv()) {
-                    ++provinceTextureSeaSkippedCount;
-                    continue;
+                    synchronized (Core.class) { ++seaSkippedCount[0]; }
+                    return;
                 }
                 int requestedScale = p.getContinent() == CFG.map.getMapContinents().getOceanContinentID() ? 1 : CFG.map.getMpB().getMapScale_PreExtra();
                 FileHandle f = Core.loadProvinceTextureFile(i, requestedScale, true);
                 if (f != null && f.exists()) {
                     provinceTextureDataCache[i] = f.readBytes();
-                    ++provinceTextureReadCount;
+                    synchronized (Core.class) { ++readCount[0]; }
                 } else {
-                    ++provinceTextureMissingCount;
-                    if (provinceTextureReadFailuresLogged < PROVINCE_TEXTURE_LOG_LIMIT) {
-                        ++provinceTextureReadFailuresLogged;
-                        logProvinceTexture("Missing province texture " + i + " requestedScale=" + requestedScale + " candidates=" + java.util.Arrays.toString(getProvinceTextureScaleCandidates(requestedScale)));
+                    synchronized (Core.class) {
+                        ++missingCount[0];
+                        if (provinceTextureReadFailuresLogged < PROVINCE_TEXTURE_LOG_LIMIT) {
+                            ++provinceTextureReadFailuresLogged;
+                            logProvinceTexture("Missing province texture " + i + " requestedScale=" + requestedScale + " candidates=" + java.util.Arrays.toString(getProvinceTextureScaleCandidates(requestedScale)));
+                        }
                     }
                 }
             } catch (Exception ex) {
-                ++provinceTextureMissingCount;
-                if (provinceTextureReadFailuresLogged < PROVINCE_TEXTURE_LOG_LIMIT) {
-                    ++provinceTextureReadFailuresLogged;
-                    logProvinceTexture("Read failed province " + i + ": " + ex.getClass().getSimpleName() + " " + ex.getMessage());
+                synchronized (Core.class) {
+                    ++missingCount[0];
+                    if (provinceTextureReadFailuresLogged < PROVINCE_TEXTURE_LOG_LIMIT) {
+                        ++provinceTextureReadFailuresLogged;
+                        logProvinceTexture("Read failed province " + i + ": " + ex.getClass().getSimpleName() + " " + ex.getMessage());
+                    }
                 }
             }
-        }
+        });
+        provinceTextureReadCount = readCount[0];
+        provinceTextureMissingCount = missingCount[0];
+        provinceTextureSeaSkippedCount = seaSkippedCount[0];
         logProvinceTexture("Preload done read=" + provinceTextureReadCount + " fallback=" + provinceTextureFallbackCount + " missing=" + provinceTextureMissingCount + " seaSkipped=" + provinceTextureSeaSkippedCount + " ms=" + (System.currentTimeMillis() - startedAt));
     }
     
