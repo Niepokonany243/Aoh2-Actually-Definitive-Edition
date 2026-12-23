@@ -124,6 +124,7 @@ implements Serializable {
     // province-count sized, so allocating them per search was pure garbage.
     private static final ThreadLocal<int[]> BFS_PARENT = new ThreadLocal<int[]>();
     private static final ThreadLocal<boolean[]> BFS_VISITED = new ThreadLocal<boolean[]>();
+    private static final ThreadLocal<int[]> BFS_TOUCHED = new ThreadLocal<int[]>();
 
     private boolean bfsFindPath(int nCivID, int from, int lookingFor, List<Integer> initFrontier,
                                 boolean useWasInProv, List<Integer> was, boolean toggleDirection) {
@@ -139,84 +140,104 @@ implements Serializable {
             visited = new boolean[n];
             BFS_VISITED.set(visited);
         }
-        java.util.Arrays.fill(parent, 0, n, -2);
-        java.util.Arrays.fill(visited, 0, n, false);
-
-        ArrayList<Integer> frontier = new ArrayList<Integer>(initFrontier.size());
-        for (int i = 0; i < initFrontier.size(); ++i) {
-            int id = initFrontier.get(i);
-            if (id < 0 || id >= n) continue;
-            if (parent[id] != -2) continue; // already visited (e.g. from)
-            parent[id] = from;
-            visited[id] = true;
-            if (useWasInProv) { CFG.core.getProv(id).wasInProv = true; was.add(id); }
-            frontier.add(id);
+        int[] touched = BFS_TOUCHED.get();
+        if (touched == null || touched.length < n) {
+            touched = new int[n];
+            BFS_TOUCHED.set(touched);
         }
-        if (from >= 0 && from < n) {
-            visited[from] = true;
-            parent[from] = -2;
-            if (useWasInProv && !was.contains(from)) { CFG.core.getProv(from).wasInProv = true; was.add(from); }
-        }
-
-        if (from == lookingFor) {
-            this.route.clear();
-            this.route.add(lookingFor);
-            this.routeSize = this.route.size();
-            this.iObsolete = Math.max(10, (int)(this.routeSize * 1.5f + 1.0f));
-            if (useWasInProv) clearWas(was);
-            return true;
-        }
-        if (visited[lookingFor]) {
-            return finishPath(from, lookingFor, parent, useWasInProv, was);
-        }
-
-        boolean forward = toggleDirection;
-        ArrayList<Integer> next = new ArrayList<Integer>();
-        while (!frontier.isEmpty()) {
-            next.clear();
-            for (int fi = 0; fi < frontier.size(); ++fi) {
-                int pid = frontier.get(fi);
-                if (pid < 0 || pid >= n) continue;
-                Province p = CFG.core.getProv(pid);
-
-                int nSize = p.getNeighProvincesSize();
-                int jStart = forward ? 0 : nSize - 1;
-                int jEnd = forward ? nSize : -1;
-                int jStep = forward ? 1 : -1;
-                for (int j = jStart; j != jEnd; j += jStep) {
-                    int v = p.getNeighProvinces(j);
-                    if (v < 0 || v >= n || visited[v]) continue;
-                    if (!RegroupArmy.canBeUsedInPath(nCivID, v, RegroupArmy.isFriendlyProvince(nCivID, lookingFor), lookingFor)) continue;
-                    parent[v] = pid;
-                    visited[v] = true;
-                    if (v == lookingFor) return finishPath(from, lookingFor, parent, useWasInProv, was);
-                    if (useWasInProv) { CFG.core.getProv(v).wasInProv = true; was.add(v); }
-                    next.add(v);
-                }
-
-                if (p.getSeaProv() || p.getLvlOfPort() <= 0) continue;
-                int nSeaSize = p.getNeighSeaProvincesSize();
-                int sStart = forward ? 0 : nSeaSize - 1;
-                int sEnd = forward ? nSeaSize : -1;
-                int sStep = forward ? 1 : -1;
-                for (int j = sStart; j != sEnd; j += sStep) {
-                    int v = p.getNeighSeaProvinces(j);
-                    if (v < 0 || v >= n || visited[v]) continue;
-                    parent[v] = pid;
-                    visited[v] = true;
-                    if (v == lookingFor) return finishPath(from, lookingFor, parent, useWasInProv, was);
-                    if (useWasInProv) { CFG.core.getProv(v).wasInProv = true; was.add(v); }
-                    next.add(v);
-                }
+        int touchedCount = 0;
+        final boolean moveToFriendly = RegroupArmy.isFriendlyProvince(nCivID, lookingFor);
+        final int selfPuppetOfCiv = CFG.core.getCiv(nCivID).getPuppetOfCiv();
+        final int selfAlliance = CFG.core.getCiv(nCivID).getAlliance();
+        final boolean isPlayerCiv = nCivID == CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId();
+        try {
+            ArrayList<Integer> frontier = new ArrayList<Integer>(initFrontier.size());
+            for (int i = 0; i < initFrontier.size(); ++i) {
+                int id = initFrontier.get(i);
+                if (id < 0 || id >= n || id == from || visited[id]) continue;
+                parent[id] = from;
+                visited[id] = true;
+                touched[touchedCount++] = id;
+                if (useWasInProv) { CFG.core.getProv(id).wasInProv = true; was.add(id); }
+                frontier.add(id);
             }
-            ArrayList<Integer> tmp = frontier;
-            frontier = next;
-            next = tmp;
-            forward = !forward;
-        }
+            if (from >= 0 && from < n) {
+                if (!visited[from]) {
+                    visited[from] = true;
+                    touched[touchedCount++] = from;
+                    if (useWasInProv && !was.contains(from)) { CFG.core.getProv(from).wasInProv = true; was.add(from); }
+                }
+                parent[from] = -2;
+            }
 
-        if (useWasInProv) clearWas(was);
-        return false;
+            if (from == lookingFor) {
+                this.route.clear();
+                this.route.add(lookingFor);
+                this.routeSize = this.route.size();
+                this.iObsolete = Math.max(10, (int)(this.routeSize * 1.5f + 1.0f));
+                return true;
+            }
+            if (lookingFor >= 0 && lookingFor < n && visited[lookingFor]) {
+                return finishPath(from, lookingFor, parent, useWasInProv, was);
+            }
+
+            boolean forward = toggleDirection;
+            ArrayList<Integer> next = new ArrayList<Integer>();
+            while (!frontier.isEmpty()) {
+                next.clear();
+                for (int fi = 0; fi < frontier.size(); ++fi) {
+                    int pid = frontier.get(fi);
+                    if (pid < 0 || pid >= n) continue;
+                    Province p = CFG.core.getProv(pid);
+
+                    int nSize = p.getNeighProvincesSize();
+                    int jStart = forward ? 0 : nSize - 1;
+                    int jEnd = forward ? nSize : -1;
+                    int jStep = forward ? 1 : -1;
+                    for (int j = jStart; j != jEnd; j += jStep) {
+                        int v = p.getNeighProvinces(j);
+                        if (v < 0 || v >= n || visited[v]) continue;
+                        if (!RegroupArmy.canBeUsedInPath(nCivID, v, moveToFriendly, lookingFor, selfPuppetOfCiv, selfAlliance, isPlayerCiv)) continue;
+                        parent[v] = pid;
+                        visited[v] = true;
+                        touched[touchedCount++] = v;
+                        if (v == lookingFor) return finishPath(from, lookingFor, parent, useWasInProv, was);
+                        if (useWasInProv) { CFG.core.getProv(v).wasInProv = true; was.add(v); }
+                        next.add(v);
+                    }
+
+                    if (p.getSeaProv() || p.getLvlOfPort() <= 0) continue;
+                    int nSeaSize = p.getNeighSeaProvincesSize();
+                    int sStart = forward ? 0 : nSeaSize - 1;
+                    int sEnd = forward ? nSeaSize : -1;
+                    int sStep = forward ? 1 : -1;
+                    for (int j = sStart; j != sEnd; j += sStep) {
+                        int v = p.getNeighSeaProvinces(j);
+                        if (v < 0 || v >= n || visited[v]) continue;
+                        parent[v] = pid;
+                        visited[v] = true;
+                        touched[touchedCount++] = v;
+                        if (v == lookingFor) return finishPath(from, lookingFor, parent, useWasInProv, was);
+                        if (useWasInProv) { CFG.core.getProv(v).wasInProv = true; was.add(v); }
+                        next.add(v);
+                    }
+                }
+                ArrayList<Integer> tmp = frontier;
+                frontier = next;
+                next = tmp;
+                forward = !forward;
+            }
+            return false;
+        } finally {
+            // Only clear the nodes this search touched instead of filling the
+            // whole province-sized arrays for every path search.
+            for (int i = 0; i < touchedCount; ++i) {
+                int id = touched[i];
+                visited[id] = false;
+                parent[id] = -2;
+            }
+            if (useWasInProv) clearWas(was);
+        }
     }
 
     private boolean finishPath(int from, int lookingFor, int[] parent, boolean useWasInProv, List<Integer> was) {
@@ -262,15 +283,42 @@ implements Serializable {
     }
 
     public static boolean canBeUsedInPath(int nCivID, int nProvinceID, boolean moveToFriendlyProvince, int toProvinceID) {
+        return canBeUsedInPath(nCivID, nProvinceID, moveToFriendlyProvince, toProvinceID,
+                CFG.core.getCiv(nCivID).getPuppetOfCiv(),
+                CFG.core.getCiv(nCivID).getAlliance(),
+                nCivID == CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
+    }
+
+    /** Same check with per-search civ facts precomputed (BFS calls this per neighbor). */
+    public static boolean canBeUsedInPath(int nCivID, int nProvinceID, boolean moveToFriendlyProvince, int toProvinceID,
+                                          int selfPuppetOfCiv, int selfAlliance, boolean isPlayerCiv) {
         Province p = CFG.core.getProv(nProvinceID);
         if (p.getWastelandLvl() >= 0) {
             return false;
         }
-        if (nCivID == CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId() && CFG.FOG_OF_WAR == 2 && !p.getSeaProv() && nProvinceID != toProvinceID && !CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(nProvinceID)) {
+        if (isPlayerCiv && CFG.FOG_OF_WAR == 2 && !p.getSeaProv() && nProvinceID != toProvinceID && !CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(nProvinceID)) {
             return false;
         }
         int pCivId = p.getCivId();
-        return pCivId == nCivID || CFG.core.getCiv(pCivId).getPuppetOfCiv() == nCivID || CFG.core.getCiv(nCivID).getPuppetOfCiv() == pCivId || !moveToFriendlyProvince && pCivId == 0 && !GameCalendar.ENABLE_COLONIZATION_NEUTRAL_PROVINCES && (CFG.FOG_OF_WAR != 2 || CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(nProvinceID)) || p.getSeaProv() || CFG.core.getCiv(nCivID).getAlliance() > 0 && CFG.core.getCiv(nCivID).getAlliance() == CFG.core.getCiv(pCivId).getAlliance() || CFG.core.getMilitaryAccess(nCivID, pCivId) > 0 || !moveToFriendlyProvince && (int)CFG.core.getCivRelationOfCivB(nCivID, pCivId) == GameValues.gvDiplomacy.RELATION_AT_WAR;
+        if (pCivId == nCivID) {
+            return true;
+        }
+        if (CFG.core.getCiv(pCivId).getPuppetOfCiv() == nCivID || selfPuppetOfCiv == pCivId) {
+            return true;
+        }
+        if (p.getSeaProv()) {
+            return true;
+        }
+        if (!moveToFriendlyProvince && pCivId == 0 && !GameCalendar.ENABLE_COLONIZATION_NEUTRAL_PROVINCES && (CFG.FOG_OF_WAR != 2 || CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(nProvinceID))) {
+            return true;
+        }
+        if (selfAlliance > 0 && selfAlliance == CFG.core.getCiv(pCivId).getAlliance()) {
+            return true;
+        }
+        if (CFG.core.getMilitaryAccess(nCivID, pCivId) > 0) {
+            return true;
+        }
+        return !moveToFriendlyProvince && (int)CFG.core.getCivRelationOfCivB(nCivID, pCivId) == GameValues.gvDiplomacy.RELATION_AT_WAR;
     }
 
     public final int getFromProvinceID() {

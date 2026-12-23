@@ -217,3 +217,26 @@ This is the user-reported long-game lag: the AI turn orders dominate, and
 same save round-trips exactly (turn/civ/civs/provinces/gold). Next candidates from
 this data: cap or deduplicate regroup armies, and short-circuit `moveAtWar` work
 for civs whose front lines did not change.
+
+## 11. Session-9 real-save turn optimisation
+
+JFR execution samples on the turn-2876 save pinned `Province.getArmyCivID1`
+(62/72 `turnMoves` samples) and `RegroupArmy.bfsFindPath`/`canBeUsedInPath`
+(41+30 `moveAtWar` samples). `bfsFindPath` filled two province-sized arrays
+(13,892 entries) for every path search, and `canBeUsedInPath` re-fetched the same
+civ/puppet/alliance/player facts for every neighbour.
+
+Changes: touched-node tracking in BFS (clear only visited nodes), per-search
+civ facts hoisted into an overload, single-slot fast path in `getArmyCivID1`.
+
+Measured on save #50 (`verify_gui_flows.py --mode autoplay --save-id 50 --turns 3`):
+
+| turn | wallMs before → after | turnOrders_main | turnMoves | battleResolve | moveAtWar |
+|---|---|---|---|---|---|
+| 2877 | 1629 → 1291 | 752 → 472 | 43 → 37 | 27 → 23 | 90 → 61 |
+| 2878 | 2450 → 2121 | 1342 → 1347 | 291 → 283 | 276 → 218 | 58 → 48 |
+| 2879 | 1748 → 1357 | 650 → 580 | 390 → 208 | 368 → 189 | 34 → 36 |
+
+Standard bench gate after the changes: MATCH, wall p50 519 ms, ratio 1.02.
+Remaining: `turnOrders_main` on the mature save is still 0.5–1.3 s (per-civ AI
+work), and regroup armies still grow with war activity.

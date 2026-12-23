@@ -37,3 +37,17 @@ Host: Windows, JDK 17.0.11, Python 3.12.6, adb present, **no device attached**.
 - Docs updated: `scripts/README.md`, `docs/PERF_FINDINGS.md`, `docs/LAST_RUN.md` (this report).
 - Run artifacts under gitignored `logs/`; `game.jar` remains untracked build output.
 - Known unverified neighbours: on-device mobile, full menu-permutation coverage, user-specific long-game AI cost → PARTIAL / SKIP:TERMUX.
+
+## Session 9 addendum (real-save turn optimisation)
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| Build PC + mobile-core | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar :mobile-core:compileJava --offline` | 0 | MATCH |
+| Unit suites | all pass | ALL PASS x4 | `test_verify_ai_fixes/test_bench_turns/test_verify_alliance_call/test_verify_gui_flows` | 0 | MATCH |
+| AI selftest | all MATCH | 16/16 + 3 source checks MATCH | `verify_ai_fixes.py --no-build` | 0 | MATCH |
+| Alliance regression | 8/8 | 8/8 MATCH | `verify_alliance_call.py --no-build` | 0 | MATCH |
+| Bench gate | MATCH | MATCH, wall p50 519 ms, ratio 1.02 | `bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --no-build` | 0 | MATCH |
+| Real-save autoplay (save #50, 3 turns) | faster, no regression | wall 1629/2450/1748 -> 1291/2121/1357 ms; turnOrders_main 752/1342/650 -> 472/1347/580 ms; turnMoves 43/291/390 -> 37/283/208 ms; battleResolve 27/276/368 -> 23/218/189 ms; 0 exceptions | `verify_gui_flows.py --mode autoplay --save-id 50 --turns 3 --no-build` | 0 | MATCH |
+| Mobile lane | SKIP:TERMUX | SKIP:TERMUX | `bench_turns.py --platform mobile --no-build` | 3 | SKIP:TERMUX |
+
+Changed: `RegroupArmy.bfsFindPath` (touched-node clearing instead of full-array fills), `RegroupArmy.canBeUsedInPath` (per-search civ facts), `Province.getArmyCivID1` (single-slot fast path). Rule R13.47 added.

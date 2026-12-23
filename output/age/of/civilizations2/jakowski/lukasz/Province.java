@@ -3684,8 +3684,17 @@ public class Province {
     }
 
     public final long getArmyCivID1(int nCivID) {
-        long out = 0L;
-        for (int i = 0; i < this.provGD.civsSize; ++i) {
+        int size = this.provGD.civsSize;
+        if (size <= 0) {
+            return 0L;
+        }
+        // Hot path: most provinces hold a single army slot.
+        Province_Army first = this.provGD.armiesC.get(0);
+        if (size == 1) {
+            return first.getCivID() == nCivID ? first.getArmy() : 0L;
+        }
+        long out = first.getCivID() == nCivID ? first.getArmy() : 0L;
+        for (int i = 1; i < size; ++i) {
             if (this.provGD.armiesC.get(i).getCivID() == nCivID) {
                 out += this.provGD.armiesC.get(i).getArmy();
             }
