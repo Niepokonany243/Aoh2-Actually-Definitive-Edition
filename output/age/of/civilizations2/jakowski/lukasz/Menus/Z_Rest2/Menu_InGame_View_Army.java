@@ -200,6 +200,9 @@ extends Menu {
                         nData.add(new ME_Hover_2Type_Text_Big(CFG.lang.get("ArmyControlledByAI") + " + " + CFG.lang.get("RecruitArmy") + ": " + (CFG.MOVE_AND_RECRUIT_ARMY_AT_WAR_BY_AI ? CFG.lang.get("On") : CFG.lang.get("Off")), CFG.COLOR_HOVER_TITLE));
                         nElements.add(new MEHover_2E(nData));
                         nData.clear();
+                        nData.add(new ME_Hover_2Type_TextDesc("Moves and recruits your army at war; regroups it at peace."));
+                        nElements.add(new MEHover_2E(nData));
+                        nData.clear();
                         this.menuElemHover = new ME_Hover_v2(nElements);
                     }
                 });

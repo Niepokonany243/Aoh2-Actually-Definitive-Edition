@@ -167,7 +167,10 @@ extends Menu {
         CFG.brushMode = false;
         CFG.menus.setMenuID(View.eINGAME);
         RenderProvince.updateDrawProvinces();
-        if (typeOfAction == TypeOfAction.TRADE_LEFT) {
+        if (isWarSelectionType(typeOfAction)) {
+            applyWarSelection();
+            CFG.menus.rebuildInGame_TradeRequest_Just();
+        } else if (typeOfAction == TypeOfAction.TRADE_LEFT) {
             CFG.tradeRequest.listLEFT.lProvinces.clear();
             for (int i = 0; i < CFG.core.getProvSelected().getProvSize(); ++i) {
                 CFG.tradeRequest.listLEFT.lProvinces.add(CFG.core.getProvSelected().getProv(i));
@@ -188,7 +191,48 @@ extends Menu {
         CFG.mapModesManager.setActiveMapModeID(CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).iACTIVE_VIEW_MODE);
     }
 
-    public static enum TypeOfAction {
+    /** War/prepare-war selections may target many countries via the area brush. */
+    public static boolean isWarSelectionType(TypeOfAction t) {
+        return t == TypeOfAction.TRADE_LEFT_DECLAREWAR || t == TypeOfAction.TRADE_RIGHT_DECLAREWAR
+                || t == TypeOfAction.TRADE_LEFT_PREPAREFORWAR || t == TypeOfAction.TRADE_RIGHT_PREPAREFORWAR;
+    }
+
+    public static boolean isLeftWarSelection(TypeOfAction t) {
+        return t == TypeOfAction.TRADE_LEFT_DECLAREWAR || t == TypeOfAction.TRADE_LEFT_PREPAREFORWAR;
+    }
+
+    public static boolean isPrepareWarSelection(TypeOfAction t) {
+        return t == TypeOfAction.TRADE_LEFT_PREPAREFORWAR || t == TypeOfAction.TRADE_RIGHT_PREPAREFORWAR;
+    }
+
+    /** Applies the brushed provinces to the trade-request war/prepare target lists. */
+    public static void applyWarSelection() {
+        if (CFG.tradeRequest == null) return;
+        List<Integer> targets;
+        if (isLeftWarSelection(typeOfAction)) {
+            targets = isPrepareWarSelection(typeOfAction) ? CFG.tradeRequest.listLEFT.lPrepareForWarCivID : CFG.tradeRequest.listLEFT.lDeclareWarOnCivID;
+        } else {
+            targets = isPrepareWarSelection(typeOfAction) ? CFG.tradeRequest.listRight.lPrepareForWarCivID : CFG.tradeRequest.listRight.lDeclareWarOnCivID;
+        }
+        targets.clear();
+        for (int i = 0; i < CFG.core.getProvSelected().getProvSize(); ++i) {
+            int pid = CFG.core.getProvSelected().getProv(i);
+            if (pid < 0 || pid >= CFG.core.getProvinSize()) continue;
+            int owner = CFG.core.getProv(pid).getCivId();
+            if (owner <= 0) owner = CFG.core.getProv(pid).getTrueOwnerOfProv();
+            if (owner <= 0 || owner == CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId() || targets.contains(owner)) continue;
+            targets.add(owner);
+        }
+        if (isPrepareWarSelection(typeOfAction)) {
+            if (isLeftWarSelection(typeOfAction)) {
+                CFG.tradeRequest.listLEFT.iPrepareForWarTurns = 25;
+            } else {
+                CFG.tradeRequest.listRight.iPrepareForWarTurns = 25;
+            }
+        }
+    }
+
+    public enum TypeOfAction {
         TRADE_LEFT,
         TRADE_RIGHT,
         TRADE_LEFT_DECLAREWAR,

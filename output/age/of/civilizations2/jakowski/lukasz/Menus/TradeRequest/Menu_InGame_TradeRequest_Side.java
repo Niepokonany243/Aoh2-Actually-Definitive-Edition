@@ -322,9 +322,12 @@ extends Menu {
                     CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).iACTIVE_VIEW_MODE = CFG.mapModesManager.getActiveMapModeID();
                     CFG.mapModesManager.disableAllViews();
                     CFG.core.setActiveProvID(-1);
-                    Menu_InGame_TradeRequest_SelectCiv.typeOfAction = Menu_InGame_SelectProvinces.TypeOfAction.TRADE_LEFT_DECLAREWAR;
-                    System.out.println("TRADE_DEBUG: typeOfAction set to TRADE_LEFT_DECLAREWAR");
-                    CFG.menus.setMenuID(View.eINGAME_TRADE_SELECT_CIV);
+                    CFG.MANAGE_DIPLOMACY_CUSTOMIZE_ALLIANCE_ID = CFG.tradeRequest.iCivLEFT;
+                    Menu_InGame_SelectProvinces.typeOfAction = Menu_InGame_SelectProvinces.TypeOfAction.TRADE_LEFT_DECLAREWAR;
+                    CFG.brushMode = true;
+                    CFG.selectMode = true;
+                    CFG.core.getProvSelected().clearSelectedProvinces();
+                    CFG.menus.setMenuID(View.eINGAME_SELECT_PROVINCES);
                     CFG.toastM.addM(CFG.lang.get("SelectProvince"), CFG.COLOR_TEXT_NUM_OF_PROVINCES);
                     RenderProvince.updateDrawProvinces();
                 } else {
@@ -335,8 +338,12 @@ extends Menu {
                 CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).iACTIVE_VIEW_MODE = CFG.mapModesManager.getActiveMapModeID();
                 CFG.mapModesManager.disableAllViews();
                 CFG.core.setActiveProvID(-1);
-                Menu_InGame_TradeRequest_SelectCiv.typeOfAction = Menu_InGame_SelectProvinces.TypeOfAction.TRADE_RIGHT_DECLAREWAR;
-                CFG.menus.setMenuID(View.eINGAME_TRADE_SELECT_CIV);
+                CFG.MANAGE_DIPLOMACY_CUSTOMIZE_ALLIANCE_ID = CFG.tradeRequest.iCivRIGHT;
+                Menu_InGame_SelectProvinces.typeOfAction = Menu_InGame_SelectProvinces.TypeOfAction.TRADE_RIGHT_DECLAREWAR;
+                CFG.brushMode = true;
+                CFG.selectMode = true;
+                CFG.core.getProvSelected().clearSelectedProvinces();
+                CFG.menus.setMenuID(View.eINGAME_SELECT_PROVINCES);
                 CFG.toastM.addM(CFG.lang.get("SelectProvince"), CFG.COLOR_TEXT_NUM_OF_PROVINCES);
                 RenderProvince.updateDrawProvinces();
             } else {
@@ -417,8 +424,12 @@ extends Menu {
                     CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).iACTIVE_VIEW_MODE = CFG.mapModesManager.getActiveMapModeID();
                     CFG.mapModesManager.disableAllViews();
                     CFG.core.setActiveProvID(-1);
-                    Menu_InGame_TradeRequest_SelectCiv.typeOfAction = Menu_InGame_SelectProvinces.TypeOfAction.TRADE_LEFT_PREPAREFORWAR;
-                    CFG.menus.setMenuID(View.eINGAME_TRADE_SELECT_CIV);
+                    CFG.MANAGE_DIPLOMACY_CUSTOMIZE_ALLIANCE_ID = CFG.tradeRequest.iCivLEFT;
+                    Menu_InGame_SelectProvinces.typeOfAction = Menu_InGame_SelectProvinces.TypeOfAction.TRADE_LEFT_PREPAREFORWAR;
+                    CFG.brushMode = true;
+                    CFG.selectMode = true;
+                    CFG.core.getProvSelected().clearSelectedProvinces();
+                    CFG.menus.setMenuID(View.eINGAME_SELECT_PROVINCES);
                     CFG.toastM.addM(CFG.lang.get("SelectProvince"), CFG.COLOR_TEXT_NUM_OF_PROVINCES);
                     RenderProvince.updateDrawProvinces();
                 } else {
@@ -429,8 +440,12 @@ extends Menu {
                 CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).iACTIVE_VIEW_MODE = CFG.mapModesManager.getActiveMapModeID();
                 CFG.mapModesManager.disableAllViews();
                 CFG.core.setActiveProvID(-1);
-                Menu_InGame_TradeRequest_SelectCiv.typeOfAction = Menu_InGame_SelectProvinces.TypeOfAction.TRADE_RIGHT_PREPAREFORWAR;
-                CFG.menus.setMenuID(View.eINGAME_TRADE_SELECT_CIV);
+                CFG.MANAGE_DIPLOMACY_CUSTOMIZE_ALLIANCE_ID = CFG.tradeRequest.iCivRIGHT;
+                Menu_InGame_SelectProvinces.typeOfAction = Menu_InGame_SelectProvinces.TypeOfAction.TRADE_RIGHT_PREPAREFORWAR;
+                CFG.brushMode = true;
+                CFG.selectMode = true;
+                CFG.core.getProvSelected().clearSelectedProvinces();
+                CFG.menus.setMenuID(View.eINGAME_SELECT_PROVINCES);
                 CFG.toastM.addM(CFG.lang.get("SelectProvince"), CFG.COLOR_TEXT_NUM_OF_PROVINCES);
                 RenderProvince.updateDrawProvinces();
             } else {

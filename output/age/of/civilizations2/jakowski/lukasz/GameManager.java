@@ -2534,6 +2534,15 @@ public class GameManager {
         int peaceID = CFG.core.getPeaceTreaty_GameDataID(nTag);
         boolean everyoneAccepted = true;
         PeaceTreaty_GameData peaceTreaty = CFG.core.lPeaceTreaties.get((int)peaceID).peaceTreaty_GameData;
+        if (!forcePeace && !CFG.core.getCiv(iCivID).getIsPlayer()) {
+            // An AI accepting must never include the player's country.
+            for (i = 0; i < peaceTreaty.civsDemandsDefenders.size(); ++i) {
+                if (CFG.core.getCiv(peaceTreaty.civsDemandsDefenders.get(i).iCivID).getIsPlayer()) return;
+            }
+            for (i = 0; i < peaceTreaty.civsDemandsAggressors.size(); ++i) {
+                if (CFG.core.getCiv(peaceTreaty.civsDemandsAggressors.get(i).iCivID).getIsPlayer()) return;
+            }
+        }
         if (!forcePeace) {
             for (i = 0; i < peaceTreaty.civsDemandsDefenders.size(); ++i) {
                 if (iCivID == peaceTreaty.civsDemandsDefenders.get((int)i).iCivID) {

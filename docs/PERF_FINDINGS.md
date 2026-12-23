@@ -148,5 +148,22 @@ jdk.ObjectAllocationSample`) ranked the game allocation sites. Per-turn ones:
 
 Measured 30-turn result after the fixes: `heapDeltaMB` median ~28–41 MB/turn
 (~25–40% less churn), 2 GCs / ~40 ms total, heap stable. The 5-turn gate still
-MATCHes (p50 572 ms, ratio 1.12). Remaining growth is `moveAtWar` work as wars
+MATCHes (p50 565 ms, ratio 1.11). Remaining growth is `moveAtWar` work as wars
 mature (more front-line provinces and move groups), not a memory leak.
+
+## 8. Session-6 long-run analysis (300 total-war turns)
+
+A 300-turn run (seed 1337) with the new telemetry (`heapUsedMB`, `gcTimeMs`,
+`missions`, `regroupArmies`, `messages`, `warObjects`) shows no unbounded growth:
+wall median fell from 491 ms (first 25 timed turns) to 291 ms (last 25),
+`ai.moveAtWar` 147→88 ms, missions 16→19, regroup armies 9→11, message-box
+messages 1468→1848, 22 GCs / 288 ms total, max wall 721 ms. The early-turn peak
+is the heavy world war; activity decreases as wars consolidate. A specific
+player save can still differ, so save-specific "things stop working" reports
+remain PARTIAL until reproduced.
+
+Session-6 input/brush/peace fixes: desktop clicks are no longer hold-time
+limited and pointer state self-heals each click; brush drag resumes painting
+after leaving an invalid province; AI cannot auto-sign peace for player wars and
+peace removes stale war participants; stale army/regroup selection is cleared
+at turn start.

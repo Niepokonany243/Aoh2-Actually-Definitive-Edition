@@ -184,10 +184,7 @@ public class Menu_InGame_Civ_Decisions extends Menu {
         menuElems.add(new Button_DiplomacyAction(Images.diploVassal, CFG.lang.get("LiberateAVassal"), 0, 0, tY += tempElemH, menuW - 2, tempElemH, true){
             @Override
             public void actionElem(int iID) {
-                CFG.core.setActiveProvID(-1);
-                CFG.backToMenu = View.eINGAME;
-                CFG.menus.rebuildManageDiplomacy_Vassals();
-                CFG.menus.setMenuID(View.eMANAGE_DIPLOMACY);
+                CFG.menus.rebuildInGame_LiberateAVassal(CFG.getActiveCivInfoId());
             }
         });
 

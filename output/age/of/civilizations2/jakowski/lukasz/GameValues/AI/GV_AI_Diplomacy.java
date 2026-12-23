@@ -72,8 +72,8 @@ public class GV_AI_Diplomacy {
     public float ULTIMATUM_LIBERATION_GOLD_TO_MODIFIER = 2.25f;
     public int ULTIMATUM_REFUSE_SANCTIONS_CHANCE_1000 = 164;
     public int UNION_MIN_LEAGUE = -10;
-    public int UNION_SECOND_UNION_MAX_PROVINCES = 9;
-    public int UNION_MAX_NUM_OF_UNIONS = 3;
+    public int UNION_SECOND_UNION_MAX_PROVINCES = Integer.MAX_VALUE;
+    public int UNION_MAX_NUM_OF_UNIONS = Integer.MAX_VALUE;
     public int UNION_ALLY_MIN_RELATION = 49;
     public float UNION_ALLY_NUM_OF_PROVINCES_MODIFIER = 1.0f;
     public int UNION_MIN_RELATION = 60;

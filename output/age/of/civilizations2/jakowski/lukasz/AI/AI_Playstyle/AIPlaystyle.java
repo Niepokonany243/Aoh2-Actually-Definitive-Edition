@@ -983,6 +983,11 @@ public class AIPlaystyle {
 
     public static int declareWarLegacyEntryCount = 0;
 
+    /** AI may sign a peace treaty automatically unless the player is in that war. */
+    public static boolean aiMayAutoAcceptPeaceTreaty(boolean playerInvolved) {
+        return !playerInvolved;
+    }
+
     public final void diplomacyActions_DeclareWar_Old(int n) {
         ++declareWarLegacyEntryCount;
         if (CFG.core.getCiv((int)n).civGD.declareWarCheckNextTurnID <= GameCalendar.TURNID && GameCalendar.AI_AGGRESSIVENESS > 0.0f) {
@@ -5518,6 +5523,18 @@ public class AIPlaystyle {
                             }
                             
                             int currentWarScore = CFG.core.getCachedWarScore(CFG.core.getWar(var14_15));
+                            boolean playerInWar = false;
+                            for (int pw = 0; pw < CFG.core.getWar(var14_15).getAggressorsSize(); ++pw) {
+                                if (CFG.core.getCiv(CFG.core.getWar(var14_15).getAggressorID(pw).getCivID()).getIsPlayer()) playerInWar = true;
+                            }
+                            for (int pw = 0; pw < CFG.core.getWar(var14_15).getDefendersSize(); ++pw) {
+                                if (CFG.core.getCiv(CFG.core.getWar(var14_15).getDefenderID(pw).getCivID()).getIsPlayer()) playerInWar = true;
+                            }
+                            if (!AIPlaystyle.aiMayAutoAcceptPeaceTreaty(playerInWar)) {
+                                // Never end a war the player is part of behind their back.
+                                var3_4.removeMessage(var4_5);
+                                continue block55;
+                            }
                             if (CFG.core.getWar(var14_15).getIsDefender(var1_1)) {
                                 if (currentWarScore <= -100) {
                                     var40_40.onAccept(var1_1);

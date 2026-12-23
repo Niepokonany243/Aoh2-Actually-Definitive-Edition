@@ -152,6 +152,11 @@ public class Touch {
     }
 
     public static final void resetAllModes() {
+        // Self-heal pointer state: a lost touchUp (window focus change, long GC)
+        // used to leave primaryPointer set and silently swallow the next click.
+        primaryPointer = -1;
+        secondPointer = -1;
+        suppressClickOnUp = false;
         CFG.menus.setActiveMenuID(-1);
         CFG.menus.setActiveMenuElemeID(-1);
         CFG.menus.setSliderMenuMode(false);

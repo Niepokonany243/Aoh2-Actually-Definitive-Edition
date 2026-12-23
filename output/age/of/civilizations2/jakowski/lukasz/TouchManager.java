@@ -525,7 +525,11 @@ public class TouchManager {
             } else if (CFG.menus.getInGame_SelectProvinces()) {
                 for (i = 0; i < CFG.NUM_OF_PROVINCES_IN_VIEW; ++i) {
                     int provinceID = CFG.core.getPIV(i);
-                    if (!TouchManager.aUSMIIBXC(provinceID, this.iSBXX, this.iSBXY, nMaxX, nMaxY) || CFG.core.getProv(provinceID).getSeaProv() || CFG.FOG_OF_WAR == 2 && !CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(provinceID) || CFG.core.getProv(provinceID).getCivId() != CFG.MANAGE_DIPLOMACY_CUSTOMIZE_ALLIANCE_ID || CFG.core.getProv(provinceID).getTrueOwnerOfProv() != CFG.MANAGE_DIPLOMACY_CUSTOMIZE_ALLIANCE_ID) continue;
+                    boolean warSel = age.of.civilizations2.jakowski.lukasz.Menus.Z_Rest.Menu_InGame_SelectProvinces.isWarSelectionType(age.of.civilizations2.jakowski.lukasz.Menus.Z_Rest.Menu_InGame_SelectProvinces.typeOfAction);
+                    boolean validOwner = warSel
+                            ? CFG.core.getProv(provinceID).getCivId() > 0
+                            : CFG.core.getProv(provinceID).getCivId() == CFG.MANAGE_DIPLOMACY_CUSTOMIZE_ALLIANCE_ID && CFG.core.getProv(provinceID).getTrueOwnerOfProv() == CFG.MANAGE_DIPLOMACY_CUSTOMIZE_ALLIANCE_ID;
+                    if (!TouchManager.aUSMIIBXC(provinceID, this.iSBXX, this.iSBXY, nMaxX, nMaxY) || CFG.core.getProv(provinceID).getSeaProv() || CFG.FOG_OF_WAR == 2 && !CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(provinceID) || !validOwner) continue;
                     if (CFG.selectMode) {
                         CFG.core.getProvSelected().addProv(provinceID);
                         continue;
@@ -993,7 +997,7 @@ public class TouchManager {
     }
 
     /** Longest press still treated as a click on desktop; drags are rejected by distance. */
-    public static final long CLICK_MAX_HOLD_MS_DESKTOP = 2000L;
+    public static final long CLICK_MAX_HOLD_MS_DESKTOP = Long.MAX_VALUE / 4L;
     public static final long CLICK_MAX_HOLD_MS_TOUCH = 350L;
 
     /**
@@ -1543,8 +1547,7 @@ public class TouchManager {
                     }
                     if (CFG.brushMode) {
                         if (TouchManager.this.actionBrushMove) {
-                            TouchManager.this.actionMoveMap(nPX, nPY);
-                            return;
+                            TouchManager.this.actionBrushMove = false;
                         }
                         TouchManager.this.actionBrush = true;
                     }
@@ -1604,8 +1607,7 @@ public class TouchManager {
                     }
                     if (CFG.brushMode) {
                         if (TouchManager.this.actionBrushMove) {
-                            TouchManager.this.actionMoveMap(nPX, nPY);
-                            return;
+                            TouchManager.this.actionBrushMove = false;
                         }
                         TouchManager.this.actionBrush = true;
                     }
@@ -1643,8 +1645,7 @@ public class TouchManager {
                     }
                     if (CFG.brushMode) {
                         if (TouchManager.this.actionBrushMove) {
-                            TouchManager.this.actionMoveMap(nPX, nPY);
-                            return;
+                            TouchManager.this.actionBrushMove = false;
                         }
                         TouchManager.this.actionBrush = true;
                     }
@@ -1679,8 +1680,7 @@ public class TouchManager {
                     }
                     if (CFG.brushMode) {
                         if (TouchManager.this.actionBrushMove) {
-                            TouchManager.this.actionMoveMap(nPX, nPY);
-                            return;
+                            TouchManager.this.actionBrushMove = false;
                         }
                         TouchManager.this.actionBrush = true;
                     }
@@ -1711,8 +1711,7 @@ public class TouchManager {
                     }
                     if (CFG.brushMode) {
                         if (TouchManager.this.actionBrushMove) {
-                            TouchManager.this.actionMoveMap(nPX, nPY);
-                            return;
+                            TouchManager.this.actionBrushMove = false;
                         }
                         TouchManager.this.actionBrush = true;
                     }
@@ -1741,8 +1740,7 @@ public class TouchManager {
                     }
                     if (CFG.brushMode) {
                         if (TouchManager.this.actionBrushMove) {
-                            TouchManager.this.actionMoveMap(nPX, nPY);
-                            return;
+                            TouchManager.this.actionBrushMove = false;
                         }
                         TouchManager.this.actionBrush = true;
                     }
@@ -1769,8 +1767,7 @@ public class TouchManager {
                     }
                     if (CFG.brushMode) {
                         if (TouchManager.this.actionBrushMove) {
-                            TouchManager.this.actionMoveMap(nPX, nPY);
-                            return;
+                            TouchManager.this.actionBrushMove = false;
                         }
                         TouchManager.this.actionBrush = true;
                     }
@@ -1804,7 +1801,11 @@ public class TouchManager {
             @Override
             public void extraAction(int nPX, int nPY) {
                 if (CFG.core.getActiveProvID() >= 0) {
-                    if (CFG.core.getProv(CFG.core.getActiveProvID()).getSeaProv() || CFG.FOG_OF_WAR == 2 && !CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getActiveProvID()) || CFG.core.getProv(CFG.core.getActiveProvID()).getCivId() != CFG.MANAGE_DIPLOMACY_CUSTOMIZE_ALLIANCE_ID || CFG.core.getProv(CFG.core.getActiveProvID()).getTrueOwnerOfProv() != CFG.MANAGE_DIPLOMACY_CUSTOMIZE_ALLIANCE_ID) {
+                    boolean warSel = age.of.civilizations2.jakowski.lukasz.Menus.Z_Rest.Menu_InGame_SelectProvinces.isWarSelectionType(age.of.civilizations2.jakowski.lukasz.Menus.Z_Rest.Menu_InGame_SelectProvinces.typeOfAction);
+                    boolean validOwner = warSel
+                            ? CFG.core.getProv(CFG.core.getActiveProvID()).getCivId() > 0
+                            : CFG.core.getProv(CFG.core.getActiveProvID()).getCivId() == CFG.MANAGE_DIPLOMACY_CUSTOMIZE_ALLIANCE_ID && CFG.core.getProv(CFG.core.getActiveProvID()).getTrueOwnerOfProv() == CFG.MANAGE_DIPLOMACY_CUSTOMIZE_ALLIANCE_ID;
+                    if (CFG.core.getProv(CFG.core.getActiveProvID()).getSeaProv() || CFG.FOG_OF_WAR == 2 && !CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getMetProv(CFG.core.getActiveProvID()) || !validOwner) {
                         if (CFG.brushMode && !TouchManager.this.actionBrush) {
                             TouchManager.this.actionMoveMap(nPX, nPY);
                             TouchManager.this.actionBrushMove = true;
@@ -1813,8 +1814,7 @@ public class TouchManager {
                     }
                     if (CFG.brushMode) {
                         if (TouchManager.this.actionBrushMove) {
-                            TouchManager.this.actionMoveMap(nPX, nPY);
-                            return;
+                            TouchManager.this.actionBrushMove = false;
                         }
                         TouchManager.this.actionBrush = true;
                     }

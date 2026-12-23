@@ -235,6 +235,10 @@ public final class TurnBench {
             sb.append(",\"wars\":").append(safeWars());
             sb.append(",\"civsAlive\":").append(safeAliveCivs());
             sb.append(",\"armiesMoving\":").append(safeArmiesMoving());
+            sb.append(",\"warObjects\":").append(safeWarObjects());
+            sb.append(",\"missions\":").append(safeMissions());
+            sb.append(",\"regroupArmies\":").append(safeRegroupArmies());
+            sb.append(",\"messages\":").append(safeMessages());
             sb.append(",\"heapDeltaMB\":").append((usedHeapBytes() - heapStartBytes) / (1024L * 1024L));
             sb.append(",\"heapUsedMB\":").append(usedHeapBytes() / (1024L * 1024L));
             sb.append(",\"gcTimeMs\":").append(gcTimeMs() - gcTimeStartMs);
@@ -420,6 +424,36 @@ public final class TurnBench {
             int sum = 0;
             int n = CFG.core.getCivsSize();
             for (int i = 1; i < n; i++) sum += CFG.core.getCiv(i).moveUnitsSize();
+            return sum;
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
+    private static int safeMissions() {
+        try {
+            int sum = 0;
+            for (int i = 1; i < CFG.core.getCivsSize(); i++) sum += CFG.core.getCiv(i).civGD.civPlans.armiesMissions.size();
+            return sum;
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
+    private static int safeRegroupArmies() {
+        try {
+            int sum = 0;
+            for (int i = 1; i < CFG.core.getCivsSize(); i++) sum += CFG.core.getCiv(i).getRegroupArmySize();
+            return sum;
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
+    private static int safeMessages() {
+        try {
+            int sum = 0;
+            for (int i = 1; i < CFG.core.getCivsSize(); i++) sum += CFG.core.getCiv(i).getCivDiploGD().messageBox.getMessagesSize();
             return sum;
         } catch (Throwable t) {
             return -1;
@@ -934,14 +968,14 @@ public final class TurnBench {
             int px = (int)(CFG.PADD * CFG.DENSITY) + 5;
             boolean clickDesktop = TouchManager.isClickWithinLimits(100, 100, 101, 101, 800L, true);
             boolean clickTouch = TouchManager.isClickWithinLimits(100, 100, 101, 101, 800L, false);
-            boolean clickTooLong = TouchManager.isClickWithinLimits(100, 100, 101, 101, TouchManager.CLICK_MAX_HOLD_MS_DESKTOP + 1L, true);
+            boolean clickLongDesktop = TouchManager.isClickWithinLimits(100, 100, 101, 101, 600000L, true);
             boolean clickDrag = TouchManager.isClickWithinLimits(100, 100, 100 + px, 100, 10L, true);
-            boolean clickOk = clickDesktop && !clickTouch && !clickTooLong && !clickDrag;
+            boolean clickOk = clickDesktop && !clickTouch && clickLongDesktop && !clickDrag;
             total++;
             if (!clickOk) failed++;
             recordCheck("click_hold_window", clickOk,
-                    "desktop 800ms click ok; touch 800ms rejected; >max rejected; drag rejected",
-                    "desktop800=" + clickDesktop + " touch800=" + clickTouch + " tooLong=" + clickTooLong + " drag=" + clickDrag);
+                    "desktop 800ms and 10min clicks ok; touch 800ms rejected; drag rejected",
+                    "desktop800=" + clickDesktop + " touch800=" + clickTouch + " desktop10min=" + clickLongDesktop + " drag=" + clickDrag);
 
             // H) Stale map selection from the previous turn is cleared at turn
             //    start (it used to swallow the first click after every turn).
@@ -963,6 +997,16 @@ public final class TurnBench {
             recordCheck("input_selection_reset_after_turn", resetOk,
                     "stale choose/regroup modes and selected armies cleared",
                     resetActual);
+
+            // I) Auto peace policy: AI may never sign a treaty for a player war.
+            boolean autoPeaceGuard = !AIPlaystyle.aiMayAutoAcceptPeaceTreaty(true)
+                    && AIPlaystyle.aiMayAutoAcceptPeaceTreaty(false);
+            total++;
+            if (!autoPeaceGuard) failed++;
+            recordCheck("auto_peace_player_guard", autoPeaceGuard,
+                    "player-involved war blocked, AI-only war allowed",
+                    "playerInvolvedMayAccept=" + AIPlaystyle.aiMayAutoAcceptPeaceTreaty(true)
+                            + " aiOnlyMayAccept=" + AIPlaystyle.aiMayAutoAcceptPeaceTreaty(false));
 
             String done = "{\"ev\":\"done\",\"selftest\":\"ai_fixes\",\"passed\":" + (total - failed) + ",\"failed\":" + failed + "}";
             CFG.LOG("BENCHJSON", done);

@@ -43,6 +43,7 @@ EXPECTED_CHECKS = [
     ("peace_ends_war_and_cleans_war_object", 1),
     ("click_hold_window", 1),
     ("input_selection_reset_after_turn", 1),
+    ("auto_peace_player_guard", 1),
 ]
 EXPECTED_TOTAL = sum(n for _, n in EXPECTED_CHECKS)
 

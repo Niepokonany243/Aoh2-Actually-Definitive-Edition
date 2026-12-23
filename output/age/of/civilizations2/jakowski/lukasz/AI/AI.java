@@ -193,8 +193,15 @@ public class AI {
                 try {
                     for (int i = 0; i < CFG.core.getPlayersSize(); ++i) {
                         try {
-                            if (!CFG.core.getCiv(CFG.core.getPlayer(i).getCivId()).isAtWarC()) continue;
-                            this.aiPlaystyles.get(CFG.core.getCiv(CFG.core.getPlayer(i).getCivId()).getAIStyleID()).moveAtWar(CFG.core.getPlayer(i).getCivId());
+                            Civilization pCiv = CFG.core.getCiv(CFG.core.getPlayer(i).getCivId());
+                            if (pCiv.getNumOfProvs() <= 0) continue;
+                            AIPlaystyle pAI = this.aiPlaystyles.get(pCiv.getAIStyleID());
+                            if (pCiv.isAtWarC()) {
+                                pAI.moveAtWar(CFG.core.getPlayer(i).getCivId());
+                            } else {
+                                pAI.regroupArmy_AtPeace(CFG.core.getPlayer(i).getCivId());
+                            }
+                            pAI.regroupArmyAfterRecruitment(CFG.core.getPlayer(i).getCivId());
                             continue;
                         }
                         catch (Exception exr) {
