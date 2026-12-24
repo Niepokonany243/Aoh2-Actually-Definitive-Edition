@@ -329,6 +329,7 @@ public final class TurnBench {
                     + ",\"playerResearch\":" + Math.round(CFG.core.getCiv(playerCiv).getResearchProgressT() * 100.0f) / 100.0f
                     + ",\"playerMobilization\":" + MilitaryRealism.getMobilizationLevel(playerCiv)
                     + "," + mobilizationDiagnosticsJson()
+                    + "," + researchDiagnosticsJson()
                     + ",\"techSum\":" + safeTechSum()
                     + ",\"researchSpendSum\":" + Math.round(safeResearchSpendingSum() * 100.0f) / 100.0f
                     + "," + warDiagnosticsJson(playerCiv) + "}");
@@ -661,6 +662,80 @@ public final class TurnBench {
     }
 
     /** Long-game war diagnostics: dead participants and wars that can never be fought by land. */
+    /** Raw multi-state research breakdown: peace vs war, zero-share and rich-zero civs. */
+    private static String researchDiagnosticsJson() {
+        int peaceCivs = 0;
+        int peaceZero = 0;
+        int peaceRichZero = 0;
+        int peaceBelowTen = 0;
+        int stanceDefault = 0;
+        int stanceScience = 0;
+        int stanceAusterity = 0;
+        float peaceSum = 0.0f;
+        float warSum = 0.0f;
+        int warCivs = 0;
+        for (int i = CFG.core.getNextAliveCiv(1); i >= 0; i = CFG.core.getNextAliveCiv(i + 1)) {
+            Civilization c = CFG.core.getCiv(i);
+            float share = c.getSpendingResearchB();
+            if (c.isAtWarC()) {
+                warCivs++;
+                warSum += share;
+            } else {
+                peaceCivs++;
+                peaceSum += share;
+                if (share <= 0.0f) {
+                    peaceZero++;
+                    if (c.getGold() >= (long)GameValues.gvTechnology.MIN_MONEY_REQUIRED_TO_ENABLE_RESEARCH
+                            && c.getTechLevel() < (int)(GameValues.gvTechnology.MAX_TECHNOLOGY_LEVEL * 100.0f)) {
+                        peaceRichZero++;
+                    }
+                } else if (share < 0.1f) {
+                    peaceBelowTen++;
+                }
+                if (c.getIsPlayer()) continue;
+                float stance = AIPlaystyle.getPeaceResearchPolicy(i);
+                if (stance >= 0.20f) stanceScience++;
+                else if (stance <= GameValues.gvAiBudget.PEACE_RESEARCH_AUSTERITY) stanceAusterity++;
+                else stanceDefault++;
+            }
+        }
+        // Raw sample of the lowest peace research shares with their budget drivers.
+        StringBuilder low = new StringBuilder();
+        int[] worstID = {-1, -1, -1};
+        float[] worstShare = {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE};
+        for (int i = CFG.core.getNextAliveCiv(1); i >= 0; i = CFG.core.getNextAliveCiv(i + 1)) {
+            Civilization c = CFG.core.getCiv(i);
+            if (c.isAtWarC()) continue;
+            float share = c.getSpendingResearchB();
+            for (int k = 0; k < 3; k++) {
+                if (share < worstShare[k]) {
+                    for (int m = 2; m > k; --m) { worstShare[m] = worstShare[m - 1]; worstID[m] = worstID[m - 1]; }
+                    worstShare[k] = share;
+                    worstID[k] = i;
+                    break;
+                }
+            }
+        }
+        for (int k = 0; k < 3; k++) {
+            if (worstID[k] < 0) continue;
+            Civilization c = CFG.core.getCiv(worstID[k]);
+            low.append(";civ").append(worstID[k]).append(":res=").append(Math.round(c.getSpendingResearchB() * 10000.0f) / 100.0f)
+                    .append(" upkeepPerc=").append(c.iMilitaryUpkeep_PERC)
+                    .append(" gold=").append(c.getGold())
+                    .append(" tech=").append(c.getTechLevelINT())
+                    .append(" persRes=").append(Math.round(c.civGD.civPers.RESEARCH_PERC_OF_BUDGET * 1000.0f) / 10.0f)
+                    .append(" player=").append(c.getIsPlayer());
+        }
+        return "\"peaceCivs\":" + peaceCivs + ",\"peaceResearchZero\":" + peaceZero
+                + ",\"peaceRichZero\":" + peaceRichZero + ",\"peaceBelowTenPerc\":" + peaceBelowTen
+                + ",\"stanceDefault\":" + stanceDefault + ",\"stanceScience\":" + stanceScience
+                + ",\"stanceAusterity\":" + stanceAusterity
+                + ",\"peaceResearchAvgPerc\":" + (peaceCivs > 0 ? Math.round(peaceSum / peaceCivs * 10000.0f) / 100.0f : 0.0f)
+                + ",\"warCivs\":" + warCivs
+                + ",\"warResearchAvgPerc\":" + (warCivs > 0 ? Math.round(warSum / warCivs * 10000.0f) / 100.0f : 0.0f)
+                + ",\"lowestPeace\":\"" + low + "\"";
+    }
+
     private static String mobilizationDiagnosticsJson() {
         int mobilized = 0;
         int totalMobilized = 0;
@@ -1700,6 +1775,45 @@ public final class TurnBench {
             recordCheck("neighborhood_threat_mobilization", threatOk,
                     "friendly neighbourhood <=Alert(1), majority negative neighbours => TotalMobilization(4)",
                     threatActual);
+
+            // O) Dynamic peace research stance: 10% default, persistent culture, debt=0.
+            boolean researchPolicyOk = false;
+            String researchPolicyActual = "need_civs";
+            int reviewMod = Math.max(4, GameValues.gvAiBudget.PEACE_RESEARCH_REVIEW_TURNS);
+            int resCiv = -1;
+            for (int i = 1; i < CFG.core.getCivsSize(); i++) {
+                Civilization c = CFG.core.getCiv(i);
+                if (c.getNumOfProvs() <= 0 || c.getIsPlayer() || c.getPuppetOfCiv() != i || c.isAtWarC()) continue;
+                if (c.getHappiness() < 50 || MilitaryRealism.getNeighborhoodThreatLevel(i) >= 3) continue;
+                if (GameCalendar.TURNID % reviewMod == (i * 7) % reviewMod) continue;
+                resCiv = i;
+                break;
+            }
+            if (resCiv > 0) {
+                Civilization rc = CFG.core.getCiv(resCiv);
+                long oldGold = rc.getGold();
+                float oldStance = rc.civGD.civPers.MIN_RESEARCH_SPENDINGS;
+                rc.setGold(Math.max(1000L, oldGold));
+                rc.civGD.civPers.MIN_RESEARCH_SPENDINGS = -1.0f;
+                float initial = AIPlaystyle.getPeaceResearchPolicy(resCiv);
+                float persisted = rc.civGD.civPers.MIN_RESEARCH_SPENDINGS;
+                rc.civGD.civPers.MIN_RESEARCH_SPENDINGS = 0.30f;
+                float culture = AIPlaystyle.getPeaceResearchPolicy(resCiv);
+                rc.setGold((long)GameValues.gvTechnology.MIN_MONEY_REQUIRED_TO_ENABLE_RESEARCH - 1000L);
+                float debt = AIPlaystyle.getPeaceResearchPolicy(resCiv);
+                rc.setGold(oldGold);
+                rc.civGD.civPers.MIN_RESEARCH_SPENDINGS = oldStance;
+                researchPolicyOk = initial >= GameValues.gvAiBudget.PEACE_RESEARCH_DEFAULT - 0.001f
+                        && initial <= GameValues.gvAiBudget.PEACE_RESEARCH_MAX
+                        && persisted >= 0.0f && culture >= 0.30f - 0.001f && debt == 0.0f;
+                researchPolicyActual = "initial=" + initial + " persisted=" + persisted
+                        + " culture=" + culture + " debt=" + debt;
+            }
+            total++;
+            if (!researchPolicyOk) failed++;
+            recordCheck("dynamic_peace_research_policy", researchPolicyOk,
+                    "solvent peace >=10% stable stance, science culture >=30%, deep debt=0%",
+                    researchPolicyActual);
 
             String done = "{\"ev\":\"done\",\"selftest\":\"ai_fixes\",\"passed\":" + (total - failed) + ",\"failed\":" + failed + "}";
             CFG.LOG("BENCHJSON", done);

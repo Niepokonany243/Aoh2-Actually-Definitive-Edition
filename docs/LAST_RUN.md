@@ -192,3 +192,16 @@ Rule R13.68: invasion sizing uses `GameAction.canWinNavalBattle`, summons all re
 
 Rules R13.69-R13.71. One-step route guard added after autoplay exposed `IndexOutOfBoundsException` in `moveAtWar_StageSeaOnlyInvasion` when staging became more frequent; fixed in both staging and naval summon paths and locked with `source_one_step_staging_guard`.
 
+## Session 19 (PC): dynamic peace research policy (10% default + national science stances)
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| Unit suites x4 + AI selftest (19 checks + 4 source) + alliance | pass | ALL PASS + MATCH 19/19 + MATCH 8/8 | 4 test scripts + `verify_ai_fixes.py`/`verify_alliance_call.py --no-build` | 0 | MATCH |
+| Dynamic peace research policy | 10% default, science culture >=30%, deep debt 0% | MATCH: initial=0.13 (10% + 3% happiness), persisted=0.10, culture=0.33, debt=0.0 | `verify_ai_fixes.py --no-build` (`dynamic_peace_research_policy`) | 0 | MATCH |
+| Save/load (save #50) | exact | MATCH | `verify_gui_flows.py --mode saveload --save-id 50 --no-build` | 0 | MATCH |
+| Save #51 autoplay 30 turns | solvent peace civs >=10%, dynamic stances, 0 exc | MATCH: `peaceBelowTenPerc` 78 -> 0, `stanceDefault=107`, `stanceScience=34`, `stanceAusterity=7`, `peaceRichZero=1` (player slot), warResearchAvg 5.0%, 0 exceptions | `verify_gui_flows.py --mode autoplay --save-id 51 --turns 30 --no-build` | 0 | MATCH |
+| Bench gate (PC, 5 turns) | MATCH | MATCH, wall p50 749 ms, ratio 0.99 vs recaptured baseline; sim p50 106 ms (old baseline sim 115 ms) | `bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --no-build` | 0 | MATCH |
+
+Root cause: `manageBudget` computed research from the leftover after military upkeep and ideology minimums, so solvent civs collapsed to ~0% research (rich `civ73`: gold +2.18M, upkeep 23.9%, research 0%). Rule R13.72 replaces that with a persistent dynamic stance (10% default; China-like large / Switzerland-like small wealthy states get 30% science-culture chance; catch-up, happiness, austerity and deep-debt rules) and rebalances discretionary goods/investments to fund it. War research cap <=5% (R13.51) unchanged. Bench baseline recaptured per R13.10 after a host-side wall-polling shift (sim phases improved, wall-only overhead rose ~180 ms).
+

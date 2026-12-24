@@ -54,5 +54,24 @@ public class GV_AI_Budget {
     // scaling with the deficit so AI tech keeps up with the player.
     public float RESEARCH_BEHIND_PER_TECH = 0.05f;
     public float RESEARCH_BEHIND_MAX = 0.5f;
+    // Dynamic peace research policy: 10% baseline with national science stances
+    // (large civilisations / small wealthy states / behind-tech catch-up) and
+    // crisis austerity. Stored in the existing CivPersonality.MIN_RESEARCH_SPENDINGS
+    // field so existing saves remain binary-compatible.
+    public float PEACE_RESEARCH_DEFAULT = 0.10f;
+    public float PEACE_RESEARCH_MAX = 0.50f;
+    public float PEACE_RESEARCH_AUSTERITY = 0.05f;
+    public float PEACE_RESEARCH_CULTURE_TARGET = 0.25f;
+    public int PEACE_RESEARCH_CULTURE_CHANCE_100 = 12;
+    public int PEACE_RESEARCH_CULTURE_SIZE_CHANCE_100 = 30;
+    public float PEACE_RESEARCH_CULTURE_RANDOM_100 = 10;
+    public int PEACE_RESEARCH_SMALL_CIV_MAX_PROVS = 12;
+    public int PEACE_RESEARCH_BIG_CIV_MIN_PROVS = 40;
+    public float PEACE_RESEARCH_SIZE_BONUS = 0.05f;
+    public float PEACE_RESEARCH_BEHIND_BONUS_PER_TECH = 0.05f;
+    public float PEACE_RESEARCH_BEHIND_BONUS_MAX = 0.15f;
+    public int PEACE_RESEARCH_REVIEW_TURNS = 36;
+    public int PEACE_RESEARCH_HAPPINESS_MIN = 70;
+    public float PEACE_RESEARCH_HAPPINESS_BONUS = 0.03f;
 }
 
