@@ -1,6 +1,7 @@
 
 package age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle;
 
+import age.of.civilizations2.jakowski.lukasz.DiplomacyCompat;
 import age.of.civilizations2.jakowski.lukasz.AI.AI_ArmyUpkeep;
 import age.of.civilizations2.jakowski.lukasz.AI.AI_Assimilate_Data;
 import age.of.civilizations2.jakowski.lukasz.AI.AI_Build.AI_Build;
@@ -400,8 +401,11 @@ public class AIPlaystyle {
             return;
         }
         long maxSpend = civ.civGD.sandboxMilitarySpendInfinite || civ.civGD.sandboxMilitarise ? civ.getGold() : (long)((float)civ.getGold() * 0.4f);
-        if (MilitaryRealism.isEnabled() && MilitaryRealism.getMobilizationLevel(nCivID) > 0) {
-            maxSpend = Math.max(maxSpend, (long)((float)civ.getGold() * Math.min(1.0f, 0.4f + 0.12f * (float)MilitaryRealism.getMobilizationLevel(nCivID))));
+        // Only war mobilisation tiers (1..5) boost sandbox recruitment;
+        // positive-sum peace-dividend tiers (6..8) are army-quality benefits.
+        int mobLevel = MilitaryRealism.getMobilizationLevel(nCivID);
+        if (MilitaryRealism.isEnabled() && mobLevel > 0 && mobLevel <= 5) {
+            maxSpend = Math.max(maxSpend, (long)((float)civ.getGold() * Math.min(1.0f, 0.4f + 0.12f * (float)mobLevel)));
         }
         if (maxSpend <= 0L) {
             return;
@@ -1121,8 +1125,10 @@ public class AIPlaystyle {
                             continue;
                         }
                         if (!(CFG.core.getCiv((Integer)arrayList.get(n6)).getIsPlayer() && CFG.core.getCiv(n).getRelationD((Integer)arrayList.get(n6)) > GameValues.gvAiDeclareWar.AI_MAX_RELATION_TO_DECLARE_WAR_WITH_PLAYER || CFG.core.getCiv(n).getRelationD((Integer)arrayList.get(n6)) > GameValues.gvAiDeclareWar.AI_MAX_RELATION_TO_DECLARE_WAR)) continue;
-                        n4 = CFG.oR.nextInt(4);
-                        for (n3 = 0; n3 < 2 + n4; ++n3) {
+                        // Stable relations: one or two gradual insults, never a
+                        // 2-5x instantaneous slam to -99 in a single check.
+                        n4 = CFG.oR.nextInt(2);
+                        for (n3 = 0; n3 < 1 + n4; ++n3) {
                             GameManager.decreaseRelation(n, (Integer)arrayList.get(n6), 10);
                         }
                         arrayList.remove(n6);
@@ -1309,7 +1315,8 @@ public class AIPlaystyle {
                     int friendID = CFG.core.getCiv((int)n).getFriendlyCiv((int)n2).iCivID;
                     Civilization friend = CFG.core.getCiv(friendID);
                     if (friend.getPuppetOfCiv() != friendID || friend.isAtWarC() || friend.getCapitalProvID() < 0
-                            || !aiAllianceCanGrow(friend.getAlliance()) || (friend.getAlliance() > 0 && friend.getAlliance() == CFG.core.getCiv(n).getAlliance())) continue;
+                            || !aiAllianceCanGrow(friend.getAlliance()) || (friend.getAlliance() > 0 && friend.getAlliance() == CFG.core.getCiv(n).getAlliance())
+                            || !DiplomacyCompat.hasStrategicReason(n, friendID)) continue;
                     arrayList.add(friendID);
                 }
                 if (!arrayList.isEmpty()) {
@@ -1349,13 +1356,18 @@ public class AIPlaystyle {
                 if (!GameValues.gvAiDiplomacy.ENABLE_AI_UNIONS_DIFFERENT_RELIGION && CFG.core.getCiv(n).getReligionID() != CFG.core.getCiv(n2).getReligionID()) {
                     continue;
                 }
+                // A union is a merger: require a real strategic bond (shared
+                // enemy, border, ideology/religion group, treaty, deep trust),
+                // never just a high relation with a random distant ally.
+                if (!DiplomacyCompat.hasStrategicReason(n, n2)) continue;
+                int improveTurns = Math.min(30, GameValues.gvRelationImprove.IMPROVE_RELATIONS_MAX_NUM_OF_TURNS);
                 if (CFG.core.getCivRelationOfCivB(n, n2) > (float)GameValues.gvAiDiplomacy.UNION_ALLY_MIN_RELATION) {
                     GameManager.sendUnionProposal(n2, n);
                 } else {
                     GameManager.improveRelation(n, n2);
-                    CFG.core.getCiv(n).getCivDiploGD().addImproveRelations(n, n2, GameValues.gvRelationImprove.IMPROVE_RELATIONS_MAX_NUM_OF_TURNS);
+                    CFG.core.getCiv(n).getCivDiploGD().addImproveRelations(n, n2, improveTurns);
                     if (!CFG.core.getCiv(n2).getIsPlayer()) {
-                        CFG.core.getCiv(n2).getCivDiploGD().addImproveRelations(n2, n, GameValues.gvRelationImprove.IMPROVE_RELATIONS_MAX_NUM_OF_TURNS);
+                        CFG.core.getCiv(n2).getCivDiploGD().addImproveRelations(n2, n, improveTurns);
                     }
                 }
             }
@@ -1388,7 +1400,8 @@ public class AIPlaystyle {
                         arrayList.add(CFG.core.getCiv((int)n).civsInRange.get(n3));
                     }
                     for (n3 = arrayList.size() - 1; n3 >= 0; --n3) {
-                        if (AIPlaystyle.diplomacyActions_RivalCiv_IsRival(n, ((AI_CivsInRange)arrayList.get((int)n3)).iCivID)) {
+                        if (AIPlaystyle.diplomacyActions_RivalCiv_IsRival(n, ((AI_CivsInRange)arrayList.get((int)n3)).iCivID)
+                                || !DiplomacyCompat.hasStrategicReason(n, ((AI_CivsInRange)arrayList.get((int)n3)).iCivID)) {
                             arrayList.remove(n3);
                             continue;
                         }
@@ -1434,7 +1447,7 @@ public class AIPlaystyle {
                         n5 = Math.min(1 + CFG.oR.nextInt(2), n2);
                         for (n4 = 0; n4 < arrayList.size() && n4 < n5; ++n4) {
                             int n8 = GameValues.gvAiRelations.IMPROVE_RELATIONS_MIN_VALUE + CFG.oR.nextInt(GameValues.gvAiRelations.IMPROVE_RELATIONS_RANDOM);
-                            CFG.core.getCiv(n).getCivDiploGD().addImproveRelations(n, ((AI_CivsInRange)arrayList.get((int)((Integer)arrayList4.get((int)n4)).intValue())).iCivID, (int)Math.min((float)GameValues.gvRelationImprove.IMPROVE_RELATIONS_MAX_NUM_OF_TURNS, Math.max(10.0f, (float)n8 - CFG.core.getCiv(((AI_CivsInRange)arrayList.get((int)((Integer)arrayList4.get((int)n4)).intValue())).iCivID).getRelationD(n)) / GameValues.gvRelationImprove.IMPROVE_RELATIONS_BASE));
+                            CFG.core.getCiv(n).getCivDiploGD().addImproveRelations(n, ((AI_CivsInRange)arrayList.get((int)((Integer)arrayList4.get((int)n4)).intValue())).iCivID, (int)Math.min(40.0f, Math.max(10.0f, (float)n8 - CFG.core.getCiv(((AI_CivsInRange)arrayList.get((int)((Integer)arrayList4.get((int)n4)).intValue())).iCivID).getRelationD(n)) / GameValues.gvRelationImprove.IMPROVE_RELATIONS_BASE));
                             CFG.core.getCiv((int)n).civGD.civsToImproveRelationsWith.add(new AI_ImproveRelations(((AI_CivsInRange)arrayList.get((int)((Integer)arrayList4.get((int)n4)).intValue())).iCivID, n8, GameCalendar.TURNID + GameValues.gvAiRelations.IMPROVE_RELATIONS_MIN_NUM_OF_TURNS + CFG.oR.nextInt(GameValues.gvAiRelations.IMPROVE_RELATIONS_MIN_NUM_OF_TURNS_RANDOM)));
                             --n2;
                         }
@@ -1457,7 +1470,10 @@ public class AIPlaystyle {
     }
 
     public final float diplomacyActions_FriendlyCiv_Score(int n, int n2, AI_CivsInRange aI_CivsInRange, float f, float f2) {
-        return f * (float)Math.min(n, CFG.core.getCiv((int)aI_CivsInRange.iCivID).iBudget) / (float)Math.max(n, CFG.core.getCiv((int)aI_CivsInRange.iCivID).iBudget) + f2 * (float)Math.min(CFG.core.getCiv(n2).getNumOfProvs(), CFG.core.getCiv(aI_CivsInRange.iCivID).getNumOfProvs()) / (float)Math.max(CFG.core.getCiv(n2).getNumOfProvs(), CFG.core.getCiv(aI_CivsInRange.iCivID).getNumOfProvs()) * (this.isRivalOfMyRival(n2, aI_CivsInRange.iCivID) ? GameValues.gvAiRelations.IMPROVE_RELATIONS_SCORE_RIVAL_OF_RIVAL_BONUS : 1.0f) * (CFG.core.getCivRelationOfCivB(n2, aI_CivsInRange.iCivID) > (float)GameValues.gvAiRelations.IMPROVE_RELATIONS_SCORE_RELATION_THRESHOLD ? GameValues.gvAiRelations.IMPROVE_RELATIONS_SCORE_HIGH_RELATION_PENALTY : 1.0f);
+        // Shared enemies dominate real-world alliance/friendship choices,
+        // regardless of distance (distance is deliberately not penalised).
+        float sharedEnemyMult = 1.0f + Math.min(1.0f, 0.5f * DiplomacyCompat.sharedEnemyCount(n2, aI_CivsInRange.iCivID));
+        return (f * (float)Math.min(n, CFG.core.getCiv((int)aI_CivsInRange.iCivID).iBudget) / (float)Math.max(n, CFG.core.getCiv((int)aI_CivsInRange.iCivID).iBudget) + f2 * (float)Math.min(CFG.core.getCiv(n2).getNumOfProvs(), CFG.core.getCiv(aI_CivsInRange.iCivID).getNumOfProvs()) / (float)Math.max(CFG.core.getCiv(n2).getNumOfProvs(), CFG.core.getCiv(aI_CivsInRange.iCivID).getNumOfProvs()) * (this.isRivalOfMyRival(n2, aI_CivsInRange.iCivID) ? GameValues.gvAiRelations.IMPROVE_RELATIONS_SCORE_RIVAL_OF_RIVAL_BONUS : 1.0f) * (CFG.core.getCivRelationOfCivB(n2, aI_CivsInRange.iCivID) > (float)GameValues.gvAiRelations.IMPROVE_RELATIONS_SCORE_RELATION_THRESHOLD ? GameValues.gvAiRelations.IMPROVE_RELATIONS_SCORE_HIGH_RELATION_PENALTY : 1.0f)) * sharedEnemyMult;
     }
 
     public final boolean isRivalOfMyRival(int n, int n2) {
@@ -5176,7 +5192,7 @@ public class AIPlaystyle {
         if (civ.getGold() < (long)GameValues.gvTechnology.MIN_MONEY_REQUIRED_TO_ENABLE_RESEARCH) {
             return 0.0f; // game rule: research is disabled when deeply in debt
         }
-        if (civ.getGold() < 0L || civ.getHappiness() < 40 || MilitaryRealism.getNeighborhoodThreatLevel(n) >= 4) {
+        if (civ.getGold() < 0L || civ.getHappiness() < 40 || MilitaryRealism.getNeighborRelationSum(n) <= GameValues.gvMilitaryRealism.MOBILIZATION_FULL_RELATION_SUM) {
             stance = Math.min(stance, GameValues.gvAiBudget.PEACE_RESEARCH_AUSTERITY);
         }
         if (civ.getHappiness() >= GameValues.gvAiBudget.PEACE_RESEARCH_HAPPINESS_MIN && civ.getGold() > 0L) {
@@ -5199,7 +5215,7 @@ public class AIPlaystyle {
         if (CFG.oR.nextInt(100) < chance) {
             stance = Math.max(stance, GameValues.gvAiBudget.PEACE_RESEARCH_CULTURE_TARGET
                     + (float)CFG.oR.nextInt((int)Math.max(1L, (long)GameValues.gvAiBudget.PEACE_RESEARCH_CULTURE_RANDOM_100)) / 100.0f);
-        } else if (civ.getGold() < 0L || civ.getHappiness() < 50 || MilitaryRealism.getNeighborhoodThreatLevel(n) >= 3) {
+        } else if (civ.getGold() < 0L || civ.getHappiness() < 50 || MilitaryRealism.getNeighborRelationSum(n) <= GameValues.gvMilitaryRealism.MOBILIZATION_FULL_RELATION_SUM) {
             stance = GameValues.gvAiBudget.PEACE_RESEARCH_AUSTERITY;
         }
         if (largeState || smallWealthy) stance += GameValues.gvAiBudget.PEACE_RESEARCH_SIZE_BONUS;
@@ -5920,7 +5936,9 @@ public class AIPlaystyle {
                             message.onDecline(n);
                         } else if (!CFG.core.getCiv(message.fromCivID).getIsPlayer() && !aiAllianceCanGrow(targetAlliance)) {
                             message.onDecline(n);
-                        } else if (GameManager.getAllianceProposal_Positive(message.fromCivID, n) + GameManager.getAllianceProposal_Negative(message.fromCivID, n) > 0 || CFG.core.getCivRelationOfCivB(n, message.fromCivID) > 0.0f && CFG.oR.nextInt(1000) < GameValues.gvAiDiplomacy.ALLIANCE_RANDOM_ACCEPT_CHANCE_PER_1000) {
+                        } else if (DiplomacyCompat.hasStrategicReason(message.fromCivID, n)
+                                && (GameManager.getAllianceProposal_Positive(message.fromCivID, n) + GameManager.getAllianceProposal_Negative(message.fromCivID, n) > 0
+                                    || CFG.core.getCivRelationOfCivB(n, message.fromCivID) > 0.0f && CFG.oR.nextInt(1000) < GameValues.gvAiDiplomacy.ALLIANCE_RANDOM_ACCEPT_CHANCE_PER_1000)) {
                             message.onAccept(n);
                         } else {
                             message.onDecline(n);
@@ -6547,6 +6565,8 @@ public class AIPlaystyle {
                         } else if (civ.civGD.civPlans.isPreparingForTheWar(message.fromCivID)) {
                             message.onDecline(n);
                         } else if (civ.iLeague < GameValues.gvAiDiplomacy.UNION_MIN_LEAGUE && CFG.core.getCiv((int)message.fromCivID).iLeague < GameValues.gvAiDiplomacy.UNION_MIN_LEAGUE) {
+                            message.onDecline(n);
+                        } else if (!DiplomacyCompat.hasStrategicReason(message.fromCivID, n)) {
                             message.onDecline(n);
                         } else if (CFG.core.isAlly(message.fromCivID, n)) {
                             if (CFG.core.getCiv((int)message.fromCivID).civGD.numOfUnions == 0 && civ.civGD.numOfUnions == 0) {
@@ -7827,7 +7847,8 @@ public class AIPlaystyle {
         if (CFG.core.getCiv((int)nCivID).civGD.civPlans.isPreparingForTheWar(fromCivID)) {
             return false;
         }
-        return CFG.core.getCiv(nCivID).getRelationD(fromCivID) >= 75.0f;
+        return DiplomacyCompat.hasStrategicReason(fromCivID, nCivID)
+                && CFG.core.getCiv(nCivID).getRelationD(fromCivID) >= 75.0f;
     }
 
     public static boolean offerVassalization_AIResponse(int fromCivID, int toCivID) {

@@ -8364,9 +8364,9 @@ public class CFG {
         selectMode = true;
         COLOR_CITY_NAME = new Color(0.9137255f, 0.9137255f, 0.9137255f, 0.85f);
         glyphLay = new GlyphLayout_Game();
-          glyphLayoutMoveUnits2 = new GlyphLayout();
-        glyphLayoutMoveUnits = new GlyphLayout();
-        glyphLayoutArmy = new GlyphLayout();
+          glyphLayoutMoveUnits2 = new GlyphLayout_Game();
+        glyphLayoutMoveUnits = new GlyphLayout_Game();
+        glyphLayoutArmy = new GlyphLayout_Game();
         fontMain = new ArrayList<BitmapFont>();
         fontArmy = null;
         fontBorder = null;

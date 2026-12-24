@@ -11,5 +11,8 @@ public class GV_Relations {
     public float RELATIONS_DECAY_IF_NEGATIVE = 0.0145f;
     public int FRIENDLY_MIN_RELATION = 44;
     public int HATED_MIN_RELATION = -25;
+    /** Asymmetric inertia: slow to win over an enemy, slow to erode a friendship. */
+    public float RELATION_STABILITY_ENEMY_UP = 0.35f;
+    public float RELATION_STABILITY_FRIEND_DOWN = 0.35f;
 }
 

@@ -209,11 +209,27 @@ public class MilitaryRealism {
             threat += (atWar ? 2.0 : hostile ? 1.2 : 0.4) * (0.5 + traitAggr + behaviourAggr) * ratio;
         }
         lastNeighborRelationSum = relationSum;
-        if (relationSum <= GameValues.gvMilitaryRealism.MOBILIZATION_TOTAL_RELATION_SUM) return 4;
-        if (relationSum <= GameValues.gvMilitaryRealism.MOBILIZATION_FULL_RELATION_SUM) return 3;
-        if (relationSum <= -25.0f || threat >= 1.2) return 2;
-        if (relationSum <= -10.0f || threat >= 0.5) return 1;
-        return 0;
+        age.of.civilizations2.jakowski.lukasz.GameValues.GV_MilitaryRealism gv = GameValues.gvMilitaryRealism;
+        int level;
+        if (relationSum <= gv.MOBILIZATION_EMERGENCY_RELATION_SUM) level = 5; // EmergencyLevy
+        else if (relationSum <= gv.MOBILIZATION_TOTAL_RELATION_SUM) level = 4; // TotalMobilization
+        else if (relationSum <= gv.MOBILIZATION_FULL_RELATION_SUM) level = 3; // FullMobilization
+        else if (relationSum <= gv.MOBILIZATION_PARTIAL_RELATION_SUM) level = 2; // PartialMobilization
+        else if (relationSum <= gv.MOBILIZATION_ALERT_RELATION_SUM) level = 1; // Alert
+        else if (relationSum <= gv.MOBILIZATION_PEACE_RELATION_SUM) level = 0; // Peace
+        else if (relationSum <= gv.MOBILIZATION_ADVANCED_RELATION_SUM) level = 6; // AdvancedArmy
+        else if (relationSum <= gv.MOBILIZATION_PROFESSIONAL_RELATION_SUM) level = 7; // ProfessionalArmy
+        else level = 8; // EliteArmy
+        // Power/aggression-weighted threat still raises readiness in the
+        // borderline bands, but never strips a peaceful civilisation of its
+        // army-quality benefit entirely unless a great power is hostile.
+        if (relationSum <= gv.MOBILIZATION_PEACE_RELATION_SUM) {
+            if (threat >= 1.2f) level = Math.max(level, 2);
+            else if (threat >= 0.5f) level = Math.max(level, 1);
+        } else if (threat >= 1.2f && level > 6) {
+            level = 6;
+        }
+        return Math.max(0, Math.min(GameValues.gvMilitaryRealism.MOBILIZATION_RECRUIT_COST.length - 1, level));
     }
 
     public static int getRecruitCost(int provinceID, int civID, boolean instantly) {
@@ -302,7 +318,7 @@ public class MilitaryRealism {
         civCacheEco[civID] = eco;
         civCacheEcoPerPop[civID] = ecoPerPop;
         civCacheRecruitCostFactor[civID] = Math.max(0.1f, recruitFactor);
-        civCacheUpkeepFactor[civID] = upkeepFactor;
+        civCacheUpkeepFactor[civID] = Math.max(0.25f, upkeepFactor);
     }
 
     private static void ensureCivCacheSize() {

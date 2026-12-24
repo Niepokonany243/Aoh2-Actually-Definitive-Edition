@@ -1642,6 +1642,7 @@ public class GameManager {
         out += GameManager.getAllianceProposal_Positive_Opinion(nCivA, nCivB);
         out += GameManager.getAllianceProposal_Positive_Government(nCivA, nCivB);
         out += GameManager.getAllianceProposal_Positive_Religion(nCivA, nCivB);
+        out += GameManager.getAllianceProposal_Positive_SharedEnemies(nCivA, nCivB);
         if (GameManager.getAllianceProposal_CivStrength(nCivA, nCivB) > 0) {
             out += GameManager.getAllianceProposal_CivStrength(nCivA, nCivB);
         }
@@ -1774,7 +1775,15 @@ public class GameManager {
         return CFG.core.getCiv(nCivA).getPuppetOfCiv() != nCivA && CFG.core.getCiv(nCivA).getPuppetOfCiv() != nCivB ? GameValues.gvAllianceOffer.SCORE_NEGATIVE_IS_VASSAL : 0;
     }
 
+    /** Shared enemies/borders are the real basis of alliances, not map distance:
+     *  Germany-Italy-Japan and many historical coalitions spanned continents. */
+    public static int getAllianceProposal_Positive_SharedEnemies(int nCivA, int nCivB) {
+        int shared = DiplomacyCompat.sharedEnemyCount(nCivA, nCivB);
+        return Math.min(60, 20 * shared) + (CFG.core.getCiv(nCivA).isNeighbor(nCivB) ? 10 : 0);
+    }
+
     public static int getAllianceProposal_Negative_Distance(int nCivA, int nCivB) {
+        // Intentionally 0: no distance penalty (real-world grand strategy).
         return 0;
     }
 
@@ -3467,6 +3476,10 @@ public class GameManager {
         if (CFG.core.getCiv(iCivA).getDiploPoints() >= GameValues.gvRelationImprove.COST_OFFER_IMPROVE_RELATIONS_DIPLOMACY_POINTS && !CFG.core.getCivsAtWar(iCivA, iCivB)) {
             float out = GameManager.getImproveRelation(iCivA, iCivB);
             float out2 = GameManager.getImproveRelation(iCivB, iCivA) * GameValues.gvRelationImprove.IMPROVE_RELATIONS_RECIPROCITY_MODIFIER;
+            // Realistic inertia: hostile relations improve slowly, friendly ones improve normally.
+            float stability = DiplomacyCompat.relationStability(true, CFG.core.getCivRelationOfCivB(iCivB, iCivA));
+            out *= stability;
+            out2 *= stability;
             boolean updateFriendlyRelation = false;
             if (CFG.core.getCivRelationOfCivB(iCivA, iCivB) < (float)GameValues.gvRelations.FRIENDLY_MIN_RELATION) {
                 updateFriendlyRelation = true;
@@ -3508,7 +3521,8 @@ public class GameManager {
             } else if (CFG.core.getCiv(iCivB).getIsPlayer()) {
                 Core.addDiplomacyLines(CFG.core.getCapitalOrProvince(iCivB), CFG.core.getCapitalOrProvince(iCivA), CFG.COLOR_NEGATIVE_1, CFG.COLOR_NEGATIVE_ACTIVE);
             }
-            float out = GameManager.getDecreaseRelation(iCivA, iCivB);
+            float out = GameManager.getDecreaseRelation(iCivA, iCivB)
+                    * DiplomacyCompat.relationStability(false, CFG.core.getCivRelationOfCivB(iCivB, iCivA));
             CFG.core.setCivRelationOfCivB(iCivA, iCivB, CFG.core.getCivRelationOfCivB(iCivA, iCivB) > (float)GameValues.gvDiplomacy.RELATION_AT_WAR && CFG.core.getCivRelationOfCivB(iCivA, iCivB) + out <= (float)GameValues.gvDiplomacy.RELATION_AT_WAR ? (float)(GameValues.gvDiplomacy.RELATION_AT_WAR + 1) : CFG.core.getCivRelationOfCivB(iCivA, iCivB) + out);
             CFG.core.setCivRelationOfCivB(iCivB, iCivA, CFG.core.getCivRelationOfCivB(iCivB, iCivA) > (float)GameValues.gvDiplomacy.RELATION_AT_WAR && CFG.core.getCivRelationOfCivB(iCivB, iCivA) + out <= (float)GameValues.gvDiplomacy.RELATION_AT_WAR ? (float)(GameValues.gvDiplomacy.RELATION_AT_WAR + 1) : CFG.core.getCivRelationOfCivB(iCivB, iCivA) + out);
             if (GameValues.gvDiplomacy.INSULT_WORLD_REACTIONS) {

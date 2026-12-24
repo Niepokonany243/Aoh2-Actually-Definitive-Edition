@@ -4,6 +4,7 @@ package age.of.civilizations2.jakowski.lukasz.Button2;
 import age.of.civilizations2.jakowski.lukasz.Button.MenuElemUI;
 import age.of.civilizations2.jakowski.lukasz.CFG;
 import age.of.civilizations2.jakowski.lukasz.Renderer;
+import age.of.civilizations2.jakowski.lukasz.Z_Other.GlyphLayout_Game;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
@@ -151,7 +152,7 @@ extends MenuElemUI {
         }
         try {
             if (this.glyphLayoutCache == null) {
-                this.glyphLayoutCache = new GlyphLayout();
+                this.glyphLayoutCache = new GlyphLayout_Game();
             }
             this.glyphLayoutCache.setText(font, sText);
         } catch (Throwable first) {
@@ -160,7 +161,7 @@ extends MenuElemUI {
             // layout, then fall back to an estimated width so the menu still
             // lays out instead of losing the element.
             try {
-                this.glyphLayoutCache = new GlyphLayout();
+                this.glyphLayoutCache = new GlyphLayout_Game();
                 this.glyphLayoutCache.setText(font, sText);
             } catch (Throwable second) {
                 CFG.exceptionStack(second);

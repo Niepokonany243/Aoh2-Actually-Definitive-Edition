@@ -233,3 +233,17 @@ Rules R13.73-R13.75. Root causes: libGDX 1.14 empty `glyphRunPool` from per-hove
 
 Rule R13.76: `CFG.glyphLay`/`PNM` glyph-pool safety, defensive-pact response, front-line civ consistency, religion icon ID, nullable `civPers`, sandbox peace fallback and PNM wrong-index/coordinate fixes. AI war-prep countdown post-decrement deliberately left unchanged to preserve verified war timing/baselines.
 
+## Session 22 (PC): 9-tier mobilisation dividend + shared-enemy realistic relations
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| Unit suites x4 + AI selftest (22 checks + 4 source) + alliance | pass | ALL PASS + MATCH 22/22 + MATCH 8/8 | 4 test scripts + `verify_ai_fixes.py`/`verify_alliance_call.py --no-build` | 0 | MATCH |
+| 9-tier mobilisation ladder | -160=>5 .. -100=>4 .. -50=>3 .. +200=>8, positive-tier benefits | MATCH: ladder exact; upkeep=0.66, recruit=0.70, atk=+22 at +200 | `verify_ai_fixes.py --no-build` (`neighborhood_threat_mobilization`) | 0 | MATCH |
+| Shared-enemy realistic relations | shared enemy boosts alliance, no distance penalty, sticky relations, >=200-turn rivals | MATCH: shared=1 bonus=20 distancePenalty=0 enemyUp=0.35 friendDown=0.35 rivalBase=200 | `verify_ai_fixes.py --no-build` (`realistic_shared_enemy_relations`) | 0 | MATCH |
+| Save/load (save #50) | exact | MATCH | `verify_gui_flows.py --mode saveload --save-id 50 --no-build` | 0 | MATCH |
+| Autoplay save #51 (60 turns) / #50 (40 turns) | 0 exceptions, tiers engaged | MATCH: 0 `[EXCEPTION]`/NPE/IOOBE; `maxMobilization=8`, `totalMobilizationCivs=8/32`, `maxAllianceSize=5/4` | `verify_gui_flows.py --mode autoplay --save-id 51/50` | 0 | MATCH |
+| Bench gate (PC, 5 turns) | MATCH | MATCH, wall p50 634 ms, ratio 0.83, sim p50 119 ms, `Actions.turnOrders_1` 15 ms | `bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --no-build` | 0 | MATCH |
+
+Rules R13.77-R13.79. Four-agent swarm (diplomacy realism, mobilisation tiers, bug hunt, per-turn perf) drove the design; distance is explicitly NOT penalised (Germany-Italy-Japan precedent), shared enemies are the primary alliance driver, and relations have asymmetric inertia.
+

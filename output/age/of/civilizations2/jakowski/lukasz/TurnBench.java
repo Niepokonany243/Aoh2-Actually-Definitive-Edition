@@ -749,7 +749,7 @@ public final class TurnBench {
             if (level > 0) mobilized++;
             if (level == 4) totalMobilized++;
             if (level > maxLevel) maxLevel = level;
-            if (MilitaryRealism.getNeighborhoodThreatLevel(i) > 0) threatEscalated++;
+            if (MilitaryRealism.getNeighborRelationSum(i) <= GameValues.gvMilitaryRealism.MOBILIZATION_ALERT_RELATION_SUM) threatEscalated++;
             int aid = CFG.core.getCiv(i).getAlliance();
             if (aid > 0 && aid < CFG.core.getAlliancesSize()) {
                 maxAllianceSize = Math.max(maxAllianceSize, CFG.core.getAlliance(aid).getCivilizationsSize());
@@ -1758,11 +1758,14 @@ public final class TurnBench {
                 }
             }
             if (mobCiv > 0) {
+                int base, rem;
+                // Apply an exact summed relation value across all distinct neighbours.
                 for (int i = 0; i < mobN; i++) {
                     CFG.core.setCivRelationOfCivB(mobCiv, mobNeighbours[i], 80.0f);
                     CFG.core.setCivRelationOfCivB(mobNeighbours[i], mobCiv, 80.0f);
                 }
                 int calm = MilitaryRealism.getNeighborhoodThreatLevel(mobCiv);
+                float calmSum = MilitaryRealism.getNeighborRelationSum(mobCiv);
                 int hostileNeeded = (int)Math.ceil(mobN * 0.6f);
                 for (int i = 0; i < hostileNeeded; i++) {
                     CFG.core.setCivRelationOfCivB(mobCiv, mobNeighbours[i], -45.0f);
@@ -1770,38 +1773,46 @@ public final class TurnBench {
                 }
                 int majorityOffset = MilitaryRealism.getNeighborhoodThreatLevel(mobCiv);
                 float majoritySum = MilitaryRealism.getNeighborRelationSum(mobCiv);
-                // Exact summed-relation thresholds: -100 => Total(4), -50 => Full(3).
-                int base100 = -100 / mobN;
-                int rem100 = -100 - base100 * mobN;
+                int[] sums = {200, 60, 25, 0, -20, -40, -50, -100, -160};
+                int[] expect = {8, 7, 6, 0, 1, 2, 3, 4, 5};
+                StringBuilder ladder = new StringBuilder();
+                threatOk = calm == 8 && majorityOffset < 4 && majoritySum > -100.0f;
+                for (int k = 0; k < sums.length; k++) {
+                    base = sums[k] / mobN;
+                    rem = sums[k] - base * mobN;
+                    for (int i = 0; i < mobN; i++) {
+                        float v = base + (i == 0 ? rem : 0);
+                        CFG.core.setCivRelationOfCivB(mobCiv, mobNeighbours[i], v);
+                        CFG.core.setCivRelationOfCivB(mobNeighbours[i], mobCiv, v);
+                    }
+                    int lvl = MilitaryRealism.getNeighborhoodThreatLevel(mobCiv);
+                    float gotSum = MilitaryRealism.getNeighborRelationSum(mobCiv);
+                    if (lvl != expect[k] || Math.abs(gotSum - sums[k]) > 0.01f) threatOk = false;
+                    ladder.append(sums[k]).append("=>").append(lvl).append(' ');
+                }
+                // Peace-dividend tiers must provide cheaper upkeep/recruits and combat bonuses.
+                base = 200 / mobN; rem = 200 - base * mobN;
                 for (int i = 0; i < mobN; i++) {
-                    float v = base100 + (i == 0 ? rem100 : 0);
+                    float v = base + (i == 0 ? rem : 0);
                     CFG.core.setCivRelationOfCivB(mobCiv, mobNeighbours[i], v);
                     CFG.core.setCivRelationOfCivB(mobNeighbours[i], mobCiv, v);
                 }
-                int atMinus100 = MilitaryRealism.getNeighborhoodThreatLevel(mobCiv);
-                float sum100 = MilitaryRealism.getNeighborRelationSum(mobCiv);
-                int base50 = -50 / mobN;
-                int rem50 = -50 - base50 * mobN;
-                for (int i = 0; i < mobN; i++) {
-                    float v = base50 + (i == 0 ? rem50 : 0);
-                    CFG.core.setCivRelationOfCivB(mobCiv, mobNeighbours[i], v);
-                    CFG.core.setCivRelationOfCivB(mobNeighbours[i], mobCiv, v);
-                }
-                int atMinus50 = MilitaryRealism.getNeighborhoodThreatLevel(mobCiv);
-                float sum50 = MilitaryRealism.getNeighborRelationSum(mobCiv);
                 int mobTarget = MilitaryRealism.getTargetMobilization(mobCiv);
-                threatOk = calm == 0 && majorityOffset < 4 && majoritySum > -100.0f && atMinus100 == 4
-                        && Math.abs(sum100 + 100.0f) < 0.01f && atMinus50 == 3
-                        && Math.abs(sum50 + 50.0f) < 0.01f && mobTarget == 3;
-                threatActual = "neighbours=" + mobN + " calm=" + calm
-                        + " majorityOffset=" + majorityOffset + " sum=" + majoritySum
-                        + " atMinus100=" + atMinus100 + " sum100=" + sum100
-                        + " atMinus50=" + atMinus50 + " sum50=" + sum50 + " target=" + mobTarget;
+                MilitaryRealism.updateMobilization(mobCiv);
+                float upkeepFactor = MilitaryRealism.getMilitaryUpkeepFactor(mobCiv);
+                float recruitFactor = MilitaryRealism.getRecruitCostFactor(mobCiv);
+                float attackBonus = MilitaryRealism.getAttackBonusPercent(mobCiv);
+                boolean dividendBenefits = upkeepFactor < 1.0f && recruitFactor <= 1.0f && attackBonus > 0.0f;
+                threatOk &= mobTarget == 8 && dividendBenefits;
+                threatActual = "neighbours=" + mobN + " calm=" + calm + " sum=" + calmSum
+                        + " majorityOffset=" + majorityOffset + " majoritySum=" + majoritySum
+                        + " ladder=" + ladder + " target=" + mobTarget
+                        + " upkeep=" + upkeepFactor + " recruit=" + recruitFactor + " atk=" + attackBonus;
             }
             total++;
             if (!threatOk) failed++;
             recordCheck("neighborhood_threat_mobilization", threatOk,
-                    "summed neighbour relations: majority with friendly offset <Total(4), -100=Total(4), -50=Full(3)",
+                    "9 summed-relation tiers (-160=>5 .. +200=>8) with positive-sum upkeep/recruit/attack benefits",
                     threatActual);
 
             // O) Dynamic peace research stance: 10% default, persistent culture, debt=0.
@@ -1812,7 +1823,7 @@ public final class TurnBench {
             for (int i = 1; i < CFG.core.getCivsSize(); i++) {
                 Civilization c = CFG.core.getCiv(i);
                 if (c.getNumOfProvs() <= 0 || c.getIsPlayer() || c.getPuppetOfCiv() != i || c.isAtWarC()) continue;
-                if (c.getHappiness() < 50 || MilitaryRealism.getNeighborhoodThreatLevel(i) >= 3) continue;
+                if (c.getHappiness() < 50 || MilitaryRealism.getNeighborRelationSum(i) <= GameValues.gvMilitaryRealism.MOBILIZATION_FULL_RELATION_SUM) continue;
                 if (GameCalendar.TURNID % reviewMod == (i * 7) % reviewMod) continue;
                 resCiv = i;
                 break;
@@ -1892,6 +1903,47 @@ public final class TurnBench {
             recordCheck("defensive_pact_trade_no_crash", defPactOk,
                     "AI defensive-pact response handles empty lDeclareWarOnCivID without exception",
                     defPactActual);
+
+            // R) Realistic relations: shared enemies dominate, stable asymmetric
+            //    inertia, >=200-turn rivalries, no distance veto.
+            boolean relRealismOk = false;
+            String relRealismActual = "need_civs";
+            int rA = -1, rB = -1, rE = -1;
+            for (int i = 1; i < CFG.core.getCivsSize(); i++) {
+                Civilization c = CFG.core.getCiv(i);
+                if (c.getNumOfProvs() <= 0 || c.getIsPlayer() || c.getPuppetOfCiv() != i) continue;
+                if (rA < 0) rA = i;
+                else if (rB < 0) rB = i;
+                else { rE = i; break; }
+            }
+            if (rA > 0 && rB > 0 && rE > 0) {
+                resetPairDiplomacy(rA, rB);
+                resetPairDiplomacy(rA, rE);
+                resetPairDiplomacy(rB, rE);
+                CFG.core.getCiv(rA).civGD.civRivals.add(new age.of.civilizations2.jakowski.lukasz.AI.AI_Rival(rE, GameCalendar.TURNID + 200));
+                CFG.core.getCiv(rA).civGD.civRivalsSize = CFG.core.getCiv(rA).civGD.civRivals.size();
+                CFG.core.getCiv(rB).civGD.civRivals.add(new age.of.civilizations2.jakowski.lukasz.AI.AI_Rival(rE, GameCalendar.TURNID + 200));
+                CFG.core.getCiv(rB).civGD.civRivalsSize = CFG.core.getCiv(rB).civGD.civRivals.size();
+                int shared = DiplomacyCompat.sharedEnemyCount(rA, rB);
+                int bonus = GameManager.getAllianceProposal_Positive_SharedEnemies(rA, rB);
+                boolean strategy = DiplomacyCompat.hasStrategicReason(rA, rB);
+                int distScore = GameManager.getAllianceProposal_Negative_Distance(rA, rB);
+                float enemyUp = DiplomacyCompat.relationStability(true, -60.0f);
+                float neutralUp = DiplomacyCompat.relationStability(true, 0.0f);
+                float friendDown = DiplomacyCompat.relationStability(false, 60.0f);
+                float neutralDown = DiplomacyCompat.relationStability(false, 0.0f);
+                boolean rivalDuration = GameValues.gvAiRivals.END_OF_RIVALRY_AFTER_EXTRA_TURNS_BASE >= 200;
+                relRealismOk = shared >= 1 && bonus >= 20 && strategy && distScore == 0
+                        && enemyUp < neutralUp && friendDown < neutralDown && rivalDuration;
+                relRealismActual = "shared=" + shared + " bonus=" + bonus + " strategic=" + strategy
+                        + " distancePenalty=" + distScore + " enemyUp=" + enemyUp + " friendDown=" + friendDown
+                        + " rivalBase=" + GameValues.gvAiRivals.END_OF_RIVALRY_AFTER_EXTRA_TURNS_BASE;
+            }
+            total++;
+            if (!relRealismOk) failed++;
+            recordCheck("realistic_shared_enemy_relations", relRealismOk,
+                    "shared enemy boosts alliance across any distance, asymmetric sticky relations, >=200-turn rivalries",
+                    relRealismActual);
 
             String done = "{\"ev\":\"done\",\"selftest\":\"ai_fixes\",\"passed\":" + (total - failed) + ",\"failed\":" + failed + "}";
             CFG.LOG("BENCHJSON", done);

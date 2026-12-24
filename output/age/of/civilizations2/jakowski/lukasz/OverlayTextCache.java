@@ -2,6 +2,7 @@ package age.of.civilizations2.jakowski.lukasz;
 
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.BitmapFont;
+import age.of.civilizations2.jakowski.lukasz.Z_Other.GlyphLayout_Game;
 import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import java.util.Arrays;
@@ -30,7 +31,7 @@ public class OverlayTextCache {
     private static int lastCivsSize;
     private static int lastProvinSize;
 
-    private static final GlyphLayout layoutPool = new GlyphLayout();
+    private static final GlyphLayout layoutPool = new GlyphLayout_Game();
 
     public static void init(int maxProvinces, int maxArmies) {
         cachedProvinceIDs = new int[maxProvinces];
