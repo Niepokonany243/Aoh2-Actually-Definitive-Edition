@@ -100,3 +100,18 @@ Changed: `Player.buildMetProvinces_BasedOnDistance` (hoisted invariants), `MapA/
 
 Changed: `MilitaryRealism` (trait posture), `AIPlaystyle` (war research cap, peace floor, attack-score hoist), `GV_AI_Budget` (tunables), `Core` (hasLandBorder, dead-participant neutralisation, load sanitizer), `CivArmyMission_NavalInvasion` (sea-only missions), `Menu_InGame_SelectProvinces` + `TouchManager` (whole-country/middle-drag selection), `Menu_InGame_Strategy` (effective mobilisation label), `Menu_LoadSave` (load sanitizer), `TurnBench` (player AI control + diagnostics + tech metrics). Rules R13.50-R13.55.
 
+## Session 12: uncapped naval invasions (island wars)
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| Build PC + mobile-core | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar :mobile-core:compileJava --offline` | 0 | MATCH |
+| Unit suites | all pass | ALL PASS x4 | `test_verify_ai_fixes/test_bench_turns/test_verify_alliance_call/test_verify_gui_flows` | 0 | MATCH |
+| AI selftest | MATCH | MATCH | `verify_ai_fixes.py --no-build` | 0 | MATCH |
+| Alliance regression | 8/8 | 8/8 MATCH | `verify_alliance_call.py --no-build` | 0 | MATCH |
+| Bench gate | MATCH | MATCH, p50 591 ms, ratio 1.16 | `bench_turns.py --turns 5 --warmup 2 --seed 1337 --no-build` | 0 | MATCH |
+| Save/load | exact | MATCH | `verify_gui_flows.py --mode saveload --save-id 50 --no-build` | 0 | MATCH |
+| 100-turn latest-save autoplay | islands invaded, 0 exc | seaOnlyEnemiesOverall 214 -> 196, seaOnlyWars 65 -> 59, playerSeaOnlyEnemies 8 -> 4, 80 active embarkations, 0 exceptions | `verify_gui_flows.py --mode autoplay --save-id 50 --turns 100 --no-build` | 0 | MATCH |
+| 60-turn autoplay (harness limit) | completes | MATCH (headless autoplay now honors >20 turns) | same with `--turns 60` | 0 | MATCH |
+
+Root cause: naval missions were capped/cooldown-delayed, source/mission region checks aborted on unrelated wars, and `action_RecruitArmy` relied on land-danger scoring so invasion ports stayed empty (`emptyMissions` 19 -> 35 over 20 turns, 0 embarkations at load). All caps/cooldowns removed, port reinforcements queued directly, up to 5 distinct untargeted islands tried per turn. Rules R13.56-R13.58.
+

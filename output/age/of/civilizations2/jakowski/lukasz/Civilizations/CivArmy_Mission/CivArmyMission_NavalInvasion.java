@@ -57,7 +57,8 @@ extends CivArmyMission {
                 return true;
             }
         }
-        if (CFG.core.getProv(this.iProvinceID).getBordersWithEnemy()) {
+        if (CFG.core.getProv(this.iProvinceID).getBordersWithEnemy()
+                && CFG.core.hasLandBorder(nCivID, CFG.core.getProv(this.toProvinceID).getCivId())) {
             this.iObsolete = 0;
             return true;
         }
@@ -94,14 +95,14 @@ extends CivArmyMission {
                             && CFG.core.getCiv(nCivID).getGold() >= Math.max(1L, (long)CFG.gCARR(this.iProvinceID, nCivID));
                     if ((float)enemyArmy * 0.675f > (float)CFG.core.getCiv(nCivID).getNumberOfUnits()) {
                         this.moveArmyInNextXTurns = Math.max(this.moveArmyInNextXTurns, 3);
-                        if (canRecruit) {
+                        if (canRecruit && CFG.core.getCiv(nCivID).getBordersWithEnemy() > 0) {
                             this.action_RecruitArmy(nCivID);
                             return false;
                         }
                     }
                     if ((float)enemyArmy * 0.575f > (float)(tArmyToRecruit_PRE + this.numOfUnitsMoved)) {
-                        this.moveArmyInNextXTurns = Math.max(this.moveArmyInNextXTurns, 3);
-                        if (canRecruit) {
+                        this.moveArmyInNextXTurns = Math.max(this.moveArmyInNextXTurns, 1);
+                        if (canRecruit && (float)enemyArmy * 0.25f > (float)(tArmyToRecruit_PRE + this.numOfUnitsMoved)) {
                             this.action_RecruitArmy(nCivID);
                             return false;
                         }
@@ -109,8 +110,8 @@ extends CivArmyMission {
                             this.action_RecruitArmy(nCivID);
                             return false;
                         }
-                        // Too poor to recruit reinforcements: send the
-                        // available army instead of waiting forever.
+                        // Too poor or outnumbered to wait for reinforcements:
+                        // land with the available army instead of stalling forever.
                     }
                     if (CFG.core.getProv(this.iProvinceID).isOccupied()) {
                         tArmyToRecruit_PRE = CFG.core.getProv(this.iProvinceID).getArmyCivID1(nCivID);
@@ -124,14 +125,19 @@ extends CivArmyMission {
                                 tArmyToRecruit_PRE = (int)Math.min((double)tArmyToRecruit_PRE, (double)(5 + CFG.oR.nextInt(10)) + Math.ceil((float)enemyArmy * (1.745f + (float)CFG.oR.nextInt(925) / 1000.0f)));
                             }
                         }
-                        float maxShare = CFG.core.getCiv(nCivID).getBordersWithEnemy() > 0
-                                ? (0.45f + (float)CFG.oR.nextInt(16) / 100.0f)
-                                : (0.725f + (float)CFG.oR.nextInt(105) / 1000.0f);
+                        // Sea-only wars are the only front: commit a decisive
+                        // amphibious force, not a token 45-60% share.
+                        boolean seaOnlyTarget = !CFG.core.hasLandBorder(nCivID, CFG.core.getProv(this.toProvinceID).getCivId());
+                        float maxShare = seaOnlyTarget
+                                ? (0.85f + (float)CFG.oR.nextInt(16) / 100.0f)
+                                : (CFG.core.getCiv(nCivID).getBordersWithEnemy() > 0
+                                    ? (0.45f + (float)CFG.oR.nextInt(16) / 100.0f)
+                                    : (0.725f + (float)CFG.oR.nextInt(105) / 1000.0f));
                         if ((float)tArmyToRecruit_PRE > (float)CFG.core.getCiv(nCivID).getNumberOfUnits() * maxShare) {
                             tArmyToRecruit_PRE = (long)((float)CFG.core.getCiv(nCivID).getNumberOfUnits() * maxShare);
                             this.action_RecruitArmy(nCivID);
                         }
-                        if (CFG.core.getCiv(nCivID).getBordersWithEnemy() == 0 && CFG.core.getProv(this.iProvinceID).getCivId() == nCivID && CFG.core.getProv(this.toProvinceID).getCivId() != nCivID) {
+                        if (!seaOnlyTarget && CFG.core.getCiv(nCivID).getBordersWithEnemy() == 0 && CFG.core.getProv(this.iProvinceID).getCivId() == nCivID && CFG.core.getProv(this.toProvinceID).getCivId() != nCivID) {
                             tArmyToRecruit_PRE = (long)Math.ceil((float)tArmyToRecruit_PRE * (0.46f + (float)CFG.oR.nextInt(33) / 100.0f));
                         }
                     }
@@ -326,10 +332,19 @@ extends CivArmyMission {
     }
 
     public final boolean action_RecruitArmy(int nCivID) {
-        if (CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)this.iCivID).getIdeology()).COST_OF_RECRUIT <= CFG.core.getCiv(this.iCivID).getMovemPoints()) {
+        age.of.civilizations2.jakowski.lukasz.Civilization civ = CFG.core.getCiv(this.iCivID);
+        if (CFG.ideologiesMgr.getIdeologyID((int)civ.getIdeology()).COST_OF_RECRUIT <= civ.getMovemPoints()) {
             ArrayList<AI_ProvinceInfo_War> nProvinces = new ArrayList<AI_ProvinceInfo_War>();
             nProvinces.add(new AI_ProvinceInfo_War(this.iProvinceID, 100, true));
-            CFG.oAI.getAIStyle(CFG.core.getCiv(nCivID).getAIStyleID()).moveAtWar_Recruit(nCivID, nProvinces, new ArrayList<Integer>(), true);
+            CFG.oAI.getAIStyle(civ.getAIStyleID()).moveAtWar_Recruit(nCivID, nProvinces, new ArrayList<Integer>(), true);
+            // Ports dedicated to a sea-only invasion are safe from land danger
+            // scoring, so explicitly queue reinforcements there.
+            long unitCost = Math.max(1L, (long)CFG.gCARR(this.iProvinceID, this.iCivID));
+            long affordable = Math.min(civ.getGold() / unitCost, CFG.gameAction.gMARY(this.iProvinceID));
+            long desired = Math.max(100L, Math.min(affordable, (long)(CFG.core.getProv(this.toProvinceID).getArmyID(0) * 1.3f + 500L)));
+            if (desired > 0L && civ.recruitArmy_AI(this.iProvinceID, desired)) {
+                return true;
+            }
         }
         return true;
     }

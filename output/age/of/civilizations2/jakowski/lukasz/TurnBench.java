@@ -284,7 +284,7 @@ public final class TurnBench {
             CFG.LOG("BENCHJSON", sb.toString());
             emit(sb.toString(), false);
 
-            if (turnsCompleted >= warmupTurns + timedTurns) finish();
+            if (turnsCompleted >= warmupTurns + (autoPlayTurns > 0 ? autoPlayTurns : timedTurns)) finish();
         } catch (Throwable t) {
             try { CFG.exceptionStack(t); } catch (Throwable ignore) {}
         }
@@ -723,11 +723,50 @@ public final class TurnBench {
                     if (civ.civGD.civPlans.armiesMissions.get(m).MISSION_TYPE == CivArmyMission_Type.NAVAL_INVASION) ++navalMissions;
                 }
             }
+            int seaLandings = 0;
+            int seaOnlyEnemiesOverall = 0;
+            int readyMissions = 0;
+            int emptyMissions = 0;
+            int waitingMissions = 0;
+            for (int i = 1; i < nCivs; ++i) {
+                Civilization civ = CFG.core.getCiv(i);
+                if (civ.getNumOfProvs() <= 0) continue;
+                for (int m = 0; m < civ.civGD.civPlans.armiesMissions.size(); ++m) {
+                    if (civ.civGD.civPlans.armiesMissions.get(m).MISSION_TYPE != CivArmyMission_Type.NAVAL_INVASION) continue;
+                    age.of.civilizations2.jakowski.lukasz.Civilizations.CivArmy_Mission.CivArmyMission_NavalInvasion nav = (age.of.civilizations2.jakowski.lukasz.Civilizations.CivArmy_Mission.CivArmyMission_NavalInvasion) civ.civGD.civPlans.armiesMissions.get(m);
+                    long srcArmy = CFG.core.getProv(nav.iProvinceID).getArmyCivID1(i);
+                    if (srcArmy > 0 && nav.moveArmyInNextXTurns <= 0) ++readyMissions;
+                    else if (srcArmy <= 0) ++emptyMissions;
+                    else ++waitingMissions;
+                }
+                for (int m = 0; m < civ.moveUnitsSize(); ++m) {
+                    int to = civ.getMoveUnits(m).getToProvID();
+                    boolean seaOnlyOwnerAtWar = false;
+                    for (int e = 1; e < nCivs; ++e) {
+                        if (e == i || CFG.core.getCiv(e).getNumOfProvs() <= 0) continue;
+                        if (CFG.core.getCivsAtWar(i, e) && !borderPair[i * nCivs + e]) {
+                            seaOnlyOwnerAtWar = true;
+                            break;
+                        }
+                    }
+                    if (CFG.core.getProv(to).getSeaProv() && seaOnlyOwnerAtWar) ++seaLandings;
+                }
+                for (int reg = 0; reg < civ.getRegroupArmySize(); ++reg) {
+                    int to = civ.getRegroupArmy(reg).getToProvinceID();
+                    if (CFG.core.getProv(to).getSeaProv()) ++seaLandings;
+                }
+                for (int e = 1; e < nCivs; ++e) {
+                    if (e == i || CFG.core.getCiv(e).getNumOfProvs() <= 0) continue;
+                    if (CFG.core.getCivsAtWar(i, e) && !borderPair[i * nCivs + e]) ++seaOnlyEnemiesOverall;
+                }
+            }
             return "\"warsWithDead\":" + warsWithDead + ",\"deadCivsAtWar\":" + deadCivsAtWar
                     + ",\"deadCivsAtWarRelations\":" + deadCivsAtWarRelations
                     + ",\"deadCivsAtWarWithPlayer\":" + deadCivsAtWarWithPlayer
                     + ",\"seaOnlyWars\":" + seaOnlyWars + ",\"navalMissions\":" + navalMissions
-                    + ",\"playerSeaOnlyEnemies\":" + playerSeaOnlyEnemies;
+                    + ",\"playerSeaOnlyEnemies\":" + playerSeaOnlyEnemies
+                    + ",\"seaLandings\":" + seaLandings + ",\"seaOnlyEnemiesOverall\":" + seaOnlyEnemiesOverall
+                    + ",\"readyMissions\":" + readyMissions + ",\"emptyMissions\":" + emptyMissions + ",\"waitingMissions\":" + waitingMissions;
         } catch (Throwable t) {
             return "\"diagnosticsError\":\"" + t.getClass().getSimpleName() + "\"";
         }

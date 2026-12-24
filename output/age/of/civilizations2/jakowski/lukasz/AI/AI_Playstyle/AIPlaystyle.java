@@ -3547,15 +3547,8 @@ public class AIPlaystyle {
                 int n6;
                 if (civilization.getMovemPoints() < CFG.ideologiesMgr.getIdeologyID((int)civilization.getIdeology()).COST_OF_MOVE) break block29;
                 int n7 = this.moveAtWar_AtSea_RunMissions(n);
-                if (GameCalendar.TURNID <= civilization.civGD.iNextPossibleNavalInvasionTurnID) {
-                    return;
-                }
-                if ((civilization.getBordersWithEnemy() == 1 || civilization.getBordersWithEnemy() == 2 && CFG.oR.nextInt(100) < 75) && n7 >= GameValues.gvAiWar.NAVAL_INVASION_LIMIT) {
-                    return;
-                }
-                if ((float)n7 >= Math.max(1.0f, (float)civilization.getNumOfProvs() / 10.0f)) {
-                    return;
-                }
+                // No cap or cooldown on naval invasions: sea-only wars must keep
+                // landing on every reachable island until the war is decided.
                 if (!this.hasExistingOrBuildablePort(n)) {
                     return;
                 }
@@ -3635,21 +3628,36 @@ public class AIPlaystyle {
                             bl2 = false;
                         }
                     }
-                    if (n3 >= 0) {
-                        if (!(CFG.core.isAlly(n, CFG.core.getProv(n3).getCivId()) || CFG.core.getProv(n3).getTrueOwnerOfProv() == n && CFG.core.getProv(n3).isOccupied() && CFG.oR.nextInt(100) < GameValues.gvAiWar.NAVAL_INVASION_RETAKE_OCCUPIED_PROVINCE_CHANCE_100 || civilization.getRankPos() <= CFG.core.getCiv(CFG.core.getProv(n3).getCivId()).getRankPos() || CFG.oR.nextInt(100) >= GameValues.gvAiWar.NAVAL_INVASION_DELAY_HIGHER_RANK_CHANCE)) {
-                            civilization.civGD.iNextPossibleNavalInvasionTurnID = GameCalendar.TURNID + GameValues.gvAiWar.NAVAL_INVASION_DELAY_HIGHER_RANK_MIN_TURNS + CFG.oR.nextInt(GameValues.gvAiWar.NAVAL_INVASION_DELAY_HIGHER_RANK_RANDOM_TURNS);
-                        } else if (this.moveAtWar_AtSea_ToProvinceID_New(n, n3)) {
-                            if (bl2) {
-                                ((List)arrayList3.get(n10)).remove(n11);
-                                if (!((List)arrayList3.get(n10)).isEmpty()) continue;
-                                arrayList3.remove(n10);
-                                continue;
-                            }
-                            ((List)arrayList4.get(n10)).remove(n11);
-                            if (!((List)arrayList4.get(n10)).isEmpty()) continue;
-                            arrayList4.remove(n10);
-                            continue;
+                    if (n3 < 0) break;
+                    boolean alreadyTargeted = false;
+                    for (int mi = civilization.civGD.civPlans.armiesMissions.size() - 1; mi >= 0; --mi) {
+                        if (civilization.civGD.civPlans.armiesMissions.get(mi).MISSION_TYPE == CivArmyMission_Type.NAVAL_INVASION
+                                && civilization.civGD.civPlans.armiesMissions.get(mi).toProvinceID == n3) {
+                            alreadyTargeted = true;
+                            break;
                         }
+                    }
+                    if (alreadyTargeted) {
+                        // Remove from candidates so the next iteration tries a
+                        // different island instead of stopping on a duplicate.
+                        if (bl2) {
+                            ((List)arrayList3.get(n10)).remove(n11);
+                            if (((List)arrayList3.get(n10)).isEmpty()) arrayList3.remove(n10);
+                        } else {
+                            ((List)arrayList4.get(n10)).remove(n11);
+                            if (((List)arrayList4.get(n10)).isEmpty()) arrayList4.remove(n10);
+                        }
+                        continue;
+                    }
+                    if (this.moveAtWar_AtSea_ToProvinceID_New(n, n3)) {
+                        if (bl2) {
+                            ((List)arrayList3.get(n10)).remove(n11);
+                            if (((List)arrayList3.get(n10)).isEmpty()) arrayList3.remove(n10);
+                        } else {
+                            ((List)arrayList4.get(n10)).remove(n11);
+                            if (((List)arrayList4.get(n10)).isEmpty()) arrayList4.remove(n10);
+                        }
+                        continue;
                     }
                     break;
                 }
@@ -3661,7 +3669,16 @@ public class AIPlaystyle {
     }
 
     public final float moveAtWar_AtSea_ToProvinceID_Score_New(int n, int n2, boolean bl) {
-        return ((float)CFG.core.getProv(n2).getPotential() + (float)(CFG.core.getProv(n2).getPotentialRegion() * CFG.core.getCiv(CFG.core.getProv(n2).getCivId()).getCivRegion(CFG.core.getProv(n2).getCivRegionID()).getProvincesSize()) / (float)CFG.core.getCiv(CFG.core.getProv(n2).getCivId()).getNumOfProvs()) * (bl ? 2.5f : (CFG.core.getProv(n2).isOccupied() ? 0.625f : 1.0f)) * (CFG.core.getProv(n2).isCapital() && CFG.core.getProv(n2).getCivId() == n ? 1.15f : 1.0f) * (CFG.core.getProv(n2).getLvlOfPort() > 0 ? 1.5f : 1.0f) * (1.0f - CFG.core.getCiv((int)n).civGD.civPers.WAR_ATTACK_NAVAL_DISTANCE_NEW * Distance.getDistanceFromAToB_PercOfMax(CFG.gameUpdate.getAdministration_Capital(n), n2));
+        float score = ((float)CFG.core.getProv(n2).getPotential() + (float)(CFG.core.getProv(n2).getPotentialRegion() * CFG.core.getCiv(CFG.core.getProv(n2).getCivId()).getCivRegion(CFG.core.getProv(n2).getCivRegionID()).getProvincesSize()) / (float)CFG.core.getCiv(CFG.core.getProv(n2).getCivId()).getNumOfProvs()) * (bl ? 2.5f : (CFG.core.getProv(n2).isOccupied() ? 0.625f : 1.0f)) * (CFG.core.getProv(n2).isCapital() && CFG.core.getProv(n2).getCivId() == n ? 1.15f : 1.0f) * (CFG.core.getProv(n2).getLvlOfPort() > 0 ? 1.5f : 1.0f) * (1.0f - CFG.core.getCiv((int)n).civGD.civPers.WAR_ATTACK_NAVAL_DISTANCE_NEW * Distance.getDistanceFromAToB_PercOfMax(CFG.gameUpdate.getAdministration_Capital(n), n2));
+        // Prefer islands that have no invasion mission yet so leftover islands
+        // eventually get attacked too.
+        List<age.of.civilizations2.jakowski.lukasz.Civilizations.CivArmy_Mission.CivArmyMission> missions = CFG.core.getCiv(n).civGD.civPlans.armiesMissions;
+        for (int i = missions.size() - 1; i >= 0; --i) {
+            if (missions.get(i).MISSION_TYPE == CivArmyMission_Type.NAVAL_INVASION && missions.get(i).toProvinceID == n2) {
+                return score;
+            }
+        }
+        return score * GameValues.gvAiWar.NAVAL_INVASION_UNTARGETED_BONUS;
     }
 
     public final float moveAtWar_AtSea_FromProvinceID_Score_New(int n, int n2, int n3, boolean bl, long n4) {
