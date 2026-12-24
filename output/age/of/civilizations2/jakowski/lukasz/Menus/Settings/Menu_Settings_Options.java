@@ -604,8 +604,8 @@ extends Menu {
                 break;
             }
             case 16: {
-                CFG.settingsGD.CONTINUOUS_RENDERING = !CFG.settingsGD.CONTINUOUS_RENDERING;
-                Gdx.graphics.setContinuousRendering(CFG.settingsGD.CONTINUOUS_RENDERING);
+                CFG.settingsGD.CONTINUOUS_RENDERING = true;
+                Gdx.graphics.setContinuousRendering(true);
                 break;
             }
             case 17: {

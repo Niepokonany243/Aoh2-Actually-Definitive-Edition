@@ -115,3 +115,19 @@ Changed: `MilitaryRealism` (trait posture), `AIPlaystyle` (war research cap, pea
 
 Root cause: naval missions were capped/cooldown-delayed, source/mission region checks aborted on unrelated wars, and `action_RecruitArmy` relied on land-danger scoring so invasion ports stayed empty (`emptyMissions` 19 -> 35 over 20 turns, 0 embarkations at load). All caps/cooldowns removed, port reinforcements queued directly, up to 5 distinct untargeted islands tried per turn. Rules R13.56-R13.58.
 
+## Session 13: proxy war sponsor bug + mouse-stall fix
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| Build PC + mobile-core | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar :mobile-core:compileJava --offline` | 0 | MATCH |
+| Unit suites | all pass | ALL PASS x4 | `test_verify_ai_fixes/test_bench_turns/test_verify_alliance_call/test_verify_gui_flows` | 0 | MATCH |
+| AI selftest (16 checks) | all MATCH | MATCH incl. proxy_war_proxy_declares_sponsor_stays_out | `verify_ai_fixes.py --no-build` | 0 | MATCH |
+| Alliance regression | 8/8 | MATCH | `verify_alliance_call.py --no-build` | 0 | MATCH |
+| 2000-turn total-war A/B | fewer wars, no slowdown | wars p50 1886 -> 1846, end 1825 -> 1745; wall p50 272 -> 268 ms, p95 525 -> 491 | `bench_turns.py --turns 2000 --baseline logs/runs/20261223_210419/run.json --no-build` | 0 | MATCH |
+| Short 5-turn bench | ratio <=1.25 | 640-695 ms, ratio 1.25-1.36 (short-run jitter R13.11; authoritative 2000-turn MATCH) | `bench_turns.py --turns 5 --warmup 2 --seed 1337 --no-build` | 1 | DRIFT |
+| Latest-save autoplay (20 turns) | no exceptions, islands progressing | MATCH: 0 exceptions, seaLandings 108, seaOnlyEnemiesOverall 214 -> 212 | `verify_gui_flows.py --mode autoplay --save-id 50 --turns 20 --no-build` | 0 | MATCH |
+| Save/load | exact | MATCH | `verify_gui_flows.py --mode saveload --save-id 50 --no-build` | 0 | MATCH |
+| Mobile lane | SKIP:TERMUX | SKIP:TERMUX | `bench_turns.py --platform mobile --no-build` | 3 | SKIP:TERMUX |
+
+Root causes fixed: (1) `applyTradeRequestWarTargets` used `partnerCivID` (sponsor) as the declarer for `listRight.proxyWar` targets, so the sponsor joined the war its proxy was paid to fight, and rank-suppressed war checks retried 20 turns sooner; (2) `CONTINUOUS_RENDERING: false` made libGDX render only on mouse movement, so `RTS.updateTime()` stalled every turn until the mouse moved. Rules R13.59-R13.60.
+

@@ -564,6 +564,9 @@ public class AoCGame {
             PerfAnalyzer.maybeStart(30000L, 30000L);
         }
         try { this.update(); this.updateMoveMap(); } catch (Exception ex) {}
+        if (!Gdx.graphics.isContinuousRendering()) {
+            Gdx.graphics.setContinuousRendering(true);
+        }
         long perfPhase1 = 0L, perfPhase2 = 0L, perfPhase3 = 0L, perfPhase4 = 0L;
         if (CFG.core != null) {
             try { ProvinceBorder.drawProvBorder_Prepare(); } catch (Exception ex) {}
@@ -1718,7 +1721,10 @@ public class AoCGame {
 
     public void resume() {
         this.updateRequestRendering(true);
-        Gdx.graphics.setContinuousRendering(CFG.settingsGD.CONTINUOUS_RENDERING);
+        // Turns advance from render() via RTS.updateTime(). On-demand rendering
+        // (CONTINUOUS_RENDERING=false) stops render() until a mouse event,
+        // which made every turn stall until the mouse was moved.
+        Gdx.graphics.setContinuousRendering(true);
         Gdx.graphics.requestRendering();
     }
 

@@ -3024,7 +3024,7 @@ public class GameManager {
         return out;
     }
 
-    private static void applyTradeRequestWarTargets(int actorCivID, int partnerCivID, List<Integer> declareTargets, List<Integer> coalitionTargets) {
+    private static void applyTradeRequestWarTargets(int actorCivID, int partnerCivID, List<Integer> declareTargets, List<Integer> coalitionTargets, boolean proxyWar, int proxyCivID) {
         List<Integer> allTargets = new ArrayList<Integer>();
         for (int i = 0; i < declareTargets.size(); ++i) {
             GameManager.addTradeWarTarget(allTargets, actorCivID, partnerCivID, declareTargets.get(i));
@@ -3033,6 +3033,16 @@ public class GameManager {
             GameManager.addTradeWarTarget(allTargets, actorCivID, partnerCivID, coalitionTargets.get(i));
         }
         if (allTargets.isEmpty()) {
+            return;
+        }
+        // A proxy war is strictly between the proxy (the accepting party) and
+        // the target: the sponsor pays gold and stays out of the war entirely.
+        if (proxyWar) {
+            for (int i = 0; i < allTargets.size(); ++i) {
+                int targetCivID = allTargets.get(i);
+                if (targetCivID == proxyCivID || targetCivID == actorCivID || targetCivID == partnerCivID) continue;
+                CFG.core.declareWar(proxyCivID, targetCivID, false);
+            }
             return;
         }
         int warID = -1;
@@ -3160,7 +3170,7 @@ public class GameManager {
             CFG.core.buildCivilizationsRegions_TextOver(iCivID);
         }
         java.util.List<Integer> lCoalitionTargets_LEFT = GameManager.getTradeCoalitionTargets(tradeRequest.listLEFT.lFormCoalitionAgainst, tradeRequest.listLEFT.fightCoalitionAllNeighbors, tradeRequest.iCivRIGHT, iFromCivID, iCivID);
-        GameManager.applyTradeRequestWarTargets(iFromCivID, iCivID, tradeRequest.listLEFT.lDeclareWarOnCivID, lCoalitionTargets_LEFT);
+        GameManager.applyTradeRequestWarTargets(iFromCivID, iCivID, tradeRequest.listLEFT.lDeclareWarOnCivID, lCoalitionTargets_LEFT, tradeRequest.listRight.proxyWar, iCivID);
         for (int prepCivID : tradeRequest.listLEFT.lPrepareForWarCivID) {
             CFG.core.getCiv(iFromCivID).civGD.civPlans.addNewWarPreps(iCivID, iFromCivID, prepCivID, tradeRequest.listLEFT.iPrepareForWarTurns);
         }
@@ -3218,7 +3228,7 @@ public class GameManager {
             CFG.core.buildCivilizationsRegions_TextOver(iCivID);
         }
         java.util.List<Integer> lCoalitionTargets_RIGHT = GameManager.getTradeCoalitionTargets(tradeRequest.listRight.lFormCoalitionAgainst, tradeRequest.listRight.fightCoalitionAllNeighbors, tradeRequest.iCivLEFT, iCivID, iFromCivID);
-        GameManager.applyTradeRequestWarTargets(iCivID, iFromCivID, tradeRequest.listRight.lDeclareWarOnCivID, lCoalitionTargets_RIGHT);
+        GameManager.applyTradeRequestWarTargets(iCivID, iFromCivID, tradeRequest.listRight.lDeclareWarOnCivID, lCoalitionTargets_RIGHT, tradeRequest.listRight.proxyWar, iCivID);
         for (int prepCivID : tradeRequest.listRight.lPrepareForWarCivID) {
             CFG.core.getCiv(iCivID).civGD.civPlans.addNewWarPreps(iFromCivID, iCivID, prepCivID, tradeRequest.listRight.iPrepareForWarTurns);
         }

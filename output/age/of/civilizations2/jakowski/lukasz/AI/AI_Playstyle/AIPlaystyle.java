@@ -1208,7 +1208,10 @@ public class AIPlaystyle {
                             }
                             }
                         }
-                        CFG.core.getCiv((int)n).civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + (int)(((float)(GameValues.gvAiDeclareWar.BASE_WAR_CHECK_DELAY_TURNS + (rankSuppressed ? GameValues.gvAiDeclareWar.RANK_AVOID_RETRY_EXTRA_TURNS : 0) + CFG.core.getCiv((Integer)arrayList.get(CFG.oR.nextInt(arrayList.size()))).getNumOfProvs() + CFG.oR.nextInt(GameValues.gvAiDeclareWar.WAR_CHECK_DELAY_RANDOM_TURNS_AFTER_PREPARATION)) + (float)CFG.oR.nextInt(CFG.oAI.NUM_OF_CIVS_IN_THE_GAME + 1) / GameValues.gvAiDeclareWar.WAR_CHECK_CIV_COUNT_RANDOM_DIVISOR_2) / Math.max(0.01f, GameCalendar.AI_AGGRESSIVENESS));
+                        // Rank suppression means "do not escalate": retry later
+                        // than a normal war check, never sooner.
+                        int rankRetryBonus = rankSuppressed ? GameValues.gvAiDeclareWar.RANK_AVOID_RETRY_EXTRA_TURNS : 0;
+                        CFG.core.getCiv((int)n).civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + (int)(((float)(GameValues.gvAiDeclareWar.BASE_WAR_CHECK_DELAY_TURNS + rankRetryBonus + CFG.core.getCiv((Integer)arrayList.get(CFG.oR.nextInt(arrayList.size()))).getNumOfProvs() + CFG.oR.nextInt(GameValues.gvAiDeclareWar.WAR_CHECK_DELAY_RANDOM_TURNS_AFTER_PREPARATION)) + (float)CFG.oR.nextInt(CFG.oAI.NUM_OF_CIVS_IN_THE_GAME + 1) / GameValues.gvAiDeclareWar.WAR_CHECK_CIV_COUNT_RANDOM_DIVISOR_2) / Math.max(0.01f, GameCalendar.AI_AGGRESSIVENESS));
                     } else {
                         CFG.core.getCiv((int)n).civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + (int)(((float)(GameValues.gvAiDeclareWar.BASE_WAR_CHECK_DELAY_TURNS + CFG.oR.nextInt(GameValues.gvAiDeclareWar.WAR_CHECK_DELAY_RANDOM_TURNS)) + (float)CFG.oR.nextInt(CFG.oAI.NUM_OF_CIVS_IN_THE_GAME + 1) / GameValues.gvAiDeclareWar.WAR_CHECK_CIV_COUNT_RANDOM_DIVISOR_2) / Math.max(0.01f, GameCalendar.AI_AGGRESSIVENESS));
                     }

@@ -1362,9 +1362,13 @@ extends Menu {
             return;
         }
         if (CFG.gameAction.getActiveTurnStateID() == GameAction.TurnStates.INPUT_ORDERS) {
-            if (CFG.settingsGD.CONFIRM_NO_ORDERS && CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getNoOrders()) {
+            // In unpaused RTS or headless automation, a confirmation dialog
+            // would stall the turn waiting for a mouse click.
+            boolean autoAdvance = age.of.civilizations2.jakowski.lukasz.TurnBench.autoPlayTurns > 0
+                    || (RTS.isEnabled() && !RTS.PAUSE);
+            if (!autoAdvance && CFG.settingsGD.CONFIRM_NO_ORDERS && CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getNoOrders()) {
                 CFG.setDialogType(DialogType.NO_ORDERS);
-            } else if (CFG.settingsGD.CONFIRM_END_TURN) {
+            } else if (!autoAdvance && CFG.settingsGD.CONFIRM_END_TURN) {
                 CFG.setDialogType(DialogType.CONFIRM_END_TURN);
             } else {
                 CFG.gameAction.takeNextTurn();

@@ -62,7 +62,21 @@ extends Menu {
         this.sPlayer = CFG.lang.get("Player");
     }
 
+    @Override
+    public final void update() {
+        // Never require a mouse click/touch to proceed past the turn banner.
+        if (lTime > 0L && System.currentTimeMillis() - lTime >= ANIMATION_TIME + 500L) {
+            clickBack();
+        }
+    }
+
     public static final void updateData() {
+        // Auto-continue the "Next Player Turn" screen after its animation so
+        // turns never stall waiting for a mouse click or touch.
+        if (CFG.menus != null && CFG.menus.getInNextPlayerTurn() && lTime > 0L && System.currentTimeMillis() - lTime >= ANIMATION_TIME + 500L) {
+            clickBack();
+            return;
+        }
         if (CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId() > 0 && !CFG.SPECTATOR_MODE) {
             if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getNumOfProvs() > 0) {
                 worldsProvinces = CFG.lang.get("XOfAllProvines", "" + CFG.getPercentageOld(CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getNumOfProvs(), CFG.core.countLandProvinces_NotWasteland(), 4));

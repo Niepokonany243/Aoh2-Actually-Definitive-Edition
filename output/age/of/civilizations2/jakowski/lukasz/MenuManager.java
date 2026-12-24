@@ -7244,7 +7244,7 @@ public class MenuManager {
                 this.resetHoverActive();
             }
             for (int i = 0; i < this.getActiveMenu().size(); ++i) {
-                if (!this.getActiveMenu().get(i).getScrollableY() && !this.getActiveMenu().get(i).getScrollableX()) continue;
+                if (!this.getActiveMenu().get(i).getScrollableY() && !this.getActiveMenu().get(i).getScrollableX() && this.viewID != this.NEXT_PLAYER_TURN) continue;
                 this.getActiveMenu().get(i).update();
             }
             this.slideMap_ActionMove.update_ActionMove_SlideMap();
