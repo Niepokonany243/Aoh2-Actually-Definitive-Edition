@@ -383,9 +383,7 @@ extends Menu {
         this.getMenuElem(70).setTextE(CFG.lang.get("InnerBorders") + ": " + CFG.lang.get("Color"));
         this.getMenuElem(71).setTextE("Better UI: " + (CFG.settingsGD.BETTER_UI ? CFG.lang.get("On") : CFG.lang.get("Off")));
         if (CFG.settingsGD.BETTER_UI) {
-            String themeName = "Dark";
-            if (CFG.settingsGD.UI_THEME == 1) themeName = "Purple";
-            else if (CFG.settingsGD.UI_THEME == 2) themeName = "Red";
+            String themeName = BetterUI_Manager.THEME_NAMES[Math.max(0, Math.min(BetterUI_Manager.THEME_COUNT - 1, CFG.settingsGD.UI_THEME))];
             this.getMenuElem(72).setTextE("Theme: " + themeName);
             this.getMenuElem(72).setVisibleE(true);
         } else {
@@ -825,12 +823,13 @@ extends Menu {
             }
             case 71: {
                 CFG.settingsGD.BETTER_UI = !CFG.settingsGD.BETTER_UI;
+                CFG.applyUITheme();
                 CFG.menus.setMenuID(View.eSETTINGS);
                 return;
             }
             case 72: {
-                CFG.settingsGD.UI_THEME++;
-                if (CFG.settingsGD.UI_THEME > 2) CFG.settingsGD.UI_THEME = 0;
+                CFG.settingsGD.UI_THEME = (CFG.settingsGD.UI_THEME + 1) % BetterUI_Manager.THEME_COUNT;
+                CFG.applyUITheme();
                 this.updateLang();
                 break;
             }
@@ -1000,7 +999,7 @@ extends Menu {
                 break;
             }
             case 98: {
-                CFG.menus.setMenuID(View.eSETTINGS_UI);
+                CFG.menus.setMenuID(View.eSETTINGS_UI_DESIGN);
                 return;
             }
             case 99: {

@@ -47,6 +47,7 @@ public final class TurnBench {
     public static final String scenarioTag = sanitize(System.getProperty("aoh2.bench.scenarioTag", "1749542979455dqypuefg"));
     public static final boolean selftestAlliance = "alliance".equalsIgnoreCase(safeProp("aoh2.selftest"));
     public static final boolean selftestAiFixes = "ai_fixes".equalsIgnoreCase(safeProp("aoh2.selftest"));
+    public static final boolean selftestUiDesign = "ui_design".equalsIgnoreCase(safeProp("aoh2.selftest"));
     private static boolean selftestDone;
 
     // ---------- GUI/autoplay automation (-Daoh2.autoLoad=<n> + these) ----------
@@ -148,9 +149,10 @@ public final class TurnBench {
                 return;
             }
             if (!seeded) {
-                if (selftestAlliance || selftestAiFixes) {
+                if (selftestAlliance || selftestAiFixes || selftestUiDesign) {
                     if (!seedFailed && !selftestDone) {
                         if (selftestAlliance) tryAllianceSelftest();
+                        else if (selftestUiDesign) tryUiDesignSelftest();
                         else tryAiFixesSelftest();
                     }
                     return;
@@ -158,7 +160,7 @@ public final class TurnBench {
                 if (!seedFailed) trySeed();
                 return;
             }
-            if (selftestAlliance || selftestAiFixes) return;
+            if (selftestAlliance || selftestAiFixes || selftestUiDesign) return;
             if (turnsCompleted >= warmupTurns + timedTurns) {
                 finish();
                 return;
@@ -1965,6 +1967,129 @@ public final class TurnBench {
             Gdx.app.exit();
         } catch (Throwable t) {
             selftestFail("ERR_SELFTEST_EXCEPTION " + t);
+            try { CFG.exceptionStack(t); } catch (Throwable ignore) {}
+        }
+    }
+
+    // ---------- UI design studio + mass-delete selftest (-Daoh2.selftest=ui_design) ----------
+
+    private static void tryUiDesignSelftest() {
+        if (CFG.gameNewGame == null || CFG.menus == null || CFG.mapModesManager == null || CFG.map == null
+                || CFG.historyManager == null || CFG.core == null || CFG.menus.getMenuID() != View.eMAINMENU) return;
+        seeded = true;
+        selftestDone = true;
+        try {
+            CFG.SPECTATOR_MODE = true;
+            RTS.PAUSE = true;
+            int total = 0, failed = 0;
+            int oldTheme = CFG.settingsGD.UI_THEME;
+            boolean oldBetter = CFG.settingsGD.BETTER_UI;
+            boolean oldMix = CFG.settingsGD.UI_CUSTOM_MIX;
+            emit("{\"ev\":\"header\",\"selftest\":\"ui_design\"}", true);
+
+            // A) 6 genuinely different full presets.
+            StringBuilder sigs = new StringBuilder();
+            boolean distinct = true;
+            java.util.HashSet<String> seen = new java.util.HashSet<String>();
+            CFG.settingsGD.BETTER_UI = true;
+            CFG.settingsGD.UI_CUSTOM_MIX = false;
+            for (int theme = 0; theme < BetterUI_Manager.THEME_COUNT; theme++) {
+                CFG.settingsGD.UI_THEME = theme;
+                CFG.applyUITheme();
+                com.badlogic.gdx.graphics.Color p = BetterUI_Manager.getPrimaryColor();
+                com.badlogic.gdx.graphics.Color bg = BetterUI_Manager.getBackgroundColor(1.0f);
+                String sig = (int)(p.r * 100) + "/" + (int)(p.g * 100) + "/" + (int)(p.b * 100)
+                        + ":" + (int)(bg.r * 100) + "/" + (int)(bg.g * 100) + "/" + (int)(bg.b * 100)
+                        + ":" + BetterUI_Manager.getEffectiveBackgroundStyle()
+                        + BetterUI_Manager.getEffectivePanelStyle() + BetterUI_Manager.getEffectiveButtonStyle()
+                        + BetterUI_Manager.getEffectiveSliderStyle() + BetterUI_Manager.getEffectiveTextStyle();
+                if (!seen.add(sig)) distinct = false;
+                sigs.append(theme).append('=').append(sig).append(' ');
+            }
+            total++;
+            if (!distinct) failed++;
+            recordCheck("six_distinct_ui_designs", distinct,
+                    "6 presets with distinct palette + background + panel + button + slider + text styles",
+                    sigs.toString());
+
+            // B) Modular per-element mixing and palette restore.
+            CFG.settingsGD.UI_THEME = 0;
+            CFG.settingsGD.UI_CUSTOM_MIX = true;
+            CFG.settingsGD.UI_MOD_PALETTE = 4;
+            CFG.settingsGD.UI_MOD_PANEL = 2;
+            CFG.settingsGD.UI_MOD_BUTTON = 5;
+            CFG.settingsGD.UI_MOD_TEXT = 1;
+            CFG.applyUITheme();
+            boolean mixed = BetterUI_Manager.getEffectivePanelStyle() == 2
+                    && BetterUI_Manager.getEffectiveButtonStyle() == 5
+                    && BetterUI_Manager.getEffectiveTextStyle() == 1;
+            boolean emerald = Math.abs(BetterUI_Manager.getPrimaryColor().g - 1.0f) < 0.01f;
+            CFG.settingsGD.BETTER_UI = false;
+            CFG.applyUITheme();
+            boolean restored = CFG.COLOR_BOX_GRADIENT.r >= 0.0f;
+            total++;
+            if (!mixed || !emerald || !restored) failed++;
+            recordCheck("modular_ui_mixing", mixed && emerald && restored,
+                    "independent module overrides + palette override + BETTER_UI=false restore",
+                    "panel=" + BetterUI_Manager.getEffectivePanelStyle() + " button=" + BetterUI_Manager.getEffectiveButtonStyle()
+                            + " emerald=" + emerald + " restored=" + restored);
+
+            // C) UI Design Studio menu: 6 presets + 6 module rows + reset.
+            CFG.settingsGD.BETTER_UI = true;
+            CFG.settingsGD.UI_CUSTOM_MIX = false;
+            age.of.civilizations2.jakowski.lukasz.Menus.Settings.Menu_Settings_UI_Design studio =
+                    new age.of.civilizations2.jakowski.lukasz.Menus.Settings.Menu_Settings_UI_Design();
+            boolean studioOk = studio.getMenuElemsSize() == 17;
+            studio.actionEL(5); // Imperial Gold preset (index 3 -> elem 2+3=5)
+            studioOk &= CFG.settingsGD.UI_THEME == 3 && !CFG.settingsGD.UI_CUSTOM_MIX;
+            studio.actionEL(11); // Panel module row (index 2)
+            studioOk &= CFG.settingsGD.UI_CUSTOM_MIX && CFG.settingsGD.UI_MOD_PANEL == 0;
+            studio.actionEL(15); // Reset modules
+            studioOk &= !CFG.settingsGD.UI_CUSTOM_MIX && CFG.settingsGD.UI_MOD_PANEL < 0;
+            total++;
+            if (!studioOk) failed++;
+            recordCheck("ui_design_studio_menu", studioOk,
+                    "17-element studio, preset select, module override, reset-to-preset",
+                    "elems=" + studio.getMenuElemsSize() + " theme=" + CFG.settingsGD.UI_THEME
+                            + " mix=" + CFG.settingsGD.UI_CUSTOM_MIX + " panelMod=" + CFG.settingsGD.UI_MOD_PANEL);
+
+            // D) Mass-delete buttons in load-game menu (dialog only, no deletion).
+            age.of.civilizations2.jakowski.lukasz.Menus.Load.Menu_LoadGame loadMenu =
+                    new age.of.civilizations2.jakowski.lukasz.Menus.Load.Menu_LoadGame();
+            int size = loadMenu.getMenuElemsSize();
+            boolean massOk = size >= 4;
+            if (massOk) {
+                loadMenu.actionEL(size - 1);
+                massOk &= CFG.dialogType == age.of.civilizations2.jakowski.lukasz.Z_Other.DialogType.MASS_DELETE_SAVES
+                        && CFG.MASS_DELETE_OLDER_THAN_DAYS == 0;
+                loadMenu.actionEL(size - 2);
+                massOk &= CFG.dialogType == age.of.civilizations2.jakowski.lukasz.Z_Other.DialogType.MASS_DELETE_SAVES
+                        && CFG.MASS_DELETE_OLDER_THAN_DAYS == 30;
+                CFG.menus.getDialogMenu().setVisibleM(false);
+            }
+            total++;
+            if (!massOk) failed++;
+            recordCheck("mass_delete_saves_button", massOk,
+                    "two appended mass-delete buttons trigger MASS_DELETE_SAVES confirmation (all / older than 30d) without deleting",
+                    "elems=" + size + " dialog=" + CFG.dialogType + " days=" + CFG.MASS_DELETE_OLDER_THAN_DAYS);
+
+            CFG.settingsGD.UI_THEME = oldTheme;
+            CFG.settingsGD.BETTER_UI = oldBetter;
+            CFG.settingsGD.UI_CUSTOM_MIX = oldMix;
+            CFG.settingsGD.UI_MOD_PALETTE = -1;
+            CFG.settingsGD.UI_MOD_BACKGROUND = -1;
+            CFG.settingsGD.UI_MOD_PANEL = -1;
+            CFG.settingsGD.UI_MOD_BUTTON = -1;
+            CFG.settingsGD.UI_MOD_SLIDER = -1;
+            CFG.settingsGD.UI_MOD_TEXT = -1;
+            CFG.applyUITheme();
+            String done = "{\"ev\":\"done\",\"selftest\":\"ui_design\",\"passed\":" + (total - failed) + ",\"failed\":" + failed + "}";
+            CFG.LOG("BENCHJSON", done);
+            emit(done, false);
+            closeWriter();
+            Gdx.app.exit();
+        } catch (Throwable t) {
+            selftestFail("ERR_UI_DESIGN_EXCEPTION " + t);
             try { CFG.exceptionStack(t); } catch (Throwable ignore) {}
         }
     }

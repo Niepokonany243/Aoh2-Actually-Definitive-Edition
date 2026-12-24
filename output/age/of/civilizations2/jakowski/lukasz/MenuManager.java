@@ -1301,6 +1301,7 @@ public class MenuManager {
     public int SETTINGS_PROVINCE = -1;
     public int SETTINGS_GAMEVALUES = -1;
     public int SETTINGS_UI = -1;
+    public int SETTINGS_UI_DESIGN = -1;
     public int SELECT_CIVILIZATION = -1;
     public int SELECT_CIVILIZATION_CLASSIC = -1;
     public int CHOOSE_SCENARIO = -1;
@@ -1747,6 +1748,14 @@ public class MenuManager {
                         this.menus.get(this.SETTINGS_UI).set(0, new Menu_Settings_UI());
                     }
                     return this.SETTINGS_UI;
+                }
+                case eSETTINGS_UI_DESIGN: {
+                    if (this.SETTINGS_UI_DESIGN == -1) {
+                        this.SETTINGS_UI_DESIGN = this.addMenu(new age.of.civilizations2.jakowski.lukasz.Menus.Settings.Menu_Settings_UI_Design());
+                    } else {
+                        this.menus.get(this.SETTINGS_UI_DESIGN).set(0, new age.of.civilizations2.jakowski.lukasz.Menus.Settings.Menu_Settings_UI_Design());
+                    }
+                    return this.SETTINGS_UI_DESIGN;
                 }
                 case eHELP: {
                     if (this.HELP == -1) {

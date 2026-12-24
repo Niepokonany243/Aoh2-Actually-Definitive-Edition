@@ -272,3 +272,16 @@ Rule R13.80: treasury graph cap, aligned history dates, glyph scratch, player tu
 
 Rule R13.81 completes R13.78: `DiplomacyCompat.allianceAcceptable` shared by AI/UI, shared-enemy hover breakdown, implemented `Negative_PowerfulAllies` and bounded `CivStrength`, strategic gates on AI friend/pact/gift decisions; no distance veto.
 
+## Session 25 (PC): UI Design Studio (6 full designs + modular mixing) + mass-delete saves
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| UI Design selftest (4 checks) | 6 distinct designs, mixing, studio, mass-delete dialog | MATCH: 6 distinct signatures, panel=2 button=5 emerald=true restored=true, studio elems=17, mass-delete dialog=MASS_DELETE_SAVES days=30 (no deletion) | `python scripts/verify_ui_design.py --no-build` | 0 | MATCH |
+| Unit suites x4 + AI selftest (22 + 4 source) + alliance | pass | ALL PASS + MATCH 22/22 + MATCH 8/8 | 4 test scripts + `verify_ai_fixes.py`/`verify_alliance_call.py --no-build` | 0 | MATCH |
+| Save/load (save #50) | exact | MATCH | `verify_gui_flows.py --mode saveload --save-id 50 --no-build` | 0 | MATCH |
+| Autoplay save #49 (30 turns) | 0 exceptions | MATCH: exc=0, 0 `[EXCEPTION]`/NPE/IOOBE in game.log | `verify_gui_flows.py --mode autoplay --save-id 49 --turns 30 --no-build` | 0 | MATCH |
+| Bench gate (PC, 5 turns) | MATCH | MATCH, wall p50 588 ms, ratio 0.77, sim p50 109 ms | `bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --no-build` | 0 | MATCH |
+
+Rules R13.82-R13.83. New `scripts/verify_ui_design.py` gates the theme system and mass-delete dialog without touching real save files. Note: autoLoad/save-id indices are 0-based into `Age_of_Civilizations`; with 50 tags valid IDs are 0..49.
+

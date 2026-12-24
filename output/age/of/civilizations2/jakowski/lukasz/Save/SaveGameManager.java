@@ -658,6 +658,83 @@ public class SaveGameManager {
         }
     }
 
+    /** Number of save tags (optionally older than olderThanDays, 0 = all). */
+    public static final int countSavedGames(int olderThanDays) {
+        try {
+            FileHandle file2 = CFG.readLocalFiles() ? Gdx.files.local("saves/games/" + CFG.map.getFileActiveMapPath() + "Age_of_Civilizations") : FileManager.loadFile("saves/games/" + CFG.map.getFileActiveMapPath() + "Age_of_Civilizations");
+            String[] tags = file2.readString().split(";");
+            int count = 0;
+            long cutoff = olderThanDays > 0 ? System.currentTimeMillis() - (long)olderThanDays * 86400000L : Long.MAX_VALUE;
+            for (String tag : tags) {
+                if (tag == null || tag.isEmpty()) continue;
+                if (olderThanDays > 0 && saveTagTime(tag) >= cutoff) continue;
+                count++;
+            }
+            return count;
+        } catch (Exception ex) {
+            return 0;
+        }
+    }
+
+    private static final long saveTagTime(String tag) {
+        int i = 0;
+        while (i < tag.length() && Character.isDigit(tag.charAt(i))) ++i;
+        if (i == 0) return Long.MAX_VALUE;
+        try {
+            return Long.parseLong(tag.substring(0, i));
+        } catch (Exception ex) {
+            return Long.MAX_VALUE;
+        }
+    }
+
+    /**
+     * Bulk-delete saves of the active map in a single index read/write.
+     * olderThanDays <= 0 deletes all saves; otherwise only tags whose
+     * millisecond prefix is older than the cutoff are removed.
+     * Returns the number of deleted saves.
+     */
+    public static final int deleteSavedGames(int olderThanDays) {
+        FileHandle file2 = CFG.readLocalFiles() ? Gdx.files.local("saves/games/" + CFG.map.getFileActiveMapPath() + "Age_of_Civilizations") : FileManager.loadFile("saves/games/" + CFG.map.getFileActiveMapPath() + "Age_of_Civilizations");
+        String[] tSplted = file2.readString().split(";");
+        long cutoff = olderThanDays > 0 ? System.currentTimeMillis() - (long)olderThanDays * 86400000L : Long.MAX_VALUE;
+        String tempTagsNew = "";
+        int removed = 0;
+        for (String tag : tSplted) {
+            if (tag == null || tag.isEmpty()) continue;
+            boolean delete = olderThanDays <= 0 || saveTagTime(tag) < cutoff;
+            if (!delete) {
+                tempTagsNew = tempTagsNew + tag + ";";
+                continue;
+            }
+            try {
+                try {
+                    String dirPath = "saves/games/" + CFG.map.getFileActiveMapPath() + tag;
+                    FileHandle dir = Gdx.files.local(dirPath);
+                    if (dir.exists() && dir.isDirectory()) dir.deleteDirectory();
+                } catch (Exception exrz) {
+                    String dirPath = "saves/games/" + CFG.map.getFileActiveMapPath() + tag;
+                    FileHandle dir = Gdx.files.external(dirPath);
+                    if (dir.exists() && dir.isDirectory()) dir.deleteDirectory();
+                }
+            } catch (Exception exrz) {
+                CFG.exceptionStack("deleteSavedGame " + tag, exrz);
+            }
+            removed++;
+        }
+        if (tempTagsNew.length() > 0) {
+            FileManager.getSaveType("saves/games/" + CFG.map.getFileActiveMapPath() + "Age_of_Civilizations").writeString(tempTagsNew, false);
+        } else {
+            try {
+                Gdx.files.local("saves/games/" + CFG.map.getFileActiveMapPath() + "Age_of_Civilizations").delete();
+            } catch (Exception ex) {
+                try {
+                    Gdx.files.external("saves/games/" + CFG.map.getFileActiveMapPath() + "Age_of_Civilizations").delete();
+                } catch (Exception exception) {}
+            }
+        }
+        return removed;
+    }
+
     static {
         gameCanBeContinued = false;
         iTurnsSinceLastSave = 0;

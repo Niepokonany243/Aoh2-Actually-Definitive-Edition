@@ -731,6 +731,8 @@ public class CFG {
     public static List<Image> flagOfCivilizationH;
     public static boolean MANAGE_DIPLOMACY_DRAW_HELP_LINE;
     public static int MANAGE_DIPLOMACY_CUSTOMIZE_ALLIANCE_ID;
+    /** Mass-delete scope carried to the confirmation dialog: <=0 = all, >0 = older than N days. */
+    public static int MASS_DELETE_OLDER_THAN_DAYS;
     public static int MANAGE_DIPLOMACY_CUSTOMIZE_RELATIONS_CIV_ID;
     public static int MANAGE_DIPLOMACY_CUSTOMIZE_RELATIONS_CIV_ID2;
     public static boolean MANAGE_DIPLOMACY_CUSTOMIZE_RELATIONS_CIV_ID_PICKED;
@@ -1473,7 +1475,48 @@ public class CFG {
         }
         catch (Exception exception) {
         }
+        applyUITheme();
         core.updateDrawCapitalFlagMap();
+    }
+
+    private static final java.util.Map<Color, float[]> UI_THEME_BASELINE = new java.util.IdentityHashMap<Color, float[]>();
+
+    /** Retint the curated legacy UI palette so all 1,267 CFG.COLOR_* call sites
+     *  adopt the selected design; theme 0 / BETTER_UI=false restores baseline. */
+    public static final void applyUITheme() {
+        Color[] targets = {
+            COLOR_TEXT_CIV_INFO, COLOR_TEXT_CIV_INFO_TITLE, COLOR_TEXT_GRAY_NS,
+            COLOR_TEXT_GRAY_NS_HOVER, COLOR_TEXT_GRAY_NS_ACTIVE,
+            COLOR_BUTTON_MENU_TEXT, COLOR_BUTTON_MENU_TEXT_HOVERED, COLOR_BUTTON_MENU_TEXT_ACTIVE,
+            COLOR_BUTTON_GAME_TEXT, COLOR_BUTTON_GAME_TEXT_HOVERED, COLOR_BUTTON_GAME_TEXT_ACTIVE,
+            COLOR_BUTTON_GAME_TEXT_IMPORTANT, COLOR_BUTTON_GAME_TEXT_IMPORTANT_HOVER, COLOR_BUTTON_GAME_TEXT_IMPORTANT_ACTIVE,
+            COLOR_HOVER_TITLE, COLOR_BTN_M, COLOR_BOX_GRADIENT, COLOR_NEW_GAME_EDGE_LINE,
+            COLOR_NEW_GAME_EDGE_LINE2, COLOR_FLAG_FRAME, COLOR_GRADIENT_DARK_BLUE, COLOR_SLIDER_BORDER
+        };
+        if (UI_THEME_BASELINE.isEmpty()) {
+            for (Color c : targets) {
+                if (!UI_THEME_BASELINE.containsKey(c)) UI_THEME_BASELINE.put(c, new float[]{c.r, c.g, c.b, c.a});
+            }
+        }
+        for (Color c : targets) {
+            float[] b = UI_THEME_BASELINE.get(c);
+            if (b != null) c.set(b[0], b[1], b[2], b[3]);
+        }
+        if (settingsGD == null || !settingsGD.BETTER_UI) return;
+        int theme = BetterUI_Manager.getEffectivePalette();
+        if (theme == 0) return; // Cyber Cyan keeps the original default palette
+        Color primary = BetterUI_Manager.getPrimaryColor();
+        Color secondary = BetterUI_Manager.getSecondaryColor();
+        float blend = 0.55f;
+        for (int i = 0; i < targets.length; ++i) {
+            Color c = targets[i];
+            float[] b = UI_THEME_BASELINE.get(c);
+            if (b == null) continue;
+            boolean textRole = i < 14;
+            Color tint = textRole ? BetterUI_Manager.getTextColor() : (i % 2 == 0 ? primary : secondary);
+            float s = textRole ? 0.45f : blend;
+            c.set(b[0] + (tint.r - b[0]) * s, b[1] + (tint.g - b[1]) * s, b[2] + (tint.b - b[2]) * s, b[3]);
+        }
     }
 
     public static Color getColor_CivInfo_Text(boolean isActive, boolean isHovered) {
@@ -6369,6 +6412,12 @@ public class CFG {
                     menus.getDialogMenu().getMenuElem(3).setTextE("Disable Smart Bat+?");
                     break;
                 }
+                case MASS_DELETE_SAVES: {
+                    int count = SaveGameManager.countSavedGames(MASS_DELETE_OLDER_THAN_DAYS);
+                    String scope = MASS_DELETE_OLDER_THAN_DAYS > 0 ? "older than " + MASS_DELETE_OLDER_THAN_DAYS + " days" : "ALL";
+                    menus.getDialogMenu().getMenuElem(3).setTextE(lang.get("AreYouSure") + "? Delete " + count + " " + scope + " saved games?");
+                    break;
+                }
             }
         }
         catch (IndexOutOfBoundsException ex) {
@@ -7477,6 +7526,11 @@ public class CFG {
                 }
                 case DELETE_SAVED_GAME: {
                     SaveGameManager.deleteSavedGame(CFG.MANAGE_DIPLOMACY_CUSTOMIZE_ALLIANCE_ID);
+                    CFG.menus.setMenuID(View.eLOADGAME);
+                    return;
+                }
+                case MASS_DELETE_SAVES: {
+                    SaveGameManager.deleteSavedGames(MASS_DELETE_OLDER_THAN_DAYS);
                     CFG.menus.setMenuID(View.eLOADGAME);
                     return;
                 }

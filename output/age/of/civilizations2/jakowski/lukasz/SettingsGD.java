@@ -69,7 +69,15 @@ implements Serializable {
     public boolean AIR_DEFENCE_SYSTEMS = true;
     public boolean BAT_PLUS = true;
     public float BAT_PLUS_BREAKTHROUGH_RATIO = 50.0f;
-    public int UI_THEME = 0; 
+    public int UI_THEME = 0;
+    /** Modular theme mixing: -1 = follow UI_THEME preset, 0..5 = explicit module override. */
+    public boolean UI_CUSTOM_MIX = false;
+    public int UI_MOD_PALETTE = -1;
+    public int UI_MOD_BACKGROUND = -1;
+    public int UI_MOD_PANEL = -1;
+    public int UI_MOD_BUTTON = -1;
+    public int UI_MOD_SLIDER = -1;
+    public int UI_MOD_TEXT = -1;
     public boolean EXPERIMENTAL_BATTLE_SYSTEM = true;
     public boolean CAPITAL_FLAGS_HIGH = true;
     public boolean ANDROID_LOAD_MAP_OVERLAYS = false;

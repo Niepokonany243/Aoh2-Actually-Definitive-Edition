@@ -1,6 +1,7 @@
 
 package age.of.civilizations2.jakowski.lukasz.Menus.Load;
 
+import age.of.civilizations2.jakowski.lukasz.Button.Classic.Button_Classic;
 import age.of.civilizations2.jakowski.lukasz.Button.Classic.Button_Classic_Description;
 import age.of.civilizations2.jakowski.lukasz.Button.Classic.Button_Classic_Remove;
 import age.of.civilizations2.jakowski.lukasz.Button.Classic.Button_Classic_ScenarioLoad;
@@ -29,6 +30,10 @@ import java.util.ArrayList;
 
 public class Menu_LoadGame
 extends Menu {
+    private int iNumOfSaves = 0;
+    private int iMassDeleteOldElemID = -1;
+    private int iMassDeleteAllElemID = -1;
+
     public Menu_LoadGame() {
         ArrayList<MenuElemUI> menuElements = new ArrayList<MenuElemUI>();
         int tempMenuWidth = Menu_Main.getMenuWidth_Default();
@@ -161,6 +166,12 @@ extends Menu {
         catch (GdxRuntimeException gdxRuntimeException) {
             
         }
+        this.iNumOfSaves = (menuElements.size() - 2) / 2;
+        // Mass-delete controls appended AFTER all save rows so existing 0/1/2+2k indices stay valid.
+        this.iMassDeleteOldElemID = menuElements.size();
+        menuElements.add(new Button_Classic("Delete Saves Older Than 30 Days", -1, 0, tY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE() + CFG.PADD, tempMenuWidth, CFG.BUTTON_H, true));
+        this.iMassDeleteAllElemID = menuElements.size();
+        menuElements.add(new Button_Classic("MASS DELETE ALL SAVES", -1, 0, tY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE() + CFG.PADD, tempMenuWidth, CFG.BUTTON_H, true));
         this.initMenu(null, Menu_Main.getMenuPosX_Default(), 0, tempMenuWidth, CFG.GAMEHEIGHT - CFG.BUTTON_H - CFG.PADD, menuElements);
         this.updateLang();
     }
@@ -188,8 +199,19 @@ extends Menu {
             CFG.menus.setMenuID(View.eSELECT_MAP_TYPE);
             return;
         }
+        if (iID == this.iMassDeleteOldElemID && iID >= 0) {
+            CFG.MASS_DELETE_OLDER_THAN_DAYS = 30;
+            CFG.setDialogType(DialogType.MASS_DELETE_SAVES);
+            return;
+        }
+        if (iID == this.iMassDeleteAllElemID && iID >= 0) {
+            CFG.MASS_DELETE_OLDER_THAN_DAYS = 0;
+            CFG.setDialogType(DialogType.MASS_DELETE_SAVES);
+            return;
+        }
+        if (iID < 2 || iID >= 2 + 2 * this.iNumOfSaves) return;
         if ((iID - 2) % 2 == 1) {
-            CFG.MANAGE_DIPLOMACY_CUSTOMIZE_ALLIANCE_ID = (this.getMenuElemsSize() - 2) / 2 - 1 - (iID - 2) / 2;
+            CFG.MANAGE_DIPLOMACY_CUSTOMIZE_ALLIANCE_ID = this.iNumOfSaves - 1 - (iID - 2) / 2;
             CFG.setDialogType(DialogType.DELETE_SAVED_GAME);
         } else {
             Menu_LoadSave.loadStepID = 0;
@@ -197,12 +219,12 @@ extends Menu {
             Menu_LoadSave.pause = false;
             Menu_LoadSave.tFileID = 0;
             Menu_LoadSave.tFileID2 = 0;
-            CFG.gameNewGame.loadGame((this.getMenuElemsSize() - 2) / 2 - 1 - (iID - 2) / 2);
+            CFG.gameNewGame.loadGame(this.iNumOfSaves - 1 - (iID - 2) / 2);
         }
     }
 
     public String getLoadGame() {
-        return CFG.lang.get("LoadGame") + " - AoH2:DE";
+        return CFG.lang.get("LoadGame") + " - AoH2:DE (" + this.iNumOfSaves + ")";
     }
 
     @Override
