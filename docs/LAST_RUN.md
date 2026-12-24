@@ -131,3 +131,13 @@ Root cause: naval missions were capped/cooldown-delayed, source/mission region c
 
 Root causes fixed: (1) `applyTradeRequestWarTargets` used `partnerCivID` (sponsor) as the declarer for `listRight.proxyWar` targets, so the sponsor joined the war its proxy was paid to fight, and rank-suppressed war checks retried 20 turns sooner; (2) `CONTINUOUS_RENDERING: false` made libGDX render only on mouse movement, so `RTS.updateTime()` stalled every turn until the mouse moved. Rules R13.59-R13.60.
 
+## Session 14: on-device wireless ADB + mobile lane
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| Auto-connect rotating port | connects on fixed IP | connected 192.168.8.6:40055 after `adb disconnect` (scanned=1) | `python scripts/mobile_adb.py` | 0 | MATCH |
+| APK build + install | installs on S24 Ultra | `Performing Streamed Install / Success` (361 MB APK) | `python scripts/mobile_adb.py --install --bench 1` | 0 | MATCH |
+| Mobile bench (5 warmup 2) | MATCH | MATCH on SM-S928B: wall p50 554 ms, p95 727 ms; sim p50 121 ms, p95 209 ms | `bench_turns.py --platform mobile --serial 192.168.8.6:40055 --turns 5 --warmup 2 --no-build` | 0 | MATCH |
+
+Added `scripts/mobile_adb.py` (R13.61). Mobile baseline captured at `logs/runs/20261224_100711/run.json`.
+
