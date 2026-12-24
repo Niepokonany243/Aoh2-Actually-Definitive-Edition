@@ -285,3 +285,16 @@ Rule R13.81 completes R13.78: `DiplomacyCompat.allianceAcceptable` shared by AI/
 
 Rules R13.82-R13.83. New `scripts/verify_ui_design.py` gates the theme system and mass-delete dialog without touching real save files. Note: autoLoad/save-id indices are 0-based into `Age_of_Civilizations`; with 50 tags valid IDs are 0..49.
 
+## Session 26 (PC): capitulation percentage setting fixed
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| Unit suites x4 + AI selftest (23 + 4 source) + alliance + UI Design | pass | ALL PASS + MATCH 23/23 + MATCH 8/8 + MATCH 4/4 | test scripts + `verify_ai_fixes.py`/`verify_alliance_call.py`/`verify_ui_design.py --no-build` | 0 | MATCH |
+| Capitulation setting works | 26% triggers when controlled territory <=26% | MATCH: setting=26, before=1.0, after=0.235, provsLeft=0 | `verify_ai_fixes.py --no-build` (`capitulation_setting_works`) | 0 | MATCH |
+| Save/load (save #50) | exact | MATCH | `verify_gui_flows.py --mode saveload --save-id 50 --no-build` | 0 | MATCH |
+| Autoplay save #49 (30 turns) | 0 exceptions | MATCH: exc=0, 0 `[EXCEPTION]`; `capitulationSettingPerc=26`, `minOwnedRatio=1.0` (no collapsing wars in this save) | `verify_gui_flows.py --mode autoplay --save-id 49 --turns 30 --no-build` | 0 | MATCH |
+| Bench gate (PC, 5 turns) | MATCH | MATCH, wall p50 638 ms, ratio 0.84, sim p50 107 ms | `bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --no-build` | 0 | MATCH |
+
+Rule R13.84: `getProvinces_OwnTotal / getProvinces_Own` was always 1.0 (occupied provinces retain `trueOwner`); replaced with cached occupation-based control ratio and removed redundant +/-45 war-score gate.
+

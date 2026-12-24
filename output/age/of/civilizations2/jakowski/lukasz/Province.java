@@ -2770,6 +2770,7 @@ public class Province {
     public final void setTrueOwnerOfProv(int iTrueOwnerOfProvince) {
         if (this.provGD.trueOwnerOfProvince == iTrueOwnerOfProvince) return;
         this.provGD.trueOwnerOfProvince = iTrueOwnerOfProvince;
+        NewTurn.invalidateCapitulationCache();
         // The occupied overlay is derived from trueOwner != holder, so a change
         // here must refresh the province even if the holder does not change
         // (setCivId returns early in that case).
@@ -2963,6 +2964,7 @@ public class Province {
     }
 
     public final void setCivId(int nCivID, boolean conquered) {
+        NewTurn.invalidateCapitulationCache();
         ProvinceMesh.markDirty(this.iProvinceID);
         VisibleProvinceCache.markOwnershipChanged();
         this.setCivId(nCivID, conquered, true);

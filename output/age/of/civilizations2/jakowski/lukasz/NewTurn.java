@@ -1146,21 +1146,63 @@ public class NewTurn {
         }
     }
 
+    private static int[] capTotal = new int[0];
+    private static int[] capControlled = new int[0];
+    private static int capTurn = -1;
+
+    public static void invalidateCapitulationCache() {
+        capTurn = -1;
+    }
+
+    /** Fraction of a civilization's original territory it actually controls
+     *  (occupied provinces still keep trueOwner == civID, so the old
+     *  provinces_OwnTotal / provinces_Own ratio was always 1.0).
+     *  One O(provinces) pass per turn, O(1) per war participant. */
+    public static float getControlledTerritoryRatio(int civID) {
+        int civsSize = CFG.core.getCivsSize();
+        if (civID <= 0 || civID >= civsSize) return 1.0f;
+        if (capTurn != GameCalendar.TURNID || capTotal.length < civsSize) {
+            capTotal = new int[civsSize];
+            capControlled = new int[civsSize];
+            for (int p = 0; p < CFG.core.getProvinSize(); ++p) {
+                Province prov = CFG.core.getProv(p);
+                int owner = prov.getTrueOwnerOfProv();
+                if (owner <= 0 || owner >= civsSize) continue;
+                capTotal[owner]++;
+                int holder = prov.getCivId();
+                if (holder == owner) {
+                    capControlled[owner]++;
+                } else if (holder > 0 && holder < civsSize) {
+                    Civilization hc = CFG.core.getCiv(holder);
+                    if (hc.getPuppetOfCiv() == owner) {
+                        capControlled[owner]++;
+                    } else {
+                        int alliance = CFG.core.getCiv(owner).getAlliance();
+                        if (alliance > 0 && hc.getAlliance() == alliance) capControlled[owner]++;
+                    }
+                }
+            }
+            capTurn = GameCalendar.TURNID;
+        }
+        return capTotal[civID] > 0 ? (float)capControlled[civID] / (float)capTotal[civID] : 1.0f;
+    }
+
     public static void updateCapitulation() {
         try {
             for (int i = 0; i < CFG.core.getWarsSize(); ++i) {
                 War_GameData war = CFG.core.getWar(i);
-                int warScore = CFG.core.getCachedWarScore(war);
-                if ((float)warScore <= GameValues.gvCapitulation.CAPITULATION_AGGRESSORS_MIN_WAR_SCORE) {
-                    for (int j = 0; j < war.getDefendersSize(); ++j) {
-                        if (!((float)war.getProvinces_Defender_OwnTotal(j) / (float)war.getProvinces_Defender_Own(j) <= CFG.CAPITULATION)) continue;
-                        NewTurn.capitulation(war.getDefenderID(j).getCivID(), war.getAggressorID(0).getCivID());
-                    }
-                } else if ((float)warScore >= GameValues.gvCapitulation.CAPITULATION_DEFENDERS_MIN_WAR_SCORE) {
-                    for (int j = 0; j < war.getAggressorsSize(); ++j) {
-                        if (!((float)war.getProvinces_Aggressor_OwnTotal(j) / (float)war.getProvinces_Aggressor_Own(j) <= CFG.CAPITULATION)) continue;
-                        NewTurn.capitulation(war.getAggressorID(j).getCivID(), war.getDefenderID(0).getCivID());
-                    }
+                if (war.getAggressorsSize() <= 0 || war.getDefendersSize() <= 0) continue;
+                // Direct territory rule: the New Game setting (X%) means a civ
+                // capitulates once it controls <= X% of its own territory.
+                // The old war-score +/-45 gate blocked capitulation even when
+                // the territory threshold was met.
+                for (int j = 0; j < war.getDefendersSize(); ++j) {
+                    if (getControlledTerritoryRatio(war.getDefenderID(j).getCivID()) > CFG.CAPITULATION) continue;
+                    NewTurn.capitulation(war.getDefenderID(j).getCivID(), war.getAggressorID(0).getCivID());
+                }
+                for (int j = 0; j < war.getAggressorsSize(); ++j) {
+                    if (getControlledTerritoryRatio(war.getAggressorID(j).getCivID()) > CFG.CAPITULATION) continue;
+                    NewTurn.capitulation(war.getAggressorID(j).getCivID(), war.getDefenderID(0).getCivID());
                 }
             }
         }

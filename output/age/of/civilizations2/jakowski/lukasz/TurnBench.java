@@ -334,6 +334,7 @@ public final class TurnBench {
                     + ",\"playerMobilization\":" + MilitaryRealism.getMobilizationLevel(playerCiv)
                     + "," + mobilizationDiagnosticsJson()
                     + "," + researchDiagnosticsJson()
+                    + "," + capitulationDiagnosticsJson()
                     + ",\"techSum\":" + safeTechSum()
                     + ",\"researchSpendSum\":" + Math.round(safeResearchSpendingSum() * 100.0f) / 100.0f
                     + "," + warDiagnosticsJson(playerCiv) + "}");
@@ -666,6 +667,41 @@ public final class TurnBench {
     }
 
     /** Long-game war diagnostics: dead participants and wars that can never be fought by land. */
+    /** Raw multi-state capitulation breakdown: setting, war-score gate and territory-ratio gate. */
+    private static String capitulationDiagnosticsJson() {
+        int atScoreGate = 0;
+        int belowPerc = 0;
+        int bothGates = 0;
+        float minRatio = 1.0f;
+        try {
+            for (int w = 0; w < CFG.core.getWarsSize(); ++w) {
+                War_GameData war = CFG.core.getWar(w);
+                int score = CFG.core.getCachedWarScore(war);
+                boolean scoreGate = score <= GameValues.gvCapitulation.CAPITULATION_AGGRESSORS_MIN_WAR_SCORE
+                        || score >= GameValues.gvCapitulation.CAPITULATION_DEFENDERS_MIN_WAR_SCORE;
+                if (scoreGate) atScoreGate++;
+                float ratio = 1.0f;
+                for (int j = 0; j < war.getDefendersSize(); ++j) {
+                    float r = NewTurn.getControlledTerritoryRatio(war.getDefenderID(j).getCivID());
+                    ratio = Math.min(ratio, r);
+                    if (r <= CFG.CAPITULATION) belowPerc++;
+                }
+                for (int j = 0; j < war.getAggressorsSize(); ++j) {
+                    float r = NewTurn.getControlledTerritoryRatio(war.getAggressorID(j).getCivID());
+                    ratio = Math.min(ratio, r);
+                    if (r <= CFG.CAPITULATION) belowPerc++;
+                }
+                minRatio = Math.min(minRatio, ratio);
+                if (ratio <= CFG.CAPITULATION) bothGates++;
+            }
+        } catch (Throwable t) {}
+        return "\"capitulationSettingPerc\":" + Math.round(CFG.CAPITULATION * 100.0f)
+                + ",\"warsAtScoreGate\":" + atScoreGate
+                + ",\"participantsBelowPerc\":" + belowPerc
+                + ",\"warsPassingBothGates\":" + bothGates
+                + ",\"minOwnedRatio\":" + Math.round(minRatio * 1000.0f) / 1000.0f;
+    }
+
     /** Raw multi-state research breakdown: peace vs war, zero-share and rich-zero civs. */
     private static String researchDiagnosticsJson() {
         int peaceCivs = 0;
@@ -1959,6 +1995,39 @@ public final class TurnBench {
             recordCheck("realistic_shared_enemy_relations", relRealismOk,
                     "shared enemy boosts alliance across any distance, asymmetric sticky relations, >=200-turn rivalries",
                     relRealismActual);
+
+            // S) Capitulation setting actually fires at the configured territory percentage.
+            boolean capitulationOk = false;
+            String capitulationActual = "need_civs";
+            int capVictim = -1, capWinner = -1;
+            for (int i = 1; i < CFG.core.getCivsSize(); i++) {
+                Civilization c = CFG.core.getCiv(i);
+                if (c.getNumOfProvs() < 10 || c.getIsPlayer() || c.getPuppetOfCiv() != i || c.isAtWarC() || c.getAlliance() > 0) continue;
+                if (capVictim < 0) capVictim = i;
+                else { capWinner = i; break; }
+            }
+            if (capVictim > 0 && capWinner > 0) {
+                float oldCap = CFG.CAPITULATION;
+                CFG.CAPITULATION = GameValues.gvCapitulation.CAPITULATION_PROVINCES_LEFT_PERC_DEFAULT;
+                float before = NewTurn.getControlledTerritoryRatio(capVictim);
+                int[] provs = new int[CFG.core.getCiv(capVictim).getNumOfProvs()];
+                for (int k = 0; k < provs.length; k++) provs[k] = CFG.core.getCiv(capVictim).getProvID(k);
+                int occupy = (int)(provs.length * 0.8f);
+                for (int k = 0; k < occupy; k++) CFG.core.getProv(provs[k]).setCivId(capWinner, true);
+                float after = NewTurn.getControlledTerritoryRatio(capVictim);
+                CFG.core.declareWar(capVictim, capWinner, true);
+                NewTurn.updateCapitulation();
+                int provsLeft = CFG.core.getCiv(capVictim).getNumOfProvs();
+                capitulationOk = before > 0.95f && after <= CFG.CAPITULATION && provsLeft == 0;
+                capitulationActual = "setting=" + Math.round(CFG.CAPITULATION * 100.0f)
+                        + "% before=" + before + " after=" + after + " provsLeft=" + provsLeft;
+                CFG.CAPITULATION = oldCap;
+            }
+            total++;
+            if (!capitulationOk) failed++;
+            recordCheck("capitulation_setting_works", capitulationOk,
+                    "New Game Capitulation X% triggers when controlled territory <= X% (occupation-based)",
+                    capitulationActual);
 
             String done = "{\"ev\":\"done\",\"selftest\":\"ai_fixes\",\"passed\":" + (total - failed) + ",\"failed\":" + failed + "}";
             CFG.LOG("BENCHJSON", done);
