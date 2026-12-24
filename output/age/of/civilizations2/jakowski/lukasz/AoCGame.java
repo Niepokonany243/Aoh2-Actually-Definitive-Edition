@@ -87,10 +87,10 @@ public class AoCGame {
     private String fragmentShader;
     PerspectiveCamera cam;
     CameraInputController camController;
-    private boolean MAP_MOVE_LEFT = false;
-    private boolean MAP_MOVE_RIGHT = false;
-    private boolean MAP_MOVE_TOP = false;
-    private boolean MAP_MOVE_BOT = false;
+    private static boolean MAP_MOVE_LEFT = false;
+    private static boolean MAP_MOVE_RIGHT = false;
+    private static boolean MAP_MOVE_TOP = false;
+    private static boolean MAP_MOVE_BOT = false;
     private static final int DEFAULT_SCROLL_MAP = 12;
     private float iScroll_MAP = 12.0f;
     private long lScrollTime_MAP = 0L;
@@ -859,6 +859,21 @@ public class AoCGame {
         }
         catch (Exception ex) {
             CFG.exceptionStack(ex);
+        }
+    }
+
+    /** Clear sticky edge-scroll/pan state so a turn transition cannot pan the map. */
+    public static void resetMapScroll() {
+        AoCGame.MAP_MOVE_LEFT = false;
+        AoCGame.MAP_MOVE_RIGHT = false;
+        AoCGame.MAP_MOVE_TOP = false;
+        AoCGame.MAP_MOVE_BOT = false;
+        if (CFG.map != null && CFG.map.getMpSl() != null) {
+            CFG.map.getMpSl().stopScrollingTheMap();
+        }
+        if (CFG.map != null && CFG.map.getTouchMgr() != null) {
+            CFG.map.getTouchMgr().setUpdateStartMovePosX(true);
+            CFG.map.getTouchMgr().setUpdateStartMovePosY(true);
         }
     }
 

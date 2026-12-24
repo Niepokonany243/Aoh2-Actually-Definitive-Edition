@@ -5172,6 +5172,11 @@ public class GameAction {
     public static int MAP_MODE_BEFORE_TURN = -1;
 
     public final void takeNextTurn() {
+        // A lingering edge-scroll flag must never keep panning the map during
+        // or after the turn transition (especially on touch devices).
+        try {
+            AoCGame.resetMapScroll();
+        } catch (Throwable ignore) {}
         try {
             MAP_MODE_BEFORE_TURN = CFG.mapModesManager != null ? CFG.mapModesManager.getActiveMapModeID() : -1;
         } catch (Throwable ignore) {

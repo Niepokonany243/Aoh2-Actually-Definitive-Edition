@@ -32,10 +32,10 @@ def probe(port, ip, timeout=0.25):
         return None
 
 
-def scan_ports(ip, lo, hi, workers=48):
+def scan_ports(ip, lo, hi, workers=2048):
     ports = range(lo, hi + 1)
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as pool:
-        found = [p for p in pool.map(lambda p: probe(p, ip), ports) if p is not None]
+        found = [p for p in pool.map(lambda p: probe(p, ip), range(lo, hi + 1)) if p is not None]
     return sorted(found)
 
 
@@ -53,11 +53,17 @@ def connected_adb_device(adb_path, ip):
     return None
 
 
-def connect(ip, lo, hi, adb_path=None):
+def connect(ip, lo, hi, adb_path=None, workers=2048):
     adb_path = adb_path or bt.find_adb()
     if not adb_path:
         raise RuntimeError("ERR_NO_ADB")
     adb(adb_path, "start-server", timeout=30)
+    # Drop stale offline entries for this phone so they don't shadow the live port.
+    stale = adb(adb_path, "devices", timeout=15)
+    for line in stale.stdout.splitlines():
+        parts = line.split()
+        if len(parts) >= 2 and parts[0].startswith(ip + ":") and parts[1] == "offline":
+            adb(adb_path, "disconnect", parts[0], timeout=5)
     existing = connected_adb_device(adb_path, ip)
     if existing:
         return {"serial": existing, "ip": ip, "port": int(existing.split(":")[-1]), "adb": adb_path, "cached": True}
@@ -67,28 +73,34 @@ def connect(ip, lo, hi, adb_path=None):
         parts = line.split()
         if len(parts) >= 2 and parts[1] == "device" and parts[0].startswith(ip + ":"):
             return {"serial": parts[0], "ip": ip, "port": int(parts[0].split(":")[-1]), "adb": adb_path, "cached": True}
-    candidates = scan_ports(ip, lo, hi)
+    candidates = scan_ports(ip, lo, hi, workers)
     if not candidates:
         raise RuntimeError("ERR_NO_OPEN_PORT scanned %s:%d-%d (enable Wireless debugging on the phone)" % (ip, lo, hi))
-    for port in candidates:
-        res = adb(adb_path, "connect", "%s:%d" % (ip, port), timeout=10)
+    for port in candidates[:16]:
+        try:
+            res = adb(adb_path, "connect", "%s:%d" % (ip, port), timeout=3)
+        except subprocess.TimeoutExpired:
+            continue
         text = (res.stdout + res.stderr).lower()
-        if "connected to" in text:
-            serial = "%s:%d" % (ip, port)
-            return {"serial": serial, "ip": ip, "port": port, "adb": adb_path, "cached": False,
-                    "scanned": len(candidates)}
-    raise RuntimeError("ERR_ADB_CONNECT failed candidates=%s" % candidates)
+        if "connected to" in text or "already connected to" in text:
+            dev = connected_adb_device(adb_path, ip)
+            if dev:
+                return {"serial": dev, "ip": ip, "port": int(dev.split(":")[-1]), "adb": adb_path, "cached": False,
+                        "scanned": len(candidates)}
+    raise RuntimeError("ERR_ADB_CONNECT failed candidates=%s" % candidates[:8])
 
 
 def main():
     ap = argparse.ArgumentParser(description="Auto-connect wireless ADB by scanning the rotating port on a fixed phone IP")
     ap.add_argument("--ip", default="192.168.8.6")
-    ap.add_argument("--ports", default="40000-45000", help="connect port range (default 40000-45000)")
+    ap.add_argument("--ports", default="30000-65535", help="connect port range (default 30000-65535)")
+    ap.add_argument("--workers", type=int, default=2048, help="parallel TCP probes")
     ap.add_argument("--install", action="store_true", help="build :app:assembleDebug and install over Wi-Fi")
     ap.add_argument("--bench", type=int, default=0, help="run mobile bench for N turns after install")
+    ap.add_argument("--ui", action="store_true", help="launch in-app dummy-finger touch driver and gate its JSON")
     args = ap.parse_args()
     lo, hi = (int(x) for x in args.ports.split("-", 1))
-    info = connect(args.ip, lo, hi)
+    info = connect(args.ip, lo, hi, workers=args.workers)
     print("ADB_CONNECTED " + json.dumps(info), flush=True)
 
     if args.install or args.bench > 0:
@@ -106,6 +118,27 @@ def main():
         print("ADB_INSTALL " + res.stdout.strip() + res.stderr.strip(), flush=True)
         if "Success" not in res.stdout:
             return 2
+
+    if args.ui:
+        adb(info["adb"], "shell", "am", "force-stop", bt.ANDROID_PKG, serial=info["serial"], timeout=60)
+        adb(info["adb"], "logcat", "-c", serial=info["serial"], timeout=60)
+        adb(info["adb"], "shell", "am", "start", "-n", bt.ANDROID_ACTIVITY,
+            "--es", "aoh2.uiAutoTest", "1", serial=info["serial"], timeout=60)
+        deadline = time.time() + 60
+        lines = []
+        while time.time() < deadline:
+            out = adb(info["adb"], "logcat", "-d", "-s", "BENCHJSON:I", serial=info["serial"], timeout=30)
+            lines = [l for l in out.stdout.splitlines() if '"ev":"ui_' in l and '"ev":"ui_before_inst"' not in l and '"ev":"ui_step0_enter"' not in l]
+            if any('"ev":"ui_auto_test"' in l for l in lines):
+                break
+            time.sleep(1.0)
+        for l in lines:
+            print(l.strip(), flush=True)
+        if not lines or not any('"ev":"ui_auto_test","pass":true' in l for l in lines):
+            print("ERR_MOBILE_UI_TEST", flush=True)
+            return 1
+        print("MOBILE_UI_TEST MATCH", flush=True)
+        return 0
 
     if args.bench > 0:
         cmd = [sys.executable, str(ROOT / "scripts" / "bench_turns.py"),

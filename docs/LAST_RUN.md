@@ -141,3 +141,16 @@ Root causes fixed: (1) `applyTradeRequestWarTargets` used `partnerCivID` (sponso
 
 Added `scripts/mobile_adb.py` (R13.61). Mobile baseline captured at `logs/runs/20261224_100711/run.json`.
 
+## Session 15: turn-transition pan fix + fast wireless ADB scan
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| Build PC + mobile-core | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar :mobile-core:compileJava --offline` | 0 | MATCH |
+| Unit suites + AI selftest | pass | ALL PASS + MATCH | `test_verify_ai_fixes`, `test_verify_gui_flows`, `verify_ai_fixes.py --no-build` | 0 | MATCH |
+| Autoplay save #50 (5 turns) | no exceptions | MATCH | `verify_gui_flows.py --mode autoplay --save-id 50 --turns 5 --no-build` | 0 | MATCH |
+| Fast port scan + install | auto-connect + install | connected 192.168.8.6:33127, Success | `python scripts/mobile_adb.py --install --bench 5` | 0 | MATCH |
+| Mobile lane (5 warmup 2) | MATCH | MATCH on SM-S928B: wall p50 688 ms, sim p50 110 ms, ratio 1.21 | `bench_turns.py --platform mobile --serial 192.168.8.6:33127 --turns 5 --warmup 2 --no-build` | 0 | MATCH |
+| In-app OS touch injection | dummy finger without adb | FAIL on non-rooted Android: INJECT_EVENTS signature permission denied | on-device `Instrumentation.sendPointerSync` | 1 | FAIL (documented R13.64) |
+
+Rules R13.62-R13.64.
+
