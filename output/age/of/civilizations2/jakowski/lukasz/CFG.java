@@ -781,7 +781,9 @@ public class CFG {
         return s == null ? "" : s;
     }
 
-    public static GlyphLayout glyphLay = new GlyphLayout();
+    // GlyphLayout_Game synchronizes on the shared glyph-run pool and catches
+    // libGDX 1.14's empty-pool NPE ("run is null") in setText.
+    public static GlyphLayout_Game glyphLay = new GlyphLayout_Game();
     public static final Object GLYPH_LAYOUT_LOCK = new Object();
     // Small direct-mapped memo of measurements: the UI re-measures the same strings
     // every frame and GlyphLayout.setText is expensive. Only width/height are consumed.
@@ -6426,7 +6428,7 @@ public class CFG {
                             CFG.peaceTreatyData.peaceTreatyGD.civsDemandsAggressors.get(i).peaceTreatyAccepted = true;
                         }
                     } else if (CFG.SANDBOX_MODE && !playerInvolved) {
-                        fromCivID = CFG.peaceTreatyData.peaceTreatyGD.civsDemandsAggressors.size() > 0 ? CFG.peaceTreatyData.peaceTreatyGD.civsDemandsAggressors.get(0).iCivID : CFG.peaceTreatyData.peaceTreatyGD.civsDemandsDefenders.get(0).iCivID;
+                        fromCivID = CFG.peaceTreatyData.peaceTreatyGD.civsDemandsAggressors.size() > 0 ? CFG.peaceTreatyData.peaceTreatyGD.civsDemandsAggressors.get(0).iCivID : (CFG.peaceTreatyData.peaceTreatyGD.civsDemandsDefenders.size() > 0 ? CFG.peaceTreatyData.peaceTreatyGD.civsDemandsDefenders.get(0).iCivID : CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
                     }
                     CFG.peaceTreatyData.preparePeaceTreatyToSend(fromCivID);
                     CFG.core.lPeaceTreaties.add(new PeaceTreaty_GameData_MessageData(CFG.peaceTreatyData.peaceTreatyGD));
@@ -8361,7 +8363,7 @@ public class CFG {
         brushMode = false;
         selectMode = true;
         COLOR_CITY_NAME = new Color(0.9137255f, 0.9137255f, 0.9137255f, 0.85f);
-        glyphLay = new GlyphLayout();
+        glyphLay = new GlyphLayout_Game();
           glyphLayoutMoveUnits2 = new GlyphLayout();
         glyphLayoutMoveUnits = new GlyphLayout();
         glyphLayoutArmy = new GlyphLayout();

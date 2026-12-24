@@ -4618,7 +4618,7 @@ public class AIPlaystyle {
                         if (!CFG.core.getCivsAtWar(n, CFG.core.getCiv((int)CFG.core.getProv((int)aI_RegoupArmyData.iProvinceID).getCivId()).lFrontLines.get((int)n2).iWithCivID)) continue;
                         try {
                             int n4;
-                            if (CFG.core.getProv(CFG.core.getCiv((int)CFG.core.getProv((int)aI_RegoupArmyData.iProvinceID).getCivId()).lFrontLines.get((int)n2).lProvinces.get(0)).getCivRegionID() != CFG.core.getProv(aI_RegoupArmyData.iProvinceID).getCivRegionID() && (!CFG.settingsGD.AI_GROUP_UNITS || Distance.getDistanceFromAToB_PercOfMax(aI_RegoupArmyData.iProvinceID, n4 = CFG.core.getCiv((int)n).lFrontLines.get((int)n2).lProvinces.get(0).intValue()) > 0.15f || ((RegroupArmy)(serializable = new RegroupArmy_ToTheFront_Double(n, aI_RegoupArmyData.iProvinceID, n4))).getRouteSize() <= 0 || ((RegroupArmy)serializable).getRouteSize() > 4)) continue;
+                            if (CFG.core.getProv(CFG.core.getCiv((int)CFG.core.getProv((int)aI_RegoupArmyData.iProvinceID).getCivId()).lFrontLines.get((int)n2).lProvinces.get(0)).getCivRegionID() != CFG.core.getProv(aI_RegoupArmyData.iProvinceID).getCivRegionID() && (!CFG.settingsGD.AI_GROUP_UNITS || Distance.getDistanceFromAToB_PercOfMax(aI_RegoupArmyData.iProvinceID, n4 = CFG.core.getCiv((int)CFG.core.getProv((int)aI_RegoupArmyData.iProvinceID).getCivId()).lFrontLines.get((int)n2).lProvinces.get(0).intValue()) > 0.15f || ((RegroupArmy)(serializable = new RegroupArmy_ToTheFront_Double(n, aI_RegoupArmyData.iProvinceID, n4))).getRouteSize() <= 0 || ((RegroupArmy)serializable).getRouteSize() > 4)) continue;
                             for (n4 = CFG.core.getCiv((int)CFG.core.getProv((int)aI_RegoupArmyData.iProvinceID).getCivId()).lFrontLines.get((int)n2).lProvinces.size() - 1; n4 >= 0; --n4) {
                                 boolean bl = false;
                                 for (int i = arrayList.size() - 1; i >= 0; --i) {
@@ -6316,7 +6316,10 @@ public class AIPlaystyle {
                             if (civ.isHatedCiv(message.fromCivID)) {
                                 message.onDecline(n);
                             } else {
-                                civIncome = Math.max(CFG.core.getCiv((int)n).incomeTaxation + CFG.core.getCiv((int)n).incomeProduction, CFG.core.getCiv((int)message.tradeRequest.listRight.lDeclareWarOnCivID.get(0)).incomeTaxation + CFG.core.getCiv((int)message.tradeRequest.listRight.lDeclareWarOnCivID.get(0)).incomeProduction);
+                                // Defensive-pact offers have no war targets: use the
+                                // proposer's income, not an empty lDeclareWarOnCivID.
+                                civIncome = Math.max(civ.incomeTaxation + civ.incomeProduction,
+                                        CFG.core.getCiv(message.fromCivID).incomeTaxation + CFG.core.getCiv(message.fromCivID).incomeProduction);
                                 civIncome = (int)((float)Math.max(1, civIncome) * GameValues.gvTrade.AI_TRADE_DEFENSIVE_INCOME_MULTIPLIER);
                                 relationModifier = (float)message.tradeRequest.listLEFT.iGold / (float)civIncome;
                                 if (message.tradeRequest.listRight.iGold > 0) {

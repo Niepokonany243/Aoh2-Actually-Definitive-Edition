@@ -220,3 +220,16 @@ Root cause: `manageBudget` computed research from the leftover after military up
 
 Rules R13.73-R13.75. Root causes: libGDX 1.14 empty `glyphRunPool` from per-hover `new GlyphLayout()`; base-vs-actual upkeep mismatch between peace recruitment and forced disband; majority-count mobilisation replaced by summed neighbour relations.
 
+## Session 21 (PC): systematic crash/wrong-index bug sweep (8 fixes)
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| Unit suites x4 + AI selftest (21 checks + 4 source) + alliance | pass | ALL PASS + MATCH 21/21 + MATCH 8/8 | 4 test scripts + `verify_ai_fixes.py`/`verify_alliance_call.py --no-build` | 0 | MATCH |
+| Defensive-pact trade response | no IOOBE on empty war targets | MATCH: consumed=true warTargets=0 | `verify_ai_fixes.py --no-build` (`defensive_pact_trade_no_crash`) | 0 | MATCH |
+| Save/load (save #50) | exact | MATCH | `verify_gui_flows.py --mode saveload --save-id 50 --no-build` | 0 | MATCH |
+| Save #50 autoplay 20 turns | 0 exceptions | MATCH: exc=0, 0 `[EXCEPTION]`/`NullPointerException`/`IndexOutOfBoundsException` in game.log | `verify_gui_flows.py --mode autoplay --save-id 50 --turns 20 --no-build` | 0 | MATCH |
+| Bench gate (PC, 5 turns) | MATCH | MATCH, wall p50 517 ms, ratio 0.68, sim p50 108 ms | `bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --no-build` | 0 | MATCH |
+
+Rule R13.76: `CFG.glyphLay`/`PNM` glyph-pool safety, defensive-pact response, front-line civ consistency, religion icon ID, nullable `civPers`, sandbox peace fallback and PNM wrong-index/coordinate fixes. AI war-prep countdown post-decrement deliberately left unchanged to preserve verified war timing/baselines.
+

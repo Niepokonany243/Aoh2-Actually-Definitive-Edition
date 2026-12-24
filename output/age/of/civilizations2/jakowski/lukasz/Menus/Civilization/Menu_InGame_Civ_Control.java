@@ -54,7 +54,7 @@ public class Menu_InGame_Civ_Control extends Menu {
             tY += CFG.BUTTON_H / 2 + CFG.PADD;
         }
 
-        int target = civ.civGD.sandboxMilitarySpendTarget > 0.0f ? (int)(civ.civGD.sandboxMilitarySpendTarget * 100.0f) : (int)(civ.civGD.civPers.MIN_MILITARY_SPENDINGS * 100.0f);
+        int target = civ.civGD.sandboxMilitarySpendTarget > 0.0f ? (int)(civ.civGD.sandboxMilitarySpendTarget * 100.0f) : (civ.civGD.civPers == null ? 10 : (int)(civ.civGD.civPers.MIN_MILITARY_SPENDINGS * 100.0f));
         menuElements.add(new Slider(contentX, tY, contentW, CFG.BUTTON_H / 2, 0, 250, Math.min(250, target)) {
             @Override
             public void updateSlider(int nX) {

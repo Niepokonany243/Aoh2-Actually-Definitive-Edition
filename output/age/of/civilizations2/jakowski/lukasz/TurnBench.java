@@ -1,5 +1,6 @@
 package age.of.civilizations2.jakowski.lukasz;
 
+import age.of.civilizations2.jakowski.lukasz.Messages.Trade.Message_TradeRequest;
 import age.of.civilizations2.jakowski.lukasz.MenuE_HoverP.ME_Hover_2Type_TextDesc;
 import age.of.civilizations2.jakowski.lukasz.Menus.Info.Menu_InGame_ProvInfo;
 import age.of.civilizations2.jakowski.lukasz.Menus.NewGame.Menu_CreateNewGame;
@@ -1859,6 +1860,38 @@ public final class TurnBench {
             recordCheck("hover_text_desc_no_glyph_npe", hoverOk,
                     "multi-line hover description renders without libGDX glyphRunPool NPE",
                     hoverActual);
+
+            // Q) Defensive-pact trade offer with empty war-target list must not crash.
+            boolean defPactOk = false;
+            String defPactActual = "need_civs";
+            int dpA = -1, dpB = -1;
+            for (int i = 1; i < CFG.core.getCivsSize(); i++) {
+                Civilization c = CFG.core.getCiv(i);
+                if (c.getNumOfProvs() <= 0 || c.getIsPlayer() || c.getPuppetOfCiv() != i || c.isAtWarC()) continue;
+                if (dpA < 0) dpA = i;
+                else { dpB = i; break; }
+            }
+            if (dpA > 0 && dpB > 0) {
+                try {
+                    prepareIndependent(dpA);
+                    prepareIndependent(dpB);
+                    TradeRequest_GameData tr = new TradeRequest_GameData();
+                    tr.iCivLEFT = dpA;
+                    tr.iCivRIGHT = dpB;
+                    tr.listRight.defensivePact = true;
+                    CFG.core.getCiv(dpB).getCivDiploGD().messageBox.addMessage(new Message_TradeRequest(dpA, tr));
+                    CFG.oAI.getAIStyle(CFG.core.getCiv(dpB).getAIStyleID()).respondToMessages(dpB);
+                    defPactOk = CFG.core.getCiv(dpB).getCivDiploGD().messageBox.getMessagesSize() == 0;
+                    defPactActual = "consumed=" + defPactOk + " warTargets=" + tr.listRight.lDeclareWarOnCivID.size();
+                } catch (Throwable t) {
+                    defPactActual = "exception " + t;
+                }
+            }
+            total++;
+            if (!defPactOk) failed++;
+            recordCheck("defensive_pact_trade_no_crash", defPactOk,
+                    "AI defensive-pact response handles empty lDeclareWarOnCivID without exception",
+                    defPactActual);
 
             String done = "{\"ev\":\"done\",\"selftest\":\"ai_fixes\",\"passed\":" + (total - failed) + ",\"failed\":" + failed + "}";
             CFG.LOG("BENCHJSON", done);

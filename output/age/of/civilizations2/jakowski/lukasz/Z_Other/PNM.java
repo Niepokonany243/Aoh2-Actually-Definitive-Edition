@@ -132,7 +132,7 @@ public class PNM {
                     PNM.pND.get((int)i).drawPoints.clear();
                     PNM.pND.get((int)i).drawMatrix4.clear();
                     PNM.pND.get((int)i).fontScale = 1.0f;
-                    PNM.pND.get((int)0).drawAngleLow = 0.0f;
+                    PNM.pND.get((int)i).drawAngleLow = 0.0f;
                 }
                 float maxWidth = Core.getLineWidth3(PNM.pND.get((int)i).fX, PNM.pND.get((int)i).fY, PNM.pND.get((int)i).fX2, PNM.pND.get((int)i).fY2);
                 float tfX = PNM.pND.get((int)i).fX + (PNM.pND.get((int)i).fCenterX - PNM.pND.get((int)i).fX) * 0.4f;
@@ -176,7 +176,7 @@ public class PNM {
                 }
                 tempPoints.add(new Vector2(vPoints[vPoints.length - 1].x, vPoints[vPoints.length - 1].y));
                 ArrayList<Float> lPointsAngle = new ArrayList<Float>();
-                float fAngle = (float)(Math.atan2(((Vector2)tempPoints.get((int)0)).y - ((Vector2)tempPoints.get((int)1)).y, -((Vector2)tempPoints.get((int)0)).x + ((Vector2)tempPoints.get((int)1)).y) * 180.0 / Math.PI);
+                float fAngle = (float)(Math.atan2(((Vector2)tempPoints.get((int)0)).y - ((Vector2)tempPoints.get((int)1)).y, -((Vector2)tempPoints.get((int)0)).x + ((Vector2)tempPoints.get((int)1)).x) * 180.0 / Math.PI);
                 int jSize = Math.min(tempPoints.size(), CFG.core.getProv(i).getProvName().length());
                 for (int j = 0; j < jSize; ++j) {
                     try {
@@ -204,7 +204,7 @@ public class PNM {
                     }
                 }
                 float iDistance = maxWidth * 0.8f;
-                GlyphLayout glyphLayout = new GlyphLayout();
+                GlyphLayout glyphLayout = Renderer.glyphLayout;
                 Class<PNM> tempPointsAngle = PNM.class;
                 synchronized (PNM.class) {
                     int j;

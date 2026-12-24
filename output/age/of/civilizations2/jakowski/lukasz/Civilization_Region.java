@@ -548,17 +548,17 @@ public class Civilization_Region {
                 }
                 
                 GlyphLayout tGlyphLayout = CFG.glyphLay;
-                try {
-                    tGlyphLayout.setText(CFG.fontBorder2, civName);
-                } catch (Exception ex) {
-                    civName = " ";
-                    tGlyphLayout.setText(CFG.fontBorder2, civName);
-                }
-                
                 float originalScale = 1.0f;
                 try {
                     originalScale = CFG.fontBorder2.getData().scaleX;
                 } catch (Exception e) {}
+                try {
+                    tGlyphLayout.setText(CFG.fontBorder2, civName);
+                } catch (Exception ex) {
+                    civName = " ";
+                    CFG.fontBorder2.getData().setScale(originalScale);
+                    tGlyphLayout.setText(CFG.fontBorder2, civName);
+                }
 
                 int tempNumOfInterations = 0;
                 try {

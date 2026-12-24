@@ -121,7 +121,7 @@ extends Menu {
                 nData.clear();
                 nData.add(new ME_Hover_2Type_Text(CFG.lang.get("Religion") + ": ", CFG.COLOR_HOVER_TITLE));
                 nData.add(new ME_Hover_2Type_Text(CFG.religionManager.getReligion(CFG.core.getCiv(CFG.getActiveCivInfoId()).getReligionID()).getName()));
-                nData.add(new ME_Hover_2Type_Religion(CFG.core.getCiv(CFG.getActiveCivInfoId()).getIdeology(), CFG.PADD, 0));
+                nData.add(new ME_Hover_2Type_Religion(CFG.core.getCiv(CFG.getActiveCivInfoId()).getReligionID(), CFG.PADD, 0));
                 nElements.add(new MEHover_2E(nData));
                 nData.clear();
                 this.menuElemHover = new ME_Hover_v2(nElements);
