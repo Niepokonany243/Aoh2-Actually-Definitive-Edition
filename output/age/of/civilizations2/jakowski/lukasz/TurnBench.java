@@ -1911,7 +1911,7 @@ public final class TurnBench {
             int rA = -1, rB = -1, rE = -1;
             for (int i = 1; i < CFG.core.getCivsSize(); i++) {
                 Civilization c = CFG.core.getCiv(i);
-                if (c.getNumOfProvs() <= 0 || c.getIsPlayer() || c.getPuppetOfCiv() != i) continue;
+                if (c.getNumOfProvs() <= 0 || c.getIsPlayer() || c.getPuppetOfCiv() != i || c.isAtWarC()) continue;
                 if (rA < 0) rA = i;
                 else if (rB < 0) rB = i;
                 else { rE = i; break; }
@@ -1933,10 +1933,23 @@ public final class TurnBench {
                 float friendDown = DiplomacyCompat.relationStability(false, 60.0f);
                 float neutralDown = DiplomacyCompat.relationStability(false, 0.0f);
                 boolean rivalDuration = GameValues.gvAiRivals.END_OF_RIVALRY_AFTER_EXTRA_TURNS_BASE >= 200;
+                CFG.core.setCivRelationOfCivB(rA, rB, 80.0f);
+                CFG.core.setCivRelationOfCivB(rB, rA, 80.0f);
+                boolean allianceAccept = DiplomacyCompat.allianceAcceptable(rA, rB);
+                boolean allianceList = CFG.core.getPossibleAlliances(rA).contains(Integer.valueOf(rB));
+                int powerPenalty = GameManager.getAllianceProposal_Negative_PowerfulAllies(rA, rB);
+                int strengthBonus = GameManager.getAllianceProposal_CivStrength(rA, rB);
+                int allianceScore = GameManager.getAllianceProposal_Positive(rA, rB) + GameManager.getAllianceProposal_Negative(rA, rB);
                 relRealismOk = shared >= 1 && bonus >= 20 && strategy && distScore == 0
-                        && enemyUp < neutralUp && friendDown < neutralDown && rivalDuration;
+                        && enemyUp < neutralUp && friendDown < neutralDown && rivalDuration
+                        && allianceAccept && allianceList && strengthBonus <= 20;
                 relRealismActual = "shared=" + shared + " bonus=" + bonus + " strategic=" + strategy
-                        + " distancePenalty=" + distScore + " enemyUp=" + enemyUp + " friendDown=" + friendDown
+                        + " distancePenalty=" + distScore + " powerPenalty=" + powerPenalty
+                        + " strengthBonus=" + strengthBonus + " allianceScore=" + allianceScore
+                        + " atWarA=" + CFG.core.getCiv(rA).isAtWarC() + " atWarB=" + CFG.core.getCiv(rB).isAtWarC()
+                        + " allianceAccept=" + allianceAccept
+                        + " inPossibleAlliances=" + allianceList
+                        + " enemyUp=" + enemyUp + " friendDown=" + friendDown
                         + " rivalBase=" + GameValues.gvAiRivals.END_OF_RIVALRY_AFTER_EXTRA_TURNS_BASE;
             }
             total++;

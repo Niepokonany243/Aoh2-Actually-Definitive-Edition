@@ -6,6 +6,7 @@ import age.of.civilizations2.jakowski.lukasz.Alliance;
 import age.of.civilizations2.jakowski.lukasz.AoCGame;
 import age.of.civilizations2.jakowski.lukasz.BetterUI_Manager;
 import age.of.civilizations2.jakowski.lukasz.CFG;
+import age.of.civilizations2.jakowski.lukasz.DiplomacyCompat;
 import age.of.civilizations2.jakowski.lukasz.GameTaskScheduler;
 import age.of.civilizations2.jakowski.lukasz.Parallel;
 import age.of.civilizations2.jakowski.lukasz.Scenario_CustomJSON;
@@ -16838,11 +16839,11 @@ lbl94:
         int i;
         ArrayList<Integer> out = new ArrayList<Integer>();
         for (i = 1; i < civID; ++i) {
-            if (CFG.core.getCiv(i).getNumOfProvs() <= 0 || !(GameManager.getLikelihoodScore(GameManager.getAllianceProposal_Positive(civID, i) + GameManager.getAllianceProposal_Negative(civID, i)) > 0.5f)) continue;
+            if (CFG.core.getCiv(i).getNumOfProvs() <= 0 || !DiplomacyCompat.allianceAcceptable(civID, i)) continue;
             out.add(i);
         }
         for (i = civID + 1; i < CFG.core.getCivsSize(); ++i) {
-            if (CFG.core.getCiv(i).getNumOfProvs() <= 0 || !(GameManager.getLikelihoodScore(GameManager.getAllianceProposal_Positive(civID, i) + GameManager.getAllianceProposal_Negative(civID, i)) > 0.5f)) continue;
+            if (CFG.core.getCiv(i).getNumOfProvs() <= 0 || !DiplomacyCompat.allianceAcceptable(civID, i)) continue;
             out.add(i);
         }
         return out;

@@ -5937,9 +5937,10 @@ public class AIPlaystyle {
                             message.onDecline(n);
                         } else if (!CFG.core.getCiv(message.fromCivID).getIsPlayer() && !aiAllianceCanGrow(targetAlliance)) {
                             message.onDecline(n);
-                        } else if (DiplomacyCompat.hasStrategicReason(message.fromCivID, n)
-                                && (GameManager.getAllianceProposal_Positive(message.fromCivID, n) + GameManager.getAllianceProposal_Negative(message.fromCivID, n) > 0
-                                    || CFG.core.getCivRelationOfCivB(n, message.fromCivID) > 0.0f && CFG.oR.nextInt(1000) < GameValues.gvAiDiplomacy.ALLIANCE_RANDOM_ACCEPT_CHANCE_PER_1000)) {
+                        } else if (DiplomacyCompat.allianceAcceptable(message.fromCivID, n)
+                                || (DiplomacyCompat.hasStrategicReason(message.fromCivID, n)
+                                    && CFG.core.getCivRelationOfCivB(n, message.fromCivID) > 0.0f
+                                    && CFG.oR.nextInt(1000) < GameValues.gvAiDiplomacy.ALLIANCE_RANDOM_ACCEPT_CHANCE_PER_1000)) {
                             message.onAccept(n);
                         } else {
                             message.onDecline(n);
@@ -5949,6 +5950,8 @@ public class AIPlaystyle {
                     }
                     case NONAGGRESSIONPACT: {
                         if (civ.civGD.civPlans.isPreparingForTheWar(message.fromCivID)) {
+                            message.onDecline(n);
+                        } else if (!DiplomacyCompat.hasStrategicReason(message.fromCivID, n)) {
                             message.onDecline(n);
                         } else if (CFG.core.getCivRelationOfCivB(n, message.fromCivID) > (float)GameValues.gvAiDiplomacy.NON_AGGRESSION_PACT_ACCEPT_MIN_RELATION) {
                             message.onAccept(n);
@@ -5971,6 +5974,8 @@ public class AIPlaystyle {
                     }
                     case DEFENSIVEPACT: {
                         if (civ.civGD.civPlans.isPreparingForTheWar(message.fromCivID)) {
+                            message.onDecline(n);
+                        } else if (!DiplomacyCompat.hasStrategicReason(message.fromCivID, n)) {
                             message.onDecline(n);
                         } else if (CFG.core.getCivRelationOfCivB(n, message.fromCivID) > (float)GameValues.gvAiDiplomacy.DEFENSIVE_PACT_ACCEPT_MIN_RELATION) {
                             sameRivals = false;
@@ -6030,7 +6035,8 @@ public class AIPlaystyle {
                             if (civ.getPuppetOfCiv() == message.fromCivID) {
                                 civ.setVassalLibertyDesire(civ.getVassalLibertyDesire() - Math.max(GameValues.gvGift.GIFT_LIBERTY_DESIRE_DECREASE_MIN, Math.min(GameValues.gvGift.GIFT_LIBERTY_DESIRE_DECREASE_MAX, GameValues.gvGift.GIFT_LIBERTY_DESIRE_DECREASE_MAX * ((float)message.iValue / (float)(civ.incomeTaxation + civ.incomeProduction)))));
                             }
-                            if (nPercOfBudget > GameValues.gvAiDiplomacy.GIFT_RELATION_IMPROVE_THRESHOLD + (float)CFG.oR.nextInt(GameValues.gvAiDiplomacy.GIFT_RELATION_IMPROVE_THRESHOLD_RANDOM_1000) / 1000.0f) {
+                            if (DiplomacyCompat.hasStrategicReason(message.fromCivID, n)
+                                    && nPercOfBudget > GameValues.gvAiDiplomacy.GIFT_RELATION_IMPROVE_THRESHOLD + (float)CFG.oR.nextInt(GameValues.gvAiDiplomacy.GIFT_RELATION_IMPROVE_THRESHOLD_RANDOM_1000) / 1000.0f) {
                                 civ.getCivDiploGD().addImproveRelations(n, message.fromCivID, GameValues.gvAiDiplomacy.GIFT_IMPROVE_RELATIONS_TURNS_MIN + CFG.oR.nextInt(GameValues.gvAiDiplomacy.GIFT_IMPROVE_RELATIONS_TURNS_RANDOM));
                             }
                             if ((civ.isFriendlyCiv(message.fromCivID) >= 0 || CFG.core.getCiv(message.fromCivID).isFriendlyCiv(n) >= 0) && civ.getNumOfProvs() > GameValues.gvAiDiplomacy.GIFT_GUARANTEE_MIN_OWN_PROVINCES && civ.getNumOfProvs() > CFG.core.getCiv(message.fromCivID).getNumOfProvs() && CFG.core.getCiv(message.fromCivID).getNumOfProvs() < GameValues.gvAiDiplomacy.GIFT_GUARANTEE_MAX_FROM_CIV_PROVINCES) {
@@ -6408,7 +6414,8 @@ public class AIPlaystyle {
                                 message.onDecline(n);
                             } else if (message.tradeRequest.listRight.iGold > 0) {
                                 message.onDecline(n);
-                            } else if ((float)CFG.oR.nextInt(100) < CFG.core.getCivRelationOfCivB(n, message.fromCivID)) {
+                            } else if (DiplomacyCompat.hasStrategicReason(message.fromCivID, n)
+                                    && (float)CFG.oR.nextInt(100) < CFG.core.getCivRelationOfCivB(n, message.fromCivID)) {
                                 message.onAccept(n);
                             } else {
                                 message.onDecline(n);

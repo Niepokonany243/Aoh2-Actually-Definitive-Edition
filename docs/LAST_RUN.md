@@ -259,3 +259,16 @@ Rules R13.77-R13.79. Four-agent swarm (diplomacy realism, mobilisation tiers, bu
 
 Rule R13.80: treasury graph cap, aligned history dates, glyph scratch, player turn-stat off-by-one, per-civ exception isolation, relation cache race, rebel-support charge ordering, GL active-region hang, front-line civ mismatch, cached ID bounds. Deferred: battle unit double-subtraction and player message expiry (documented, needs separate A/B/UX decision).
 
+## Session 24 (PC): full R13.78 diplomacy interface integration
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| Unit suites x4 + AI selftest (22 + 4 source) + alliance | pass | ALL PASS + MATCH 22/22 + MATCH 8/8 | 4 test scripts + `verify_ai_fixes.py`/`verify_alliance_call.py --no-build` | 0 | MATCH |
+| Full diplomacy integration | shared-enemy acceptance in AI + UI, power balance, strategic pacts | MATCH: allianceAccept=true, inPossibleAlliances=true, allianceScore=26, distancePenalty=0, strengthBonus=5, enemyUp=0.35, friendDown=0.35, rivalBase=200 | `verify_ai_fixes.py --no-build` (`realistic_shared_enemy_relations`) | 0 | MATCH |
+| Save/load (save #50) | exact | MATCH | `verify_gui_flows.py --mode saveload --save-id 50 --no-build` | 0 | MATCH |
+| Autoplay save #51 (60 turns) | 0 exceptions | MATCH: exc=0, 0 `[EXCEPTION]`/NPE/IOOBE, `maxMobilization=8`, `maxAllianceSize=5` | `verify_gui_flows.py --mode autoplay --save-id 51 --turns 60 --no-build` | 0 | MATCH |
+| Bench gate (PC, 5 turns) | MATCH | MATCH, wall p50 751 ms, ratio 0.99, sim p50 168 ms, `Actions.turnOrders_1` 21 ms | `bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --no-build` | 0 | MATCH |
+
+Rule R13.81 completes R13.78: `DiplomacyCompat.allianceAcceptable` shared by AI/UI, shared-enemy hover breakdown, implemented `Negative_PowerfulAllies` and bounded `CivStrength`, strategic gates on AI friend/pact/gift decisions; no distance veto.
+

@@ -1701,7 +1701,12 @@ public class GameManager {
         return GameValues.gvAllianceOffer.SCORE_POSITIVE_DIFFERENT_RELIGION;
     }
 
-    public static int getAllianceProposal_CivStrength(int nCivA, int nCivB) { float ratio = (float)CFG.core.getCiv(nCivA).getRankScore() / (float)Math.max(1, CFG.core.getCiv(nCivB).getRankScore()); return Math.min(40, (int)(ratio * 4.0f)); }
+    public static int getAllianceProposal_CivStrength(int nCivA, int nCivB) {
+        float ratio = (float)CFG.core.getCiv(nCivA).getRankScore() / (float)Math.max(1, CFG.core.getCiv(nCivB).getRankScore());
+        // Peer strength is a modest positive; overwhelming dominance is handled
+        // by Negative_PowerfulAllies rather than granting a free +40 bonus.
+        return ratio > 2.0f ? 0 : Math.min(20, (int)(ratio * 4.0f));
+    }
 
     public static int getAllianceProposal_Negative_Opinion(int nCivA, int nCivB) {
         if (CFG.core.getCivRelationOfCivB(nCivB, nCivA) - CFG.core.getCiv((int)nCivB).RESPONSE_ALLIANCE_OPINION < 0.0f) {
@@ -1744,7 +1749,13 @@ public class GameManager {
     }
 
     public static int getAllianceProposal_Negative_PowerfulAllies(int nCivA, int nCivB) {
-        return 0;
+        float scoreA = Math.max(1.0f, CFG.core.getCiv(nCivA).getRankScore());
+        float scoreB = Math.max(1.0f, CFG.core.getCiv(nCivB).getRankScore());
+        float ratio = scoreB / scoreA;
+        if (ratio <= 2.0f) return 0;
+        float penalty = (ratio - 2.0f) * GameValues.gvAllianceOffer.SCORE_NEGATIVE_POWERFUL_ALLIES_ALLY_RANK_PENALTY_MULTIPLIER
+                * GameValues.gvAllianceOffer.SCORE_NEGATIVE_POWERFUL_ALLIES_OPINION_WEIGHT;
+        return -(int)Math.min(GameValues.gvAllianceOffer.SCORE_NEGATIVE_POWERFUL_ALLIES_ALLY_RANK_PENALTY_LIMIT, penalty);
     }
 
     public static int getAllianceProposal_Negative_CivIsAtWar(int nCivA) {
@@ -3450,7 +3461,10 @@ public class GameManager {
 
     public static final void updateFriendlyCiv(int nCivA, int nCivB) {
         if (CFG.core.getCivRelationOfCivB(nCivA, nCivB) > (float)GameValues.gvRelations.FRIENDLY_MIN_RELATION) {
-            if (CFG.core.getCiv(nCivB).addFriendlyCiv(nCivA)) {
+            boolean canBeFriend = CFG.core.getCiv(nCivA).getIsPlayer()
+                    || CFG.core.getCiv(nCivB).getIsPlayer()
+                    || DiplomacyCompat.hasStrategicReason(nCivA, nCivB);
+            if (canBeFriend && CFG.core.getCiv(nCivB).addFriendlyCiv(nCivA)) {
                 CFG.core.getCiv(nCivA).removeHatedCiv(nCivB);
             }
         } else if (CFG.core.getCivRelationOfCivB(nCivA, nCivB) < (float)GameValues.gvRelations.HATED_MIN_RELATION && CFG.core.getCiv(nCivA).addHatedCiv(nCivB)) {

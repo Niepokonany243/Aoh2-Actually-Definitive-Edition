@@ -79,6 +79,13 @@ public final class DiplomacyCompat {
         return ca.getRelationD(b) >= GameValues.gvRelations.FRIENDLY_MIN_RELATION + 30.0f;
     }
 
+    /** Single source of truth for alliance acceptance (AI, UI and scenario menus). */
+    public static boolean allianceAcceptable(int proposer, int recipient) {
+        return hasStrategicReason(proposer, recipient)
+                && GameManager.getAllianceProposal_Positive(proposer, recipient)
+                 + GameManager.getAllianceProposal_Negative(proposer, recipient) > 0;
+    }
+
     /** Asymmetric relation inertia: hard to win over an enemy, hard to break a friend. */
     public static float relationStability(boolean improving, float currentRelation) {
         if (improving) {

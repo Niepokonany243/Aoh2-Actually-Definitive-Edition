@@ -1127,7 +1127,7 @@ extends Menu {
         nPosY += tempElemH;
         if (!CFG.core.getCivsAtWar(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), CFG.getActiveCivInfoId())) {
             if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getAlliance() <= 0 || CFG.core.getCiv(CFG.getActiveCivInfoId()).getAlliance() != CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getAlliance()) {
-                menuElems.add(new Button_DiplomacyAction_XV(Images.diploAlliance, CFG.lang.get("OfferAlliance"), 0, 0, nPosY, menuW - 2, tempElemH, true, CFG.getActiveCivInfoId() >= 0 && CFG.core.getCiv(CFG.getActiveCivInfoId()).getNumOfProvs() > 0 && GameManager.getLikelihoodScore(GameManager.getAllianceProposal_Positive(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), CFG.getActiveCivInfoId()) + GameManager.getAllianceProposal_Negative(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), CFG.getActiveCivInfoId())) > 0.5f){
+                menuElems.add(new Button_DiplomacyAction_XV(Images.diploAlliance, CFG.lang.get("OfferAlliance"), 0, 0, nPosY, menuW - 2, tempElemH, true, CFG.getActiveCivInfoId() >= 0 && CFG.core.getCiv(CFG.getActiveCivInfoId()).getNumOfProvs() > 0 && age.of.civilizations2.jakowski.lukasz.DiplomacyCompat.allianceAcceptable(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), CFG.getActiveCivInfoId())){
 
                     @Override
                     public void drawMEH2(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive) {

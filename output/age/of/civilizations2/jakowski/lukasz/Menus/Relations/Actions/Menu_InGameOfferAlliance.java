@@ -269,9 +269,16 @@ extends Menu {
         nElements.add(new MEHover_2E(nData));
         nData.clear();
         float score = GameManager.getLikelihoodScore(GameManager.getAllianceProposal_Positive(civA, iOnCivID) + GameManager.getAllianceProposal_Negative(civA, iOnCivID));
+        boolean strategic = age.of.civilizations2.jakowski.lukasz.DiplomacyCompat.hasStrategicReason(civA, iOnCivID);
+        boolean acceptable = age.of.civilizations2.jakowski.lukasz.DiplomacyCompat.allianceAcceptable(civA, iOnCivID);
         nData.add(new ME_Hover_2Type_Text(CFG.lang.get("LikelihoodOfSuccess") + ": "));
-        nData.add(new ME_Hover_2Type_Text(score / 100.0f > 0.5f ? CFG.lang.get("High") : CFG.lang.get("Low"), score / 100.0f >= 0.5f ? CFG.COLOR_NEUTRAL2 : CFG.COLOR_NEGATIVE_2));
-        nData.add(new ME_Hover_2Type_Image(score / 100.0f >= 0.5f ? Images.iconTrue : Images.iconFalse, CFG.PADD, 0));
+        nData.add(new ME_Hover_2Type_Text(acceptable ? CFG.lang.get("High") : CFG.lang.get("Low"), acceptable ? CFG.COLOR_NEUTRAL2 : CFG.COLOR_NEGATIVE_2));
+        nData.add(new ME_Hover_2Type_Image(acceptable ? Images.iconTrue : Images.iconFalse, CFG.PADD, 0));
+        nElements.add(new MEHover_2E(nData));
+        nData.clear();
+        nData.add(new ME_Hover_2Type_Text("Shared enemy / strategic tie: "));
+        nData.add(new ME_Hover_2Type_Text(strategic ? "Yes" : "No", strategic ? CFG.COLOR_POSITIVE : CFG.COLOR_NEGATIVE_2));
+        nData.add(new ME_Hover_2Type_Image(strategic ? Images.iconTrue : Images.iconFalse, CFG.PADD, 0));
         nElements.add(new MEHover_2E(nData));
         nData.clear();
         int tNum = GameManager.getAllianceProposal_Positive(civA, iOnCivID) + GameManager.getAllianceProposal_Negative(civA, iOnCivID);
@@ -291,6 +298,12 @@ extends Menu {
         }
         if ((tNum = GameManager.getAllianceProposal_Positive_Opinion(civA, iOnCivID)) > 0) {
             nData.add(new ME_Hover_2Type_Text(CFG.lang.get("Relations") + ": "));
+            nData.add(new ME_Hover_2Type_Text("+" + tNum, CFG.COLOR_POSITIVE));
+            nElements.add(new MEHover_2E(nData));
+            nData.clear();
+        }
+        if ((tNum = GameManager.getAllianceProposal_Positive_SharedEnemies(civA, iOnCivID)) > 0) {
+            nData.add(new ME_Hover_2Type_Text("Shared enemies / border: "));
             nData.add(new ME_Hover_2Type_Text("+" + tNum, CFG.COLOR_POSITIVE));
             nElements.add(new MEHover_2E(nData));
             nData.clear();
