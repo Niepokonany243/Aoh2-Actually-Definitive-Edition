@@ -2281,6 +2281,8 @@ public class Core {
             }
         }
         catch (Exception z) {
+            CFG.LOG("ERR_LOAD_CIVS", "loadSavedGame_NEW_2 failed chunk=" + Menu_LoadSave.tFileID
+                    + " loaded=" + this.lCivs.size() + " error=" + z);
             this.iCivsSize = this.lCivs.size();
             return false;
         }

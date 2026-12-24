@@ -728,6 +728,14 @@ public final class TurnBench {
             int readyMissions = 0;
             int emptyMissions = 0;
             int waitingMissions = 0;
+            int brokeSeaOnlyCivs = 0;
+            int brokeSeaOnlyWithPortArmy = 0;
+            int brokeSeaOnlyWithMissions = 0;
+            String brokeDetail = "";
+            String warPairs = "";
+            String winnerDetail = "";
+            String missionDetail = "";
+            String japanInfo = "";
             for (int i = 1; i < nCivs; ++i) {
                 Civilization civ = CFG.core.getCiv(i);
                 if (civ.getNumOfProvs() <= 0) continue;
@@ -757,7 +765,127 @@ public final class TurnBench {
                 }
                 for (int e = 1; e < nCivs; ++e) {
                     if (e == i || CFG.core.getCiv(e).getNumOfProvs() <= 0) continue;
-                    if (CFG.core.getCivsAtWar(i, e) && !borderPair[i * nCivs + e]) ++seaOnlyEnemiesOverall;
+                    if (CFG.core.getCivsAtWar(i, e) && !borderPair[i * nCivs + e]) {
+                        ++seaOnlyEnemiesOverall;
+                        if (i < e && warPairs.length() < 600) {
+                            warPairs += (warPairs.isEmpty() ? "" : ";") + "civ" + i + "(gold=" + civ.getGold()
+                                    + ",provs=" + civ.getNumOfProvs() + ",units=" + civ.getNumberOfUnits()
+                                    + ",mission=" + civ.civGD.civPlans.armiesMissions.size() + ")"
+                                    + "_vs_civ" + e + "(provs=" + CFG.core.getCiv(e).getNumOfProvs() + ")";
+                        }
+                    }
+                }
+                int seaOnlyCount = 0;
+                for (int e = 1; e < nCivs; ++e) {
+                    if (e == i || CFG.core.getCiv(e).getNumOfProvs() <= 0) continue;
+                    if (CFG.core.getCivsAtWar(i, e) && !borderPair[i * nCivs + e]) ++seaOnlyCount;
+                }
+                if (seaOnlyCount > 0 && japanInfo.length() < 1200) {
+                    japanInfo += (japanInfo.isEmpty() ? "" : ";")
+                            + "civ" + i + "(" + CFG.core.getCiv(i).getCivName() + ",gold=" + civ.getGold()
+                            + ",provs=" + civ.getNumOfProvs() + ",units=" + civ.getNumberOfUnits()
+                            + ",seaOnly=" + seaOnlyCount + ",missions=" + civ.civGD.civPlans.armiesMissions.size()
+                            + ",seaAccess=" + civ.getSeaAccess() + ")";
+                    if (i == 78 && japanInfo.length() < 1600) {
+                        // Compare basin sets of Japan's coasts vs Philippines(80)/Papua(145)
+                        java.util.List<Boolean> jBasins = new java.util.ArrayList<Boolean>();
+                        for (int b = 0; b < CFG.map.numOfBasins; ++b) jBasins.add(false);
+                        for (int p = 0; p < civ.getSeaAccess_Provinces_Size(); ++p) {
+                            Province pv = CFG.core.getProv(civ.getSeaAccessProvinces().get(p));
+                            for (int k = 0; k < pv.getNeighSeaProvincesSize(); ++k) {
+                                CFG.basinSet(jBasins, CFG.core.getProv(pv.getNeighSeaProvinces(k)).getBasinID(), true);
+                            }
+                        }
+                        int shared = 0, enemyCoasts = 0;
+                        for (int e = 80; e <= 145; e += 65) {
+                            if (e >= nCivs || CFG.core.getCiv(e).getNumOfProvs() <= 0) continue;
+                            Civilization en = CFG.core.getCiv(e);
+                            for (int p = 0; p < en.getSeaAccess_Provinces_Size(); ++p) {
+                                Province pv = CFG.core.getProv(en.getSeaAccessProvinces().get(p));
+                                ++enemyCoasts;
+                                for (int k = 0; k < pv.getNeighSeaProvincesSize(); ++k) {
+                                    if (CFG.basinGet(jBasins, CFG.core.getProv(pv.getNeighSeaProvinces(k)).getBasinID())) { ++shared; break; }
+                                }
+                            }
+                        }
+                        japanInfo += ";japanBasinMatch(enemyCoasts=" + enemyCoasts + ",shared=" + shared + ",basins=" + CFG.map.numOfBasins + ")";
+                    }
+                }
+                for (int m = 0; m < civ.civGD.civPlans.armiesMissions.size(); ++m) {
+                    age.of.civilizations2.jakowski.lukasz.Civilizations.CivArmy_Mission.CivArmyMission mm = civ.civGD.civPlans.armiesMissions.get(m);
+                    if (mm.MISSION_TYPE == CivArmyMission_Type.NAVAL_INVASION && (i == 10 || i == 78 || i == 18) && missionDetail.length() < 600) {
+                        missionDetail += (missionDetail.isEmpty() ? "" : ";")
+                                + "civ" + i + "->t" + mm.toProvinceID + "(army=" + mm.iArmy + ",srcArmy="
+                                + CFG.core.getProv(mm.iProvinceID).getArmyCivID1(i) + ",obs=" + mm.iObsolete + ")";
+                    }
+                }
+                if (i == 10 || i == 78 || i == 18) {
+                    int builtP = 0, coastP = 0;
+                    long portArmies = 0L;
+                    for (int p = 0; p < CFG.core.getProvinSize(); ++p) {
+                        Province pv = CFG.core.getProv(p);
+                        if (pv.getCivId() != i) continue;
+                        if (pv.getNeighSeaProvincesSize() > 0) ++coastP;
+                        if (pv.getLvlOfPort() > 0) { ++builtP; portArmies += pv.getArmyCivID1(i); }
+                    }
+                    if (winnerDetail.length() < 600) {
+                        winnerDetail += (winnerDetail.isEmpty() ? "" : ";")
+                                + "civ" + i + ":coasts=" + coastP + ",ports=" + builtP + ",portArmy=" + portArmies
+                                + ",missions=" + civ.civGD.civPlans.armiesMissions.size()
+                                + ",seaAccess=" + civ.getSeaAccess() + ",seaPorts=" + civ.getSeaAccess_PortProvinces_Size()
+                                + ",seaProvs=" + civ.getSeaAccess_Provinces_Size();
+                    }
+                }
+                if (civ.getGold() < 0L) {
+                    boolean hasSeaOnlyEnemy = false;
+                    long portArmy = 0L;
+                    int builtPorts = 0;
+                    int coastalProvs = 0;
+                    int missionCount = 0;
+                    for (int p = 0; p < CFG.core.getProvinSize(); ++p) {
+                        Province pv = CFG.core.getProv(p);
+                        if (pv.getCivId() != i) continue;
+                        if (pv.getNeighSeaProvincesSize() > 0) ++coastalProvs;
+                        if (pv.getLvlOfPort() > 0) {
+                            portArmy += pv.getArmyCivID1(i);
+                            ++builtPorts;
+                        }
+                    }
+                    for (int m = 0; m < civ.civGD.civPlans.armiesMissions.size(); ++m) {
+                        if (civ.civGD.civPlans.armiesMissions.get(m).MISSION_TYPE == CivArmyMission_Type.NAVAL_INVASION) ++missionCount;
+                    }
+                    for (int e = 1; e < nCivs; ++e) {
+                        if (e == i || CFG.core.getCiv(e).getNumOfProvs() <= 0) continue;
+                        if (CFG.core.getCivsAtWar(i, e) && !borderPair[i * nCivs + e]) { hasSeaOnlyEnemy = true; break; }
+                    }
+                    if (hasSeaOnlyEnemy) {
+                        ++brokeSeaOnlyCivs;
+                        if (portArmy > 0L) ++brokeSeaOnlyWithPortArmy;
+                        if (missionCount > 0) ++brokeSeaOnlyWithMissions;
+                        if (i == 10 || i == 78 || i == 18) {
+                            int builtP = 0, coastP = 0;
+                            long portArmies = 0L;
+                            for (int p = 0; p < CFG.core.getProvinSize(); ++p) {
+                                Province pv = CFG.core.getProv(p);
+                                if (pv.getCivId() != i) continue;
+                                if (pv.getNeighSeaProvincesSize() > 0) ++coastP;
+                                if (pv.getLvlOfPort() > 0) { ++builtP; portArmies += pv.getArmyCivID1(i); }
+                            }
+                            if (winnerDetail.length() < 600) {
+                                winnerDetail += (winnerDetail.isEmpty() ? "" : ";")
+                                        + "civ" + i + ":coasts=" + coastP + ",ports=" + builtP + ",portArmy=" + portArmies
+                                        + ",missions=" + civ.civGD.civPlans.armiesMissions.size()
+                                        + ",seaAccess=" + civ.getSeaAccess() + ",seaPorts=" + civ.getSeaAccess_PortProvinces_Size()
+                                        + ",seaProvs=" + civ.getSeaAccess_Provinces_Size();
+                            }
+                        }
+                        if (brokeDetail.length() < 400) {
+                            brokeDetail += (brokeDetail.isEmpty() ? "" : ";")
+                                    + "civ" + i + ":gold=" + civ.getGold() + ",units=" + civ.getNumberOfUnits()
+                                    + ",portArmy=" + portArmy + ",builtPorts=" + builtPorts + ",coasts=" + coastalProvs + ",missions=" + missionCount
+                                    + ",movem=" + civ.getMovemPoints() + ",seaAccess=" + civ.getSeaAccess();
+                        }
+                    }
                 }
             }
             return "\"warsWithDead\":" + warsWithDead + ",\"deadCivsAtWar\":" + deadCivsAtWar
@@ -766,7 +894,14 @@ public final class TurnBench {
                     + ",\"seaOnlyWars\":" + seaOnlyWars + ",\"navalMissions\":" + navalMissions
                     + ",\"playerSeaOnlyEnemies\":" + playerSeaOnlyEnemies
                     + ",\"seaLandings\":" + seaLandings + ",\"seaOnlyEnemiesOverall\":" + seaOnlyEnemiesOverall
-                    + ",\"readyMissions\":" + readyMissions + ",\"emptyMissions\":" + emptyMissions + ",\"waitingMissions\":" + waitingMissions;
+                    + ",\"readyMissions\":" + readyMissions + ",\"emptyMissions\":" + emptyMissions + ",\"waitingMissions\":" + waitingMissions
+                    + ",\"brokeSeaOnlyCivs\":" + brokeSeaOnlyCivs + ",\"brokeSeaOnlyWithPortArmy\":" + brokeSeaOnlyWithPortArmy
+                    + ",\"brokeSeaOnlyWithMissions\":" + brokeSeaOnlyWithMissions
+                    + ",\"brokeDetail\":\"" + brokeDetail.replace('"', '\'') + "\""
+                    + ",\"seaOnlyPairs\":\"" + warPairs.replace('"', '\'') + "\""
+                    + ",\"winnerDetail\":\"" + winnerDetail.replace('"', '\'') + "\""
+                    + ",\"missionDetail\":\"" + missionDetail.replace('"', '\'') + "\""
+                    + ",\"seaWarCivs\":\"" + japanInfo.replace('"', '\'') + "\"";
         } catch (Throwable t) {
             return "\"diagnosticsError\":\"" + t.getClass().getSimpleName() + "\"";
         }

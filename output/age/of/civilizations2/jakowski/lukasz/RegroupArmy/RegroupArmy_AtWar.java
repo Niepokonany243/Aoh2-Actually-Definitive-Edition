@@ -15,7 +15,8 @@ extends RegroupArmy {
         if (!CFG.core.getCiv(nCivID).isAtWarC()) {
             return false;
         }
-        if (!CFG.core.getProv(this.getFromProvinceID()).getSeaProv() && CFG.core.getProv(this.getFromProvinceID()).getBordersWithEnemy()) {
+        if (!CFG.core.getProv(this.getFromProvinceID()).getSeaProv() && CFG.core.getProv(this.getFromProvinceID()).getBordersWithEnemy()
+                && CFG.core.hasLandBorder(nCivID, CFG.core.getProv(this.getToProvinceID()).getCivId())) {
             return false;
         }
         return super.continueMovingArmy(nCivID);

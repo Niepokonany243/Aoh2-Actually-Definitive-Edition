@@ -628,7 +628,7 @@ public class BuildingsManager {
 
     public static final boolean constructPort(int nProvinceID, int nCivID) {
         if (CFG.core.getProv(nProvinceID).getLvlOfPort() >= 0 && CFG.core.getProv(nProvinceID).getLvlOfPort() < BuildingsManager.getPort_MaxLevel() && CFG.core.getCiv(nCivID).getTechLevel() >= BuildingsManager.getPort_TechLevel(CFG.core.getProv(nProvinceID).getLvlOfPort() + 1)) {
-            if (CFG.core.getCiv(nCivID).getMovemPoints() >= BuildingsManager.getPort_BuildMovementCost(CFG.core.getProv(nProvinceID).getLvlOfPort() + 1) && CFG.core.getCiv(nCivID).getGold() >= (long)BuildingsManager.getPort_BuildCost(CFG.core.getProv(nProvinceID).getLvlOfPort() + 1, nProvinceID)) {
+            if (CFG.core.getCiv(nCivID).getMovemPoints() >= BuildingsManager.getPort_BuildMovementCost(CFG.core.getProv(nProvinceID).getLvlOfPort() + 1) && (CFG.core.getCiv(nCivID).getGold() >= (long)BuildingsManager.getPort_BuildCost(CFG.core.getProv(nProvinceID).getLvlOfPort() + 1, nProvinceID) || age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.hasSeaOnlyWar(nCivID))) {
                 if (CFG.core.getCiv(CFG.core.getProv(nProvinceID).getCivId()).isInConstruction(nProvinceID, ConstructionType.PORT) > 0) {
                     return false;
                 }

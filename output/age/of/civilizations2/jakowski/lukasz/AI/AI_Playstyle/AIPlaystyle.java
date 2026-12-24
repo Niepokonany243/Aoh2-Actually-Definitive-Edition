@@ -2998,12 +2998,87 @@ public class AIPlaystyle {
         }
     }
 
+    /** True when this civ fights at least one living enemy with no land border (island war). */
+    public static boolean hasSeaOnlyWar(int n) {
+        try {
+            if (n <= 0 || n >= CFG.core.getCivsSize()) return false;
+            Civilization civ = CFG.core.getCiv(n);
+            for (int e = civ.isAtWarWithCivs.size() - 1; e >= 0; --e) {
+                int enemy = civ.isAtWarWithCivs.get(e);
+                if (enemy > 0 && enemy < CFG.core.getCivsSize()
+                        && CFG.core.getCiv(enemy).getNumOfProvs() > 0
+                        && !CFG.core.hasLandBorder(n, enemy)) {
+                    return true;
+                }
+            }
+        } catch (Throwable t) {
+            return false;
+        }
+        return false;
+    }
+
+    /**
+     * When a country fights an unreachable-by-land enemy (island) but has no
+     * army on its coast, stage troops from the interior to a coastal port so
+     * moveAtWar_AtSea_New can actually plan and launch an invasion.
+     */
+    private void moveAtWar_StageSeaOnlyInvasion(int n) {
+        try {
+            Civilization civ = CFG.core.getCiv(n);
+            if (civ.getMovemPoints() < CFG.ideologiesMgr.getIdeologyID((int)civ.getIdeology()).COST_OF_MOVE) return;
+            boolean seaOnlyEnemy = false;
+            for (int e = civ.isAtWarWithCivs.size() - 1; e >= 0; --e) {
+                int enemy = civ.isAtWarWithCivs.get(e);
+                if (enemy > 0 && CFG.core.getCiv(enemy).getNumOfProvs() > 0 && !CFG.core.hasLandBorder(n, enemy)) {
+                    seaOnlyEnemy = true;
+                    break;
+                }
+            }
+            if (!seaOnlyEnemy) return;
+            int coastalPort = -1;
+            long coastArmy = 0L;
+            for (int i = civ.getSeaAccess_Provinces_Size() - 1; i >= 0; --i) {
+                int pid = civ.getSeaAccessProvinces().get(i);
+                Province p = CFG.core.getProv(pid);
+                if (p.getLvlOfPort() <= 0 || p.isOccupied()) continue;
+                if (coastalPort < 0 || p.getArmyCivID1(n) > coastArmy) {
+                    coastalPort = pid;
+                    coastArmy = p.getArmyCivID1(n);
+                }
+            }
+            if (coastalPort < 0) return;
+            if (coastArmy > 0L && civ.civGD.civPlans.armiesMissions.size() > 0) return;
+            // Stage up to 2 inland army stacks toward the selected coast.
+            int staged = 0;
+            for (int i = 0; i < civ.armiesPositionSize && staged < 2; ++i) {
+                int src = civ.armiesPosition.get(i);
+                if (src == coastalPort) continue;
+                Province p = CFG.core.getProv(src);
+                if (p.getSeaProv() || p.getCivId() != n || p.isOccupied()) continue;
+                long army = this.getRegroupArmy_NumOfUnits(n, src);
+                if (army <= 0L) continue;
+                RegroupArmy route = new RegroupArmy(n, src, coastalPort);
+                if (route.getRouteSize() <= 0) continue;
+                if (CFG.gameAction.moveArmyAction(src, route.getRoute(0), army, n, true, false)) {
+                    route.setFromProvinceID(route.getRoute(0));
+                    route.removeRoute(0);
+                    route.setNumOfUnits(army);
+                    civ.addRegroupArmy(route);
+                    ++staged;
+                }
+            }
+        } catch (Throwable t) {
+            CFG.exceptionStack("moveAtWar_StageSeaOnlyInvasion civ=" + n, t);
+        }
+    }
+
     public final void moveAtWar(int n) {
         Civilization civilization = CFG.core.getCiv(n);
         try {
             // Sea invasions/missions are resolved before land orders so an
             // ongoing land war does not consume all movement points and starve
             // the overseas front.
+            this.moveAtWar_StageSeaOnlyInvasion(n);
             if (GameValues.gvAiWar.USE_NEW_NAVAL_INVASION) {
                 this.moveAtWar_AtSea_New(n);
             } else {
@@ -3708,6 +3783,12 @@ public class AIPlaystyle {
                 int srcProvID = CFG.core.getCiv(n).getSeaAccessProvinces().get(n4);
                 if (hasPortProvince && CFG.core.getProv(srcProvID).getLvlOfPort() <= 0) continue;
                 if (CFG.core.getProv(srcProvID).isOccupied() && GameCalendar.TURNID % GameValues.gvAiWar.NAVAL_INVASION_FROM_OCCUPIED_ONLY_EVERY_X_TURNS != 0) continue;
+                // Do not commit the same port army to every island: reserve
+                // already-committed mission armies so each target gets its own
+                // uncommitted force.
+                long unreservedArmy = CFG.core.getProv(srcProvID).getArmyCivID1(n)
+                        - CFG.core.getCiv(n).civGD.civPlans.haveMission_Army(srcProvID);
+                if (unreservedArmy <= 0L) continue;
                 for (n3 = 0; n3 < CFG.core.getProv(srcProvID).getNeighSeaProvincesSize(); ++n3) {
                     float f2;
                     if (!CFG.basinGet(arrayList, CFG.core.getProv(CFG.core.getProv(srcProvID).getNeighSeaProvinces(n3)).getBasinID())) continue;
@@ -3720,6 +3801,9 @@ public class AIPlaystyle {
                 }
             }
             if (n6 >= 0) {
+                long unreservedSrc = CFG.core.getProv(n6).getArmyCivID1(n)
+                        - CFG.core.getCiv(n).civGD.civPlans.haveMission_Army(n6);
+                if (unreservedSrc <= 0L) return false;
                 if (CFG.core.getProv(n6).getLvlOfPort() <= 0) {
                     n3 = 0;
                     for (n4 = 0; n4 < CFG.core.getProv(n6).getNeighProvincesSize(); ++n4) {
@@ -3747,7 +3831,9 @@ public class AIPlaystyle {
                     if (CFG.core.getCiv((int)n).civGD.civPlans.armiesMissions.get((int)n4).MISSION_TYPE != CivArmyMission_Type.NAVAL_INVASION || CFG.core.getCiv((int)n).civGD.civPlans.armiesMissions.get((int)n4).iProvinceID != n6) continue;
                     return true;
                 }
-                CFG.core.getCiv((int)n).civGD.civPlans.armiesMissions.add(new CivArmyMission_NavalInvasion(n, n6, n2));
+                long missionArmy = Math.min(CFG.core.getProv(n6).getArmyCivID1(n), unreservedSrc);
+                long portOwnArmy = CFG.core.getProv(n6).getArmyCivID1(n);
+                CFG.core.getCiv((int)n).civGD.civPlans.armiesMissions.add(new CivArmyMission_NavalInvasion(n, n6, n2, missionArmy));
                 CFG.core.getCiv((int)n).civGD.civPlans.armiesMissions.get(CFG.core.getCiv((int)n).civGD.civPlans.armiesMissions.size() - 1).action(n);
                 return true;
             }

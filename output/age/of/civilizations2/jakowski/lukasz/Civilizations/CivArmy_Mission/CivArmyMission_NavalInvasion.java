@@ -17,11 +17,19 @@ import java.util.List;
 
 public class CivArmyMission_NavalInvasion
 extends CivArmyMission {
+    // Preserve binary compatibility with saves written before stagedArmy was added.
+    private static final long serialVersionUID = -3255344120024316880L;
     private int iCivID;
     public int moveArmyInNextXTurns = 1;
     public int numOfUnitsMoved = 0;
 
+    private long stagedArmy = -1L;
+
     public CivArmyMission_NavalInvasion(int nCivID, int fromProvinceID, int toProvinceID) {
+        this(nCivID, fromProvinceID, toProvinceID, -1L);
+    }
+
+    public CivArmyMission_NavalInvasion(int nCivID, int fromProvinceID, int toProvinceID, long stagedArmy) {
         this.iProvinceID = fromProvinceID;
         this.toProvinceID = toProvinceID;
         this.MISSION_ID = -1;
@@ -29,7 +37,9 @@ extends CivArmyMission {
         this.MISSION_TYPE = CivArmyMission_Type.NAVAL_INVASION;
         this.TURN_ID = GameCalendar.TURNID;
         this.iObsolete = 10;
-        this.iArmy = (long)((float)CFG.core.getProv(fromProvinceID).getArmyCivID1(nCivID) * 0.7f);
+        this.stagedArmy = stagedArmy;
+        this.iArmy = stagedArmy > 0L ? stagedArmy
+                : (long)((float)CFG.core.getProv(fromProvinceID).getArmyCivID1(nCivID) * 0.7f);
     }
 
     @Override
@@ -82,7 +92,9 @@ extends CivArmyMission {
                         this.iObsolete = 0;
                         return true;
                     }
-                    long tArmyToRecruit_PRE = CFG.core.getProv(this.iProvinceID).getArmyCivID1(nCivID);
+                    long tArmyToRecruit_PRE = stagedArmy > 0L
+                            ? Math.min(stagedArmy, CFG.core.getProv(this.iProvinceID).getArmyCivID1(nCivID))
+                            : CFG.core.getProv(this.iProvinceID).getArmyCivID1(nCivID);
                     int enemyArmy = 0;
                     if (CFG.core.getCivsAtWar(nCivID, CFG.core.getProv(this.toProvinceID).getCivId())) {
                         for (int i = 0; i < CFG.core.getCiv(CFG.core.getProv(this.toProvinceID).getCivId()).getCivRegion(CFG.core.getProv(this.toProvinceID).getCivRegionID()).getProvincesSize(); enemyArmy += CFG.core.getProvinceArmy(CFG.core.getCiv(CFG.core.getProv(this.toProvinceID).getCivId()).getCivRegion(CFG.core.getProv(this.toProvinceID).getCivRegionID()).getProvince(i)), ++i) {
@@ -93,11 +105,16 @@ extends CivArmyMission {
                     }
                     boolean canRecruit = CFG.core.getCiv(nCivID).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)nCivID).getIdeology()).COST_OF_RECRUIT
                             && CFG.core.getCiv(nCivID).getGold() >= Math.max(1L, (long)CFG.gCARR(this.iProvinceID, nCivID));
-                    if ((float)enemyArmy * 0.675f > (float)CFG.core.getCiv(nCivID).getNumberOfUnits()) {
-                        this.moveArmyInNextXTurns = Math.max(this.moveArmyInNextXTurns, 3);
-                        if (canRecruit && CFG.core.getCiv(nCivID).getBordersWithEnemy() > 0) {
-                            this.action_RecruitArmy(nCivID);
-                            return false;
+                    boolean seaOnlyTarget = !CFG.core.hasLandBorder(nCivID, CFG.core.getProv(this.toProvinceID).getCivId());
+                    // A negative treasury must not freeze the invasion: sail the
+                    // army we have instead of waiting for unaffordable recruits.
+                    if (CFG.core.getCiv(nCivID).getGold() > 0L || seaOnlyTarget) {
+                        if ((float)enemyArmy * 0.675f > (float)CFG.core.getCiv(nCivID).getNumberOfUnits()) {
+                            this.moveArmyInNextXTurns = Math.max(this.moveArmyInNextXTurns, 3);
+                            if (canRecruit && (seaOnlyTarget ? CFG.core.getCiv(nCivID).getBordersWithEnemy() == 0 : CFG.core.getCiv(nCivID).getBordersWithEnemy() > 0)) {
+                                this.action_RecruitArmy(nCivID);
+                                return false;
+                            }
                         }
                     }
                     if ((float)enemyArmy * 0.575f > (float)(tArmyToRecruit_PRE + this.numOfUnitsMoved)) {
@@ -127,7 +144,6 @@ extends CivArmyMission {
                         }
                         // Sea-only wars are the only front: commit a decisive
                         // amphibious force, not a token 45-60% share.
-                        boolean seaOnlyTarget = !CFG.core.hasLandBorder(nCivID, CFG.core.getProv(this.toProvinceID).getCivId());
                         float maxShare = seaOnlyTarget
                                 ? (0.85f + (float)CFG.oR.nextInt(16) / 100.0f)
                                 : (CFG.core.getCiv(nCivID).getBordersWithEnemy() > 0

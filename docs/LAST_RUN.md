@@ -154,3 +154,15 @@ Added `scripts/mobile_adb.py` (R13.61). Mobile baseline captured at `logs/runs/2
 
 Rules R13.62-R13.64.
 
+## Session 16 (PC): save-compatibility, load-time AI data, per-island mission armies
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| Save/load round-trip (save #50) | exact | MATCH: turn 2876, civ 87, civs 1016, provinces 13892, gold 142728744 | `verify_gui_flows.py --mode saveload --save-id 50 --no-build` | 0 | MATCH |
+| Unit suites + AI selftest + alliance | pass | ALL PASS + MATCH + MATCH 8/8 | 4 test scripts + `verify_ai_fixes.py`/`verify_alliance_call.py --no-build` | 0 | MATCH |
+| Bench gate (PC, 5 turns) | MATCH | MATCH, p50 586 ms, ratio 1.15 | `bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --no-build` | 0 | MATCH |
+| Japan/island case (save #51, 30 turns) | multiple islands assaulted | Japan missions 0->3, seaLandings 2->20, emptyMissions 2->0, 0 exceptions; Philippines/Papua still holding (assault in progress) | `verify_gui_flows.py --mode autoplay --save-id 51 --turns 30 --no-build` | 0 | PARTIAL |
+
+Root causes fixed: serialVersionUID mismatch on `CivArmyMission_NavalInvasion` (freeze), missing `buildAI_Data()` after load (`seaAccess=0`), and duplicate source-port army commitment across all island missions. Rules R13.65-R13.67.
+

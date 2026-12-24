@@ -383,6 +383,7 @@ extends Menu {
                 if (loadStepID == 41) {
                     RTS.reset();
                     CFG.core.sanitizeWarsAfterLoad();
+                    CFG.oAI.buildAI_Data();
                     CFG.core.disableDrawCivlizationsRegions_Players();
                     CFG.mapModesManager.disableAllViews();
                     if (CFG.map.getMpS().getCurrSc() < MapScale.STANDARD_SCALE) {
