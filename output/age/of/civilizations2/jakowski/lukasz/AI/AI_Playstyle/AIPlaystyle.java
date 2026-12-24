@@ -150,12 +150,12 @@ public class AIPlaystyle {
         int targetArmySpending = (int)((float)civ.iBudget * targetMilitarySpending);
         float triggerMultiplier = forced ? 1.0f : 1.1f;
         int disbandTrigger = Math.max(targetArmySpending + 1, (int)Math.ceil((double)((float)civ.iBudget * targetMilitarySpending * triggerMultiplier)));
-        if (civ.iMilitaryUpkeep_Total > disbandTrigger) {
+        if (civ.iMilitaryUpkeep_Total > disbandTrigger + Math.max(1L, disbandTrigger / 100L)) {
             return true;
         }
         long targetUnits = getPeaceTargetUnits(nCivID, targetMilitarySpending);
         long allowedUnits = forced ? targetUnits : (long)Math.ceil((double)targetUnits * (double)triggerMultiplier);
-        return civ.getNumberOfUnits() > allowedUnits;
+        return civ.getNumberOfUnits() > allowedUnits + Math.max(1L, allowedUnits / 100L);
     }
 
     public void turnOrders(int nCivID) {
@@ -1956,10 +1956,23 @@ public class AIPlaystyle {
         return list.get(bestID);
     }
 
+    /** Actual upkeep ceiling corresponding to the peacetime military budget target. */
+    public static long getPeaceUpkeepTarget(int nCivID) {
+        Civilization civ = CFG.core.getCiv(nCivID);
+        if (civ.iBudget <= 0L) return 0L;
+        return Math.max(0L, (long)Math.ceil((double)civ.iBudget * (double)CFG.oAI.getAIStyle(civ.getAIStyleID()).getMinMilitarySpending(nCivID)));
+    }
+
     public final void recruitMilitary_MinSpending(int n) {
         try {
             Civilization civ = CFG.core.getCiv(n);
-            
+            boolean atPeaceRecruit = !civ.isAtWarC() && !civ.civGD.civPlans.isPreparingForTheWar();
+            // Do not recruit into a forced-peace disband: base upkeep (used by
+            // manageBudget) can be below target while actual upkeep is already
+            // above the real ceiling, causing recruit->disband churn every turn.
+            if (atPeaceRecruit && this.isForcedPeaceDisband(n) && civ.iMilitaryUpkeep_Total >= getPeaceUpkeepTarget(n)) {
+                return;
+            }
             long minReserve = (civ.isAtWarC() || civ.civGD.civPlans.isPreparingForTheWar()) ? 0L : AIPlaystyle.getMoney_MinReserve(n);
             if (civ.getGold() <= minReserve) {
                 this.billionaireRecruitment(n);
@@ -2043,6 +2056,9 @@ public class AIPlaystyle {
         }
         
         boolean atPeace = !atWar && !preparingForWar;
+        if (atPeace && this.isForcedPeaceDisband(n) && civ.iMilitaryUpkeep_Total >= getPeaceUpkeepTarget(n)) {
+            return;
+        }
         boolean belowPeaceMilitaryTarget = atPeace && this.getMinMilitarySpending(n) > civ.iMilitaryUpkeep_PERC;
         long minReserve = (atWar || preparingForWar) ? 0L : AIPlaystyle.getMoney_MinReserve(n);
         if (belowPeaceMilitaryTarget) {
@@ -7452,7 +7468,8 @@ public class AIPlaystyle {
             float triggerMultiplier = forcedPeace ? 1.0f : 1.1f;
             int disbandTrigger = atWar ? spendingsOnArmy : Math.max(spendingsOnArmy + 1, (int)Math.ceil((double)((float)CFG.core.getCiv((int)nCivID).iBudget * militarySpendTarget * triggerMultiplier)));
             int budgetForArmyisOver = (int)Math.abs((float)CFG.core.getCiv((int)nCivID).iBudget * militarySpendTarget - (float)CFG.core.getCiv((int)nCivID).iBudget * CFG.core.getCiv((int)nCivID).iMilitaryUpkeep_PERC);
-            if (CFG.core.getCiv((int)nCivID).iMilitaryUpkeep_Total > disbandTrigger || this.isPeaceArmyAboveDisbandTarget(nCivID)) {
+            float peaceTrigger = atWar ? disbandTrigger : disbandTrigger + Math.max(1L, disbandTrigger / 100L);
+            if (CFG.core.getCiv((int)nCivID).iMilitaryUpkeep_Total > peaceTrigger || this.isPeaceArmyAboveDisbandTarget(nCivID)) {
                 if (logDisband) {
                     CFG.LOG("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " DISBAND upkeep=" + civLog.iMilitaryUpkeep_Total + " trigger=" + disbandTrigger + " budget=" + civLog.iBudget + " spendTarget=" + militarySpendTarget + " forced=" + forcedPeace + " peaceForce=" + peaceForce + " movem=" + civLog.getMovemPoints());
                 }
@@ -7536,6 +7553,11 @@ public class AIPlaystyle {
         float targetSpend = Math.max(0.0f, targetMilitarySpending);
         long targetCost = civ.iBudget > 0L ? Math.max(0L, (long)Math.ceil((double)civ.iBudget * (double)targetSpend)) : 0L;
         long targetUnits = getPeaceTargetUnits(nCivID, targetSpend);
+        // 1% deadband: stop micro-disbanding 18-129 units per turn once the
+        // army has converged, which used to oscillate with peace recruitment.
+        long costDeadband = Math.max(1L, targetCost / 100L);
+        long unitsDeadband = Math.max(1L, targetUnits / 100L);
+        long unitsBefore = civ.getNumberOfUnits();
         ArrayList<Integer> provinces = new ArrayList<Integer>();
         // Scan the civ's provinces directly: armiesPosition is a per-turn AI cache
         // and was empty in some turns, which made the forced disband silently do
@@ -7577,8 +7599,8 @@ public class AIPlaystyle {
                 }
             }
             if (bestIdx < 0) break;
-            boolean overUnits = civ.iBudget > 0L && totalUnitsNow > targetUnits;
-            boolean overCost = currentUpkeep > targetCost;
+            boolean overUnits = civ.iBudget > 0L && totalUnitsNow > targetUnits + unitsDeadband;
+            boolean overCost = currentUpkeep > targetCost + costDeadband;
             if (!overUnits && !overCost) break;
             int bestProvID = provinces.get(bestIdx);
             long toRemove = 0L;
@@ -7622,8 +7644,8 @@ public class AIPlaystyle {
         }
         this.updateMilitarySpending(nCivID);
         long remaining = Math.max(0L, CFG.gameUpdate.getMilitaryUpkeep_Total(nCivID) - targetCost);
-        if ((CFG.DEBUG_LOG_AI || CFG.LOGs) && (totalDisbanded > 0L || remaining > 0L)) {
-            CFG.LOG("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " FORCED DISBAND units=" + totalDisbanded + " provinces=" + provincesTouched + " remainingOverTarget=" + remaining + " armiesAvail=" + provinces.size() + " targetUnits=" + targetUnits + " unitsNow=" + civ.getNumberOfUnits() + " movem=" + civ.getMovemPoints());
+        if ((CFG.DEBUG_LOG_AI || CFG.LOGs) && (totalDisbanded > Math.max(1L, unitsBefore / 1000L) || remaining > costDeadband)) {
+            CFG.LOG("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " FORCED DISBAND units=" + totalDisbanded + " provinces=" + provincesTouched + " remainingOverTarget=" + remaining + " armiesAvail=" + provinces.size() + " targetUnits=" + targetUnits + " unitsBefore=" + unitsBefore + " unitsNow=" + civ.getNumberOfUnits() + " movem=" + civ.getMovemPoints());
         }
     }
 

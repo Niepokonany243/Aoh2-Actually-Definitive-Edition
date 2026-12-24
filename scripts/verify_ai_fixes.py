@@ -50,6 +50,7 @@ EXPECTED_CHECKS = [
     ("ai_alliance_union_limit_8", 1),
     ("neighborhood_threat_mobilization", 1),
     ("dynamic_peace_research_policy", 1),
+    ("hover_text_desc_no_glyph_npe", 1),
 ]
 EXPECTED_TOTAL = sum(n for _, n in EXPECTED_CHECKS)
 

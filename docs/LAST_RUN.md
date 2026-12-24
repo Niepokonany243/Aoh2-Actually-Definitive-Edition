@@ -205,3 +205,18 @@ Rules R13.69-R13.71. One-step route guard added after autoplay exposed `IndexOut
 
 Root cause: `manageBudget` computed research from the leftover after military upkeep and ideology minimums, so solvent civs collapsed to ~0% research (rich `civ73`: gold +2.18M, upkeep 23.9%, research 0%). Rule R13.72 replaces that with a persistent dynamic stance (10% default; China-like large / Switzerland-like small wealthy states get 30% science-culture chance; catch-up, happiness, austerity and deep-debt rules) and rebalances discretionary goods/investments to fund it. War research cap <=5% (R13.51) unchanged. Bench baseline recaptured per R13.10 after a host-side wall-polling shift (sim phases improved, wall-only overhead rose ~180 ms).
 
+## Session 20 (PC): hover NPE, peace disband churn, summed-relation mobilisation
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| Unit suites x4 + AI selftest (20 checks + 4 source) + alliance | pass | ALL PASS + MATCH 20/20 + MATCH 8/8 | 4 test scripts + `verify_ai_fixes.py`/`verify_alliance_call.py --no-build` | 0 | MATCH |
+| Hover description NPE | no exception on multi-line hover | MATCH: width=317, lines=20, 0 exceptions | `verify_ai_fixes.py --no-build` (`hover_text_desc_no_glyph_npe`) | 0 | MATCH |
+| Summed-relation mobilisation | majority+friendly offset <Total; -100=Total(4); -50=Full(3) | MATCH: majorityOffset=2 sum=-30; sum100=-100=>4; sum50=-50=>3 | `verify_ai_fixes.py --no-build` (`neighborhood_threat_mobilization`) | 0 | MATCH |
+| Save/load (save #50) | exact | MATCH | `verify_gui_flows.py --mode saveload --save-id 50 --no-build` | 0 | MATCH |
+| Save #50 autoplay 30 turns | no exceptions, genuine disbands only | 0 exceptions, 0 `[EXCEPTION]`; 794 forced-disband lines (median large), `unitsBefore` now shows real deltas | `verify_gui_flows.py --mode autoplay --save-id 50 --turns 30 --no-build` | 0 | MATCH |
+| Save #51 autoplay 30 turns | churn reduced, 0 exc | 0 exceptions, 267 disbands (median 3474, only 14 <100 units), `mobilizedCivs=50`, `totalMobilizationCivs=7` | `verify_gui_flows.py --mode autoplay --save-id 51 --turns 30 --no-build` | 0 | MATCH |
+| Bench gate (PC, 5 turns) | MATCH | MATCH, wall p50 601 ms, ratio 0.79, sim p50 113 ms | `bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --no-build` | 0 | MATCH |
+
+Rules R13.73-R13.75. Root causes: libGDX 1.14 empty `glyphRunPool` from per-hover `new GlyphLayout()`; base-vs-actual upkeep mismatch between peace recruitment and forced disband; majority-count mobilisation replaced by summed neighbour relations.
+

@@ -4,7 +4,6 @@ package age.of.civilizations2.jakowski.lukasz.MenuE_HoverP;
 import age.of.civilizations2.jakowski.lukasz.CFG;
 import age.of.civilizations2.jakowski.lukasz.MenuE_HoverP.ME_Hover_2Type;
 import age.of.civilizations2.jakowski.lukasz.Renderer;
-import com.badlogic.gdx.graphics.g2d.GlyphLayout;
 import com.badlogic.gdx.graphics.Color;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import java.util.ArrayList;
@@ -74,10 +73,12 @@ implements ME_Hover_2Type {
         }
         this.iLineSize = this.sLines.size();
         for (i = 0; i < this.iLineSize; ++i) {
-            GlyphLayout glyphLayout = new GlyphLayout();
-            glyphLayout.setText(CFG.fontMain.get(fontID), this.sLines.get(i));
-            if (!(glyphLayout.width > (float)this.iTextWidth)) continue;
-            this.iTextWidth = (int)glyphLayout.width;
+            // libGDX 1.14's glyphRunPool returns null when empty, so a fresh
+            // GlyphLayout can throw NPE in setText on hover. Reuse the shared
+            // GlyphLayout_Game (synchronized, null-safe) like the rest of the UI.
+            Renderer.glyphLayout.setText(CFG.fontMain.get(fontID), this.sLines.get(i));
+            if (!(Renderer.glyphLayout.width > (float)this.iTextWidth)) continue;
+            this.iTextWidth = (int)Renderer.glyphLayout.width;
         }
     }
 

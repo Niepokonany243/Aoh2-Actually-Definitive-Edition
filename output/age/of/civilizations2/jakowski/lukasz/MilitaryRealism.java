@@ -134,13 +134,21 @@ public class MilitaryRealism {
         return threatLevel;
     }
 
+    private static float lastNeighborRelationSum = 0.0f;
+
+    /** Summed relations from all independent neighbouring countries (latest evaluation). */
+    public static float getNeighborRelationSum(int civID) {
+        getNeighborhoodThreatLevel(civID);
+        return lastNeighborRelationSum;
+    }
+
     /**
-     * Strategic posture from the surrounding neighbourhood, not just this civ's
-     * own wars: bordering countries' relations, aggression traits, recorded
-     * war-aggression and relative military/economic power. Island nations fall
-     * back to their cached in-range neighbours. Being surrounded by mostly
-     * negative neighbours escalates to TotalMobilization (4) even before war.
-     * Allocation-free per call via generation-stamped scratch arrays.
+     * Strategic posture from the SUM of relations across all independent
+     * neighbouring countries (positive neighbours offset hostile ones), not a
+     * majority count: sum <= -100 => TotalMobilization (4), <= -50 =>
+     * FullMobilization (3); power and aggression traits drive the lower tiers.
+     * Island nations fall back to cached in-range neighbours. Allocation-free
+     * per call via generation-stamped scratch arrays.
      */
     public static int getNeighborhoodThreatLevel(int civID) {
         if (civID <= 0 || civID >= CFG.core.getCivsSize()) return 0;
@@ -175,11 +183,12 @@ public class MilitaryRealism {
                 if (nNeighbours >= 8) break;
             }
         }
-        if (nNeighbours == 0) return 0;
+        if (nNeighbours == 0) {
+            lastNeighborRelationSum = 0.0f;
+            return 0;
+        }
         double ownStrength = Math.max(1.0, (double)civ.iBudget + (double)civ.getNumberOfUnits());
-        int negativeCount = 0;
-        int hostileCount = 0;
-        int atWarCount = 0;
+        float relationSum = 0.0f;
         double threat = 0.0;
         for (int i = 0; i < nNeighbours; ++i) {
             int nbID = neighbourList[i];
@@ -188,25 +197,23 @@ public class MilitaryRealism {
             if (nb.getPuppetOfCiv() == civID || civ.getPuppetOfCiv() == nbID) continue;
             boolean atWar = CFG.core.getCivsAtWar(civID, nbID);
             float rel = civ.getRelationD(nbID);
+            // Sum relations from ALL independent neighbours: friendly neighbours
+            // offset hostile ones, so a majority of enemies is not enough by itself.
+            relationSum += atWar ? Math.min(rel, -100.0f) : rel;
             boolean negative = atWar || rel < 0.0f;
-            boolean hostile = atWar || rel < -20.0f;
-            if (negative) negativeCount++;
-            if (hostile) hostileCount++;
-            if (atWar) atWarCount++;
             if (!negative) continue;
+            boolean hostile = atWar || rel < -20.0f;
             double ratio = Math.min(4.0, ((double)nb.iBudget + (double)nb.getNumberOfUnits()) / ownStrength);
             float traitAggr = nb.civGD.civPers == null ? 0.5f : Math.max(0.0f, Math.min(1.0f, nb.civGD.civPers.AI_CIV_AGGRESSION));
             float behaviourAggr = Math.min(1.0f, Math.max(0.0f, nb.civGD.civAggressionLevel) / 5.0f);
             threat += (atWar ? 2.0 : hostile ? 1.2 : 0.4) * (0.5 + traitAggr + behaviourAggr) * ratio;
         }
-        float negativeFrac = (float)negativeCount / (float)nNeighbours;
-        float hostileFrac = (float)hostileCount / (float)nNeighbours;
-        float score = 1.8f * negativeFrac + 1.0f * hostileFrac + 0.25f * (float)Math.min(3.0, threat) + (atWarCount > 0 ? 0.75f : 0.0f);
-        int level = score >= 3.2f ? 4 : score >= 2.3f ? 3 : score >= 1.5f ? 2 : score >= 0.8f ? 1 : 0;
-        // Most neighbours hostile/negative => total mobilisation even at peace.
-        if (nNeighbours >= 2 && negativeFrac >= 0.6f) level = Math.max(level, 4);
-        else if (nNeighbours == 1 && (atWarCount > 0 || hostileCount > 0) && threat >= 0.8) level = Math.max(level, 3);
-        return Math.max(0, Math.min(4, level));
+        lastNeighborRelationSum = relationSum;
+        if (relationSum <= GameValues.gvMilitaryRealism.MOBILIZATION_TOTAL_RELATION_SUM) return 4;
+        if (relationSum <= GameValues.gvMilitaryRealism.MOBILIZATION_FULL_RELATION_SUM) return 3;
+        if (relationSum <= -25.0f || threat >= 1.2) return 2;
+        if (relationSum <= -10.0f || threat >= 0.5) return 1;
+        return 0;
     }
 
     public static int getRecruitCost(int provinceID, int civID, boolean instantly) {

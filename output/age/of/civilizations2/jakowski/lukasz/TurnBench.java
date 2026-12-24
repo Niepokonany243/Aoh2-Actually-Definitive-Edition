@@ -1,5 +1,6 @@
 package age.of.civilizations2.jakowski.lukasz;
 
+import age.of.civilizations2.jakowski.lukasz.MenuE_HoverP.ME_Hover_2Type_TextDesc;
 import age.of.civilizations2.jakowski.lukasz.Menus.Info.Menu_InGame_ProvInfo;
 import age.of.civilizations2.jakowski.lukasz.Menus.NewGame.Menu_CreateNewGame;
 import age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle;
@@ -1742,13 +1743,14 @@ public final class TurnBench {
                     Province prov = CFG.core.getProv(c.getProvID(p));
                     for (int k = 0; k < prov.getNeighProvincesSize() && n < nb.length; k++) {
                         int id = CFG.core.getProv(prov.getNeighProvinces(k)).getCivId();
-                        if (id <= 0 || id == i || CFG.core.getCiv(id).getNumOfProvs() <= 0) continue;
+                        if (id <= 0 || id == i || CFG.core.getCiv(id).getNumOfProvs() <= 0
+                                || CFG.core.getCiv(id).getPuppetOfCiv() != id || CFG.core.getCiv(id).getAlliance() > 0) continue;
                         boolean seen = false;
                         for (int q = 0; q < n; q++) if (nb[q] == id) seen = true;
                         if (!seen) nb[n++] = id;
                     }
                 }
-                if (n >= 2) {
+                if (n >= 3) {
                     mobCiv = i;
                     mobN = n;
                     System.arraycopy(nb, 0, mobNeighbours, 0, n);
@@ -1762,18 +1764,43 @@ public final class TurnBench {
                 int calm = MilitaryRealism.getNeighborhoodThreatLevel(mobCiv);
                 int hostileNeeded = (int)Math.ceil(mobN * 0.6f);
                 for (int i = 0; i < hostileNeeded; i++) {
-                    CFG.core.setCivRelationOfCivB(mobCiv, mobNeighbours[i], -60.0f);
-                    CFG.core.setCivRelationOfCivB(mobNeighbours[i], mobCiv, -60.0f);
+                    CFG.core.setCivRelationOfCivB(mobCiv, mobNeighbours[i], -45.0f);
+                    CFG.core.setCivRelationOfCivB(mobNeighbours[i], mobCiv, -45.0f);
                 }
-                int surrounded = MilitaryRealism.getNeighborhoodThreatLevel(mobCiv);
+                int majorityOffset = MilitaryRealism.getNeighborhoodThreatLevel(mobCiv);
+                float majoritySum = MilitaryRealism.getNeighborRelationSum(mobCiv);
+                // Exact summed-relation thresholds: -100 => Total(4), -50 => Full(3).
+                int base100 = -100 / mobN;
+                int rem100 = -100 - base100 * mobN;
+                for (int i = 0; i < mobN; i++) {
+                    float v = base100 + (i == 0 ? rem100 : 0);
+                    CFG.core.setCivRelationOfCivB(mobCiv, mobNeighbours[i], v);
+                    CFG.core.setCivRelationOfCivB(mobNeighbours[i], mobCiv, v);
+                }
+                int atMinus100 = MilitaryRealism.getNeighborhoodThreatLevel(mobCiv);
+                float sum100 = MilitaryRealism.getNeighborRelationSum(mobCiv);
+                int base50 = -50 / mobN;
+                int rem50 = -50 - base50 * mobN;
+                for (int i = 0; i < mobN; i++) {
+                    float v = base50 + (i == 0 ? rem50 : 0);
+                    CFG.core.setCivRelationOfCivB(mobCiv, mobNeighbours[i], v);
+                    CFG.core.setCivRelationOfCivB(mobNeighbours[i], mobCiv, v);
+                }
+                int atMinus50 = MilitaryRealism.getNeighborhoodThreatLevel(mobCiv);
+                float sum50 = MilitaryRealism.getNeighborRelationSum(mobCiv);
                 int mobTarget = MilitaryRealism.getTargetMobilization(mobCiv);
-                threatOk = calm <= 1 && surrounded == 4 && mobTarget == 4;
-                threatActual = "neighbours=" + mobN + " calm=" + calm + " surrounded=" + surrounded + " target=" + mobTarget;
+                threatOk = calm == 0 && majorityOffset < 4 && majoritySum > -100.0f && atMinus100 == 4
+                        && Math.abs(sum100 + 100.0f) < 0.01f && atMinus50 == 3
+                        && Math.abs(sum50 + 50.0f) < 0.01f && mobTarget == 3;
+                threatActual = "neighbours=" + mobN + " calm=" + calm
+                        + " majorityOffset=" + majorityOffset + " sum=" + majoritySum
+                        + " atMinus100=" + atMinus100 + " sum100=" + sum100
+                        + " atMinus50=" + atMinus50 + " sum50=" + sum50 + " target=" + mobTarget;
             }
             total++;
             if (!threatOk) failed++;
             recordCheck("neighborhood_threat_mobilization", threatOk,
-                    "friendly neighbourhood <=Alert(1), majority negative neighbours => TotalMobilization(4)",
+                    "summed neighbour relations: majority with friendly offset <Total(4), -100=Total(4), -50=Full(3)",
                     threatActual);
 
             // O) Dynamic peace research stance: 10% default, persistent culture, debt=0.
@@ -1814,6 +1841,24 @@ public final class TurnBench {
             recordCheck("dynamic_peace_research_policy", researchPolicyOk,
                     "solvent peace >=10% stable stance, science culture >=30%, deep debt=0%",
                     researchPolicyActual);
+
+            // P) Hover description text uses shared null-safe GlyphLayout_Game.
+            boolean hoverOk = false;
+            String hoverActual = "exception";
+            try {
+                StringBuilder longDesc = new StringBuilder();
+                for (int i = 0; i < 40; ++i) longDesc.append("PrepareForWarDesc ");
+                ME_Hover_2Type_TextDesc hoverDesc = new ME_Hover_2Type_TextDesc(longDesc.toString());
+                hoverOk = hoverDesc.getWidth() > 0 && hoverDesc.iLineSize > 0;
+                hoverActual = "width=" + hoverDesc.getWidth() + " lines=" + hoverDesc.iLineSize;
+            } catch (Throwable t) {
+                hoverActual = "exception " + t;
+            }
+            total++;
+            if (!hoverOk) failed++;
+            recordCheck("hover_text_desc_no_glyph_npe", hoverOk,
+                    "multi-line hover description renders without libGDX glyphRunPool NPE",
+                    hoverActual);
 
             String done = "{\"ev\":\"done\",\"selftest\":\"ai_fixes\",\"passed\":" + (total - failed) + ",\"failed\":" + failed + "}";
             CFG.LOG("BENCHJSON", done);

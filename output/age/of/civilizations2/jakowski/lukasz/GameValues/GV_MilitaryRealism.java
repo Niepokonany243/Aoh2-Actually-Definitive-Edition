@@ -7,6 +7,9 @@ public class GV_MilitaryRealism {
     public float[] MOBILIZATION_ATTACK_BONUS = {0.0f, -2.0f, -6.0f, -12.0f, -20.0f, -35.0f, 5.0f, 12.0f, 22.0f};
     public float[] MOBILIZATION_DEFENSE_BONUS = {0.0f, -1.0f, -4.0f, -8.0f, -15.0f, -25.0f, 4.0f, 10.0f, 18.0f};
     public int DEMOBILIZATION_TURNS = 10;
+    /** Sum of neighbour relations triggering TotalMobilization (4) / FullMobilization (3). */
+    public float MOBILIZATION_TOTAL_RELATION_SUM = -100.0f;
+    public float MOBILIZATION_FULL_RELATION_SUM = -50.0f;
     public float LOW_ECONOMY_RECRUIT_COST_REDUCTION_MAX = 0.55f;
     public float HIGH_ECONOMY_RECRUIT_COST_INCREASE = 0.15f;
     public float HIGH_ECONOMY_RECRUIT_COST_INCREASE_MAX = 0.4f;
