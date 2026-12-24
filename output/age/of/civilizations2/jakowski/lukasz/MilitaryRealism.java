@@ -14,6 +14,9 @@ public class MilitaryRealism {
     private static float[] civCacheEcoPerPop = new float[0];
     private static float[] civCacheRecruitCostFactor = new float[0];
     private static float[] civCacheUpkeepFactor = new float[0];
+    private static int[] neighbourMark = new int[0];
+    private static int[] neighbourList = new int[0];
+    private static int neighbourGeneration = 0;
 
     public static boolean isEnabled() {
         return CFG.settingsGD != null && CFG.settingsGD.BAT_PLUS;
@@ -109,7 +112,7 @@ public class MilitaryRealism {
         return GameValues.gvMilitaryRealism.MOBILIZATION_NAME[level];
     }
 
-    private static int getTargetMobilization(int civID) {
+    public static int getTargetMobilization(int civID) {
         Civilization civ = CFG.core.getCiv(civID);
         int capital = civ.getCapitalProvID();
         if (capital >= 0 && CFG.core.getProv(capital).getCivId() != civID) return 5;
@@ -119,14 +122,91 @@ public class MilitaryRealism {
         if (civ.civGD.mobilizationManualLevel > 0) return civ.civGD.mobilizationManualLevel - 1;
         if (civ.civGD.sandboxMilitarise) return 4;
         if (civ.civGD.civPlans.isPreparingForTheWar()) return 4;
+        int threatLevel = getNeighborhoodThreatLevel(civID);
         if (civ.isAtWarC()) {
             // Trait-driven posture: a peaceful nation keeps a partial mobilisation
             // while at war, an aggressive one escalates towards total mobilisation
             // (Switzerland vs Russia). AI_CIV_AGGRESSION is per-civ and saved.
-            float aggression = Math.max(0.0f, Math.min(1.0f, civ.civGD.civPers.AI_CIV_AGGRESSION));
-            return Math.min(4, 1 + Math.round(aggression * 4.0f));
+            float aggression = civ.civGD.civPers == null ? 0.5f
+                    : Math.max(0.0f, Math.min(1.0f, civ.civGD.civPers.AI_CIV_AGGRESSION));
+            return Math.max(Math.min(4, 1 + Math.round(aggression * 4.0f)), threatLevel);
         }
-        return 0;
+        return threatLevel;
+    }
+
+    /**
+     * Strategic posture from the surrounding neighbourhood, not just this civ's
+     * own wars: bordering countries' relations, aggression traits, recorded
+     * war-aggression and relative military/economic power. Island nations fall
+     * back to their cached in-range neighbours. Being surrounded by mostly
+     * negative neighbours escalates to TotalMobilization (4) even before war.
+     * Allocation-free per call via generation-stamped scratch arrays.
+     */
+    public static int getNeighborhoodThreatLevel(int civID) {
+        if (civID <= 0 || civID >= CFG.core.getCivsSize()) return 0;
+        Civilization civ = CFG.core.getCiv(civID);
+        if (civ.getNumOfProvs() <= 0) return 0;
+        int civsSize = CFG.core.getCivsSize();
+        if (neighbourMark.length < civsSize) {
+            neighbourMark = new int[civsSize];
+            neighbourList = new int[civsSize];
+        }
+        int gen = ++neighbourGeneration;
+        if (gen == Integer.MAX_VALUE) {
+            Arrays.fill(neighbourMark, 0);
+            neighbourGeneration = gen = 1;
+        }
+        int nNeighbours = 0;
+        for (int p = 0; p < civ.getNumOfProvs(); ++p) {
+            Province prov = CFG.core.getProv(civ.getProvID(p));
+            for (int k = 0; k < prov.getNeighProvincesSize(); ++k) {
+                int nbID = CFG.core.getProv(prov.getNeighProvinces(k)).getCivId();
+                if (nbID <= 0 || nbID == civID || neighbourMark[nbID] == gen) continue;
+                neighbourMark[nbID] = gen;
+                neighbourList[nNeighbours++] = nbID;
+            }
+        }
+        if (nNeighbours == 0) {
+            for (int k = 0; k < civ.civsInRange.size(); ++k) {
+                int nbID = civ.civsInRange.get(k).iCivID;
+                if (nbID <= 0 || nbID == civID || neighbourMark[nbID] == gen) continue;
+                neighbourMark[nbID] = gen;
+                neighbourList[nNeighbours++] = nbID;
+                if (nNeighbours >= 8) break;
+            }
+        }
+        if (nNeighbours == 0) return 0;
+        double ownStrength = Math.max(1.0, (double)civ.iBudget + (double)civ.getNumberOfUnits());
+        int negativeCount = 0;
+        int hostileCount = 0;
+        int atWarCount = 0;
+        double threat = 0.0;
+        for (int i = 0; i < nNeighbours; ++i) {
+            int nbID = neighbourList[i];
+            Civilization nb = CFG.core.getCiv(nbID);
+            if (nb.getNumOfProvs() <= 0 || nb.getAlliance() > 0 && nb.getAlliance() == civ.getAlliance()) continue;
+            if (nb.getPuppetOfCiv() == civID || civ.getPuppetOfCiv() == nbID) continue;
+            boolean atWar = CFG.core.getCivsAtWar(civID, nbID);
+            float rel = civ.getRelationD(nbID);
+            boolean negative = atWar || rel < 0.0f;
+            boolean hostile = atWar || rel < -20.0f;
+            if (negative) negativeCount++;
+            if (hostile) hostileCount++;
+            if (atWar) atWarCount++;
+            if (!negative) continue;
+            double ratio = Math.min(4.0, ((double)nb.iBudget + (double)nb.getNumberOfUnits()) / ownStrength);
+            float traitAggr = nb.civGD.civPers == null ? 0.5f : Math.max(0.0f, Math.min(1.0f, nb.civGD.civPers.AI_CIV_AGGRESSION));
+            float behaviourAggr = Math.min(1.0f, Math.max(0.0f, nb.civGD.civAggressionLevel) / 5.0f);
+            threat += (atWar ? 2.0 : hostile ? 1.2 : 0.4) * (0.5 + traitAggr + behaviourAggr) * ratio;
+        }
+        float negativeFrac = (float)negativeCount / (float)nNeighbours;
+        float hostileFrac = (float)hostileCount / (float)nNeighbours;
+        float score = 1.8f * negativeFrac + 1.0f * hostileFrac + 0.25f * (float)Math.min(3.0, threat) + (atWarCount > 0 ? 0.75f : 0.0f);
+        int level = score >= 3.2f ? 4 : score >= 2.3f ? 3 : score >= 1.5f ? 2 : score >= 0.8f ? 1 : 0;
+        // Most neighbours hostile/negative => total mobilisation even at peace.
+        if (nNeighbours >= 2 && negativeFrac >= 0.6f) level = Math.max(level, 4);
+        else if (nNeighbours == 1 && (atWarCount > 0 || hostileCount > 0) && threat >= 0.8) level = Math.max(level, 3);
+        return Math.max(0, Math.min(4, level));
     }
 
     public static int getRecruitCost(int provinceID, int civID, boolean instantly) {

@@ -79,28 +79,23 @@ implements Serializable {
         ArrayList<Integer> was = new ArrayList<Integer>();
         was.add(fromProvinceID);
         CFG.core.getProv((int)fromProvinceID).wasInProv = true;
+        // buildPath/bfsFindPath ignores inPath and rebuilds the route from
+        // parent pointers; allocating one path list per neighbor was dead work.
         ArrayList<Integer> in = new ArrayList<Integer>();
-        ArrayList<List<Integer>> inPath = new ArrayList<List<Integer>>();
         for (i = 0; i < CFG.core.getProv(fromProvinceID).getNeighProvincesSize(); ++i) {
             if (!RegroupArmy.canBeUsedInPath(nCivID, CFG.core.getProv(fromProvinceID).getNeighProvinces(i), RegroupArmy.isFriendlyProvince(nCivID, toProvinceID), toProvinceID)) continue;
             in.add(CFG.core.getProv(CFG.core.getProv(fromProvinceID).getNeighProvinces(i)).getProvID());
-            tP = new ArrayList<Integer>();
-            tP.add(CFG.core.getProv(CFG.core.getProv(fromProvinceID).getNeighProvinces(i)).getProvID());
-            inPath.add(tP);
             was.add(CFG.core.getProv(CFG.core.getProv(fromProvinceID).getNeighProvinces(i)).getProvID());
             CFG.core.getProv((int)CFG.core.getProv((int)CFG.core.getProv((int)fromProvinceID).getNeighProvinces((int)i)).getProvID()).wasInProv = true;
         }
         if (!CFG.core.getProv(fromProvinceID).getSeaProv() && CFG.core.getProv(fromProvinceID).getLvlOfPort() > 0) {
             for (i = 0; i < CFG.core.getProv(fromProvinceID).getNeighSeaProvincesSize(); ++i) {
                 in.add(CFG.core.getProv(CFG.core.getProv(fromProvinceID).getNeighSeaProvinces(i)).getProvID());
-                tP = new ArrayList();
-                tP.add(CFG.core.getProv(CFG.core.getProv(fromProvinceID).getNeighSeaProvinces(i)).getProvID());
-                inPath.add(tP);
                 was.add(CFG.core.getProv(CFG.core.getProv(fromProvinceID).getNeighSeaProvinces(i)).getProvID());
                 CFG.core.getProv((int)CFG.core.getProv((int)CFG.core.getProv((int)fromProvinceID).getNeighSeaProvinces((int)i)).getProvID()).wasInProv = true;
             }
         }
-        this.buildPath(nCivID, was, in, inPath, fromProvinceID, toProvinceID);
+        this.buildPath(nCivID, was, in, java.util.Collections.<List<Integer>>emptyList(), fromProvinceID, toProvinceID);
         return true;
     }
 

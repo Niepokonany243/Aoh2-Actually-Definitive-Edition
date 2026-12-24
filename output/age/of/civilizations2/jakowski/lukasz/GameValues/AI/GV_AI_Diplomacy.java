@@ -74,6 +74,9 @@ public class GV_AI_Diplomacy {
     public int UNION_MIN_LEAGUE = -10;
     public int UNION_SECOND_UNION_MAX_PROVINCES = Integer.MAX_VALUE;
     public int UNION_MAX_NUM_OF_UNIONS = Integer.MAX_VALUE;
+    /** AI-only membership caps: AI builds alliances/unions of up to 8 members. */
+    public int AI_ALLIANCE_MAX_MEMBERS = 8;
+    public int AI_UNION_MAX_ALLIANCE_MEMBERS = 8;
     public int UNION_ALLY_MIN_RELATION = 49;
     public float UNION_ALLY_NUM_OF_PROVINCES_MODIFIER = 1.0f;
     public int UNION_MIN_RELATION = 60;

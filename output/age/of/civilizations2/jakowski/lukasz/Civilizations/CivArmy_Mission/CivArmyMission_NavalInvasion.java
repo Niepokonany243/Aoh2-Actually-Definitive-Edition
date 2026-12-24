@@ -64,7 +64,9 @@ extends CivArmyMission {
                 if (available <= 0L) continue;
                 RegroupArmy route = new RegroupArmy(nCivID, src, this.iProvinceID);
                 if (route.getRouteSize() <= 0) continue;
-                if (CFG.gameAction.moveArmyAction(src, route.getRoute(0), available, nCivID, true, false)) {
+                if (route.getRouteSize() == 1) {
+                    if (CFG.gameAction.moveArmyAction(src, this.iProvinceID, available, nCivID, true, false)) moved += available;
+                } else if (CFG.gameAction.moveArmyAction(src, route.getRoute(0), available, nCivID, true, false)) {
                     route.setFromProvinceID(route.getRoute(0));
                     route.removeRoute(0);
                     route.setNumOfUnits(available);

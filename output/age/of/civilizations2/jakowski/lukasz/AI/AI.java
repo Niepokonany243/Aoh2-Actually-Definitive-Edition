@@ -700,16 +700,9 @@ public class AI {
             int a;
             currProvinces.clear();
             ++nIteration_Distance;
-            for (a = recentlyAdded.size() - 1; a >= 0; --a) {
-                boolean wasntAdded = true;
-                for (int j = currProvinces.size() - 1; j >= 0; --j) {
-                    if (currProvinces.get(j) != recentlyAdded.get(a)) continue;
-                    wasntAdded = false;
-                    break;
-                }
-                if (!wasntAdded) continue;
-                currProvinces.add((Integer)recentlyAdded.get(a));
-            }
+            // Entries in recentlyAdded are already marked wasInProv=true, so
+            // the frontier is duplicate-free; the old O(F^2) contains-scan was dead.
+            currProvinces.addAll(recentlyAdded);
             recentlyAdded.clear();
             for (a = currProvinces.size() - 1; a >= 0; --a) {
                 for (int i = 0; i < CFG.core.getProv((Integer)currProvinces.get(a)).getNeighProvincesSize(); ++i) {
@@ -749,16 +742,9 @@ public class AI {
             int a;
             currProvinces.clear();
             ++nIteration_Distance;
-            for (a = recentlyAdded.size() - 1; a >= 0; --a) {
-                boolean wasntAdded = true;
-                for (int j = currProvinces.size() - 1; j >= 0; --j) {
-                    if (currProvinces.get(j) != recentlyAdded.get(a)) continue;
-                    wasntAdded = false;
-                    break;
-                }
-                if (!wasntAdded) continue;
-                currProvinces.add((Integer)recentlyAdded.get(a));
-            }
+            // Entries in recentlyAdded are already marked wasInProv=true, so
+            // the frontier is duplicate-free; the old O(F^2) contains-scan was dead.
+            currProvinces.addAll(recentlyAdded);
             recentlyAdded.clear();
             for (a = currProvinces.size() - 1; a >= 0; --a) {
                 for (int i = 0; i < CFG.core.getProv((Integer)currProvinces.get(a)).getNeighProvincesSize(); ++i) {
@@ -799,16 +785,9 @@ public class AI {
             int a;
             currProvinces.clear();
             ++nIteration_Distance;
-            for (a = recentlyAdded.size() - 1; a >= 0; --a) {
-                boolean wasntAdded = true;
-                for (int j = currProvinces.size() - 1; j >= 0; --j) {
-                    if (currProvinces.get(j) != recentlyAdded.get(a)) continue;
-                    wasntAdded = false;
-                    break;
-                }
-                if (!wasntAdded) continue;
-                currProvinces.add((Integer)recentlyAdded.get(a));
-            }
+            // Entries in recentlyAdded are already marked wasInProv=true, so
+            // the frontier is duplicate-free; the old O(F^2) contains-scan was dead.
+            currProvinces.addAll(recentlyAdded);
             recentlyAdded.clear();
             for (a = currProvinces.size() - 1; a >= 0; --a) {
                 for (int i = 0; i < CFG.core.getProv((Integer)currProvinces.get(a)).getNeighProvincesSize(); ++i) {
@@ -854,16 +833,9 @@ public class AI {
             int a;
             currProvinces.clear();
             ++nIteration_Distance;
-            for (a = recentlyAdded.size() - 1; a >= 0; --a) {
-                boolean wasntAdded = true;
-                for (int j = currProvinces.size() - 1; j >= 0; --j) {
-                    if (currProvinces.get(j) != recentlyAdded.get(a)) continue;
-                    wasntAdded = false;
-                    break;
-                }
-                if (!wasntAdded) continue;
-                currProvinces.add((Integer)recentlyAdded.get(a));
-            }
+            // Entries in recentlyAdded are already marked wasInProv=true, so
+            // the frontier is duplicate-free; the old O(F^2) contains-scan was dead.
+            currProvinces.addAll(recentlyAdded);
             recentlyAdded.clear();
             for (a = currProvinces.size() - 1; a >= 0; --a) {
                 for (int i = 0; i < CFG.core.getProv((Integer)currProvinces.get(a)).getNeighProvincesSize(); ++i) {
@@ -898,16 +870,7 @@ public class AI {
             int a;
             currProvinces.clear();
             ++nIteration_Distance;
-            for (a = recentlyAdded.size - 1; a >= 0; --a) {
-                boolean wasntAdded = true;
-                for (int j = currProvinces.size - 1; j >= 0; --j) {
-                    if (currProvinces.get(j) != recentlyAdded.get(a)) continue;
-                    wasntAdded = false;
-                    break;
-                }
-                if (!wasntAdded) continue;
-                currProvinces.add(recentlyAdded.get(a));
-            }
+            currProvinces.addAll(recentlyAdded);
             recentlyAdded.clear();
             for (a = currProvinces.size - 1; a >= 0; --a) {
                 Province currProv = CFG.core.getProv(currProvinces.get(a));
@@ -1239,16 +1202,9 @@ public class AI {
             int a;
             currProvinces.clear();
             ++nIteration_Distance;
-            for (a = recentlyAdded.size() - 1; a >= 0; --a) {
-                boolean wasntAdded = true;
-                for (int j = currProvinces.size() - 1; j >= 0; --j) {
-                    if (currProvinces.get(j) != recentlyAdded.get(a)) continue;
-                    wasntAdded = false;
-                    break;
-                }
-                if (!wasntAdded) continue;
-                currProvinces.add((Integer)recentlyAdded.get(a));
-            }
+            // Entries in recentlyAdded are already marked wasInProv=true, so
+            // the frontier is duplicate-free; the old O(F^2) contains-scan was dead.
+            currProvinces.addAll(recentlyAdded);
             recentlyAdded.clear();
             for (a = currProvinces.size() - 1; a >= 0; --a) {
                 for (int i = 0; i < CFG.core.getProv((Integer)currProvinces.get(a)).getNeighProvincesSize(); ++i) {

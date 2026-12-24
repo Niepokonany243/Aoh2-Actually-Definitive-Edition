@@ -3,6 +3,7 @@ package age.of.civilizations2.jakowski.lukasz;
 import age.of.civilizations2.jakowski.lukasz.Menus.Info.Menu_InGame_ProvInfo;
 import age.of.civilizations2.jakowski.lukasz.Menus.NewGame.Menu_CreateNewGame;
 import age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle;
+import age.of.civilizations2.jakowski.lukasz.GameValues.GameValues;
 import age.of.civilizations2.jakowski.lukasz.Civilizations.CivArmy_Mission.CivArmyMission_Type;
 import age.of.civilizations2.jakowski.lukasz.Messages.Message;
 import age.of.civilizations2.jakowski.lukasz.Messages.MessageType;
@@ -327,6 +328,7 @@ public final class TurnBench {
                     + ",\"playerTech\":" + CFG.core.getCiv(playerCiv).getTechLevelINT()
                     + ",\"playerResearch\":" + Math.round(CFG.core.getCiv(playerCiv).getResearchProgressT() * 100.0f) / 100.0f
                     + ",\"playerMobilization\":" + MilitaryRealism.getMobilizationLevel(playerCiv)
+                    + "," + mobilizationDiagnosticsJson()
                     + ",\"techSum\":" + safeTechSum()
                     + ",\"researchSpendSum\":" + Math.round(safeResearchSpendingSum() * 100.0f) / 100.0f
                     + "," + warDiagnosticsJson(playerCiv) + "}");
@@ -659,6 +661,28 @@ public final class TurnBench {
     }
 
     /** Long-game war diagnostics: dead participants and wars that can never be fought by land. */
+    private static String mobilizationDiagnosticsJson() {
+        int mobilized = 0;
+        int totalMobilized = 0;
+        int maxLevel = 0;
+        int threatEscalated = 0;
+        int maxAllianceSize = 0;
+        for (int i = CFG.core.getNextAliveCiv(1); i >= 0; i = CFG.core.getNextAliveCiv(i + 1)) {
+            int level = MilitaryRealism.getMobilizationLevel(i);
+            if (level > 0) mobilized++;
+            if (level == 4) totalMobilized++;
+            if (level > maxLevel) maxLevel = level;
+            if (MilitaryRealism.getNeighborhoodThreatLevel(i) > 0) threatEscalated++;
+            int aid = CFG.core.getCiv(i).getAlliance();
+            if (aid > 0 && aid < CFG.core.getAlliancesSize()) {
+                maxAllianceSize = Math.max(maxAllianceSize, CFG.core.getAlliance(aid).getCivilizationsSize());
+            }
+        }
+        return "\"mobilizedCivs\":" + mobilized + ",\"totalMobilizationCivs\":" + totalMobilized
+                + ",\"maxMobilization\":" + maxLevel + ",\"threatEscalatedCivs\":" + threatEscalated
+                + ",\"maxAllianceSize\":" + maxAllianceSize;
+    }
+
     private static String warDiagnosticsJson(int playerCiv) {
         try {
             int nCivs = CFG.core.getCivsSize();
@@ -1539,6 +1563,143 @@ public final class TurnBench {
             recordCheck("war_dead_civ_cleaned", deadWarOk,
                     "dead civ removed from every war, war no longer queryable",
                     deadWarActual);
+
+            // M) AI alliance/union membership limit raised from 2 to 8.
+            boolean allianceCapOk = GameValues.gvAiDiplomacy.AI_ALLIANCE_MAX_MEMBERS == 8
+                    && GameValues.gvAiDiplomacy.AI_UNION_MAX_ALLIANCE_MEMBERS == 8;
+            if (CFG.core.getAlliancesSize() == 0) CFG.core.addAlliance("BENCH_DUMMY");
+            CFG.core.addAlliance("BENCH_AI8");
+            int al8 = CFG.core.getAlliancesSize() - 1;
+            int[] alCivs = new int[8];
+            int alN = 0;
+            for (int i = 1; i < CFG.core.getCivsSize() && alN < 8; i++) {
+                Civilization c = CFG.core.getCiv(i);
+                if (c.getNumOfProvs() <= 0 || c.getIsPlayer() || c.getPuppetOfCiv() != i) continue;
+                prepareIndependent(i);
+                alCivs[alN++] = i;
+                CFG.core.getAlliance(al8).addCivilization(i);
+                c.setAlliance(al8);
+            }
+            boolean growAt8WhenFull = AIPlaystyle.aiAllianceCanGrow(al8);
+            allianceCapOk &= alN == 8 && !growAt8WhenFull;
+            boolean prevUnions = CFG.AI_UNIONS_ENABLED;
+            boolean prevDiffRelig = GameValues.gvAiDiplomacy.ENABLE_AI_UNIONS_DIFFERENT_RELIGION;
+            CFG.AI_UNIONS_ENABLED = true;
+            GameValues.gvAiDiplomacy.ENABLE_AI_UNIONS_DIFFERENT_RELIGION = true;
+            for (int i = 0; i < alN; i++) {
+                for (int j = i + 1; j < alN; j++) {
+                    CFG.core.setCivRelationOfCivB(alCivs[i], alCivs[j], 80.0f);
+                    CFG.core.setCivRelationOfCivB(alCivs[j], alCivs[i], 80.0f);
+                }
+                CFG.core.getCiv(alCivs[i]).getCivDiploGD().messageBox.clearMessages();
+            }
+            CFG.oAI.getAIStyle(CFG.core.getCiv(alCivs[0]).getAIStyleID()).diplomacyActions_Union(alCivs[0]);
+            int unionAt8 = 0;
+            for (int i = 0; i < alN; i++) unionAt8 += CFG.core.getCiv(alCivs[i]).getCivDiploGD().messageBox.getMessagesSize();
+            // 3-member alliance (<=8): union proposals fan out to ALL other members.
+            CFG.core.addAlliance("BENCH_AI3");
+            int al3 = CFG.core.getAlliancesSize() - 1;
+            int[] al3Civs = {alCivs[0], alCivs[1], alCivs[2]};
+            for (int i = 0; i < al3Civs.length; i++) {
+                CFG.core.getAlliance(al8).removeCivilization(al3Civs[i]);
+                CFG.core.getAlliance(al3).addCivilization(al3Civs[i]);
+                CFG.core.getCiv(al3Civs[i]).setAlliance(al3);
+                CFG.core.getCiv(al3Civs[i]).getCivDiploGD().messageBox.clearMessages();
+            }
+            for (int i = 0; i < al3Civs.length; i++) {
+                for (int j = i + 1; j < al3Civs.length; j++) {
+                    CFG.core.setCivRelationOfCivB(al3Civs[i], al3Civs[j], 80.0f);
+                    CFG.core.setCivRelationOfCivB(al3Civs[j], al3Civs[i], 80.0f);
+                }
+            }
+            CFG.oAI.getAIStyle(CFG.core.getCiv(alCivs[0]).getAIStyleID()).diplomacyActions_Union(al3Civs[0]);
+            int unionAt3 = 0;
+            for (int i = 0; i < al3Civs.length; i++) unionAt3 += CFG.core.getCiv(al3Civs[i]).getCivDiploGD().messageBox.getMessagesSize();
+            boolean growAt3WhenSmall = AIPlaystyle.aiAllianceCanGrow(al3);
+            // 9 members: AI alliance/union growth must stop at 8.
+            int extra = 0;
+            for (int i = 1; i < CFG.core.getCivsSize() && CFG.core.getAlliance(al3).getCivilizationsSize() < 9; i++) {
+                if (CFG.core.getCiv(i).getNumOfProvs() <= 0 || CFG.core.getCiv(i).getIsPlayer()
+                        || CFG.core.getCiv(i).getPuppetOfCiv() != i || CFG.core.getCiv(i).getAlliance() > 0) continue;
+                prepareIndependent(i);
+                CFG.core.getAlliance(al3).addCivilization(i);
+                CFG.core.getCiv(i).setAlliance(al3);
+                CFG.core.setCivRelationOfCivB(al3Civs[0], i, 80.0f);
+                CFG.core.setCivRelationOfCivB(i, al3Civs[0], 80.0f);
+                extra++;
+            }
+            boolean growAt9WhenFull = AIPlaystyle.aiAllianceCanGrow(al3);
+            CFG.core.getCiv(al3Civs[0]).getCivDiploGD().messageBox.clearMessages();
+            CFG.core.getCiv(al3Civs[1]).getCivDiploGD().messageBox.clearMessages();
+            CFG.oAI.getAIStyle(CFG.core.getCiv(alCivs[0]).getAIStyleID()).diplomacyActions_Union(al3Civs[0]);
+            int unionAt9 = CFG.core.getCiv(al3Civs[0]).getCivDiploGD().messageBox.getMessagesSize()
+                    + CFG.core.getCiv(al3Civs[1]).getCivDiploGD().messageBox.getMessagesSize();
+            CFG.AI_UNIONS_ENABLED = prevUnions;
+            GameValues.gvAiDiplomacy.ENABLE_AI_UNIONS_DIFFERENT_RELIGION = prevDiffRelig;
+            allianceCapOk &= growAt3WhenSmall
+                    && CFG.core.getAlliance(al3).getCivilizationsSize() == 9
+                    && !growAt9WhenFull && unionAt9 == 0
+                    && unionAt8 >= 2 && unionAt3 >= 2;
+            total++;
+            if (!allianceCapOk) failed++;
+            recordCheck("ai_alliance_union_limit_8", allianceCapOk,
+                    "AI cap=8; >=2 union proposals at 3 and 8 members, 0 at 9 members",
+                    "cap=" + GameValues.gvAiDiplomacy.AI_ALLIANCE_MAX_MEMBERS
+                            + " growAt8WhenFull=" + growAt8WhenFull
+                            + " growAt3WhenSmall=" + growAt3WhenSmall
+                            + " growAt9WhenFull=" + growAt9WhenFull
+                            + " al8=" + al8 + " size8=" + CFG.core.getAlliance(al8).getCivilizationsSize()
+                            + " al3=" + al3 + " size9=" + CFG.core.getAlliance(al3).getCivilizationsSize()
+                            + " unionAt3=" + unionAt3 + " unionAt8=" + unionAt8 + " unionAt9=" + unionAt9);
+
+            // N) Mobilisation posture reflects surrounding neighbours, not only own wars.
+            boolean threatOk = false;
+            String threatActual = "need_neighbours";
+            int mobCiv = -1;
+            int[] mobNeighbours = new int[16];
+            int mobN = 0;
+            for (int i = 1; i < CFG.core.getCivsSize() && mobCiv < 0; i++) {
+                Civilization c = CFG.core.getCiv(i);
+                if (c.getNumOfProvs() <= 0 || c.getIsPlayer() || c.getPuppetOfCiv() != i || c.isAtWarC()) continue;
+                int[] nb = new int[16];
+                int n = 0;
+                for (int p = 0; p < c.getNumOfProvs() && n < nb.length; p++) {
+                    Province prov = CFG.core.getProv(c.getProvID(p));
+                    for (int k = 0; k < prov.getNeighProvincesSize() && n < nb.length; k++) {
+                        int id = CFG.core.getProv(prov.getNeighProvinces(k)).getCivId();
+                        if (id <= 0 || id == i || CFG.core.getCiv(id).getNumOfProvs() <= 0) continue;
+                        boolean seen = false;
+                        for (int q = 0; q < n; q++) if (nb[q] == id) seen = true;
+                        if (!seen) nb[n++] = id;
+                    }
+                }
+                if (n >= 2) {
+                    mobCiv = i;
+                    mobN = n;
+                    System.arraycopy(nb, 0, mobNeighbours, 0, n);
+                }
+            }
+            if (mobCiv > 0) {
+                for (int i = 0; i < mobN; i++) {
+                    CFG.core.setCivRelationOfCivB(mobCiv, mobNeighbours[i], 80.0f);
+                    CFG.core.setCivRelationOfCivB(mobNeighbours[i], mobCiv, 80.0f);
+                }
+                int calm = MilitaryRealism.getNeighborhoodThreatLevel(mobCiv);
+                int hostileNeeded = (int)Math.ceil(mobN * 0.6f);
+                for (int i = 0; i < hostileNeeded; i++) {
+                    CFG.core.setCivRelationOfCivB(mobCiv, mobNeighbours[i], -60.0f);
+                    CFG.core.setCivRelationOfCivB(mobNeighbours[i], mobCiv, -60.0f);
+                }
+                int surrounded = MilitaryRealism.getNeighborhoodThreatLevel(mobCiv);
+                int mobTarget = MilitaryRealism.getTargetMobilization(mobCiv);
+                threatOk = calm <= 1 && surrounded == 4 && mobTarget == 4;
+                threatActual = "neighbours=" + mobN + " calm=" + calm + " surrounded=" + surrounded + " target=" + mobTarget;
+            }
+            total++;
+            if (!threatOk) failed++;
+            recordCheck("neighborhood_threat_mobilization", threatOk,
+                    "friendly neighbourhood <=Alert(1), majority negative neighbours => TotalMobilization(4)",
+                    threatActual);
 
             String done = "{\"ev\":\"done\",\"selftest\":\"ai_fixes\",\"passed\":" + (total - failed) + ",\"failed\":" + failed + "}";
             CFG.LOG("BENCHJSON", done);

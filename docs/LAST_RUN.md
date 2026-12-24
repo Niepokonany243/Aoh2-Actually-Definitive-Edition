@@ -178,3 +178,17 @@ Root causes fixed: serialVersionUID mismatch on `CivArmyMission_NavalInvasion` (
 
 Rule R13.68: invasion sizing uses `GameAction.canWinNavalBattle`, summons all reachable armies while insufficient, and retries failed landings instead of ending the invasion.
 
+## Session 18 (PC): AI alliance/union cap 8, neighbourhood-threat mobilisation, AI smartness + hot-path batch
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| Unit suites x4 + AI selftest (18 checks + 4 source) + alliance | pass | ALL PASS + MATCH 18/18 + MATCH 8/8 | 4 test scripts + `verify_ai_fixes.py`/`verify_alliance_call.py --no-build` | 0 | MATCH |
+| AI alliance/union limit 8 | 3 & 8 members propose unions, 9 blocked | MATCH: unionAt3=2, unionAt8=7, unionAt9=0, growAt8WhenFull=false, growAt9WhenFull=false | `verify_ai_fixes.py --no-build` (`ai_alliance_union_limit_8`) | 0 | MATCH |
+| Neighbourhood mobilisation | calm <=1, majority negative = 4 | MATCH: neighbours=3, calm=0, surrounded=4, target=4 | `verify_ai_fixes.py --no-build` (`neighborhood_threat_mobilization`) | 0 | MATCH |
+| Save/load (save #50) | exact | MATCH: 1016 civs, 13892 provs, gold 142728744 | `verify_gui_flows.py --mode saveload --save-id 50 --no-build` | 0 | MATCH |
+| Bench gate (PC, 5 turns) | MATCH | MATCH, wall p50 564 ms, ratio 1.10 | `bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --no-build` | 0 | MATCH |
+| Save #51 autoplay 120 turns | smarter/active, 0 exceptions | MATCH: 0 exceptions, mobilizedCivs=48, totalMobilizationCivs=14, threatEscalatedCivs=43, maxAllianceSize=5, dead/ghost wars 0, no `[EXCEPTION]` in game.log | `verify_gui_flows.py --mode autoplay --save-id 51 --turns 120 --no-build` | 0 | MATCH |
+
+Rules R13.69-R13.71. One-step route guard added after autoplay exposed `IndexOutOfBoundsException` in `moveAtWar_StageSeaOnlyInvasion` when staging became more frequent; fixed in both staging and naval summon paths and locked with `source_one_step_staging_guard`.
+

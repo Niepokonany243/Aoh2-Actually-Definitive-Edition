@@ -47,6 +47,8 @@ EXPECTED_CHECKS = [
     ("ai_army_spend_cap", 1),
     ("relation_cache_parity", 1),
     ("war_dead_civ_cleaned", 1),
+    ("ai_alliance_union_limit_8", 1),
+    ("neighborhood_threat_mobilization", 1),
 ]
 EXPECTED_TOTAL = sum(n for _, n in EXPECTED_CHECKS)
 
@@ -109,6 +111,17 @@ def source_checks(root=ROOT):
                  "expected": "no auto-peace generator/response; turn start resets selection",
                  "reality": "noAutoPeace=%s turnReset=%s" % (no_auto_peace, turn_reset),
                  "verdict": "MATCH" if auto_ok else "FAIL"})
+
+    # One-step regroup routes must not be passed to addRegroupArmy after
+    # removeRoute(0) (getRoute(0) would throw IndexOutOfBoundsException).
+    naval = root / "output/age/of/civilizations2/jakowski/lukasz/Civilizations/CivArmy_Mission/CivArmyMission_NavalInvasion.java"
+    naval_text = naval.read_text(encoding="utf-8", errors="replace")
+    staging_guard = "route.getRouteSize() == 1" in ai_text and "route.getRouteSize() == 1" in naval_text
+    rows.append({"check": "source_one_step_staging_guard",
+                 "expected": "both staging/summon paths guard 1-step routes before addRegroupArmy",
+                 "reality": "aiGuard=%s navalGuard=%s" % ("route.getRouteSize() == 1" in ai_text,
+                                                           "route.getRouteSize() == 1" in naval_text),
+                 "verdict": "MATCH" if staging_guard else "FAIL"})
     return rows
 
 
