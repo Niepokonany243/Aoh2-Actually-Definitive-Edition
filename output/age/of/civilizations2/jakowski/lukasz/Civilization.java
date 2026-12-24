@@ -2257,32 +2257,42 @@ public class Civilization {
     // The map stays the source of truth (save compatibility); the cache is rebuilt
     // lazily and updated by setRelationD.
     private transient volatile float[] relationFast;
-    private transient boolean[] relationFastHas;
+    private transient volatile boolean[] relationFastHas;
 
     private final void ensureRelationFast(int i) {
         float[] fast = this.relationFast;
-        if (fast != null && i >= 0 && i < fast.length) {
+        boolean[] has = this.relationFastHas;
+        if (fast != null && has != null && fast.length == has.length && i >= 0 && i < fast.length) {
             return;
         }
-        int size = Math.max(i + 1, 64);
-        try {
-            if (CFG.core != null) size = Math.max(size, CFG.core.getCivsSize());
-        } catch (Throwable ignore) {}
-        float[] nf = new float[size];
-        boolean[] nh = new boolean[size];
-        try {
-            if (this.civGD.relation != null) {
-                for (Map.Entry<Integer, Float> e : this.civGD.relation.entrySet()) {
-                    if (e.getKey() == null || e.getValue() == null) continue;
-                    int k = e.getKey();
-                    if (k < 0 || k >= size) continue;
-                    nf[k] = e.getValue().floatValue();
-                    nh[k] = true;
-                }
+        synchronized (this) {
+            fast = this.relationFast;
+            has = this.relationFastHas;
+            if (fast != null && has != null && fast.length == has.length && i >= 0 && i < fast.length) {
+                return;
             }
-        } catch (Throwable ignore) {}
-        this.relationFastHas = nh;
-        this.relationFast = nf;
+            int size = Math.max(i + 1, 64);
+            try {
+                if (CFG.core != null) size = Math.max(size, CFG.core.getCivsSize());
+            } catch (Throwable ignore) {}
+            float[] nf = new float[size];
+            boolean[] nh = new boolean[size];
+            try {
+                if (this.civGD.relation != null) {
+                    for (Map.Entry<Integer, Float> e : this.civGD.relation.entrySet()) {
+                        if (e.getKey() == null || e.getValue() == null) continue;
+                        int k = e.getKey();
+                        if (k < 0 || k >= size) continue;
+                        nf[k] = e.getValue().floatValue();
+                        nh[k] = true;
+                    }
+                }
+            } catch (Throwable ignore) {}
+            // Publish has before fast; volatile writes order the pair for
+            // parallel turn workers, preventing IOOBE on a stale shorter array.
+            this.relationFastHas = nh;
+            this.relationFast = nf;
+        }
     }
 
     public final float getRelationD(int i) {
@@ -2911,7 +2921,7 @@ public class Civilization {
             this.civGD.relation.put(relationKey(iID), Float.valueOf(nOpinion));
         float[] fast = this.relationFast;
         boolean[] has = this.relationFastHas;
-        if (fast != null && has != null && iID >= 0 && iID < fast.length) {
+        if (fast != null && has != null && iID >= 0 && iID < fast.length && iID < has.length) {
             fast[iID] = nOpinion;
             has[iID] = true;
         }
@@ -2929,7 +2939,7 @@ public class Civilization {
             this.civGD.relation.put(relationKey(iID), Float.valueOf(GameValues.gvDiplomacy.RELATION_AT_WAR));
         float[] fast = this.relationFast;
         boolean[] has = this.relationFastHas;
-        if (fast != null && has != null && iID >= 0 && iID < fast.length) {
+        if (fast != null && has != null && iID >= 0 && iID < fast.length && iID < has.length) {
             fast[iID] = GameValues.gvDiplomacy.RELATION_AT_WAR;
             has[iID] = true;
         }

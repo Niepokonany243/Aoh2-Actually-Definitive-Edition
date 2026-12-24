@@ -89,10 +89,17 @@ public class AI {
         this.buildNukes();
         try {
             for (int i = 1 + GameCalendar.TURNID % REBUILD_PERSONALITYX; i < CFG.core.getCivsSize(); i += REBUILD_PERSONALITYX) {
-                if (CFG.core.getCiv(i).getIsPlayer() || CFG.oR.nextInt(100) <= GameValues.gvAiCivPersonality.REBUILD_AI_PERSONALITY_CHANCE) continue;
-                CFG.core.getCiv(i).buildCivPersonality();
-                if (CFG.core.getCiv(i).getCivId() == CFG.core.getCiv(i).getPuppetOfCiv() || !CFG.core.getCiv(CFG.core.getCiv(i).getPuppetOfCiv()).getIsPlayer()) continue;
-                Menu_InGame_Tribute.updateVassalsSpendings(i);
+                try {
+                    Civilization civ = CFG.core.getCiv(i);
+                    if (civ.getIsPlayer() || CFG.oR.nextInt(100) <= GameValues.gvAiCivPersonality.REBUILD_AI_PERSONALITY_CHANCE) continue;
+                    civ.buildCivPersonality();
+                    int overlord = civ.getPuppetOfCiv();
+                    if (overlord <= 0 || overlord >= CFG.core.getCivsSize() || civ.getCivId() == overlord
+                            || !CFG.core.getCiv(overlord).getIsPlayer()) continue;
+                    Menu_InGame_Tribute.updateVassalsSpendings(i);
+                } catch (Exception ex) {
+                    CFG.exceptionStack("buildCivPersonality civ=" + i, ex);
+                }
             }
         }
         catch (Exception ex) {

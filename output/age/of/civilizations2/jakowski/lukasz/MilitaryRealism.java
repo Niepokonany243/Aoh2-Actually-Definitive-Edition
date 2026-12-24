@@ -177,7 +177,7 @@ public class MilitaryRealism {
         if (nNeighbours == 0) {
             for (int k = 0; k < civ.civsInRange.size(); ++k) {
                 int nbID = civ.civsInRange.get(k).iCivID;
-                if (nbID <= 0 || nbID == civID || neighbourMark[nbID] == gen) continue;
+                if (nbID <= 0 || nbID >= neighbourMark.length || nbID == civID || neighbourMark[nbID] == gen) continue;
                 neighbourMark[nbID] = gen;
                 neighbourList[nNeighbours++] = nbID;
                 if (nNeighbours >= 8) break;

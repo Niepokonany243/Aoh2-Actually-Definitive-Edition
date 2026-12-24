@@ -54,7 +54,13 @@ public class HistoryManager {
     public static final void buildHistoryDates() {
         int i;
         HistoryManager.clearHistoryDates();
-        for (i = 1; i < GameCalendar.TURNID; ++i) {
+        // lHistory keeps only the last HISTORY_LIMIT entries; index 0 corresponds
+        // to turn TURNID - lHistory.size() + 1, not turn 1. Building dates from
+        // turn 1 mislabelled every history event after turn 200 and allocated
+        // O(TURNID) strings on every menu open.
+        int historySize = CFG.timelapseManager.timelapseStatsHistory.lHistory.size();
+        int startTurn = Math.max(1, GameCalendar.TURNID - Math.max(1, historySize) + 1);
+        for (i = startTurn; i < GameCalendar.TURNID; ++i) {
             lHistoryDates.add(GameCalendar.getDate_ByTurnID(i));
         }
         lHistoryDates.add(GameCalendar.getCurrDate());

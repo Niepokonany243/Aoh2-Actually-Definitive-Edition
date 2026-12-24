@@ -2655,6 +2655,7 @@ public class AIPlaystyle {
                     float f2 = 1.0f;
                     ArrayList<AI_ProvinceInfo> arrayList = new ArrayList<AI_ProvinceInfo>();
                     for (n2 = CFG.core.getCiv((int)n).lFrontLines.size() - 1; n2 >= 0; --n2) {
+                        if (CFG.core.getCiv((int)n).lFrontLines.get(n2).lProvinces.isEmpty()) continue;
                         try {
                             int n5;
                             if (CFG.core.getProv(CFG.core.getCiv((int)n).lFrontLines.get((int)n2).lProvinces.get(0)).getCivRegionID() != CFG.core.getProv(aI_RegoupArmyData.iProvinceID).getCivRegionID() && (!CFG.settingsGD.AI_GROUP_UNITS || Distance.getDistanceFromAToB_PercOfMax(aI_RegoupArmyData.iProvinceID, n5 = CFG.core.getCiv((int)n).lFrontLines.get((int)n2).lProvinces.get(0).intValue()) > 0.15f || ((RegroupArmy)(serializable = new RegroupArmy_AtPeace(n, aI_RegoupArmyData.iProvinceID, n5))).getRouteSize() <= 0 || ((RegroupArmy)serializable).getRouteSize() > 4)) continue;
@@ -4466,25 +4467,24 @@ public class AIPlaystyle {
                     int n7 = 1;
                     float f2 = 1.0f;
                     ArrayList<AI_ProvinceInfo> arrayList = new ArrayList<AI_ProvinceInfo>();
-                    for (n4 = CFG.core.getCiv((int)CFG.core.getProv((int)aI_RegoupArmyData.iProvinceID).getCivId()).lFrontLines.size() - 1; n4 >= 0; --n4) {
+                    // Match n's war preparations against n's own front lines,
+                    // not the foreign province owner's front lines.
+                    java.util.List<AI_Frontline> fronts = CFG.core.getCiv(n).lFrontLines;
+                    for (n4 = fronts.size() - 1; n4 >= 0; --n4) {
+                        AI_Frontline front = fronts.get(n4);
+                        if (front.lProvinces.isEmpty()) continue;
                         for (n3 = 0; n3 < CFG.core.getCiv((int)n).civGD.civPlans.iWarPrepsSize; ++n3) {
-                            if (CFG.core.getCiv((int)CFG.core.getProv((int)aI_RegoupArmyData.iProvinceID).getCivId()).lFrontLines.get((int)n4).iWithCivID != CFG.core.getCiv((int)n).civGD.civPlans.warPreps.get((int)n3).onCivID) continue;
-                            try {
-                                if (CFG.core.getProv(CFG.core.getCiv((int)CFG.core.getProv((int)aI_RegoupArmyData.iProvinceID).getCivId()).lFrontLines.get((int)n4).lProvinces.get(0)).getCivRegionID() != CFG.core.getProv(aI_RegoupArmyData.iProvinceID).getCivRegionID()) continue;
-                                for (n6 = CFG.core.getCiv((int)CFG.core.getProv((int)aI_RegoupArmyData.iProvinceID).getCivId()).lFrontLines.get((int)n4).lProvinces.size() - 1; n6 >= 0; --n6) {
-                                    n5 = 0;
-                                    for (n2 = arrayList.size() - 1; n2 >= 0; --n2) {
-                                        if (((AI_ProvinceInfo)arrayList.get((int)n2)).iProvinceID != CFG.core.getCiv((int)CFG.core.getProv((int)aI_RegoupArmyData.iProvinceID).getCivId()).lFrontLines.get((int)n4).lProvinces.get(n6)) continue;
-                                        n5 = 1;
-                                        break;
-                                    }
-                                    if (n5 != 0) continue;
-                                    arrayList.add(new AI_ProvinceInfo(CFG.core.getCiv((int)CFG.core.getProv((int)aI_RegoupArmyData.iProvinceID).getCivId()).lFrontLines.get((int)n4).lProvinces.get(n6), 1, 1));
+                            if (front.iWithCivID != CFG.core.getCiv((int)n).civGD.civPlans.warPreps.get((int)n3).onCivID) continue;
+                            if (CFG.core.getProv(front.lProvinces.get(0)).getCivRegionID() != CFG.core.getProv(aI_RegoupArmyData.iProvinceID).getCivRegionID()) continue;
+                            for (n6 = front.lProvinces.size() - 1; n6 >= 0; --n6) {
+                                n5 = 0;
+                                for (n2 = arrayList.size() - 1; n2 >= 0; --n2) {
+                                    if (((AI_ProvinceInfo)arrayList.get((int)n2)).iProvinceID != front.lProvinces.get(n6)) continue;
+                                    n5 = 1;
+                                    break;
                                 }
-                                continue;
-                            }
-                            catch (IndexOutOfBoundsException indexOutOfBoundsException) {
-                                
+                                if (n5 != 0) continue;
+                                arrayList.add(new AI_ProvinceInfo(front.lProvinces.get(n6), 1, 1));
                             }
                         }
                     }
@@ -4631,6 +4631,7 @@ public class AIPlaystyle {
                     float f2 = 1.0f;
                     ArrayList<AI_ProvinceInfo> arrayList = new ArrayList<AI_ProvinceInfo>();
                     for (n2 = CFG.core.getCiv((int)CFG.core.getProv((int)aI_RegoupArmyData.iProvinceID).getCivId()).lFrontLines.size() - 1; n2 >= 0; --n2) {
+                        if (CFG.core.getCiv((int)CFG.core.getProv((int)aI_RegoupArmyData.iProvinceID).getCivId()).lFrontLines.get(n2).lProvinces.isEmpty()) continue;
                         if (!CFG.core.getCivsAtWar(n, CFG.core.getCiv((int)CFG.core.getProv((int)aI_RegoupArmyData.iProvinceID).getCivId()).lFrontLines.get((int)n2).iWithCivID)) continue;
                         try {
                             int n4;

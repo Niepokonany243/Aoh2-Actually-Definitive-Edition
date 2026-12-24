@@ -127,8 +127,10 @@ public class NewTurn {
             long perfNow = System.currentTimeMillis(); if (perfNow - perfMark > 50) { CFG.LOG("PERF", "[doAction] updateCivs_Money: " + (perfNow - perfMark) + "ms"); } TurnBench.mark("NewTurn.updateCivs_Money", perfNow - perfMark); perfMark = perfNow;
 
             int[] playerCivToIdx = new int[CFG.core.getCivsSize()];
+            java.util.Arrays.fill(playerCivToIdx, -1);
             for (int pIdx = 0; pIdx < CFG.core.getPlayersSize(); ++pIdx) {
-                playerCivToIdx[CFG.core.getPlayer(pIdx).getCivId()] = pIdx;
+                int pc = CFG.core.getPlayer(pIdx).getCivId();
+                if (pc > 0 && pc < playerCivToIdx.length) playerCivToIdx[pc] = pIdx;
             }
 
             for (int civIndex = CFG.core.getAliveCivCount() > 0 ? CFG.core.getNextAliveCiv(1) : -1; civIndex >= 0; civIndex = CFG.core.getNextAliveCiv(civIndex + 1)) {
@@ -155,11 +157,13 @@ public class NewTurn {
 
                     if (!CFG.SPECTATOR_MODE) {
                         int pIdx = playerCivToIdx[civIndex];
-                        if (pIdx > 0) {
+                        if (pIdx >= 0) {
                             CFG.core.getPlayer(pIdx).statsCiv.setTurns(CFG.core.getPlayer(pIdx).statsCiv.getTurns() + 1);
                         }
                     }
-                } catch (Exception ex) {}
+                } catch (Exception ex) {
+                    CFG.exceptionStack("NewTurn civLoop civ=" + civIndex, ex);
+                }
             }
             long perfNow2 = System.currentTimeMillis(); if (perfNow2 - perfMark > 50) { CFG.LOG("PERF", "[doAction] civLoop: " + (perfNow2 - perfMark) + "ms"); } TurnBench.mark("NewTurn.civLoop", perfNow2 - perfMark); perfMark = perfNow2;
 

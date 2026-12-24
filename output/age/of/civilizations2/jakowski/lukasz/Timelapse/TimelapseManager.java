@@ -391,8 +391,8 @@ public class TimelapseManager {
             if (this.timelapseStatsGD.lPlayers_Stability.size() > GameValues.gvTimelapse.GRAPH_DATA_LIMIT_PLAYER_DATA) {
                 this.timelapseStatsGD.lPlayers_Stability.remove(0);
             }
-            if (this.timelapseStatsGD.lPlayers_Expenses.size() > GameValues.gvTimelapse.GRAPH_DATA_LIMIT_PLAYER_DATA) {
-                this.timelapseStatsGD.lPlayers_Expenses.remove(0);
+            if (this.timelapseStatsGD.lPlayers_Treasury.size() > GameValues.gvTimelapse.GRAPH_DATA_LIMIT_PLAYER_DATA) {
+                this.timelapseStatsGD.lPlayers_Treasury.remove(0);
             }
             if (this.timelapseStatsGD.lPlayers_Balance.size() > GameValues.gvTimelapse.GRAPH_DATA_LIMIT_PLAYER_DATA) {
                 this.timelapseStatsGD.lPlayers_Balance.remove(0);

@@ -1074,8 +1074,6 @@ public class GameManager {
         if (CFG.core.getCiv(byCivID).getDiploPoints() < GameValues.gvRebelsSupport.COST_SUPPORT_REBELS_DIPLOMACY_POINTS) {
             return false;
         }
-        CFG.core.getCiv(byCivID).setDiploPoints(CFG.core.getCiv(byCivID).getDiploPoints() - GameValues.gvRebelsSupport.COST_SUPPORT_REBELS_DIPLOMACY_POINTS);
-        CFG.core.getCiv(byCivID).setGold(CFG.core.getCiv(byCivID).getGold() - (long)nMoney);
         ArrayList<Integer> supportedProvinces = new ArrayList<Integer>();
         ArrayList<Long> supportedPopulation = new ArrayList<Long>();
         ArrayList<Integer> supportCostPerTurn = new ArrayList<Integer>();
@@ -1087,13 +1085,14 @@ public class GameManager {
             supportCostPerTurn.add((int)((float)GameManager.assimilateCost(CFG.core.getCiv(iOnCivID).getProvID(i), 1) * GameValues.gvRebelsSupport.SUPPORT_REBELS_ASSIMILATE_COST_MODIFIER));
             supportedPopulationTotal += CFG.core.getProv(CFG.core.getCiv(iOnCivID).getProvID(i)).getPop().getPopulationOfCivID(supportCivID) + 1L;
         }
-        try {
-            if (CFG.core.getCiv(iOnCivID).getIsPlayer()) {
-                CFG.core.getCiv((int)iOnCivID).getCivDiploGD().messageBox.addMessage(new Message_RebelsSupported(supportCivID, (Integer)supportedProvinces.get(0)));
-            }
-        }
-        catch (Exception i) {
-            
+        // Validate before charging: cores/population can vanish between menu
+        // build and confirm, which previously deducted gold/diplo points and
+        // then swallowed IOOBE while reporting success.
+        if (supportedProvinces.isEmpty()) return false;
+        CFG.core.getCiv(byCivID).setDiploPoints(CFG.core.getCiv(byCivID).getDiploPoints() - GameValues.gvRebelsSupport.COST_SUPPORT_REBELS_DIPLOMACY_POINTS);
+        CFG.core.getCiv(byCivID).setGold(CFG.core.getCiv(byCivID).getGold() - (long)nMoney);
+        if (CFG.core.getCiv(iOnCivID).getIsPlayer()) {
+            CFG.core.getCiv((int)iOnCivID).getCivDiploGD().messageBox.addMessage(new Message_RebelsSupported(supportCivID, (Integer)supportedProvinces.get(0)));
         }
         while (!supportedProvinces.isEmpty() && nMoney > 0) {
             int numOfTunrs;

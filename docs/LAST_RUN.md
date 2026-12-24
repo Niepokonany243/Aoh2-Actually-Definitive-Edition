@@ -247,3 +247,15 @@ Rule R13.76: `CFG.glyphLay`/`PNM` glyph-pool safety, defensive-pact response, fr
 
 Rules R13.77-R13.79. Four-agent swarm (diplomacy realism, mobilisation tiers, bug hunt, per-turn perf) drove the design; distance is explicitly NOT penalised (Germany-Italy-Japan precedent), shared enemies are the primary alliance driver, and relations have asymmetric inertia.
 
+## Session 23 (PC): 12 live bug fixes from swarm bug hunt
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| Unit suites x4 + AI selftest (22 + 4 source) + alliance | pass | ALL PASS + MATCH 22/22 + MATCH 8/8 | 4 test scripts + `verify_ai_fixes.py`/`verify_alliance_call.py --no-build` | 0 | MATCH |
+| Save/load (save #50) | exact | MATCH | `verify_gui_flows.py --mode saveload --save-id 50 --no-build` | 0 | MATCH |
+| Autoplay save #50 (30 turns) | 0 exceptions | MATCH: exc=0, 0 `[EXCEPTION]`/NPE/IOOBE, `maxMobilization=8`, `maxAllianceSize=5` | `verify_gui_flows.py --mode autoplay --save-id 50 --turns 30 --no-build` | 0 | MATCH |
+| Bench gate (PC, 5 turns) | MATCH | MATCH, wall p50 676 ms, ratio 0.89, sim p50 117 ms | `bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --no-build` | 0 | MATCH |
+
+Rule R13.80: treasury graph cap, aligned history dates, glyph scratch, player turn-stat off-by-one, per-civ exception isolation, relation cache race, rebel-support charge ordering, GL active-region hang, front-line civ mismatch, cached ID bounds. Deferred: battle unit double-subtraction and player message expiry (documented, needs separate A/B/UX decision).
+

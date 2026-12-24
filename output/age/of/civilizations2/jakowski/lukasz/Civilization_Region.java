@@ -20,7 +20,7 @@ public class Civilization_Region {
     private static final ThreadLocal<GlyphLayout> GLYPH_SCRATCH = new ThreadLocal<GlyphLayout>() {
         @Override
         protected GlyphLayout initialValue() {
-            return new GlyphLayout();
+            return new age.of.civilizations2.jakowski.lukasz.Z_Other.GlyphLayout_Game();
         }
     };
     private static final ThreadLocal<OneCharSequence> ONE_CHAR = new ThreadLocal<OneCharSequence>() {

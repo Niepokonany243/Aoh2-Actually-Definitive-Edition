@@ -3635,8 +3635,16 @@ public class Core {
     public final void disableDrawCivilizationRegions_Active() {
         block3: {
             try {
-                while (this.lActive_CivRegion.size() > 0) {
-                    this.disableDrawCivilizationRegions(this.lActive_CivRegion.get(0).getCivID());
+                int guard = 0;
+                while (this.lActive_CivRegion.size() > 0 && ++guard <= 4096) {
+                    int regionCivID = this.lActive_CivRegion.get(0).getCivID();
+                    if (regionCivID <= 0) {
+                        // disableDrawCivilizationRegions returns early for <=0,
+                        // which otherwise spun this loop forever on the GL thread.
+                        this.lActive_CivRegion.remove(0);
+                        continue;
+                    }
+                    this.disableDrawCivilizationRegions(regionCivID);
                 }
             }
             catch (StackOverflowError e) {
@@ -10829,6 +10837,7 @@ lbl94:
                         break;
                     }
                     if (declareCivID < 0) {
+                        if (tempPossibleCivs.isEmpty()) break block40;
                         declareCivID = (Integer)tempPossibleCivs.get(0);
                     }
                     int nPop = 0;
