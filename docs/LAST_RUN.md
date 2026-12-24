@@ -166,3 +166,15 @@ Rules R13.62-R13.64.
 
 Root causes fixed: serialVersionUID mismatch on `CivArmyMission_NavalInvasion` (freeze), missing `buildAI_Data()` after load (`seaAccess=0`), and duplicate source-port army commitment across all island missions. Rules R13.65-R13.67.
 
+## Session 17 (PC): battle-synced naval invasions, Philippines + Papua conquered
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| Save/load (save #50) | exact | MATCH: 1016 civs, 13892 provs, gold 142728744 | `verify_gui_flows.py --mode saveload --save-id 50 --no-build` | 0 | MATCH |
+| Unit suites + selftest + alliance | pass | ALL PASS + MATCH + MATCH 8/8 | 4 test scripts + `verify_ai_fixes.py`/`verify_alliance_call.py --no-build` | 0 | MATCH |
+| Bench gate (PC, 5 turns) | MATCH | MATCH, p50 594 ms, ratio 1.16 | `bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --no-build` | 0 | MATCH |
+| Japan vs Philippines + Papua (save #51, 120 turns) | both conquered | MATCH: both gone from war pairs; sea-only pairs 24 -> 7; Japan 396 -> 447+ provinces, 0 exceptions | `verify_gui_flows.py --mode autoplay --save-id 51 --turns 120 --no-build` | 0 | MATCH |
+
+Rule R13.68: invasion sizing uses `GameAction.canWinNavalBattle`, summons all reachable armies while insufficient, and retries failed landings instead of ending the invasion.
+

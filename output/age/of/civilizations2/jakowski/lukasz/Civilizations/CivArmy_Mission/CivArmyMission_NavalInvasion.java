@@ -47,6 +47,37 @@ extends CivArmyMission {
         return true;
     }
 
+    /** Pull every reachable unreserved inland army toward this invasion port. */
+    private final long summonArmiesForNavalInvasion(int nCivID) {
+        long moved = 0L;
+        try {
+            age.of.civilizations2.jakowski.lukasz.Civilization civ = CFG.core.getCiv(nCivID);
+            if (civ.getMovemPoints() < CFG.ideologiesMgr.getIdeologyID((int)civ.getIdeology()).COST_OF_MOVE) return 0L;
+            List<AI_NeighProvinces> list = CFG.oAI.getAllNeighboringProvincesInRange_Regroup_ForNavalInvasion(
+                    this.iProvinceID, nCivID, Math.max(24, this.iObsolete),
+                    new ArrayList<AI_NeighProvinces>(), new ArrayList<Integer>());
+            for (int i = 0; i < list.size(); ++i) {
+                int src = list.get(i).iProvinceID;
+                if (src == this.iProvinceID) continue;
+                long available = CFG.core.getProv(src).getArmyCivID1(nCivID)
+                        - civ.civGD.civPlans.haveMission_Army(src);
+                if (available <= 0L) continue;
+                RegroupArmy route = new RegroupArmy(nCivID, src, this.iProvinceID);
+                if (route.getRouteSize() <= 0) continue;
+                if (CFG.gameAction.moveArmyAction(src, route.getRoute(0), available, nCivID, true, false)) {
+                    route.setFromProvinceID(route.getRoute(0));
+                    route.removeRoute(0);
+                    route.setNumOfUnits(available);
+                    civ.addRegroupArmy(route);
+                    moved += available;
+                }
+            }
+        } catch (Throwable t) {
+            CFG.exceptionStack("summonArmiesForNavalInvasion civ=" + nCivID, t);
+        }
+        return moved;
+    }
+
     @Override
     public boolean action(int nCivID) {
         if (GameValues.gvAiWar.USE_NEW_NAVAL_INVASION) {
@@ -95,66 +126,27 @@ extends CivArmyMission {
                     long tArmyToRecruit_PRE = stagedArmy > 0L
                             ? Math.min(stagedArmy, CFG.core.getProv(this.iProvinceID).getArmyCivID1(nCivID))
                             : CFG.core.getProv(this.iProvinceID).getArmyCivID1(nCivID);
-                    int enemyArmy = 0;
-                    if (CFG.core.getCivsAtWar(nCivID, CFG.core.getProv(this.toProvinceID).getCivId())) {
-                        for (int i = 0; i < CFG.core.getCiv(CFG.core.getProv(this.toProvinceID).getCivId()).getCivRegion(CFG.core.getProv(this.toProvinceID).getCivRegionID()).getProvincesSize(); enemyArmy += CFG.core.getProvinceArmy(CFG.core.getCiv(CFG.core.getProv(this.toProvinceID).getCivId()).getCivRegion(CFG.core.getProv(this.toProvinceID).getCivRegionID()).getProvince(i)), ++i) {
-                        }
-                    } else if (!CFG.core.getCiv(CFG.core.getProv(this.toProvinceID).getCivId()).getCivRegion(CFG.core.getProv(this.toProvinceID).getCivRegionID()).checkRegionBordersWithEnemy(nCivID)) {
-                        this.iObsolete = 0;
-                        return true;
-                    }
-                    boolean canRecruit = CFG.core.getCiv(nCivID).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)nCivID).getIdeology()).COST_OF_RECRUIT
-                            && CFG.core.getCiv(nCivID).getGold() >= Math.max(1L, (long)CFG.gCARR(this.iProvinceID, nCivID));
+                    // Abandon the old "if enemyArmy*0.575 > localArmy then wait for
+                    // recruits" rule: it desynced from the real battle system and
+                    // left 100k armies idle next to a 1-province island forever.
+                    // Use the exact battle-power test, and while we cannot win,
+                    // summon every reachable inland army instead of waiting.
                     boolean seaOnlyTarget = !CFG.core.hasLandBorder(nCivID, CFG.core.getProv(this.toProvinceID).getCivId());
-                    // A negative treasury must not freeze the invasion: sail the
-                    // army we have instead of waiting for unaffordable recruits.
-                    if (CFG.core.getCiv(nCivID).getGold() > 0L || seaOnlyTarget) {
-                        if ((float)enemyArmy * 0.675f > (float)CFG.core.getCiv(nCivID).getNumberOfUnits()) {
-                            this.moveArmyInNextXTurns = Math.max(this.moveArmyInNextXTurns, 3);
-                            if (canRecruit && (seaOnlyTarget ? CFG.core.getCiv(nCivID).getBordersWithEnemy() == 0 : CFG.core.getCiv(nCivID).getBordersWithEnemy() > 0)) {
-                                this.action_RecruitArmy(nCivID);
-                                return false;
-                            }
-                        }
-                    }
-                    if ((float)enemyArmy * 0.575f > (float)(tArmyToRecruit_PRE + this.numOfUnitsMoved)) {
+                    if (!CFG.gameAction.canWinNavalBattle(this.toProvinceID, tArmyToRecruit_PRE + this.numOfUnitsMoved, nCivID)) {
                         this.moveArmyInNextXTurns = Math.max(this.moveArmyInNextXTurns, 1);
-                        if (canRecruit && (float)enemyArmy * 0.25f > (float)(tArmyToRecruit_PRE + this.numOfUnitsMoved)) {
-                            this.action_RecruitArmy(nCivID);
-                            return false;
+                        long summoned = this.summonArmiesForNavalInvasion(nCivID);
+                        long portArmy = CFG.core.getProv(this.iProvinceID).getArmyCivID1(nCivID);
+                        long missionReserved = CFG.core.getCiv(nCivID).civGD.civPlans.haveMission_Army(this.iProvinceID) - this.iArmy;
+                        if (portArmy - missionReserved > tArmyToRecruit_PRE) {
+                            tArmyToRecruit_PRE = Math.max(tArmyToRecruit_PRE, portArmy - missionReserved);
+                        }
+                        if (summoned == 0L && portArmy <= tArmyToRecruit_PRE) {
+                            // Nothing more can be gathered: sail what we have and
+                            // let the battle system resolve it instead of stalling.
+                            this.iObsolete = Math.max(this.iObsolete, 10);
                         }
                         if (tArmyToRecruit_PRE <= 0L) {
-                            this.action_RecruitArmy(nCivID);
                             return false;
-                        }
-                        // Too poor or outnumbered to wait for reinforcements:
-                        // land with the available army instead of stalling forever.
-                    }
-                    if (CFG.core.getProv(this.iProvinceID).isOccupied()) {
-                        tArmyToRecruit_PRE = CFG.core.getProv(this.iProvinceID).getArmyCivID1(nCivID);
-                    } else {
-                        if ((float)tArmyToRecruit_PRE > (float)enemyArmy * 1.175f) {
-                            if (true) { 
-                                if ((float)tArmyToRecruit_PRE > (float)((long)enemyArmy + CFG.core.getCiv(CFG.core.getProv(this.toProvinceID).getCivId()).getGold() / (long)GameValues.gvArmyRecruit.COST_OF_RECRUIT_ARMY_GOLD_PER_UNIT) * 1.175f) {
-                                    tArmyToRecruit_PRE = (int)Math.min((double)tArmyToRecruit_PRE, (double)(GameValues.gvArmyRecruit.COST_OF_RECRUIT_ARMY_GOLD_PER_UNIT + CFG.oR.nextInt(GameValues.gvArmyRecruit.COST_OF_RECRUIT_ARMY_GOLD_PER_UNIT * 4)) + Math.ceil(((float)enemyArmy + ((float)CFG.core.getCiv(CFG.core.getProv(this.toProvinceID).getCivId()).getGold() + Math.max(0.0f, (float)CFG.core.getCiv((int)CFG.core.getProv((int)this.toProvinceID).getCivId()).iBudget * 1.5f)) / (float)GameValues.gvArmyRecruit.COST_OF_RECRUIT_ARMY_GOLD_PER_UNIT) * 1.175f * (1.745f + (float)CFG.oR.nextInt(925) / 1000.0f)));
-                                }
-                            } else {
-                                tArmyToRecruit_PRE = (int)Math.min((double)tArmyToRecruit_PRE, (double)(5 + CFG.oR.nextInt(10)) + Math.ceil((float)enemyArmy * (1.745f + (float)CFG.oR.nextInt(925) / 1000.0f)));
-                            }
-                        }
-                        // Sea-only wars are the only front: commit a decisive
-                        // amphibious force, not a token 45-60% share.
-                        float maxShare = seaOnlyTarget
-                                ? (0.85f + (float)CFG.oR.nextInt(16) / 100.0f)
-                                : (CFG.core.getCiv(nCivID).getBordersWithEnemy() > 0
-                                    ? (0.45f + (float)CFG.oR.nextInt(16) / 100.0f)
-                                    : (0.725f + (float)CFG.oR.nextInt(105) / 1000.0f));
-                        if ((float)tArmyToRecruit_PRE > (float)CFG.core.getCiv(nCivID).getNumberOfUnits() * maxShare) {
-                            tArmyToRecruit_PRE = (long)((float)CFG.core.getCiv(nCivID).getNumberOfUnits() * maxShare);
-                            this.action_RecruitArmy(nCivID);
-                        }
-                        if (!seaOnlyTarget && CFG.core.getCiv(nCivID).getBordersWithEnemy() == 0 && CFG.core.getProv(this.iProvinceID).getCivId() == nCivID && CFG.core.getProv(this.toProvinceID).getCivId() != nCivID) {
-                            tArmyToRecruit_PRE = (long)Math.ceil((float)tArmyToRecruit_PRE * (0.46f + (float)CFG.oR.nextInt(33) / 100.0f));
                         }
                     }
                     if (tryRegroupArmy.getRouteSize() == 1) {

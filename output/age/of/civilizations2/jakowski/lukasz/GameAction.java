@@ -2934,6 +2934,11 @@ public class GameAction {
         return (float)numOfAttackers * fOffensiveArmyModifiers > (float)numOfDefenders * fDefensiveArmyModifiers;
     }
 
+    /** Shared battle-power test so AI invasion sizing matches the real battle system. */
+    public final boolean canWinNavalBattle(int toProvinceID, long numOfAttackers, int attackersCivID) {
+        return this.turnMoves_MoveCurrentArmy_AttackResult_SEA(toProvinceID, numOfAttackers, attackersCivID);
+    }
+
     private final boolean turnMoves_MoveCurrentArmy_AttackResult_SEA(int toProvinceID, long numOfAttackers, int attackersCivID) {
         long numOfDefenders = this.turnMoves_MoveCurrentArmy_Attack_NumOfDefeningUnits_SEA(toProvinceID, attackersCivID);
         if (CFG.settingsGD.BAT_PLUS) {
@@ -3478,15 +3483,10 @@ public class GameAction {
             if (survivingArmy <= 0L || !CFG.core.getProv(fromProvinceID).getSeaProv() || CFG.core.getProv(toProvinceID).getSeaProv()) {
                 return;
             }
-            if (CFG.core.getProv(toProvinceID).getCivId() <= 0 || !CFG.core.getCivsAtWar(civID, CFG.core.getProv(toProvinceID).getCivId())) {
-                return;
-            }
-            long armyInSea = CFG.core.getProv(fromProvinceID).getArmyCivID1(civID);
-            if (armyInSea < survivingArmy) {
-                CFG.core.getProv(fromProvinceID).updateArmy4(civID, survivingArmy);
-            }
-            this.queueFailedNavalInvasionRegroup(fromProvinceID, toProvinceID, civID, Math.max(survivingArmy, CFG.core.getProv(fromProvinceID).getArmyCivID1(civID)));
-            if (!this.retryFailedNavalInvasionNow || survivingArmy > this.retryFailedNavalInvasionArmy) {
+            // Never treat a failed landing as "the invasion is over": keep the
+            // surviving army at sea and retry until the battle system decides.
+            this.queueFailedNavalInvasionRegroup(fromProvinceID, toProvinceID, civID, survivingArmy);
+            if (survivingArmy > 0L) {
                 this.retryFailedNavalInvasionNow = true;
                 this.retryFailedNavalInvasionFromProvinceID = fromProvinceID;
                 this.retryFailedNavalInvasionToProvinceID = toProvinceID;
