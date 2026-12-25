@@ -6,6 +6,7 @@ import age.of.civilizations2.jakowski.lukasz.GameValues.GameValues;
 import age.of.civilizations2.jakowski.lukasz.MenuE_HoverP.*;
 import age.of.civilizations2.jakowski.lukasz.Button.*;
 import age.of.civilizations2.jakowski.lukasz.Button.Game.*;
+import age.of.civilizations2.jakowski.lukasz.Button.NewGame.Button_NewGameStyle;
 import age.of.civilizations2.jakowski.lukasz.Button2.*;
 import age.of.civilizations2.jakowski.lukasz.Sliders.*;
 import age.of.civilizations2.jakowski.lukasz.Title.*;
@@ -306,6 +307,16 @@ public class Menu_InGame_Strategy extends Menu {
             }
         });
         tY += CFG.BUTTON_H / 2 + CFG.PADD;
+
+        // R13.94: unified Research Tree / Unit & Building catalogue.
+        int buttonH = (int)((float)CFG.BUTTON_H * 0.75f);
+        menuElements.add(new Button_NewGameStyle("Research Tree / Units & Buildings", CFG.PADD, CFG.PADD, tY, tempWidth - CFG.PADD * 2, buttonH, true) {
+            @Override
+            public void actionElem(int iID) {
+                CFG.menus.setMenuID(View.eINGAME_RESEARCH_TREE);
+            }
+        });
+        tY += buttonH + CFG.PADD;
 
         int tempMenuPosY = IMGManager.getIMG(Images.topBar).getHeight() + CFG.PADD * 2;
         this.initMenu(new TitleM(CFG.lang.get("Strategy"), CFG.BUTTON_H * 4 / 5, true, true), CFG.GAMEWIDTH / 2 - tempWidth / 2, tempMenuPosY, tempWidth, tY + CFG.PADD, menuElements, true, true);

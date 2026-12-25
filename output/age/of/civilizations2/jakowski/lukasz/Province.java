@@ -317,7 +317,7 @@ public class Province {
     }
 
     public final float getGrowthRate_Pop_WithFarm() {
-        return this.fPopulationGrowthRate + BuildingsManager.getFarm_GrowthRateBonus(this.getLvlOfFarm()) + (this.provGD.wonderBuilt ? GameValues.gvWonder.GROWTH_RATE : 0.0f);
+        return this.fPopulationGrowthRate + BuildingsManager.getFarm_GrowthRateBonus(this.getLvlOfFarm()) + age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getEffect(this, age.of.civilizations2.jakowski.lukasz.BuildingCatalog.EFFECT_GROWTH) + (this.provGD.wonderBuilt ? GameValues.gvWonder.GROWTH_RATE : 0.0f);
     }
 
     public final float getGrowthRate_NewColony() {
@@ -325,7 +325,7 @@ public class Province {
     }
 
     public final float getGrowthRate_Pop_WithFarm_WithTerrain() {
-        return Math.max(this.fPopulationGrowthRate + BuildingsManager.getFarm_GrowthRateBonus(this.getLvlOfFarm()) + CFG.terrainTypesManager.getPopulationGrowth(this.getTerrainTypeID()) + this.getGrowthRate_NewColony() + (this.provGD.wonderBuilt ? GameValues.gvWonder.GROWTH_RATE : 0.0f), 0.02f);
+        return Math.max(this.fPopulationGrowthRate + BuildingsManager.getFarm_GrowthRateBonus(this.getLvlOfFarm()) + age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getEffect(this, age.of.civilizations2.jakowski.lukasz.BuildingCatalog.EFFECT_GROWTH) + CFG.terrainTypesManager.getPopulationGrowth(this.getTerrainTypeID()) + this.getGrowthRate_NewColony() + (this.provGD.wonderBuilt ? GameValues.gvWonder.GROWTH_RATE : 0.0f), 0.02f);
     }
 
     public final void setGrowthRate_Population(float fPopulationGrowthRate) {

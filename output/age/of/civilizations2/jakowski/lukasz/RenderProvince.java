@@ -19,6 +19,12 @@ public class RenderProvince {
     public static long PROVINCE_COLOR_ANIMATION_TIMER;
     public static final float ALPHA_PEACE_TREATY_PROVINCES = 0.25f;
 
+    /** Map/UI indicator: total extra (R13.94) building levels in a province. */
+    public static final int getExtraBuildingCount(int nProvinceID) {
+        return nProvinceID >= 0 && nProvinceID < CFG.core.getProvinSize()
+                ? age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getProvinceBuildingTotal(CFG.core.getProv(nProvinceID)) : 0;
+    }
+
     public static final Color getProvincePortColor(int nProvinceID) {
         if (CFG.core.getCiv(CFG.core.getProv(nProvinceID).getCivId()).isInConstruction(nProvinceID, ConstructionType.PORT) > 0) {
             return CFG.COLOR_IN_CONSTRUCTION;

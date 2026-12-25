@@ -47,6 +47,14 @@ implements Serializable {
             this.experimentalResearchProgress = 0L;
             this.experimentalResearchTarget = -1;
         }
+        if (this.unlockedBuildingTypes == null) {
+            this.unlockedBuildingTypes = new int[0];
+            this.buildingResearchProgress = 0L;
+            this.buildingResearchTarget = -1;
+            this.researchAllEnabled = true;
+            this.researchSharePerc = 30.0f;
+            this.selectedRecruitUnitType = -1;
+        }
     }
     public int iReligionID = 0;
     public int iGroupID = 0;
@@ -182,6 +190,13 @@ implements Serializable {
     public long experimentalResearchProgress = 0L;
     public int experimentalResearchTarget = -1;
     public int[] unlockedUnitTypes = new int[0];
+    /** R13.94 unified tech research + manual recruit selection (additive, legacy-safe). */
+    public int[] unlockedBuildingTypes = new int[0];
+    public long buildingResearchProgress = 0L;
+    public int buildingResearchTarget = -1;
+    public boolean researchAllEnabled = true;
+    public float researchSharePerc = 30.0f;
+    public int selectedRecruitUnitType = -1;
     public int aiNoDisbandUntilTurnID = 0;
     public float sandboxMilitarySpendTarget = 0.0f;
     public boolean sandboxMilitarySpendInfinite = false;

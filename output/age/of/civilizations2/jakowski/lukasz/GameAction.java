@@ -1941,6 +1941,7 @@ public class GameAction {
         fOffensiveArmyModifiers += (float)BuildingsManager.getFort_DefenseBonus(CFG.core.getProv(toProvinceID).getLvlOfFort()) / 100.0f;
         fOffensiveArmyModifiers += this.diceRollBonus(true) / 100.0f;
         fOffensiveArmyModifiers += (float)BuildingsManager.getTower_DefenseBonus(CFG.core.getProv(toProvinceID).getLvlOfWatchTower()) / 100.0f;
+        fOffensiveArmyModifiers += age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getEffect(CFG.core.getProv(toProvinceID), age.of.civilizations2.jakowski.lukasz.BuildingCatalog.EFFECT_DEFENSE);
         if (CFG.terrainTypesManager.getDefense(CFG.core.getProv(toProvinceID).getTerrainTypeID()) > 0.0f) {
             fOffensiveArmyModifiers += CFG.terrainTypesManager.getDefense(CFG.core.getProv(toProvinceID).getTerrainTypeID());
         }
@@ -3259,6 +3260,7 @@ public class GameAction {
             }
             fOut += (float)BuildingsManager.getFort_DefenseBonus(provinceTo.getLvlOfFort()) / 100.0f;
             fOut += (float)BuildingsManager.getTower_DefenseBonus(provinceTo.getLvlOfWatchTower()) / 100.0f;
+            fOut += age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getEffect(provinceTo, age.of.civilizations2.jakowski.lukasz.BuildingCatalog.EFFECT_DEFENSE);
             fOut += CFG.terrainTypesManager.getDefense(provinceTo.getTerrainTypeID());
             fOut += CFG.core.getCiv(provinceTo.getCivId()).getModifier_DefenseBonus();
             if (provinceTo.getIsNotSuppliedForXTurns() > 0) {
@@ -3411,6 +3413,7 @@ public class GameAction {
         fOffensiveArmyModifiers += (float)BuildingsManager.getFort_DefenseBonus(CFG.core.getProv(toProvinceID).getLvlOfFort()) / 100.0f;
         fOffensiveArmyModifiers += this.diceRollBonus(true) / 100.0f;
         fOffensiveArmyModifiers += (float)BuildingsManager.getTower_DefenseBonus(CFG.core.getProv(toProvinceID).getLvlOfWatchTower()) / 100.0f;
+        fOffensiveArmyModifiers += age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getEffect(CFG.core.getProv(toProvinceID), age.of.civilizations2.jakowski.lukasz.BuildingCatalog.EFFECT_DEFENSE);
         if (CFG.terrainTypesManager.getDefense(CFG.core.getProv(toProvinceID).getTerrainTypeID()) > 0.0f) {
             fOffensiveArmyModifiers += CFG.terrainTypesManager.getDefense(CFG.core.getProv(toProvinceID).getTerrainTypeID());
         }

@@ -758,7 +758,9 @@ public final class TurnBench {
                 + ",\"workshopL1TurnsOfNationalIncome\":" + Math.round(workshopCost * 1000.0f / income) / 1000.0f
                 + ",\"farmTopEra\":" + age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getBuildingLevelEra(GameValues.gvBuildingFarm.FARM_TECHNOLOGY_LEVEL[age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getFarm_MaxLevel()])
                 + ",\"workshopTopEra\":" + age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getBuildingLevelEra(GameValues.gvBuildingWorkshop.WORKSHOP_TECHNOLOGY_LEVEL[age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getWorkshop_MaxLevel()])
-                + ",\"buildingLevelGettersOk\":" + gettersOk;
+                + ",\"buildingLevelGettersOk\":" + gettersOk
+                + ",\"newBuildingTypes\":" + age.of.civilizations2.jakowski.lukasz.BuildingCatalog.TYPE_COUNT
+                + ",\"activeProvinceExtraBuildings\":" + age.of.civilizations2.jakowski.lukasz.RenderProvince.getExtraBuildingCount(prov);
     }
 
     /** Raw multi-state relations breakdown: positive/hated pairs, alliance collective friction,
@@ -2488,6 +2490,85 @@ public final class TurnBench {
                     "50 unique unit types across eras, economy-driven experimental unlocks, configurable auto-recruit policy",
                     unitSystemActual);
 
+
+            // AA) Unified Research Tree UI, 15 era building types, effects and manual recruit selection.
+            boolean researchUiOk = false;
+            String researchUiActual = "need_civs";
+            boolean erasOk = true;
+            for (int e = 0; e < 5; e++) {
+                int eraUnits = 0, eraBuildings = 0;
+                for (int u = 0; u < UnitCatalog.TYPE_COUNT; u++) if (UnitCatalog.get(u).era == e) eraUnits++;
+                for (int b = 0; b < age.of.civilizations2.jakowski.lukasz.BuildingCatalog.TYPE_COUNT; b++) {
+                    if (age.of.civilizations2.jakowski.lukasz.BuildingCatalog.get(b).era == e) eraBuildings++;
+                }
+                if (eraUnits != 10 || eraBuildings != 3) erasOk = false;
+            }
+            int rc = -1;
+            for (int i = 1; i < CFG.core.getCivsSize(); i++) {
+                if (CFG.core.isAlive(i) && CFG.core.getCiv(i).iBudget > 0) { rc = i; break; }
+            }
+            if (rc > 0 && erasOk) {
+                age.of.civilizations2.jakowski.lukasz.Menus.Technology.Menu_InGame_ResearchTree tree =
+                        new age.of.civilizations2.jakowski.lukasz.Menus.Technology.Menu_InGame_ResearchTree();
+                int elems = tree.getMenuElemsSize();
+                int expectedElems = age.of.civilizations2.jakowski.lukasz.Menus.Technology.Menu_InGame_ResearchTree.expectedElementCount();
+                tree.updateLang();
+                tree.actionEL(1); // Research All toggle
+                tree.actionEL(2); // policy cycle
+                tree.actionEL(3); // manual recruit cycle
+                tree.actionEL(5); // focus locked unit 0
+                tree.actionEL(55); // focus locked building 0
+                tree.updateLang();
+                Civilization rciv = CFG.core.getCiv(rc);
+                int prov = rciv.getCapitalProvID() >= 0 ? rciv.getCapitalProvID() : rciv.getProvID(0);
+                int[] oldU = rciv.civGD.unlockedUnitTypes;
+                int[] oldB = rciv.civGD.unlockedBuildingTypes;
+                int oldTargetU = rciv.civGD.experimentalResearchTarget;
+                int oldTargetB = rciv.civGD.buildingResearchTarget;
+                boolean oldAll = rciv.civGD.researchAllEnabled;
+                float oldShare = rciv.civGD.researchSharePerc;
+                int oldSel = rciv.civGD.selectedRecruitUnitType;
+                long oldBud = rciv.iBudget;
+                long oldGold = rciv.getGold();
+                float oldResearch = rciv.getSpendingResearchB();
+                rciv.iBudget = 100000L;
+                rciv.setGold(100000L);
+                rciv.setSpendingResearchB(0.5f);
+                rciv.civGD.unlockedUnitTypes = new int[0];
+                rciv.civGD.unlockedBuildingTypes = new int[0];
+                rciv.civGD.experimentalResearchTarget = -1;
+                rciv.civGD.buildingResearchTarget = -1;
+                rciv.civGD.researchAllEnabled = true;
+                rciv.civGD.researchSharePerc = 30.0f;
+                for (int step = 0; step < 40; step++) ExperimentalResearchSystem.updateCiv(rciv);
+                int uUnlocked = rciv.civGD.unlockedUnitTypes.length;
+                int bUnlocked = rciv.civGD.unlockedBuildingTypes.length;
+                age.of.civilizations2.jakowski.lukasz.BuildingCatalog.setLevel(CFG.core.getProv(prov), 0, 2);
+                float growthEffect = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getEffect(CFG.core.getProv(prov), age.of.civilizations2.jakowski.lukasz.BuildingCatalog.EFFECT_GROWTH);
+                float civGrowthEffect = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getCivEffect(rc, age.of.civilizations2.jakowski.lukasz.BuildingCatalog.EFFECT_GROWTH);
+                int mapCount = age.of.civilizations2.jakowski.lukasz.RenderProvince.getExtraBuildingCount(prov);
+                age.of.civilizations2.jakowski.lukasz.BuildingCatalog.setLevel(CFG.core.getProv(prov), 0, 0);
+                rciv.civGD.unlockedUnitTypes = oldU;
+                rciv.civGD.unlockedBuildingTypes = oldB;
+                rciv.civGD.experimentalResearchTarget = oldTargetU;
+                rciv.civGD.buildingResearchTarget = oldTargetB;
+                rciv.civGD.researchAllEnabled = oldAll;
+                rciv.civGD.researchSharePerc = oldShare;
+                rciv.civGD.selectedRecruitUnitType = oldSel;
+                rciv.iBudget = oldBud;
+                rciv.setGold(oldGold);
+                rciv.setSpendingResearchB(oldResearch);
+                researchUiOk = erasOk && elems == expectedElems && uUnlocked >= 2 && bUnlocked >= 2
+                        && growthEffect > 0.0f && civGrowthEffect > 0.0f && mapCount == 2;
+                researchUiActual = "eras5x(10u+3b)=" + erasOk + " uiElems=" + elems + "/" + expectedElems
+                        + " researchUnlocked=" + uUnlocked + "u/" + bUnlocked + "b"
+                        + " growthEffect=" + growthEffect + " civEffect=" + civGrowthEffect + " mapCount=" + mapCount;
+            }
+            total++;
+            if (!researchUiOk) failed++;
+            recordCheck("research_tree_ui_and_buildings", researchUiOk,
+                    "85-element Research Tree UI, 50 unit + 15 era building types with cost/bonus indicators, effects and map count",
+                    researchUiActual);
 
             String done = "{\"ev\":\"done\",\"selftest\":\"ai_fixes\",\"passed\":" + (total - failed) + ",\"failed\":" + failed + "}";
             CFG.LOG("BENCHJSON", done);

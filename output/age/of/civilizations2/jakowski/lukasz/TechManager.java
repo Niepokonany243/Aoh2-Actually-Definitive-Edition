@@ -5,6 +5,7 @@ import age.of.civilizations2.jakowski.lukasz.CFG;
 import age.of.civilizations2.jakowski.lukasz.GameCalendar;
 import age.of.civilizations2.jakowski.lukasz.GameValues.GameValues;
 import age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager;
+import age.of.civilizations2.jakowski.lukasz.Province;
 import age.of.civilizations2.jakowski.lukasz.Messages.Info.Message_TechResearched;
 
 public class TechManager {
@@ -84,8 +85,11 @@ public class TechManager {
         for (i = 1 + GameCalendar.TURNID % GameValues.gvUpdate.GAME_UPDATE_RESEARCH_AI_PROVINCES; i < CFG.core.getCivsSize(); i += GameValues.gvUpdate.GAME_UPDATE_RESEARCH_AI_PROVINCES) {
             if (CFG.core.getCiv(i).getIsPlayer() || CFG.core.getCiv(i).getNumOfProvs() <= 0) continue;
             for (j = 0; j < CFG.core.getCiv(i).getNumOfProvs(); ++j) {
-                if (CFG.core.getProv(CFG.core.getCiv(i).getProvID(j)).getLvlOfLibrary() <= 0 || CFG.core.getProv(CFG.core.getCiv(i).getProvID(j)).isOccupied()) continue;
-                CFG.core.getCiv(i).addResearchProgressT((float)CFG.core.getProv(CFG.core.getCiv(i).getProvID(j)).getPop().getPops() / (float)BuildingsManager.getLibrary_ResearchPerPopulation(CFG.core.getProv(CFG.core.getCiv(i).getProvID(j)).getLvlOfLibrary()) * CFG.core.getProv(CFG.core.getCiv(i).getProvID(j)).getProviStability() * (float)GameValues.gvUpdate.GAME_UPDATE_RESEARCH_AI_PROVINCES);
+                Province p = CFG.core.getProv(CFG.core.getCiv(i).getProvID(j));
+                float extraResearch = BuildingCatalog.getEffect(p, BuildingCatalog.EFFECT_RESEARCH);
+                if ((p.getLvlOfLibrary() <= 0 && extraResearch <= 0.0f) || p.isOccupied()) continue;
+                float libraryPart = p.getLvlOfLibrary() > 0 ? (float)p.getPop().getPops() / (float)BuildingsManager.getLibrary_ResearchPerPopulation(p.getLvlOfLibrary()) * p.getProviStability() : 0.0f;
+                CFG.core.getCiv(i).addResearchProgressT((libraryPart * (1.0f + extraResearch) + extraResearch * (float)p.getEco() * 0.01f) * (float)GameValues.gvUpdate.GAME_UPDATE_RESEARCH_AI_PROVINCES);
             }
         }
         if (!CFG.SPECTATOR_MODE) {
@@ -93,8 +97,11 @@ public class TechManager {
                 if (CFG.core.getCiv(CFG.core.getPlayer(i).getCivId()).getNumOfProvs() <= 0) continue;
                 CFG.core.getCiv(CFG.core.getPlayer(i).getCivId()).addResearchProgressT(CFG.gameUpdate.getResearchSpending(CFG.core.getPlayer(i).getCivId(), CFG.core.getCiv((int)CFG.core.getPlayer((int)i).getCivId()).iBudget) * (1.0f + CFG.core.getCiv(CFG.core.getPlayer(i).getCivId()).getModifier_Research()));
                 for (j = 0; j < CFG.core.getCiv(CFG.core.getPlayer(i).getCivId()).getNumOfProvs(); ++j) {
-                    if (CFG.core.getProv(CFG.core.getCiv(CFG.core.getPlayer(i).getCivId()).getProvID(j)).getLvlOfLibrary() <= 0 || CFG.core.getProv(CFG.core.getCiv(CFG.core.getPlayer(i).getCivId()).getProvID(j)).isOccupied()) continue;
-                    CFG.core.getCiv(CFG.core.getPlayer(i).getCivId()).addResearchProgressT((float)CFG.core.getProv(CFG.core.getCiv(CFG.core.getPlayer(i).getCivId()).getProvID(j)).getPop().getPops() / (float)BuildingsManager.getLibrary_ResearchPerPopulation(CFG.core.getProv(CFG.core.getCiv(CFG.core.getPlayer(i).getCivId()).getProvID(j)).getLvlOfLibrary()) * CFG.core.getProv(CFG.core.getCiv(CFG.core.getPlayer(i).getCivId()).getProvID(j)).getProviStability());
+                    Province p = CFG.core.getProv(CFG.core.getCiv(CFG.core.getPlayer(i).getCivId()).getProvID(j));
+                    float extraResearch = BuildingCatalog.getEffect(p, BuildingCatalog.EFFECT_RESEARCH);
+                    if ((p.getLvlOfLibrary() <= 0 && extraResearch <= 0.0f) || p.isOccupied()) continue;
+                    float libraryPart = p.getLvlOfLibrary() > 0 ? (float)p.getPop().getPops() / (float)BuildingsManager.getLibrary_ResearchPerPopulation(p.getLvlOfLibrary()) * p.getProviStability() : 0.0f;
+                    CFG.core.getCiv(CFG.core.getPlayer(i).getCivId()).addResearchProgressT(libraryPart * (1.0f + extraResearch) + extraResearch * (float)p.getEco() * 0.01f);
                 }
             }
         }

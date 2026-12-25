@@ -237,7 +237,8 @@ public class MilitaryRealism {
         float base = (float)GameValues.gvArmyRecruit.COST_OF_RECRUIT_ARMY_GOLD_PER_UNIT * (instantly ? GameValues.gvArmyRecruit.COST_OF_RECRUIT_ARMY_GOLD_PER_UNIT_CONSCRIPT_EXTRA : 1.0f) - (float)armouryReduction;
         if (!isEnabled()) return Math.max(1, (int)base);
         if (civID <= 0) civID = CFG.core.getProv(provinceID).getCivId();
-        return Math.max(1, (int)Math.ceil(base * getRecruitCostFactor(civID) * ExperimentalResearchSystem.getRecruitCostMultiplier(civID)));
+        return Math.max(1, (int)Math.ceil(base * getRecruitCostFactor(civID) * ExperimentalResearchSystem.getRecruitCostMultiplier(civID)
+                * Math.max(0.5f, 1.0f - age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getCivEffect(civID, age.of.civilizations2.jakowski.lukasz.BuildingCatalog.EFFECT_RECRUIT_DISCOUNT))));
     }
 
     public static float getRecruitCostFactor(int civID) {

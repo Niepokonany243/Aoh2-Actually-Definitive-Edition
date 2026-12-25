@@ -368,3 +368,16 @@ Rules R13.88-R13.92. **Honest scope notes (PARTIAL remaining):** buildings still
 
 Rule R13.93: R13.87 deprecated and reverted per user request; R13.88-R13.92 retained.
 
+## Session 32 (PC): HOI4-style Research Tree UI, 15 era building types, recruit selector + indicators
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| Unit x5 + AI selftest (30 + 5 source) + alliance + UI (5) + local server | pass | ALL PASS + MATCH 30/30 + 8/8 + 5/5 + 7/7 | test_*.py + verify_*.py `--no-build` | 0 | MATCH |
+| `research_tree_ui_and_buildings` | 85 elements, 50 units + 15 era buildings, effects, map count | MATCH: `eras5x(10u+3b)=true uiElems=85/85 researchUnlocked=20u/6b growthEffect=0.06 civEffect=0.06 mapCount=2` | `verify_ai_fixes.py --no-build` | 0 | MATCH |
+| Save/load real save #0 | exact | MATCH | `verify_gui_flows.py --mode saveload --save-id 0 --no-build` | 0 | MATCH |
+| Autoplay real save #0 (30 turns) | 0 exceptions | `exc=0`, 0 ERR/WARN/EXCEPTION; `unitTypesUnlockedTotal=3500`, `buildingTypesUnlockedTotal=867`, `civsResearchAll=236` | `verify_gui_flows.py --mode autoplay --save-id 0 --turns 30 --no-build` | 0 | MATCH |
+| Bench gate (PC, 5 turns) | MATCH | MATCH, wall p50 765 ms, ratio 1.01, sim p50 158 ms (after O(1) per-turn effect cache) | `bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --no-build` | 0 | MATCH |
+
+Rule R13.94. **Honest PARTIAL remaining:** army counts remain scalar longs with a civ-level active/manual unit type (not per-province mixed unit stacks); 15 new building types (not 50 distinct types); Research Tree is a full categorized list with detailed per-entry indicators (not a drawn connector-graph tree); map indicator is exposed via `RenderProvince.getExtraBuildingCount` and shown in the Research Tree province section rather than a per-province map glyph sprite.
+
