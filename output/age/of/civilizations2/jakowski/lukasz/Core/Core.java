@@ -6,7 +6,6 @@ import age.of.civilizations2.jakowski.lukasz.Alliance;
 import age.of.civilizations2.jakowski.lukasz.AoCGame;
 import age.of.civilizations2.jakowski.lukasz.BetterUI_Manager;
 import age.of.civilizations2.jakowski.lukasz.CFG;
-import age.of.civilizations2.jakowski.lukasz.AggressionSystem;
 import age.of.civilizations2.jakowski.lukasz.DiplomacyCompat;
 import age.of.civilizations2.jakowski.lukasz.GameTaskScheduler;
 import age.of.civilizations2.jakowski.lukasz.Parallel;
@@ -6333,7 +6332,7 @@ lbl94:
             if (!CFG.SANDBOX_MODE && !forceWar && !this.canDeclareWar_TribalColonize_NeedsToBorder(iAgressorCivID, iCivB)) {
                 return;
             }
-            AggressionSystem.onWarDeclared(iAgressorCivID, iCivB);
+            CFG.core.getCiv((int)iAgressorCivID).civGD.civAggressionLevel += 0.025f + 0.575f * ((float)CFG.core.getCiv(iAgressorCivID).getNumOfProvs() / (float)CFG.oAI.PLAYABLE_PROVINCES / 5.0f);
             GameCalendar.TURNS_SINCE_LAST_WAR = 0;
             if (iAgressorCivID == CFG.core.getCiv(iCivB).getPuppetOfCiv()) {
                 for (i3 = 1; i3 < CFG.core.getCivsSize(); ++i3) {

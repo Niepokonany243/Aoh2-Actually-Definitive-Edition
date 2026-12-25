@@ -355,3 +355,16 @@ Rule R13.87: new `AggressionSystem`/`GV_Aggression` (save-compatible via `Civ_Ga
 
 Rules R13.88-R13.92. **Honest scope notes (PARTIAL remaining):** buildings still have the original 10 types (with 8/6/5/5 levels etc.), not 50 distinct building types; unit types are modelled as a save-compatible civ-level active roster (army counts remain scalar longs), not per-province mixed 50-bucket stacks; Wi-Fi server uses explicit LAN bind + token rather than multicast discovery.
 
+## Session 31 (PC): reverted R13.87 earnable aggression + weak-target AI war selection
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| Unit x5 + AI selftest (29 + 5 source) + alliance + UI (5) + local server | pass | ALL PASS + MATCH 29/29 + 8/8 + 5/5 + 7/7 | test_*.py + verify_*.py `--no-build` | 0 | MATCH |
+| R13.87 fully removed | no AggressionSystem / GV_Aggression references | 0 matches in `output/**/*.java`; `AIPlaystyle.java` declare-war matches pre-R13.87 baseline | `grep`, `git diff 10c880f87 -- AIPlaystyle.java` | 0 | MATCH |
+| Save/load real save #0 | exact | MATCH | `verify_gui_flows.py --mode saveload --save-id 0 --no-build` | 0 | MATCH |
+| Autoplay real save #0 (30 turns) | 0 exceptions | `startTurn=2->32`, `exc=0`, 0 ERR/WARN/EXCEPTION | `verify_gui_flows.py --mode autoplay --save-id 0 --turns 30 --no-build` | 0 | MATCH |
+| Bench gate (PC, 5 turns) | MATCH | MATCH, wall p50 518 ms, ratio 0.68, sim p50 93 ms | `bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --no-build` | 0 | MATCH |
+
+Rule R13.93: R13.87 deprecated and reverted per user request; R13.88-R13.92 retained.
+

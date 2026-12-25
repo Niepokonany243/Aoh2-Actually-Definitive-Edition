@@ -739,7 +739,7 @@ public class NewTurn {
             goodsUpdate.set(i2, NewTurn.getGoodsUpdate(i2));
             devUpdate.set(i2, civ.getSpendingInvestmentsB() < CFG.ideologiesMgr.getInvestments(civ.getIdeology(), i2) ? GameValues.gvEconomy.INVEST_UNDER_MIN_DEV_PENALTY * ((CFG.ideologiesMgr.getInvestments(civ.getIdeology(), i2) - civ.getSpendingInvestmentsB()) / (float)CFG.ideologiesMgr.getIdeologyID((int)civ.getIdeology()).MIN_INVESTMENTS) : -CFG.ideologiesMgr.getInvestments(civ.getIdeology(), i2) + GameValues.gvEconomy.INVEST_OVER_MIN_DEV_BASE + civ.getSpendingInvestmentsB());
             ecoUpdate.set(i2, NewTurn.getInvestUpdate(i2));
-            AggressionSystem.decay(civ);
+            civ.civGD.civAggressionLevel = Math.max(0.0f, civ.civGD.civAggressionLevel - GameValues.gvDiplomacy.CIV_AGGRESSION_DECAY_PER_TURN);
         }
 
         NewTurn.updateNukes();

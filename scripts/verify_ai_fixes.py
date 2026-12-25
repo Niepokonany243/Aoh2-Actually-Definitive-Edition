@@ -57,7 +57,6 @@ EXPECTED_CHECKS = [
     ("alliance_collective_relation_sum", 1),
     ("relations_slow_stable_multi_property", 1),
     ("ai_army_control_war_or_prep_only", 1),
-    ("aggression_earn_and_weak_targets", 1),
     ("research_economy_driven_stances", 1),
     ("building_cost_and_levels", 1),
     ("experimental_units_and_auto_recruit", 1),

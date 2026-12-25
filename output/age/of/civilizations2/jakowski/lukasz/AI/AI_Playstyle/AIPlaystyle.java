@@ -1,7 +1,6 @@
 
 package age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle;
 
-import age.of.civilizations2.jakowski.lukasz.AggressionSystem;
 import age.of.civilizations2.jakowski.lukasz.DiplomacyCompat;
 import age.of.civilizations2.jakowski.lukasz.AI.AI_ArmyUpkeep;
 import age.of.civilizations2.jakowski.lukasz.AI.AI_Assimilate_Data;
@@ -1021,23 +1020,21 @@ public class AIPlaystyle {
 
     public final void diplomacyActions_DeclareWar_Old(int n) {
         ++declareWarLegacyEntryCount;
-        float aggrMult = AggressionSystem.warCheckAggressionMultiplier(n);
         if (CFG.core.getCiv((int)n).civGD.declareWarCheckNextTurnID <= GameCalendar.TURNID && GameCalendar.AI_AGGRESSIVENESS > 0.0f) {
             int n2;
             if (CFG.core.getCiv(CFG.core.getCiv(n).getPuppetOfCiv()).getIsPlayer() && CFG.core.getCiv(CFG.core.getCiv(n).getPuppetOfCiv()).getNumOfProvs() > 0 && (n2 = CFG.core.getPlayerIDbyCivID(CFG.core.getCiv(n).getPuppetOfCiv())) >= 0 && !CFG.core.getPlayer((int)n2).playerGD.VASSALS_CAN_DECLARE_WARS) {
                 return;
             }
             if (CFG.core.getCiv(n).getPuppetOfCiv() != n && CFG.core.getCiv(CFG.core.getCiv(n).getPuppetOfCiv()).getNumOfProvs() > 0 && !CFG.AI_VASSALS_CAN_DECLARE_WARS) {
-                CFG.core.getCiv((int)n).civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + GameValues.gvAiDeclareWar.BASE_WAR_CHECK_DELAY_TURNS + (int)(((float)(CFG.core.getCiv((int)n).provincesWithLowHappiness.size() * 2 + CFG.oR.nextInt(GameValues.gvAiDeclareWar.WAR_CHECK_DELAY_RANDOM_TURNS)) + (float)CFG.oR.nextInt(CFG.oAI.NUM_OF_CIVS_IN_THE_GAME + 1) / GameValues.gvAiDeclareWar.WAR_CHECK_CIV_COUNT_RANDOM_DIVISOR_2) / (Math.max(0.01f, GameCalendar.AI_AGGRESSIVENESS) * aggrMult));
+                CFG.core.getCiv((int)n).civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + GameValues.gvAiDeclareWar.BASE_WAR_CHECK_DELAY_TURNS + (int)(((float)(CFG.core.getCiv((int)n).provincesWithLowHappiness.size() * 2 + CFG.oR.nextInt(GameValues.gvAiDeclareWar.WAR_CHECK_DELAY_RANDOM_TURNS)) + (float)CFG.oR.nextInt(CFG.oAI.NUM_OF_CIVS_IN_THE_GAME + 1) / GameValues.gvAiDeclareWar.WAR_CHECK_CIV_COUNT_RANDOM_DIVISOR_2) / Math.max(0.01f, GameCalendar.AI_AGGRESSIVENESS));
                 return;
             }
             if (CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).CAN_BECOME_CIVILIZED >= 0) {
-                CFG.core.getCiv((int)n).civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + (int)(((float)(GameValues.gvAiDeclareWar.BASE_WAR_CHECK_DELAY_TURNS + CFG.oR.nextInt(GameValues.gvAiDeclareWar.WAR_CHECK_DELAY_RANDOM_TURNS_TRIBAL)) + (float)CFG.oR.nextInt(CFG.oAI.NUM_OF_CIVS_IN_THE_GAME + 1) / GameValues.gvAiDeclareWar.WAR_CHECK_CIV_COUNT_RANDOM_DIVISOR) / (Math.max(0.01f, GameCalendar.AI_AGGRESSIVENESS) * aggrMult));
+                CFG.core.getCiv((int)n).civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + (int)(((float)(GameValues.gvAiDeclareWar.BASE_WAR_CHECK_DELAY_TURNS + CFG.oR.nextInt(GameValues.gvAiDeclareWar.WAR_CHECK_DELAY_RANDOM_TURNS_TRIBAL)) + (float)CFG.oR.nextInt(CFG.oAI.NUM_OF_CIVS_IN_THE_GAME + 1) / GameValues.gvAiDeclareWar.WAR_CHECK_CIV_COUNT_RANDOM_DIVISOR) / Math.max(0.01f, GameCalendar.AI_AGGRESSIVENESS));
             } else {
                 float f;
                 float f2 = f = CFG.core.getCiv(n).getPuppetOfCiv() == n ? CFG.oAI.getAIStyle((int)CFG.core.getCiv((int)n).getAIStyleID()).PERSONALITY_MIN_AGGRESSION_DEFAULT + (float)CFG.oR.nextInt(CFG.oAI.getAIStyle((int)CFG.core.getCiv((int)n).getAIStyleID()).PERSONALITY_MIN_AGGRESSION_RANDOM_100) / 100.0f : (CFG.oAI.getAIStyle((int)CFG.core.getCiv((int)n).getAIStyleID()).PERSONALITY_MIN_AGGRESSION_DEFAULT + (float)CFG.oR.nextInt(CFG.oAI.getAIStyle((int)CFG.core.getCiv((int)n).getAIStyleID()).PERSONALITY_MIN_AGGRESSION_RANDOM_100) / 100.0f) / 8.0f;
-                f += AggressionSystem.personalAggression(n) * GameValues.gvAggression.AGGRESSION_ROLL_BONUS;
-                if (f * GameCalendar.AI_AGGRESSIVENESS * aggrMult >= (float)CFG.oR.nextInt(10000) / 100.0f) {
+                if (f * GameCalendar.AI_AGGRESSIVENESS >= (float)CFG.oR.nextInt(10000) / 100.0f) {
                     int n3;
                     int n4;
                     int n5;
@@ -1045,11 +1042,11 @@ public class AIPlaystyle {
                     int n6;
                     ArrayList<Integer> arrayList = new ArrayList<Integer>();
                     if (!CFG.core.getCiv((int)n).provincesWithLowStability.isEmpty()) {
-                        CFG.core.getCiv((int)n).civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + GameValues.gvAiDeclareWar.BASE_WAR_CHECK_DELAY_TURNS + (int)(((float)(CFG.core.getCiv((int)n).provincesWithLowStability.size() * 2 + CFG.oR.nextInt(GameValues.gvAiDeclareWar.WAR_CHECK_DELAY_RANDOM_TURNS)) + (float)CFG.oR.nextInt(CFG.oAI.NUM_OF_CIVS_IN_THE_GAME + 1) / GameValues.gvAiDeclareWar.WAR_CHECK_CIV_COUNT_RANDOM_DIVISOR_2) / (Math.max(0.01f, GameCalendar.AI_AGGRESSIVENESS) * aggrMult));
+                        CFG.core.getCiv((int)n).civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + GameValues.gvAiDeclareWar.BASE_WAR_CHECK_DELAY_TURNS + (int)(((float)(CFG.core.getCiv((int)n).provincesWithLowStability.size() * 2 + CFG.oR.nextInt(GameValues.gvAiDeclareWar.WAR_CHECK_DELAY_RANDOM_TURNS)) + (float)CFG.oR.nextInt(CFG.oAI.NUM_OF_CIVS_IN_THE_GAME + 1) / GameValues.gvAiDeclareWar.WAR_CHECK_CIV_COUNT_RANDOM_DIVISOR_2) / Math.max(0.01f, GameCalendar.AI_AGGRESSIVENESS));
                         return;
                     }
                     if (!CFG.core.getCiv((int)n).provincesWithLowHappiness.isEmpty()) {
-                        CFG.core.getCiv((int)n).civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + GameValues.gvAiDeclareWar.BASE_WAR_CHECK_DELAY_TURNS + (int)(((float)(CFG.core.getCiv((int)n).provincesWithLowHappiness.size() * 2 + CFG.oR.nextInt(GameValues.gvAiDeclareWar.WAR_CHECK_DELAY_RANDOM_TURNS)) + (float)CFG.oR.nextInt(CFG.oAI.NUM_OF_CIVS_IN_THE_GAME + 1) / GameValues.gvAiDeclareWar.WAR_CHECK_CIV_COUNT_RANDOM_DIVISOR_2) / (Math.max(0.01f, GameCalendar.AI_AGGRESSIVENESS) * aggrMult));
+                        CFG.core.getCiv((int)n).civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + GameValues.gvAiDeclareWar.BASE_WAR_CHECK_DELAY_TURNS + (int)(((float)(CFG.core.getCiv((int)n).provincesWithLowHappiness.size() * 2 + CFG.oR.nextInt(GameValues.gvAiDeclareWar.WAR_CHECK_DELAY_RANDOM_TURNS)) + (float)CFG.oR.nextInt(CFG.oAI.NUM_OF_CIVS_IN_THE_GAME + 1) / GameValues.gvAiDeclareWar.WAR_CHECK_CIV_COUNT_RANDOM_DIVISOR_2) / Math.max(0.01f, GameCalendar.AI_AGGRESSIVENESS));
                         return;
                     }
                     for (n6 = CFG.core.getCiv((int)n).lFrontLines.size() - 1; n6 >= 0; --n6) {
@@ -1105,37 +1102,6 @@ public class AIPlaystyle {
                             arrayList.add(CFG.core.getCiv((int)n).civGD.civRivals.get((int)n6).iCivID);
                         }
                     }
-                    // Weak-target scan: look beyond the immediate border for reachable,
-                    // vulnerable neighbours and rank them by concrete ease of conquest.
-                    int maxWeak = GameValues.gvAggression.MAX_WEAK_TARGET_CANDIDATES;
-                    float[] weakScores = new float[maxWeak];
-                    int[] weakCivs = new int[maxWeak];
-                    int weakSize = 0;
-                    for (n6 = CFG.core.getCiv(n).civsInRange.size() - 1; n6 >= 0; --n6) {
-                        int cand = CFG.core.getCiv(n).civsInRange.get(n6).iCivID;
-                        if (cand <= 0 || cand == n || CFG.core.getCiv(cand).getNumOfProvs() <= 0
-                                || CFG.core.getCivsAtWar(n, cand)) continue;
-                        boolean dup = false;
-                        for (int d = arrayList.size() - 1; d >= 0; --d) {
-                            if (((Integer)arrayList.get(d)).intValue() == cand) { dup = true; break; }
-                        }
-                        if (dup) continue;
-                        float vuln = AggressionSystem.targetVulnerability(n, cand);
-                        if (vuln < GameValues.gvAggression.VULNERABILITY_THRESHOLD) continue;
-                        int slot = weakSize < maxWeak ? weakSize++ : -1;
-                        if (slot < 0) {
-                            float minScore = weakScores[0];
-                            for (int w = 1; w < weakSize; ++w) {
-                                if (weakScores[w] < minScore) { minScore = weakScores[w]; slot = w; }
-                            }
-                            if (slot < 0 || vuln <= minScore) continue;
-                        }
-                        weakScores[slot] = vuln;
-                        weakCivs[slot] = cand;
-                    }
-                    for (n6 = 0; n6 < weakSize; ++n6) {
-                        if (weakCivs[n6] > 0) arrayList.add(Integer.valueOf(weakCivs[n6]));
-                    }
                     for (n6 = arrayList.size() - 1; n6 >= 0; --n6) {
                         float f3;
                         if (CFG.core.getCiv((Integer)arrayList.get(n6)).getPuppetOfCiv() != ((Integer)arrayList.get(n6)).intValue()) {
@@ -1162,28 +1128,18 @@ public class AIPlaystyle {
                             arrayList.remove(n6);
                             continue;
                         }
-                        int tCand = (Integer)arrayList.get(n6);
-                        boolean easyTarget = AggressionSystem.isEasyTarget(n, tCand);
-                        float f4 = CFG.core.getCivRelationOfCivB(n, tCand);
-                        float f5 = f3 = AggressionSystem.maxRelationForWar(n, tCand);
-                        if (!easyTarget && CFG.oAI.NUM_OF_CIVS_IN_THE_GAME >= 10) {
-                            f3 = Math.max(f3, f3 / (Math.max(0.01f, GameCalendar.AI_AGGRESSIVENESS) * aggrMult));
-                        }
+                        float f4 = CFG.core.getCivRelationOfCivB(n, (Integer)arrayList.get(n6));
+                        float f5 = f3 = CFG.oAI.NUM_OF_CIVS_IN_THE_GAME < 10 ? 10.0f : Math.max((float)GameValues.gvAiDeclareWar.DECLARE_WAR_TARGET_RELATION, (float)GameValues.gvAiDeclareWar.DECLARE_WAR_TARGET_RELATION / Math.max(0.01f, GameCalendar.AI_AGGRESSIVENESS));
                         if (f4 > f3) {
                             arrayList.remove(n6);
                             continue;
                         }
-                        float relationCap = easyTarget ? GameValues.gvAggression.EASY_MAX_RELATION
-                                : (CFG.core.getCiv(tCand).getIsPlayer() ? GameValues.gvAiDeclareWar.AI_MAX_RELATION_TO_DECLARE_WAR_WITH_PLAYER
-                                    : GameValues.gvAiDeclareWar.AI_MAX_RELATION_TO_DECLARE_WAR);
-                        if (CFG.core.getCiv(n).getRelationD(tCand) > relationCap) continue;
-                        // Weak exposed targets are attacked directly; hostile but strong
-                        // targets get one or two gradual insults instead of an instant slam.
-                        if (!easyTarget) {
-                            n4 = CFG.oR.nextInt(2);
-                            for (n3 = 0; n3 < 1 + n4; ++n3) {
-                                GameManager.decreaseRelation(n, tCand, 10);
-                            }
+                        if (!(CFG.core.getCiv((Integer)arrayList.get(n6)).getIsPlayer() && CFG.core.getCiv(n).getRelationD((Integer)arrayList.get(n6)) > GameValues.gvAiDeclareWar.AI_MAX_RELATION_TO_DECLARE_WAR_WITH_PLAYER || CFG.core.getCiv(n).getRelationD((Integer)arrayList.get(n6)) > GameValues.gvAiDeclareWar.AI_MAX_RELATION_TO_DECLARE_WAR)) continue;
+                        // Stable relations: one or two gradual insults, never a
+                        // 2-5x instantaneous slam to -99 in a single check.
+                        n4 = CFG.oR.nextInt(2);
+                        for (n3 = 0; n3 < 1 + n4; ++n3) {
+                            GameManager.decreaseRelation(n, (Integer)arrayList.get(n6), 10);
                         }
                         arrayList.remove(n6);
                     }
@@ -1210,8 +1166,7 @@ public class AIPlaystyle {
                             float f7 = GameValues.gvAiDeclareWar.BUDGET_MODIFIER_BASE + (float)CFG.oR.nextInt(GameValues.gvAiDeclareWar.BUDGET_MODIFIER_RANDOM_1000) / 1000.0f;
                             float f8 = GameValues.gvAiDeclareWar.CIV_SIZE_MODIFIER;
                             for (n10 = 0; n10 < arrayList.size(); ++n10) {
-                                int sCand = (Integer)arrayList.get(n10);
-                                arrayList3.add(Float.valueOf(this.diplomacyActions_DeclareWar_Score(n, sCand, f7, f8, f6) * AggressionSystem.attackScoreBonus(n, sCand)));
+                                arrayList3.add(Float.valueOf(this.diplomacyActions_DeclareWar_Score(n, (Integer)arrayList.get(n10), f7, f8, f6)));
                             }
                             n10 = 0;
                             for (n9 = 1; n9 < arrayList.size(); ++n9) {
@@ -1275,12 +1230,12 @@ public class AIPlaystyle {
                         // Rank suppression means "do not escalate": retry later
                         // than a normal war check, never sooner.
                         int rankRetryBonus = rankSuppressed ? GameValues.gvAiDeclareWar.RANK_AVOID_RETRY_EXTRA_TURNS : 0;
-                        CFG.core.getCiv((int)n).civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + (int)(((float)(GameValues.gvAiDeclareWar.BASE_WAR_CHECK_DELAY_TURNS + rankRetryBonus + CFG.core.getCiv((Integer)arrayList.get(CFG.oR.nextInt(arrayList.size()))).getNumOfProvs() + CFG.oR.nextInt(GameValues.gvAiDeclareWar.WAR_CHECK_DELAY_RANDOM_TURNS_AFTER_PREPARATION)) + (float)CFG.oR.nextInt(CFG.oAI.NUM_OF_CIVS_IN_THE_GAME + 1) / GameValues.gvAiDeclareWar.WAR_CHECK_CIV_COUNT_RANDOM_DIVISOR_2) / (Math.max(0.01f, GameCalendar.AI_AGGRESSIVENESS) * aggrMult));
+                        CFG.core.getCiv((int)n).civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + (int)(((float)(GameValues.gvAiDeclareWar.BASE_WAR_CHECK_DELAY_TURNS + rankRetryBonus + CFG.core.getCiv((Integer)arrayList.get(CFG.oR.nextInt(arrayList.size()))).getNumOfProvs() + CFG.oR.nextInt(GameValues.gvAiDeclareWar.WAR_CHECK_DELAY_RANDOM_TURNS_AFTER_PREPARATION)) + (float)CFG.oR.nextInt(CFG.oAI.NUM_OF_CIVS_IN_THE_GAME + 1) / GameValues.gvAiDeclareWar.WAR_CHECK_CIV_COUNT_RANDOM_DIVISOR_2) / Math.max(0.01f, GameCalendar.AI_AGGRESSIVENESS));
                     } else {
-                        CFG.core.getCiv((int)n).civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + (int)(((float)(GameValues.gvAiDeclareWar.BASE_WAR_CHECK_DELAY_TURNS + CFG.oR.nextInt(GameValues.gvAiDeclareWar.WAR_CHECK_DELAY_RANDOM_TURNS)) + (float)CFG.oR.nextInt(CFG.oAI.NUM_OF_CIVS_IN_THE_GAME + 1) / GameValues.gvAiDeclareWar.WAR_CHECK_CIV_COUNT_RANDOM_DIVISOR_2) / (Math.max(0.01f, GameCalendar.AI_AGGRESSIVENESS) * aggrMult));
+                        CFG.core.getCiv((int)n).civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + (int)(((float)(GameValues.gvAiDeclareWar.BASE_WAR_CHECK_DELAY_TURNS + CFG.oR.nextInt(GameValues.gvAiDeclareWar.WAR_CHECK_DELAY_RANDOM_TURNS)) + (float)CFG.oR.nextInt(CFG.oAI.NUM_OF_CIVS_IN_THE_GAME + 1) / GameValues.gvAiDeclareWar.WAR_CHECK_CIV_COUNT_RANDOM_DIVISOR_2) / Math.max(0.01f, GameCalendar.AI_AGGRESSIVENESS));
                     }
                 } else {
-                    CFG.core.getCiv((int)n).civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + (int)(((float)(GameValues.gvAiDeclareWar.BASE_WAR_CHECK_DELAY_TURNS + CFG.oR.nextInt(GameValues.gvAiDeclareWar.WAR_CHECK_DELAY_RANDOM_TURNS)) + (float)CFG.oR.nextInt(CFG.oAI.NUM_OF_CIVS_IN_THE_GAME + 1) / GameValues.gvAiDeclareWar.WAR_CHECK_CIV_COUNT_RANDOM_DIVISOR) / (Math.max(0.01f, GameCalendar.AI_AGGRESSIVENESS) * aggrMult));
+                    CFG.core.getCiv((int)n).civGD.declareWarCheckNextTurnID = GameCalendar.TURNID + (int)(((float)(GameValues.gvAiDeclareWar.BASE_WAR_CHECK_DELAY_TURNS + CFG.oR.nextInt(GameValues.gvAiDeclareWar.WAR_CHECK_DELAY_RANDOM_TURNS)) + (float)CFG.oR.nextInt(CFG.oAI.NUM_OF_CIVS_IN_THE_GAME + 1) / GameValues.gvAiDeclareWar.WAR_CHECK_CIV_COUNT_RANDOM_DIVISOR) / Math.max(0.01f, GameCalendar.AI_AGGRESSIVENESS));
                 }
             }
         }
@@ -1295,7 +1250,7 @@ public class AIPlaystyle {
         float sizeFactor = 1.0f + f2 * (1.0f - Math.min(1.0f, (float)target.getNumOfProvs() / (float)Math.max(1, attacker.getNumOfProvs())));
         float armyRatio = Math.min(1.0f, (float)Math.max(1L, attacker.getNumberOfUnits()) / (float)Math.max(1L, target.getNumberOfUnits()));
         return (f * (1.0f - Math.min((float)target.iBudget / (float)Math.max(1, attacker.iBudget), GameValues.gvAiDeclareWar.SCORE_MAX_BUDGET_RATIO))
-                + f3 * (1.0f + 0.25f * AggressionSystem.personalAggression(n2)) * (1.0f - Math.min(CFG.core.getCivRelationOfCivB(n, n2) + 100.0f, 200.0f) / 200.0f))
+                + f3 * (1.0f + target.civGD.civAggressionLevel / GameValues.gvAiDeclareWar.SCORE_CIV_AGGRESSION_DIVISOR) * (1.0f - Math.min(CFG.core.getCivRelationOfCivB(n, n2) + 100.0f, 200.0f) / 200.0f))
                 * sizeFactor * (0.5f + 0.5f * armyRatio);
     }
 
