@@ -28,6 +28,7 @@ implements Serializable {
             }
             this.warPreps.add(new AI_WarPreparations(iLeaderCivID, onCivID, true, numOfTurns));
             this.iWarPrepsSize = this.warPreps.size();
+            AggressionSystem.onWarPreparation(iCivID);
             try {
                 CFG.core.getCiv((int)iCivID).uFOL = true;
                 CFG.core.getCiv((int)onCivID).uFOL = true;

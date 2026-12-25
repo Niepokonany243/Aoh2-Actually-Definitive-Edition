@@ -3566,6 +3566,7 @@ public class GameManager {
             float out = GameManager.getDecreaseRelation(iCivA, iCivB);
             CFG.core.setCivRelationOfCivB(iCivA, iCivB, CFG.core.getCivRelationOfCivB(iCivA, iCivB) > (float)GameValues.gvDiplomacy.RELATION_AT_WAR && CFG.core.getCivRelationOfCivB(iCivA, iCivB) + out <= (float)GameValues.gvDiplomacy.RELATION_AT_WAR ? (float)(GameValues.gvDiplomacy.RELATION_AT_WAR + 1) : CFG.core.getCivRelationOfCivB(iCivA, iCivB) + out);
             CFG.core.setCivRelationOfCivB(iCivB, iCivA, CFG.core.getCivRelationOfCivB(iCivB, iCivA) > (float)GameValues.gvDiplomacy.RELATION_AT_WAR && CFG.core.getCivRelationOfCivB(iCivB, iCivA) + out <= (float)GameValues.gvDiplomacy.RELATION_AT_WAR ? (float)(GameValues.gvDiplomacy.RELATION_AT_WAR + 1) : CFG.core.getCivRelationOfCivB(iCivB, iCivA) + out);
+            AggressionSystem.onInsult(iCivA);
             if (GameValues.gvDiplomacy.INSULT_WORLD_REACTIONS) {
                 WorldReactions.worldReactions((int)Math.min((float)GameValues.gvRelationsReactions.INSULT_WORLD_REACTION_MAX, CFG.core.getCivRelationOfCivB(iCivA, iCivB) + 100.0f) / GameValues.gvRelationsReactions.INSULT_WORLD_REACTION_RELATION_MODIFIER_DIVISOR, iCivA, iCivB);
             }

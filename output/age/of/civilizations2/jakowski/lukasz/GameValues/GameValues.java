@@ -174,6 +174,7 @@ public class GameValues {
     public static GV_Genocide gvGenocide = new GV_Genocide();
     public static GV_Government gvGovernment = new GV_Government();
     public static GV_Relations gvRelations = new GV_Relations();
+    public static GV_Aggression gvAggression = new GV_Aggression();
     public static GV_Update gvUpdate = new GV_Update();
     public static GV_PeaceTreaty gvPeaceTreaty = new GV_PeaceTreaty();
     public static GV_Ultimatum gvUltimatum = new GV_Ultimatum();
@@ -340,6 +341,7 @@ public class GameValues {
         addGvTask(tasks, "gvAirDefense.json", GV_AirDefense.class, v -> gvAirDefense = v);
         addGvTask(tasks, "gvGovernment.json", GV_Government.class, v -> gvGovernment = v);
         addGvTask(tasks, "gvRelations.json", GV_Relations.class, v -> gvRelations = v);
+        addGvTask(tasks, "gvAggression.json", GV_Aggression.class, v -> gvAggression = v);
         addGvTask(tasks, "gvUpdate.json", GV_Update.class, v -> gvUpdate = v);
         addGvTask(tasks, "gvPeaceTreaty.json", GV_PeaceTreaty.class, v -> gvPeaceTreaty = v);
         addGvTask(tasks, "gvUltimatum.json", GV_Ultimatum.class, v -> gvUltimatum = v);

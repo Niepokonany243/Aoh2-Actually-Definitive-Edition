@@ -336,6 +336,7 @@ public final class TurnBench {
                     + "," + researchDiagnosticsJson()
                     + "," + capitulationDiagnosticsJson()
                     + "," + relationsDiagnosticsJson()
+                    + "," + AggressionSystem.diagnosticsJson()
                     + ",\"techSum\":" + safeTechSum()
                     + ",\"researchSpendSum\":" + Math.round(safeResearchSpendingSum() * 100.0f) / 100.0f
                     + "," + warDiagnosticsJson(playerCiv) + "}");
@@ -2283,6 +2284,102 @@ public final class TurnBench {
             recordCheck("ai_army_control_war_or_prep_only", armyControlOk,
                     "AI-controlled army engages only at war or during war preparations, never at peace",
                     armyControlActual);
+
+            // W) Earnable respect-scaled personal/global aggression + weak-target AI selection.
+            boolean aggressionOk = false;
+            String aggressionActual = "need_civs";
+            int aA = -1, aB = -1, aC = -1;
+            for (int i = 1; i < CFG.core.getCivsSize(); i++) {
+                Civilization c = CFG.core.getCiv(i);
+                if (c.getNumOfProvs() <= 0 || c.getIsPlayer() || c.getPuppetOfCiv() != i || c.isAtWarC()) continue;
+                prepareIndependent(i);
+                if (aA < 0) aA = i;
+                else if (aB < 0 && AggressionSystem.hasAttackAccess(aA, i)) aB = i;
+                else if (aC < 0 && AggressionSystem.hasAttackAccess(aA, i) && i != aB) { aC = i; break; }
+            }
+            if (aA > 0 && aB > 0) {
+                int savedRankA = CFG.core.getCiv(aA).getRankPos();
+                long savedScoreA = CFG.core.getCiv(aA).getRankScore();
+                float savedAggrA = CFG.core.getCiv(aA).civGD.civAggressionLevel;
+                CFG.core.getCiv(aA).setRankPos(1);
+                CFG.core.getCiv(aA).setRankScore(100000L);
+                float respectHigh = AggressionSystem.respectFactor(aA);
+                CFG.core.getCiv(aA).civGD.civAggressionLevel = 0.0f;
+                float earnHigh = AggressionSystem.earnAggression(aA, 1.0f);
+                CFG.core.getCiv(aA).setRankPos(99);
+                CFG.core.getCiv(aA).setRankScore(1L);
+                float respectLow = AggressionSystem.respectFactor(aA);
+                CFG.core.getCiv(aA).civGD.civAggressionLevel = 0.0f;
+                float earnLow = AggressionSystem.earnAggression(aA, 1.0f);
+                AggressionSystem.earnAggression(aA, 1000.0f);
+                float cappedPersonal = CFG.core.getCiv(aA).civGD.civAggressionLevel;
+                float globalNorm = AggressionSystem.globalAggression();
+                float globalDamp = AggressionSystem.globalDampener();
+                float[] savedAggressionAll = new float[CFG.core.getCivsSize()];
+                for (int gi = 1; gi < savedAggressionAll.length; gi++) {
+                    savedAggressionAll[gi] = CFG.core.getCiv(gi).civGD.civAggressionLevel;
+                    if (CFG.core.isAlive(gi)) CFG.core.getCiv(gi).civGD.civAggressionLevel = GameValues.gvAggression.MAX_PERSONAL_AGGRESSION;
+                }
+                AggressionSystem.invalidateCache();
+                float peakGlobal = AggressionSystem.globalAggression();
+                float peakDamp = AggressionSystem.globalDampener();
+                for (int gi = 1; gi < savedAggressionAll.length; gi++) CFG.core.getCiv(gi).civGD.civAggressionLevel = savedAggressionAll[gi];
+                AggressionSystem.invalidateCache();
+                // Controlled weak-vs-strong target comparison.
+                CFG.core.getCiv(aA).setRankPos(1);
+                CFG.core.getCiv(aA).setRankScore(100000L);
+                CFG.core.getCiv(aA).civGD.civAggressionLevel = 0.0f;
+                CFG.core.getCiv(aA).setNumberOfUnits(100000L);
+                CFG.core.getCiv(aA).iBudget = 100000L;
+                resetPairDiplomacy(aA, aB);
+                CFG.core.getCiv(aB).setNumberOfUnits(1000L);
+                CFG.core.getCiv(aB).iBudget = 1000L;
+                CFG.core.setCivRelationOfCivB_Exact(aA, aB, 40.0f);
+                CFG.core.setCivRelationOfCivB_Exact(aB, aA, 40.0f);
+                float weakVuln = AggressionSystem.targetVulnerability(aA, aB);
+                boolean weakEasy = AggressionSystem.isEasyTarget(aA, aB);
+                float weakMaxRel = AggressionSystem.maxRelationForWar(aA, aB);
+                float weakScore = AggressionSystem.attackScoreBonus(aA, aB);
+                float strongScore = weakScore;
+                if (aC > 0) {
+                    resetPairDiplomacy(aA, aC);
+                    CFG.core.getCiv(aC).setNumberOfUnits(500000L);
+                    CFG.core.getCiv(aC).iBudget = 500000L;
+                    CFG.core.setCivRelationOfCivB_Exact(aA, aC, -60.0f);
+                    CFG.core.setCivRelationOfCivB_Exact(aC, aA, -60.0f);
+                    strongScore = AggressionSystem.attackScoreBonus(aA, aC);
+                }
+                CFG.core.setCivNonAggressionPact(aA, aB, GameCalendar.TURNID + 50);
+                boolean protectedEasy = AggressionSystem.isEasyTarget(aA, aB);
+                float protectedMaxRel = AggressionSystem.maxRelationForWar(aA, aB);
+                CFG.core.setCivNonAggressionPact(aA, aB, 0);
+                aggressionOk = respectHigh > respectLow && respectHigh <= 1.001f && respectLow >= 0.249f
+                        && earnHigh > earnLow && earnHigh > 0.0f
+                        && cappedPersonal <= GameValues.gvAggression.MAX_PERSONAL_AGGRESSION + 0.001f
+                        && globalNorm <= 1.001f && globalDamp >= 0.349f
+                        && peakGlobal >= 0.99f && peakDamp <= 0.36f
+                        && weakVuln >= GameValues.gvAggression.VULNERABILITY_THRESHOLD
+                        && weakEasy && weakMaxRel >= 40.0f && weakScore > strongScore
+                        && !protectedEasy && protectedMaxRel < 0.0f;
+                aggressionActual = "respect=" + respectLow + "->" + respectHigh
+                        + " earn=" + earnLow + "->" + earnHigh + " cap=" + cappedPersonal
+                        + " global=" + globalNorm + " damp=" + globalDamp
+                        + " peakGlobal=" + peakGlobal + " peakDamp=" + peakDamp
+                        + " weakVuln=" + weakVuln + " weakEasy=" + weakEasy
+                        + " weakMaxRel=" + weakMaxRel + " scoreWeak=" + weakScore
+                        + " scoreStrong=" + strongScore + " protectedEasy=" + protectedEasy
+                        + " protectedMaxRel=" + protectedMaxRel;
+                CFG.core.getCiv(aA).setRankPos(savedRankA);
+                CFG.core.getCiv(aA).setRankScore(savedScoreA);
+                CFG.core.getCiv(aA).civGD.civAggressionLevel = savedAggrA;
+                resetPairDiplomacy(aA, aB);
+                if (aC > 0) resetPairDiplomacy(aA, aC);
+            }
+            total++;
+            if (!aggressionOk) failed++;
+            recordCheck("aggression_earn_and_weak_targets", aggressionOk,
+                    "respect-scaled personal/global aggression capped and dampened; weak unprotected targets attackable at positive relations",
+                    aggressionActual);
 
             String done = "{\"ev\":\"done\",\"selftest\":\"ai_fixes\",\"passed\":" + (total - failed) + ",\"failed\":" + failed + "}";
             CFG.LOG("BENCHJSON", done);

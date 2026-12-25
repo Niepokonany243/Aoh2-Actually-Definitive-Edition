@@ -57,6 +57,7 @@ EXPECTED_CHECKS = [
     ("alliance_collective_relation_sum", 1),
     ("relations_slow_stable_multi_property", 1),
     ("ai_army_control_war_or_prep_only", 1),
+    ("aggression_earn_and_weak_targets", 1),
 ]
 EXPECTED_TOTAL = sum(n for _, n in EXPECTED_CHECKS)
 

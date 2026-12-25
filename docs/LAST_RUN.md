@@ -325,3 +325,16 @@ Rule R13.85. Note: save index currently has 1 original tag so valid autoLoad ID 
 
 Rule R13.86: `AI.turnOrders()` now gates player-army AI control on `AIPlaystyle.isAiArmyControlActive` (at war or `warPreps` nonempty) and never runs `regroupArmy_AtPeace`.
 
+## Session 29 (PC): earnable respect-scaled aggression + weak-target AI war selection
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| Unit x4 + AI selftest (27 + 5 source) + alliance + UI | pass | ALL PASS + MATCH 27/27 + MATCH 8/8 + MATCH 4/4 + 5/5 source | test scripts + verify_*.py `--no-build` | 0 | MATCH |
+| Aggression earn + weak targets | respect-scaled, capped, dampened; weak attacked at positive relation | MATCH: `respect=0.34->0.92 earn=0.34->0.92 cap=8.0 global=0.0 damp=1.0 peakGlobal=1.0 peakDamp=0.35 weakVuln=1.01 weakEasy=true weakMaxRel=60 scoreWeak=1.65 scoreStrong=0.86 protectedEasy=false protectedMaxRel=-50` | `verify_ai_fixes.py --no-build` (`aggression_earn_and_weak_targets`) | 0 | MATCH |
+| Save/load (real save #0) | exact | MATCH | `verify_gui_flows.py --mode saveload --save-id 0 --no-build` | 0 | MATCH |
+| Autoplay real save #0 (30 turns) | 0 exceptions | MATCH: startTurn=2->32, exc=0, 0 ERR/WARN/EXCEPTION; `easyTargetsSampled=50`, `globalAggression=0.0` (peaceful save, no wars) | `verify_gui_flows.py --mode autoplay --save-id 0 --turns 30 --no-build` | 0 | MATCH |
+| Bench gate (PC, 5 turns) | MATCH | MATCH, wall p50 566 ms, ratio 0.74, sim p50 120 ms | `bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --no-build` | 0 | MATCH |
+
+Rule R13.87: new `AggressionSystem`/`GV_Aggression` (save-compatible via `Civ_GameData.civAggressionLevel`) + vulnerability-first AI war selection.
+
