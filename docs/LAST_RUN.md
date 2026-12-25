@@ -312,3 +312,16 @@ Rule R13.84: `getProvinces_OwnTotal / getProvinces_Own` was always 1.0 (occupied
 
 Rule R13.85. Note: save index currently has 1 original tag so valid autoLoad ID is 0 (IDs 49/50 fall back to New Game); real save verification uses `--save-id 0`.
 
+## Session 28 (PC): AI-controlled army only at war or during war preparations
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| Unit suites x4 + AI selftest (26 + 5 source) + alliance + UI Design | pass | ALL PASS + MATCH 26/26 + MATCH 8/8 + MATCH 4/4 + 5/5 source | test scripts + verify_*.py `--no-build` | 0 | MATCH |
+| AI army control war/prep only | inactive at peace, active on prep/war | MATCH: `peace=false disabled=false preparing=true war=true`; source `gate=True noPeaceRegroup=True` | `verify_ai_fixes.py --no-build` | 0 | MATCH |
+| Save/load (real save #0) | exact | MATCH | `verify_gui_flows.py --mode saveload --save-id 0 --no-build` | 0 | MATCH |
+| Autoplay real save #0 (30 turns) | 0 exceptions | MATCH: startTurn=2->32, exc=0, 0 ERR/WARN/EXCEPTION | `verify_gui_flows.py --mode autoplay --save-id 0 --turns 30 --no-build` | 0 | MATCH |
+| Bench gate (PC, 5 turns) | MATCH | MATCH, wall p50 578 ms, ratio 0.76, sim p50 120 ms | `bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --no-build` | 0 | MATCH |
+
+Rule R13.86: `AI.turnOrders()` now gates player-army AI control on `AIPlaystyle.isAiArmyControlActive` (at war or `warPreps` nonempty) and never runs `regroupArmy_AtPeace`.
+

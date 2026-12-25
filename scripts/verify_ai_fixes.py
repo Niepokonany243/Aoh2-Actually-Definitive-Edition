@@ -56,6 +56,7 @@ EXPECTED_CHECKS = [
     ("capitulation_setting_works", 1),
     ("alliance_collective_relation_sum", 1),
     ("relations_slow_stable_multi_property", 1),
+    ("ai_army_control_war_or_prep_only", 1),
 ]
 EXPECTED_TOTAL = sum(n for _, n in EXPECTED_CHECKS)
 
@@ -129,6 +130,15 @@ def source_checks(root=ROOT):
                  "reality": "aiGuard=%s navalGuard=%s" % ("route.getRouteSize() == 1" in ai_text,
                                                            "route.getRouteSize() == 1" in naval_text),
                  "verdict": "MATCH" if staging_guard else "FAIL"})
+
+    # AI-controlled player army must never regroup or act during peace (R13.86).
+    army_gate = ("AIPlaystyle.isAiArmyControlActive(" in ai_main_text
+                 and "regroupArmy_AtPeace(" not in ai_main_text)
+    rows.append({"check": "source_ai_army_control_war_or_prep_only",
+                 "expected": "AI.java gates player army control on isAiArmyControlActive and never calls regroupArmy_AtPeace",
+                 "reality": "gate=%s noPeaceRegroup=%s" % ("AIPlaystyle.isAiArmyControlActive(" in ai_main_text,
+                                                          "regroupArmy_AtPeace(" not in ai_main_text),
+                 "verdict": "MATCH" if army_gate else "FAIL"})
     return rows
 
 

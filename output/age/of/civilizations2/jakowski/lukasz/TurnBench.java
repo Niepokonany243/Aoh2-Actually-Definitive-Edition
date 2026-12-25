@@ -2248,6 +2248,42 @@ public final class TurnBench {
                     "10x slower drift, 10x inertia at strong like/dislike, many affinity properties, harder positive relations",
                     relationsSlowActual);
 
+            // V) AI-controlled player army engages only at war or during war preparations.
+            boolean armyControlOk = false;
+            String armyControlActual = "need_civs";
+            int ac = -1, acOther = -1;
+            for (int i = 1; i < CFG.core.getCivsSize(); i++) {
+                Civilization c = CFG.core.getCiv(i);
+                if (c.getNumOfProvs() <= 0 || c.getIsPlayer() || c.getPuppetOfCiv() != i || c.isAtWarC()
+                        || c.civGD.civPlans.isPreparingForTheWar()) continue;
+                if (ac < 0) ac = i;
+                else { acOther = i; break; }
+            }
+            if (ac > 0 && acOther > 0) {
+                boolean prevFlag = CFG.MOVE_AND_RECRUIT_ARMY_AT_WAR_BY_AI;
+                CFG.MOVE_AND_RECRUIT_ARMY_AT_WAR_BY_AI = true;
+                boolean peaceActive = AIPlaystyle.isAiArmyControlActive(ac);
+                CFG.MOVE_AND_RECRUIT_ARMY_AT_WAR_BY_AI = false;
+                boolean disabledActive = AIPlaystyle.isAiArmyControlActive(ac);
+                CFG.MOVE_AND_RECRUIT_ARMY_AT_WAR_BY_AI = true;
+                CFG.core.getCiv(ac).civGD.civPlans.addNewWarPreps(ac, ac, acOther, 10);
+                boolean prepActive = AIPlaystyle.isAiArmyControlActive(ac);
+                CFG.core.getCiv(ac).civGD.civPlans.warPreps.clear();
+                CFG.core.getCiv(ac).civGD.civPlans.iWarPrepsSize = 0;
+                CFG.core.getCiv(ac).isAtWarWithCivs.add(Integer.valueOf(acOther));
+                boolean warActive = AIPlaystyle.isAiArmyControlActive(ac);
+                CFG.core.getCiv(ac).isAtWarWithCivs.remove(Integer.valueOf(acOther));
+                armyControlOk = !peaceActive && !disabledActive && prepActive && warActive;
+                armyControlActual = "peace=" + peaceActive + " disabled=" + disabledActive
+                        + " preparing=" + prepActive + " war=" + warActive;
+                CFG.MOVE_AND_RECRUIT_ARMY_AT_WAR_BY_AI = prevFlag;
+            }
+            total++;
+            if (!armyControlOk) failed++;
+            recordCheck("ai_army_control_war_or_prep_only", armyControlOk,
+                    "AI-controlled army engages only at war or during war preparations, never at peace",
+                    armyControlActual);
+
             String done = "{\"ev\":\"done\",\"selftest\":\"ai_fixes\",\"passed\":" + (total - failed) + ",\"failed\":" + failed + "}";
             CFG.LOG("BENCHJSON", done);
             emit(done, false);

@@ -989,6 +989,15 @@ public class AIPlaystyle {
     public static int declareWarLegacyEntryCount = 0;
 
     /** AI-controlled player army: gold it may spend (percent of treasury, 0 = move only). */
+    /** AI control of a player's army engages only during war or war preparations,
+     *  never during peace (R13.86). */
+    public static boolean isAiArmyControlActive(int civID) {
+        return CFG.MOVE_AND_RECRUIT_ARMY_AT_WAR_BY_AI
+                && civID > 0 && civID < CFG.core.getCivsSize()
+                && (CFG.core.getCiv(civID).isAtWarC()
+                    || CFG.core.getCiv(civID).civGD.civPlans.isPreparingForTheWar());
+    }
+
     public static long getAiArmySpendCap(long gold, int perc) {
         if (gold <= 0L) return 0L;
         if (perc < 0) return gold; // AI decides (no cap)

@@ -196,12 +196,14 @@ public class AI {
                 CFG.exceptionStack("AI turnOrders civ=" + i + " turn=" + GameCalendar.TURNID, ex);
             }
         }
-                if (CFG.SPECTATOR_MODE || !CFG.MOVE_AND_RECRUIT_ARMY_AT_WAR_BY_AI) break block10;
+                if (CFG.SPECTATOR_MODE) break block10;
                 try {
                     for (int i = 0; i < CFG.core.getPlayersSize(); ++i) {
                         try {
                             Civilization pCiv = CFG.core.getCiv(CFG.core.getPlayer(i).getCivId());
                             if (pCiv.getNumOfProvs() <= 0) continue;
+                            // AI army control works only during war or war preparations, never at peace.
+                            if (!AIPlaystyle.isAiArmyControlActive(pCiv.getCivId())) continue;
                             AIPlaystyle pAI = this.aiPlaystyles.get(pCiv.getAIStyleID());
                             // Move the army but cap what it may spend from the treasury.
                             long pGold = pCiv.getGold();
@@ -211,11 +213,7 @@ public class AI {
                                 pCiv.setGold(pCap);
                             }
                             try {
-                                if (pCiv.isAtWarC()) {
-                                    pAI.moveAtWar(CFG.core.getPlayer(i).getCivId());
-                                } else {
-                                    pAI.regroupArmy_AtPeace(CFG.core.getPlayer(i).getCivId());
-                                }
+                                pAI.moveAtWar(CFG.core.getPlayer(i).getCivId());
                                 pAI.regroupArmyAfterRecruitment(CFG.core.getPlayer(i).getCivId());
                             } finally {
                                 if (capped) {
