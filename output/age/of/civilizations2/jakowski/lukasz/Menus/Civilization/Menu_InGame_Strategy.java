@@ -274,6 +274,39 @@ public class Menu_InGame_Strategy extends Menu {
         });
         tY += CFG.BUTTON_H / 2 + CFG.PADD;
 
+        // R13.91: experimental unit-type research + configurable auto-recruit selection.
+        menuElements.add(new Button_Game_Checkbox("Experimental Unit Research", CFG.PADD, CFG.PADD, tY, tempWidth - CFG.PADD * 2, true, civ.civGD.experimentalResearchEnabled) {
+            @Override
+            public void actionElem(int iID) {
+                civ.civGD.experimentalResearchEnabled = !civ.civGD.experimentalResearchEnabled;
+                this.setCheckboxSt(civ.civGD.experimentalResearchEnabled);
+            }
+        });
+        tY += CFG.BUTTON_H + CFG.PADD;
+
+        menuElements.add(new Button_Game_Checkbox("Auto-Recruit Unit Type", CFG.PADD, CFG.PADD, tY, tempWidth - CFG.PADD * 2, true, civ.civGD.autoRecruitEnabled) {
+            @Override
+            public void actionElem(int iID) {
+                civ.civGD.autoRecruitEnabled = !civ.civGD.autoRecruitEnabled;
+                this.setCheckboxSt(civ.civGD.autoRecruitEnabled);
+            }
+        });
+        tY += CFG.BUTTON_H + CFG.PADD;
+
+        menuElements.add(new Slider(CFG.PADD, tY, tempWidth - CFG.PADD * 2, CFG.BUTTON_H / 2, 0, 3, civ.civGD.autoRecruitPolicy) {
+            @Override
+            public void updateSlider(int nX) {
+                super.updateSlider(nX);
+                civ.civGD.autoRecruitPolicy = this.getCurr();
+            }
+            @Override
+            public String getDrawText() {
+                String[] modes = {"Latest Unlocked", "Max Attack", "Max Defense", "Cheapest"};
+                return "Auto-Recruit: " + modes[this.getCurr()] + " (" + age.of.civilizations2.jakowski.lukasz.ExperimentalResearchSystem.activeUnit(civ).name + ")";
+            }
+        });
+        tY += CFG.BUTTON_H / 2 + CFG.PADD;
+
         int tempMenuPosY = IMGManager.getIMG(Images.topBar).getHeight() + CFG.PADD * 2;
         this.initMenu(new TitleM(CFG.lang.get("Strategy"), CFG.BUTTON_H * 4 / 5, true, true), CFG.GAMEWIDTH / 2 - tempWidth / 2, tempMenuPosY, tempWidth, tY + CFG.PADD, menuElements, true, true);
     }

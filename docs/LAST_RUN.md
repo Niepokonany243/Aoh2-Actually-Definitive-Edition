@@ -338,3 +338,20 @@ Rule R13.86: `AI.turnOrders()` now gates player-army AI control on `AIPlaystyle.
 
 Rule R13.87: new `AggressionSystem`/`GV_Aggression` (save-compatible via `Civ_GameData.civAggressionLevel`) + vulnerability-first AI war selection.
 
+## Session 30 (PC): theme persistence, economy research, building rebalance, 50 unit types, local server automation
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| Unit suites x5 + AI selftest (30 + 5 source) + alliance + UI (5) + local server | pass | ALL PASS + MATCH 30/30 + 8/8 + 5/5 + 7/7 | test_*.py + verify_*.py `--no-build` | 0 | MATCH |
+| `ui_theme_persistence_roundtrip` | theme + modules survive save/load without clobbering disk | MATCH: `theme=4 mix=true panel=2 button=5`; original settings restored on disk | `verify_ui_design.py --no-build` | 0 | MATCH |
+| `research_economy_driven_stances` | 30-60 turn stances, income-scaled points, no RNG | MATCH: `periodIn30to60=true share=0.164 repeat=0.164 pointsRich=16407.6 pointsPoor=164.08 sharePoorEconomy=0` | `verify_ai_fixes.py --no-build` | 0 | MATCH |
+| `building_cost_and_levels` | income-anchored, more levels/eras | MATCH: `maxLevels=8/6/5/5 farmL1=50 workshopL1=50 income=1000 monotone=true era=0->9`; real save #0 `farm=0.437`, `workshop=0.75` turns of national income | `verify_ai_fixes.py` + autoplay #0 | 0 | MATCH |
+| `experimental_units_and_auto_recruit` | 50 unit types, experimental unlocks, configurable policy | MATCH: `catalog=50 unique=true unlocked=20 attackMult=1.03 tech=0.54`; real save #0 `unitTypesUnlockedTotal=3620`, `civsExperimentalResearch=236` | `verify_ai_fixes.py` + autoplay #0 | 0 | MATCH |
+| Local command server | opt-in JSON commands over localhost/Wi-Fi | MATCH 7/7 steps (`ping`, `status`, `ui_theme` parity, `console`, `batch`), `listening=True` | `verify_local_server.py --no-build` | 0 | MATCH |
+| Save/load real save #0 | exact | MATCH | `verify_gui_flows.py --mode saveload --save-id 0 --no-build` | 0 | MATCH |
+| Autoplay real save #0 (30 turns) | 0 exceptions | MATCH: `exc=0`, 0 ERR/WARN/EXCEPTION | `verify_gui_flows.py --mode autoplay --save-id 0 --turns 30 --no-build` | 0 | MATCH |
+| Bench gate (PC, 5 turns) | MATCH | MATCH, wall p50 617 ms, ratio 0.81, sim p50 108 ms | `bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --no-build` | 0 | MATCH |
+
+Rules R13.88-R13.92. **Honest scope notes (PARTIAL remaining):** buildings still have the original 10 types (with 8/6/5/5 levels etc.), not 50 distinct building types; unit types are modelled as a save-compatible civ-level active roster (army counts remain scalar longs), not per-province mixed 50-bucket stacks; Wi-Fi server uses explicit LAN bind + token rather than multicast discovery.
+

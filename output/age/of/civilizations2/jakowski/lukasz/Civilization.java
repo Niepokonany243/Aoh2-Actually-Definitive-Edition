@@ -527,7 +527,7 @@ public class Civilization {
         this.civGD.civPers.MIN_MILITARY_SPENDINGS_WAR_MODIFIER = GameValues.gvAiCivPersonality.MIN_MILITARY_SPENDINGS_WAR_MODIFIER_BASE + (float)CFG.oR.nextInt(GameValues.gvAiCivPersonality.MIN_MILITARY_SPENDINGS_WAR_MODIFIER_RANDOM_1000) / 1000.0f;
         this.civGD.civPers.MIN_PROVINCE_HAPPINESS_RUN_FESTIVAL = GameValues.gvRebels.RISE_REVOLT_RISK_IN_PROVINCE_IF_HAPPINESS_BELOW + (float)CFG.oR.nextInt(GameValues.gvAiCivPersonality.MIN_PROVINCE_HAPPINESS_RUN_FESTIVAL_RANDOM_100) / 100.0f;
         this.civGD.civPers.MIN_PROVINCE_STABILITY = this.getIsPlayer() ? 0.71f : GameValues.gvAiCivPersonality.MIN_PROVINCE_STABILITY_BASE + (float)CFG.oR.nextInt(GameValues.gvAiCivPersonality.MIN_PROVINCE_STABILITY_RANDOM_100) / 100.0f;
-        this.civGD.civPers.MIN_RESEARCH_SPENDINGS = -1.0f;
+        // R13.89: keep the persisted economy-conditioned research stance across personality rebuilds.
         this.civGD.civPers.ASSIMILATE_PERC_DISTANCE_SCORE = GameValues.gvAiCivPersonality.ASSIMILATE_PERC_DISTANCE_SCORE_BASE + (float)CFG.oR.nextInt(GameValues.gvAiCivPersonality.ASSIMILATE_PERC_DISTANCE_SCORE_RANDOM_100) / 100.0f;
         this.civGD.civPers.ASSIMILATE_PERC_LOW_STABILITY_SCORE = GameValues.gvAiCivPersonality.ASSIMILATE_PERC_LOW_STABILITY_SCORE_BASE + (float)CFG.oR.nextInt(GameValues.gvAiCivPersonality.ASSIMILATE_PERC_LOW_STABILITY_SCORE_RANDOM_100) / 100.0f;
         this.civGD.civPers.ASSIMILATE_PERC_POPULATION_SCORE = GameValues.gvAiCivPersonality.ASSIMILATE_PERC_POPULATION_SCORE_BASE + (float)CFG.oR.nextInt(GameValues.gvAiCivPersonality.ASSIMILATE_PERC_POPULATION_SCORE_RANDOM_100) / 100.0f;

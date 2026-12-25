@@ -337,6 +337,8 @@ public final class TurnBench {
                     + "," + capitulationDiagnosticsJson()
                     + "," + relationsDiagnosticsJson()
                     + "," + AggressionSystem.diagnosticsJson()
+                    + "," + buildingsDiagnosticsJson()
+                    + "," + ExperimentalResearchSystem.diagnosticsJson()
                     + ",\"techSum\":" + safeTechSum()
                     + ",\"researchSpendSum\":" + Math.round(safeResearchSpendingSum() * 100.0f) / 100.0f
                     + "," + warDiagnosticsJson(playerCiv) + "}");
@@ -702,6 +704,62 @@ public final class TurnBench {
                 + ",\"participantsBelowPerc\":" + belowPerc
                 + ",\"warsPassingBothGates\":" + bothGates
                 + ",\"minOwnedRatio\":" + Math.round(minRatio * 1000.0f) / 1000.0f;
+    }
+
+    /** Raw building balance breakdown: max levels, cost as % of national income, era gates. */
+    private static String buildingsDiagnosticsJson() {
+        int playerCiv = CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId();
+        long income = Math.max(1L, CFG.core.getCiv(playerCiv).iBudget);
+        int prov = CFG.core.getCiv(playerCiv).getCapitalProvID();
+        if (prov < 0 || prov >= CFG.core.getProvinSize()) prov = CFG.core.getCiv(playerCiv).getProvID(0);
+        int farmCost = prov >= 0 ? age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getFarm_BuildCost(1, prov) : -1;
+        int workshopCost = prov >= 0 ? age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getWorkshop_BuildCost(1, prov) : -1;
+        boolean gettersOk = true;
+        try {
+            for (int lvl = 1; lvl <= age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getFarm_MaxLevel(); lvl++) {
+                age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getFarm_Name(lvl);
+                age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getFarm_BuildCost(lvl, prov);
+                age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getFarm_GrowthRateBonus(lvl);
+                age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getFarm_TechLevel(lvl);
+            }
+            for (int lvl = 1; lvl <= age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getWorkshop_MaxLevel(); lvl++) {
+                age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getWorkshop_Name(lvl);
+                age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getWorkshop_BuildCost(lvl, prov);
+                age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getWorkshop_IncomeProduction(lvl);
+                age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getWorkshop_TechLevel(lvl);
+            }
+            for (int lvl = 1; lvl <= age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getMarket_MaxLevel(); lvl++) {
+                age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getMarket_Name(lvl);
+                age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getMarket_BuildCost(lvl, prov);
+                age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getMarket_IncomeTaxation(lvl);
+                age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getMarket_TechLevel(lvl);
+            }
+            for (int lvl = 1; lvl <= age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getLibrary_MaxLevel(); lvl++) {
+                age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getLibrary_Name(lvl);
+                age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getLibrary_BuildCost(lvl, prov);
+                age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getLibrary_ResearchPerPopulation(lvl);
+                age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getLibrary_TechLevel(lvl);
+            }
+        } catch (Throwable t) { gettersOk = false; }
+        float anchor = prov >= 0 ? Math.max(25.0f, Math.max(0.0f, CFG.core.getProv(prov).incomeTaxation + CFG.core.getProv(prov).incomeProduction)
+                + 0.5f * (float)Math.max(0L, CFG.core.getCiv(playerCiv).iBudget) / (float)Math.max(1, CFG.core.getCiv(playerCiv).getNumOfProvs())) : -1.0f;
+        return "\"capitalProvEco\":" + (prov >= 0 ? CFG.core.getProv(prov).getEco() : -1)
+                + ",\"capitalProvIncomeTaxation\":" + (prov >= 0 ? Math.round(CFG.core.getProv(prov).incomeTaxation * 100.0f) / 100.0f : -1.0f)
+                + ",\"capitalProvIncomeProduction\":" + (prov >= 0 ? Math.round(CFG.core.getProv(prov).incomeProduction * 100.0f) / 100.0f : -1.0f)
+                + ",\"civBudget\":" + income
+                + ",\"civProvs\":" + CFG.core.getCiv(playerCiv).getNumOfProvs()
+                + ",\"costAnchor\":" + Math.round(anchor * 100.0f) / 100.0f
+                + ",\"farmMaxLevel\":" + age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getFarm_MaxLevel()
+                + ",\"workshopMaxLevel\":" + age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getWorkshop_MaxLevel()
+                + ",\"marketMaxLevel\":" + age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getMarket_MaxLevel()
+                + ",\"libraryMaxLevel\":" + age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getLibrary_MaxLevel()
+                + ",\"farmL1Cost\":" + farmCost
+                + ",\"workshopL1Cost\":" + workshopCost
+                + ",\"farmL1TurnsOfNationalIncome\":" + Math.round(farmCost * 1000.0f / income) / 1000.0f
+                + ",\"workshopL1TurnsOfNationalIncome\":" + Math.round(workshopCost * 1000.0f / income) / 1000.0f
+                + ",\"farmTopEra\":" + age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getBuildingLevelEra(GameValues.gvBuildingFarm.FARM_TECHNOLOGY_LEVEL[age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getFarm_MaxLevel()])
+                + ",\"workshopTopEra\":" + age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getBuildingLevelEra(GameValues.gvBuildingWorkshop.WORKSHOP_TECHNOLOGY_LEVEL[age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getWorkshop_MaxLevel()])
+                + ",\"buildingLevelGettersOk\":" + gettersOk;
     }
 
     /** Raw multi-state relations breakdown: positive/hated pairs, alliance collective friction,
@@ -1932,13 +1990,13 @@ public final class TurnBench {
             // O) Dynamic peace research stance: 10% default, persistent culture, debt=0.
             boolean researchPolicyOk = false;
             String researchPolicyActual = "need_civs";
-            int reviewMod = Math.max(4, GameValues.gvAiBudget.PEACE_RESEARCH_REVIEW_TURNS);
             int resCiv = -1;
             for (int i = 1; i < CFG.core.getCivsSize(); i++) {
                 Civilization c = CFG.core.getCiv(i);
                 if (c.getNumOfProvs() <= 0 || c.getIsPlayer() || c.getPuppetOfCiv() != i || c.isAtWarC()) continue;
                 if (c.getHappiness() < 50 || MilitaryRealism.getNeighborRelationSum(i) <= GameValues.gvMilitaryRealism.MOBILIZATION_FULL_RELATION_SUM) continue;
-                if (GameCalendar.TURNID % reviewMod == (i * 7) % reviewMod) continue;
+                int period = AIPlaystyle.getPeaceResearchReviewPeriod(i);
+                if (GameCalendar.TURNID % period == (i * 7) % period) continue;
                 resCiv = i;
                 break;
             }
@@ -2381,6 +2439,152 @@ public final class TurnBench {
                     "respect-scaled personal/global aggression capped and dampened; weak unprotected targets attackable at positive relations",
                     aggressionActual);
 
+            // X) Research progress: economy-scaled points, persistent 30-60 turn stances, no per-turn RNG.
+            boolean econResearchOk = false;
+            String econResearchActual = "need_civs";
+            int econCiv = -1;
+            boolean periodsOk = true;
+            for (int i = 1; i < CFG.core.getCivsSize(); i++) {
+                int per = AIPlaystyle.getPeaceResearchReviewPeriod(i);
+                if (per < GameValues.gvAiBudget.PEACE_RESEARCH_STANCE_MIN_TURNS || per > GameValues.gvAiBudget.PEACE_RESEARCH_STANCE_MAX_TURNS) periodsOk = false;
+                if (econCiv >= 0) continue;
+                Civilization c = CFG.core.getCiv(i);
+                if (c.getNumOfProvs() <= 0 || c.getIsPlayer() || c.getPuppetOfCiv() != i || c.isAtWarC()) continue;
+                econCiv = i;
+            }
+            if (econCiv > 0 && periodsOk) {
+                Civilization ec = CFG.core.getCiv(econCiv);
+                float oldStance = ec.civGD.civPers.MIN_RESEARCH_SPENDINGS;
+                long oldGold = ec.getGold();
+                long oldBudget = ec.iBudget;
+                ec.civGD.civPers.MIN_RESEARCH_SPENDINGS = 0.30f;
+                ec.setGold(100000L);
+                ec.iBudget = 100000L;
+                AIPlaystyle policy = CFG.oAI.getAIStyle(ec.getAIStyleID());
+                policy.manageBudget(econCiv);
+                float share = ec.getSpendingResearchB();
+                policy.manageBudget(econCiv);
+                float shareRepeat = ec.getSpendingResearchB();
+                float pointsRich = CFG.gameUpdate.getResearchSpending(econCiv, 100000L);
+                float pointsPoor = CFG.gameUpdate.getResearchSpending(econCiv, 1000L);
+                ec.iBudget = 1000L;
+                policy.manageBudget(econCiv);
+                float sharePoorEconomy = ec.getSpendingResearchB();
+                econResearchOk = periodsOk && share > 0.0f && Math.abs(share - shareRepeat) < 0.0001f
+                        && pointsRich > pointsPoor * 50.0f && sharePoorEconomy >= 0.0f
+                        && GameValues.gvAiBudget.HAPPINESS_HIGH_RANDOM_1000 == 0
+                        && GameValues.gvAiBudget.NO_MONEY_SPENDING_RAND_100 == 0;
+                econResearchActual = "periodIn30to60=" + periodsOk + " share=" + share
+                        + " repeat=" + shareRepeat + " pointsRich=" + pointsRich + " pointsPoor=" + pointsPoor
+                        + " sharePoorEconomy=" + sharePoorEconomy;
+                ec.civGD.civPers.MIN_RESEARCH_SPENDINGS = oldStance;
+                ec.setGold(oldGold);
+                ec.iBudget = oldBudget;
+            }
+            total++;
+            if (!econResearchOk) failed++;
+            recordCheck("research_economy_driven_stances", econResearchOk,
+                    "income-scaled research points, persistent 30-60 turn economy-conditioned stances, zero per-turn RNG",
+                    econResearchActual);
+
+            // Y) Balanced income-anchored building costs + extended level/era ladders.
+            boolean buildingsOk = false;
+            String buildingsActual = "need_civs";
+            int bCiv = -1;
+            for (int i = 1; i < CFG.core.getCivsSize(); i++) {
+                if (CFG.core.isAlive(i) && CFG.core.getCiv(i).iBudget > 0 && CFG.core.getCiv(i).getCapitalProvID() >= 0) { bCiv = i; break; }
+            }
+            if (bCiv > 0) {
+                int bProv = CFG.core.getCiv(bCiv).getCapitalProvID();
+                long income = Math.max(1L, CFG.core.getCiv(bCiv).iBudget);
+                int farm1 = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getFarm_BuildCost(1, bProv);
+                int workshop1 = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getWorkshop_BuildCost(1, bProv);
+                boolean monotone = true;
+                int prev = 0;
+                for (int lvl = 1; lvl <= age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getFarm_MaxLevel(); lvl++) {
+                    int c = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getFarm_BuildCost(lvl, bProv);
+                    if (c < prev) monotone = false;
+                    prev = c;
+                }
+                int farmMax = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getFarm_MaxLevel();
+                int workshopMax = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getWorkshop_MaxLevel();
+                int marketMax = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getMarket_MaxLevel();
+                int libraryMax = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getLibrary_MaxLevel();
+                int farmTopEra = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getBuildingLevelEra(GameValues.gvBuildingFarm.FARM_TECHNOLOGY_LEVEL[farmMax]);
+                int farmFirstEra = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getBuildingLevelEra(GameValues.gvBuildingFarm.FARM_TECHNOLOGY_LEVEL[1]);
+                buildingsOk = farmMax >= 8 && workshopMax >= 6 && marketMax >= 5 && libraryMax >= 5
+                        && monotone && farmTopEra > farmFirstEra
+                        && (float)farm1 / income <= 1.0f && (float)workshop1 / income <= 1.5f;
+                buildingsActual = "maxLevels=" + farmMax + "/" + workshopMax + "/" + marketMax + "/" + libraryMax
+                        + " farmL1=" + farm1 + " workshopL1=" + workshop1 + " income=" + income
+                        + " farmTurnsOfIncome=" + Math.round(farm1 * 1000.0f / income) / 1000.0f
+                        + " workshopTurnsOfIncome=" + Math.round(workshop1 * 1000.0f / income) / 1000.0f
+                        + " monotone=" + monotone + " era=" + farmFirstEra + "->" + farmTopEra;
+            }
+            total++;
+            if (!buildingsOk) failed++;
+            recordCheck("building_cost_and_levels", buildingsOk,
+                    "income-anchored farm/workshop costs <=1.0/1.5 turns of national income, extended level and era ladders",
+                    buildingsActual);
+
+            // Z) 50-type unit catalogue, economy-driven experimental research, configurable auto-recruit.
+            boolean unitSystemOk = false;
+            String unitSystemActual = "need_civs";
+            boolean catalogOk = UnitCatalog.TYPE_COUNT == 50;
+            java.util.HashSet<String> unitNames = new java.util.HashSet<String>();
+            for (int u = 0; u < UnitCatalog.TYPE_COUNT; u++) {
+                UnitCatalog.UnitType t = UnitCatalog.get(u);
+                if (t == null || t.id != u || !unitNames.add(t.name)) catalogOk = false;
+                if (u > 0 && t.minTech < UnitCatalog.get(u - 1).minTech) catalogOk = false;
+            }
+            int uc = -1;
+            for (int i = 1; i < CFG.core.getCivsSize(); i++) {
+                if (CFG.core.isAlive(i) && CFG.core.getCiv(i).iBudget > 0) { uc = i; break; }
+            }
+            if (uc > 0 && catalogOk) {
+                Civilization uciv = CFG.core.getCiv(uc);
+                int[] oldUnlocked = uciv.civGD.unlockedUnitTypes;
+                boolean oldExp = uciv.civGD.experimentalResearchEnabled;
+                boolean oldAuto = uciv.civGD.autoRecruitEnabled;
+                int oldPolicy = uciv.civGD.autoRecruitPolicy;
+                long oldGold = uciv.getGold();
+                long oldBudget = uciv.iBudget;
+                float oldResearch = uciv.getSpendingResearchB();
+                uciv.civGD.unlockedUnitTypes = new int[0];
+                uciv.civGD.experimentalResearchEnabled = true;
+                uciv.civGD.experimentalResearchTarget = -1;
+                uciv.civGD.experimentalResearchProgress = 0L;
+                uciv.setGold(100000L);
+                uciv.iBudget = 100000L;
+                uciv.setSpendingResearchB(0.5f);
+                for (int step = 0; step < 40; step++) ExperimentalResearchSystem.updateCiv(uciv);
+                int unlockedCount = uciv.civGD.unlockedUnitTypes.length;
+                uciv.civGD.autoRecruitEnabled = true;
+                uciv.civGD.autoRecruitPolicy = 1;
+                float attackMult = ExperimentalResearchSystem.getAttackMultiplier(uc);
+                UnitCatalog.UnitType bestAttack = ExperimentalResearchSystem.activeUnit(uciv);
+                uciv.civGD.autoRecruitPolicy = 3;
+                UnitCatalog.UnitType cheapest = ExperimentalResearchSystem.activeUnit(uciv);
+                unitSystemOk = unlockedCount >= 2 && attackMult > 1.0f && bestAttack != null && cheapest != null
+                        && bestAttack.recruitCost >= cheapest.recruitCost && catalogOk;
+                unitSystemActual = "catalog=" + UnitCatalog.TYPE_COUNT + " unique=" + catalogOk
+                        + " unlocked=" + unlockedCount + " attackMult=" + attackMult
+                        + " tech=" + uciv.getTechLevel() + " bestAttack=" + bestAttack.name
+                        + " cheapest=" + cheapest.name;
+                uciv.civGD.unlockedUnitTypes = oldUnlocked;
+                uciv.civGD.experimentalResearchEnabled = oldExp;
+                uciv.civGD.autoRecruitEnabled = oldAuto;
+                uciv.civGD.autoRecruitPolicy = oldPolicy;
+                uciv.setGold(oldGold);
+                uciv.iBudget = oldBudget;
+                uciv.setSpendingResearchB(oldResearch);
+            }
+            total++;
+            if (!unitSystemOk) failed++;
+            recordCheck("experimental_units_and_auto_recruit", unitSystemOk,
+                    "50 unique unit types across eras, economy-driven experimental unlocks, configurable auto-recruit policy",
+                    unitSystemActual);
+
             String done = "{\"ev\":\"done\",\"selftest\":\"ai_fixes\",\"passed\":" + (total - failed) + ",\"failed\":" + failed + "}";
             CFG.LOG("BENCHJSON", done);
             emit(done, false);
@@ -2406,6 +2610,12 @@ public final class TurnBench {
             int oldTheme = CFG.settingsGD.UI_THEME;
             boolean oldBetter = CFG.settingsGD.BETTER_UI;
             boolean oldMix = CFG.settingsGD.UI_CUSTOM_MIX;
+            int oldPalette = CFG.settingsGD.UI_MOD_PALETTE;
+            int oldBackground = CFG.settingsGD.UI_MOD_BACKGROUND;
+            int oldPanel = CFG.settingsGD.UI_MOD_PANEL;
+            int oldButton = CFG.settingsGD.UI_MOD_BUTTON;
+            int oldSlider = CFG.settingsGD.UI_MOD_SLIDER;
+            int oldText = CFG.settingsGD.UI_MOD_TEXT;
             emit("{\"ev\":\"header\",\"selftest\":\"ui_design\"}", true);
 
             // A) 6 genuinely different full presets.
@@ -2494,16 +2704,33 @@ public final class TurnBench {
                     "two appended mass-delete buttons trigger MASS_DELETE_SAVES confirmation (all / older than 30d) without deleting",
                     "elems=" + size + " dialog=" + CFG.dialogType + " days=" + CFG.MASS_DELETE_OLDER_THAN_DAYS);
 
+            // E) Real settings persistence: save -> load -> same theme + modules, then restore player's settings on disk.
+            CFG.settingsGD.UI_THEME = 4;
+            CFG.settingsGD.UI_CUSTOM_MIX = true;
+            CFG.settingsGD.UI_MOD_PANEL = 2;
+            CFG.settingsGD.UI_MOD_BUTTON = 5;
+            CFG.saveSettings();
+            CFG.loadSettings();
+            boolean persisted = CFG.settingsGD.UI_THEME == 4 && CFG.settingsGD.UI_CUSTOM_MIX
+                    && CFG.settingsGD.UI_MOD_PANEL == 2 && CFG.settingsGD.UI_MOD_BUTTON == 5;
+            total++;
+            if (!persisted) failed++;
+            recordCheck("ui_theme_persistence_roundtrip", persisted,
+                    "selected theme + modular overrides survive saveSettings/loadSettings restart round-trip",
+                    "theme=" + CFG.settingsGD.UI_THEME + " mix=" + CFG.settingsGD.UI_CUSTOM_MIX
+                            + " panel=" + CFG.settingsGD.UI_MOD_PANEL + " button=" + CFG.settingsGD.UI_MOD_BUTTON);
+
             CFG.settingsGD.UI_THEME = oldTheme;
             CFG.settingsGD.BETTER_UI = oldBetter;
             CFG.settingsGD.UI_CUSTOM_MIX = oldMix;
-            CFG.settingsGD.UI_MOD_PALETTE = -1;
-            CFG.settingsGD.UI_MOD_BACKGROUND = -1;
-            CFG.settingsGD.UI_MOD_PANEL = -1;
-            CFG.settingsGD.UI_MOD_BUTTON = -1;
-            CFG.settingsGD.UI_MOD_SLIDER = -1;
-            CFG.settingsGD.UI_MOD_TEXT = -1;
+            CFG.settingsGD.UI_MOD_PALETTE = oldPalette;
+            CFG.settingsGD.UI_MOD_BACKGROUND = oldBackground;
+            CFG.settingsGD.UI_MOD_PANEL = oldPanel;
+            CFG.settingsGD.UI_MOD_BUTTON = oldButton;
+            CFG.settingsGD.UI_MOD_SLIDER = oldSlider;
+            CFG.settingsGD.UI_MOD_TEXT = oldText;
             CFG.applyUITheme();
+            CFG.saveSettings();
             String done = "{\"ev\":\"done\",\"selftest\":\"ui_design\",\"passed\":" + (total - failed) + ",\"failed\":" + failed + "}";
             CFG.LOG("BENCHJSON", done);
             emit(done, false);

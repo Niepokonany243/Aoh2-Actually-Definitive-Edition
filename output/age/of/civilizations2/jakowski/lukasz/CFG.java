@@ -1442,7 +1442,8 @@ public class CFG {
             boolean settingsLoaded = false;
             try {
                 FileHandle fileE;
-                if (CFG.getIsDesktop() && (fileE = FileManager.loadFile(FILE_SETTINGSJ)).exists()) {
+                FileHandle localJ = CFG.getIsDesktop() ? Gdx.files.local(FILE_SETTINGSJ) : null;
+                if (CFG.getIsDesktop() && ((fileE = localJ) != null && fileE.exists() || (fileE = FileManager.loadFile(FILE_SETTINGSJ)).exists())) {
                     Json json = EventsJ.getJson();
                     settingsGD = json.fromJson(SettingsGD.class, fileE.readString());
                     settingsGD.updateDiscoveryFloat();
@@ -1455,7 +1456,7 @@ public class CFG {
             }
             if (!settingsLoaded) {
                 try {
-                    FileHandle fileS = FileManager.loadFile(FILE_SETTINGS);
+                    FileHandle fileS = CFG.getIsDesktop() && Gdx.files.local(FILE_SETTINGS).exists() ? Gdx.files.local(FILE_SETTINGS) : FileManager.loadFile(FILE_SETTINGS);
                     settingsGD = (SettingsGD)CFG.deserialize(fileS.readBytes());
                     settingsGD.updateDiscoveryFloat();
                     AoCGame.LEFT += CFG.settingsGD.MENU_EXTRA_LEFT;

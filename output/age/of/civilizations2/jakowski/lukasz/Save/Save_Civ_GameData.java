@@ -35,6 +35,19 @@ import java.util.concurrent.ConcurrentHashMap;
 public class Save_Civ_GameData
 implements Serializable {
     private static final long serialVersionUID = 0L;
+
+    /** Old saves lack the R13.91 unit-type sidecar; initialise safe defaults on deserialization. */
+    private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, ClassNotFoundException {
+        in.defaultReadObject();
+        if (this.unlockedUnitTypes == null) {
+            this.unlockedUnitTypes = new int[0];
+            this.autoRecruitEnabled = true;
+            this.autoRecruitPolicy = 0;
+            this.experimentalResearchEnabled = true;
+            this.experimentalResearchProgress = 0L;
+            this.experimentalResearchTarget = -1;
+        }
+    }
     public int iReligionID = 0;
     public int iGroupID = 0;
     public int puppetOfCivID;
@@ -162,6 +175,13 @@ implements Serializable {
     public boolean autoBuild_Workshop = true;
     public boolean autoBuild_Port = true;
     public boolean autoBuild_Library = true;
+    /** R13.91 additive experimental research + configurable auto-recruit sidecar (old saves default safely). */
+    public boolean autoRecruitEnabled = true;
+    public int autoRecruitPolicy = 0;
+    public boolean experimentalResearchEnabled = true;
+    public long experimentalResearchProgress = 0L;
+    public int experimentalResearchTarget = -1;
+    public int[] unlockedUnitTypes = new int[0];
     public int aiNoDisbandUntilTurnID = 0;
     public float sandboxMilitarySpendTarget = 0.0f;
     public boolean sandboxMilitarySpendInfinite = false;

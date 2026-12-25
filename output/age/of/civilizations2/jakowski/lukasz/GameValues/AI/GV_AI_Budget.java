@@ -13,7 +13,7 @@ public class GV_AI_Budget {
     public float WAR_HAPPINESS_DIVISOR_LOW = 4.0f;
     public float WAR_HAPPINESS_DIVISOR_MEDIUM = 2.0f;
     public float WAR_MIN_PROVINCE_HAPPINESS_RUN_FESTIVAL_MODIFIER = 115.0f;
-    public int WAR_HAPPINESS_HIGH_RANDOM_1000 = 1450;
+    public int WAR_HAPPINESS_HIGH_RANDOM_1000 = 0;
     public float BASE_HAPPINESS = 0.7f;
     public int HAPPINESS_THRESHOLD_VERY_LOW = 20;
     public int HAPPINESS_THRESHOLD_LOW = 40;
@@ -23,7 +23,7 @@ public class GV_AI_Budget {
     public float HAPPINESS_DIVISOR_LOW = 4.0f;
     public float HAPPINESS_DIVISOR_MEDIUM = 2.0f;
     public float MIN_PROVINCE_HAPPINESS_RUN_FESTIVAL_MODIFIER = 115.0f;
-    public int HAPPINESS_HIGH_RANDOM_1000 = 1450;
+    public int HAPPINESS_HIGH_RANDOM_1000 = 0;
     public float WAR_GOLD_RESERVE_BASE = 0.675f;
     public float WAR_GOLD_RESERVE_LOW = 0.25f;
     public float WAR_GOLD_RESERVE_REDUCTION_BASE = 0.4f;
@@ -40,7 +40,7 @@ public class GV_AI_Budget {
     public int WAR_NO_MONEY_SPENDING_RAND_100 = 46;
     public float TOTAL_BUDGET_BASE = 0.97f;
     public float NO_MONEY_SPENDING_MIN = 0.04f;
-    public int NO_MONEY_SPENDING_RAND_100 = 46;
+    public int NO_MONEY_SPENDING_RAND_100 = 0;
     public int EXTRA_RESEARCH_EVERY_X_TURN = 27;
     public int EXTRA_RESEARCH_MIN_GOLD = 1000;
     public float EXTRA_RESEARCH_MIN = 0.3f;
@@ -64,7 +64,13 @@ public class GV_AI_Budget {
     public float PEACE_RESEARCH_CULTURE_TARGET = 0.25f;
     public int PEACE_RESEARCH_CULTURE_CHANCE_100 = 12;
     public int PEACE_RESEARCH_CULTURE_SIZE_CHANCE_100 = 30;
-    public float PEACE_RESEARCH_CULTURE_RANDOM_100 = 10;
+    public float PEACE_RESEARCH_CULTURE_RANDOM_100 = 15;
+    /** Persistent stance review cadence: deterministic per-civ 30..60 turns (no per-turn RNG). */
+    public int PEACE_RESEARCH_STANCE_MIN_TURNS = 30;
+    public int PEACE_RESEARCH_STANCE_MAX_TURNS = 60;
+    /** Economy-conditioned chance bonus at stance review (income per province + treasury). */
+    public int PEACE_RESEARCH_ECONOMY_CHANCE_100 = 18;
+    public float PEACE_RESEARCH_INCOME_PER_PROV_FOR_FULL_CHANCE = 300.0f;
     public int PEACE_RESEARCH_SMALL_CIV_MAX_PROVS = 12;
     public int PEACE_RESEARCH_BIG_CIV_MIN_PROVS = 40;
     public float PEACE_RESEARCH_SIZE_BONUS = 0.05f;

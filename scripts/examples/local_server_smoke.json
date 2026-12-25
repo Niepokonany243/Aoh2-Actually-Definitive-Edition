@@ -1,0 +1,12 @@
+{
+  "description": "Fast zero-touch interface/state automation over the local command server",
+  "steps": [
+    {"cmd": "ping", "expect": "pong", "expect_value": true},
+    {"cmd": "status", "expect": "ok", "expect_value": true},
+    {"cmd": "ui_theme", "arg": "2", "expect": "ok", "expect_value": true},
+    {"cmd": "status", "expect": "uiTheme", "expect_value": 2},
+    {"cmd": "ui_theme", "arg": "0", "expect": "ok", "expect_value": true},
+    {"cmd": "console", "arg": "info", "expect": "ok", "expect_value": true},
+    {"cmd": "batch", "commands": ["console info"], "expect": "ok", "expect_value": true}
+  ]
+}

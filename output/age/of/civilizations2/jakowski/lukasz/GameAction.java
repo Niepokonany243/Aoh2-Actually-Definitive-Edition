@@ -3013,7 +3013,8 @@ public class GameAction {
     public final float getDefenseBonusFromTechnology(int nCivID) {
         float techBonus = nCivID > 0 ? Math.min(CFG.core.getCiv(nCivID).getTechLevel() * (float)CFG.TECHNOLOGY_LEVEL_BONUS_ARMY_DEFENSE, (float)GameValues.gvBattle.TECHNOLOGY_LEVEL_BONUS_ARMY_DEFENSE_LIMIT) + this.getDefenseBonusFromMilitaryExpertise(nCivID) : 0.0f;
         float adminEff = CFG.gameUpdate.getAdministrationEfficiency(nCivID);
-        return Math.max(0.0f, techBonus + (adminEff - 0.5f) * 200.0f + MilitaryRealism.getDefenseBonusPercent(nCivID));
+        return Math.max(0.0f, techBonus + (adminEff - 0.5f) * 200.0f + MilitaryRealism.getDefenseBonusPercent(nCivID)
+                + (ExperimentalResearchSystem.getDefenseMultiplier(nCivID) - 1.0f) * 100.0f);
     }
 
     public final float getDefenseBonusFromMilitaryExpertise(int nCivID) {
@@ -3340,7 +3341,8 @@ public class GameAction {
     public final float getAttackersBonusFromTechnology(int nCivID) {
         float techBonus = Math.min(CFG.core.getCiv(nCivID).getTechLevel() * (float)CFG.TECHNOLOGY_LEVEL_BONUS_ARMY_ATTACK, (float)GameValues.gvBattle.TECHNOLOGY_LEVEL_BONUS_ARMY_ATTACK_LIMIT) + this.getAttackBonusFromMilitaryExpertise(nCivID);
         float adminEff = CFG.gameUpdate.getAdministrationEfficiency(nCivID);
-        return Math.max(0.0f, techBonus + (adminEff - 0.5f) * 200.0f + MilitaryRealism.getAttackBonusPercent(nCivID));
+        return Math.max(0.0f, techBonus + (adminEff - 0.5f) * 200.0f + MilitaryRealism.getAttackBonusPercent(nCivID)
+                + (ExperimentalResearchSystem.getAttackMultiplier(nCivID) - 1.0f) * 100.0f);
     }
 
     public final float getAttackBonusFromMilitaryExpertise(int nCivID) {

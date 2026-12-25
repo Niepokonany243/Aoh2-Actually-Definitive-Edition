@@ -98,6 +98,7 @@ public class TechManager {
                 }
             }
         }
+        ExperimentalResearchSystem.updateAll();
         TechManager.updateResearch();
     }
 

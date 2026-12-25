@@ -824,6 +824,7 @@ extends Menu {
             case 71: {
                 CFG.settingsGD.BETTER_UI = !CFG.settingsGD.BETTER_UI;
                 CFG.applyUITheme();
+                CFG.saveSettings();
                 CFG.menus.setMenuID(View.eSETTINGS);
                 return;
             }

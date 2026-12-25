@@ -148,15 +148,8 @@ public class AI {
         catch (Exception ex) {
             CFG.exceptionStack(ex);
         }
-        try {
-            for (int i = 1 + GameCalendar.TURNID % GameValues.gvAiBudget.EXTRA_RESEARCH_EVERY_X_TURN; i < CFG.core.getCivsSize(); i += GameValues.gvAiBudget.EXTRA_RESEARCH_EVERY_X_TURN) {
-                if (CFG.core.getCiv(i).getNumOfProvs() <= 0 || CFG.core.getCiv(i).getIsPlayer() || CFG.core.getCiv(i).isAtWarC() || CFG.core.getCiv((int)i).civGD.civPlans.isPreparingForTheWar() || CFG.core.getCiv(i).getGold() <= (long)GameValues.gvAiBudget.EXTRA_RESEARCH_MIN_GOLD) continue;
-                CFG.core.getCiv(i).setSpendingResearchB(Math.max(CFG.core.getCiv(i).getSpendingResearchB(), GameValues.gvAiBudget.EXTRA_RESEARCH_MIN + (float)CFG.oR.nextInt(GameValues.gvAiBudget.EXTRA_RESEARCH_RAND_100) / 100.0f));
-            }
-        }
-        catch (Exception ex) {
-            CFG.exceptionStack(ex);
-        }
+        // R13.89: removed the per-27-turn random extra research bump so research
+        // progress follows the persistent, economy-conditioned stance only.
         time = System.nanoTime();
     }
 

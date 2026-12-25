@@ -2,6 +2,8 @@
 package age.of.civilizations2.jakowski.lukasz.MapA;
 
 import age.of.civilizations2.jakowski.lukasz.CFG;
+import age.of.civilizations2.jakowski.lukasz.Civilization;
+import age.of.civilizations2.jakowski.lukasz.Province;
 import age.of.civilizations2.jakowski.lukasz.Civilizations.Construction.BuildingsConstruction;
 import age.of.civilizations2.jakowski.lukasz.Civilizations.Construction.BuildingsConstruction__Armoury;
 import age.of.civilizations2.jakowski.lukasz.Civilizations.Construction.BuildingsConstruction__Farm;
@@ -187,8 +189,8 @@ public class BuildingsManager {
 
     public static final int getFort_BuildCost(int nLevel, int nProvinceID) {
         try {
-            int iNumOfBuildings = BuildingsManager.getCivBuildingCount(CFG.core.getProv(nProvinceID).getCivId(), BUILDING_COUNT_FORT);
-            return Math.max(50, (int)(((float)CFG.core.getGameScenars().getScenario_StartingPopulation() * (GameValues.gvBuildingFort.FORT_BUILD_COST[nLevel] + GameValues.gvBuildingFort.FORT_EXTRA_COST_PER_FORT * (float)iNumOfBuildings) + (float)CFG.core.getGameScenars().getScenario_StartingPopulation() * (GameValues.gvBuildingFort.FORT_COST_DEVELOPMENT_MODIFIER * (1.0f - CFG.core.getProv(nProvinceID).getDeveLvl()))) * (1.0f + CFG.terrainTypesManager.getBuildCost(CFG.core.getProv(nProvinceID).getTerrainTypeID()))));
+            int iNumOfBuildigns = BuildingsManager.getCivBuildingCount(CFG.core.getProv(nProvinceID).getCivId(), BUILDING_COUNT_FORT);
+            return BuildingsManager.getBalancedBuildCost(GameValues.gvBuildingFort.FORT_BUILD_COST[nLevel], GameValues.gvBuildingFort.FORT_EXTRA_COST_PER_FORT, GameValues.gvBuildingFort.FORT_COST_DEVELOPMENT_MODIFIER, BUILDING_COUNT_FORT, nLevel, nProvinceID);
         }
         catch (Exception e) {
             return 0;
@@ -460,7 +462,7 @@ public class BuildingsManager {
     public static final int getTower_BuildCost(int nLevel, int nProvinceID) {
         try {
             int iNumOfBuildigns = BuildingsManager.getCivBuildingCount(CFG.core.getProv(nProvinceID).getCivId(), BUILDING_COUNT_TOWER);
-            return Math.max(50, (int)(((float)CFG.core.getGameScenars().getScenario_StartingPopulation() * (GameValues.gvBuildingWatchTower.TOWER_BUILD_COST[nLevel] + GameValues.gvBuildingWatchTower.TOWER_EXTRA_COST_PER_TOWER * (float)iNumOfBuildigns) + (float)CFG.core.getGameScenars().getScenario_StartingPopulation() * (GameValues.gvBuildingWatchTower.TOWER_COST_DEVELOPMENT_MODIFIER * (1.0f - CFG.core.getProv(nProvinceID).getDeveLvl()))) * (1.0f + CFG.terrainTypesManager.getBuildCost(CFG.core.getProv(nProvinceID).getTerrainTypeID()))));
+            return BuildingsManager.getBalancedBuildCost(GameValues.gvBuildingWatchTower.TOWER_BUILD_COST[nLevel], GameValues.gvBuildingWatchTower.TOWER_EXTRA_COST_PER_TOWER, GameValues.gvBuildingWatchTower.TOWER_COST_DEVELOPMENT_MODIFIER, BUILDING_COUNT_TOWER, nLevel, nProvinceID);
         }
         catch (Exception e) {
             return 0;
@@ -579,7 +581,7 @@ public class BuildingsManager {
     public static final int getPort_BuildCost(int nLevel, int nProvinceID) {
         try {
             int iNumOfBuildigns = BuildingsManager.getCivBuildingCount(CFG.core.getProv(nProvinceID).getCivId(), BUILDING_COUNT_PORT);
-            return Math.max(50, (int)(((float)CFG.core.getGameScenars().getScenario_StartingPopulation() * (GameValues.gvBuildingPort.PORT_BUILD_COST[nLevel] + GameValues.gvBuildingPort.PORT_EXTRA_COST_PER_PORT * (float)iNumOfBuildigns) + (float)CFG.core.getGameScenars().getScenario_StartingPopulation() * (GameValues.gvBuildingPort.PORT_COST_DEVELOPMENT_MODIFIER * (1.0f - CFG.core.getProv(nProvinceID).getDeveLvl()))) * (1.0f + CFG.terrainTypesManager.getBuildCost(CFG.core.getProv(nProvinceID).getTerrainTypeID())) * (CFG.core.getProv(nProvinceID).isOccupied() ? GameValues.gvBuildingPort.BUILD_PORT_IN_OCCUPIED_PROVINCE_MODIFIER : 1.0f)));
+            return BuildingsManager.getBalancedBuildCost(GameValues.gvBuildingPort.PORT_BUILD_COST[nLevel], GameValues.gvBuildingPort.PORT_EXTRA_COST_PER_PORT, GameValues.gvBuildingPort.PORT_COST_DEVELOPMENT_MODIFIER, BUILDING_COUNT_PORT, nLevel, nProvinceID);
         }
         catch (Exception e) {
             return 0;
@@ -697,10 +699,46 @@ public class BuildingsManager {
         }
     }
 
+    /** Balanced, income-anchored construction cost (R13.90).
+     *  Anchored to the province's live income + civ income per province + economy,
+     *  with bounded sqrt escalation by civ building count. Never tied to the
+     *  global scenario starting population (which made farm/workshop eat decades
+     *  of national income in large-population scenarios). */
+    public static final int getBalancedBuildCost(float baseCost, float extraPerBuilding, float devModifier,
+            int buildingType, int nLevel, int nProvinceID) {
+        try {
+            Province prov = CFG.core.getProv(nProvinceID);
+            int civID = prov.getCivId();
+            float provIncome = Math.max(0.0f, prov.incomeTaxation + prov.incomeProduction);
+            float civIncomePerProv = 0.0f;
+            if (civID > 0 && civID < CFG.core.getCivsSize()) {
+                Civilization civ = CFG.core.getCiv(civID);
+                civIncomePerProv = Math.max(0.0f, (float)civ.iBudget / (float)Math.max(1, civ.getNumOfProvs()));
+            }
+            // Anchor strictly to live income (province + civ income per province),
+            // never to economy stock or scenario starting population.
+            float anchor = Math.max(25.0f, provIncome + 0.5f * civIncomePerProv);
+            int count = BuildingsManager.getCivBuildingCount(civID, buildingType);
+            float escalation = 1.0f + Math.min(1.5f, Math.max(0.0f, extraPerBuilding) * 1000.0f * (float)Math.sqrt(Math.max(0, count)));
+            float dev = 1.0f + Math.max(0.0f, devModifier) * 8.0f * (1.0f - prov.getDeveLvl());
+            float terrain = 1.0f + CFG.terrainTypesManager.getBuildCost(prov.getTerrainTypeID());
+            float raw = anchor * (baseCost * 3.5f * escalation * dev + Math.max(0.0f, devModifier)) * terrain;
+            if (raw > (float)Integer.MAX_VALUE) return Integer.MAX_VALUE;
+            return Math.max(50, (int)raw);
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    /** Approximate historical era in which a building level becomes relevant (0..11). */
+    public static final int getBuildingLevelEra(float techRequirement) {
+        return Math.max(0, Math.min(11, (int)(techRequirement * 6.0f)));
+    }
+
     public static final int getFarm_BuildCost(int nLevel, int nProvinceID) {
         try {
             int iNumOfBuildigns = BuildingsManager.getCivBuildingCount(CFG.core.getProv(nProvinceID).getCivId(), BUILDING_COUNT_FARM);
-            return Math.max(50, (int)(((float)CFG.core.getGameScenars().getScenario_StartingPopulation() * (GameValues.gvBuildingFarm.FARM_BUILD_COST[nLevel] + GameValues.gvBuildingFarm.FARM_EXTRA_COST_PER_FARM * (float)iNumOfBuildigns) + (float)CFG.core.getGameScenars().getScenario_StartingPopulation() * (GameValues.gvBuildingFarm.FARM_COST_DEVELOPMENT_MODIFIER * (1.0f - CFG.core.getProv(nProvinceID).getDeveLvl()))) * (1.0f + CFG.terrainTypesManager.getBuildCost(CFG.core.getProv(nProvinceID).getTerrainTypeID()))));
+            return BuildingsManager.getBalancedBuildCost(GameValues.gvBuildingFarm.FARM_BUILD_COST[nLevel], GameValues.gvBuildingFarm.FARM_EXTRA_COST_PER_FARM, GameValues.gvBuildingFarm.FARM_COST_DEVELOPMENT_MODIFIER, BUILDING_COUNT_FARM, nLevel, nProvinceID);
         }
         catch (Exception e) {
             return 0;
@@ -825,7 +863,7 @@ public class BuildingsManager {
     public static final int getLibrary_BuildCost(int nLevel, int nProvinceID) {
         try {
             int iNumOfBuildigns = BuildingsManager.getCivBuildingCount(CFG.core.getProv(nProvinceID).getCivId(), BUILDING_COUNT_LIBRARY);
-            return Math.max(50, (int)(((float)CFG.core.getGameScenars().getScenario_StartingPopulation() * (GameValues.gvBuildingLibrary.LIBRARY_BUILD_COST[nLevel] + GameValues.gvBuildingLibrary.LIBRARY_EXTRA_COST_PER_LIBRARY * (float)iNumOfBuildigns) + (float)CFG.core.getGameScenars().getScenario_StartingPopulation() * (GameValues.gvBuildingLibrary.LIBRARY_COST_DEVELOPMENT_MODIFIER * (1.0f - CFG.core.getProv(nProvinceID).getDeveLvl()))) * (1.0f + CFG.terrainTypesManager.getBuildCost(CFG.core.getProv(nProvinceID).getTerrainTypeID()))));
+            return BuildingsManager.getBalancedBuildCost(GameValues.gvBuildingLibrary.LIBRARY_BUILD_COST[nLevel], GameValues.gvBuildingLibrary.LIBRARY_EXTRA_COST_PER_LIBRARY, GameValues.gvBuildingLibrary.LIBRARY_COST_DEVELOPMENT_MODIFIER, BUILDING_COUNT_LIBRARY, nLevel, nProvinceID);
         }
         catch (Exception e) {
             return 0;
@@ -937,8 +975,8 @@ public class BuildingsManager {
 
     public static final int getArmoury_BuildCost(int nLevel, int nProvinceID) {
         try {
-            int iNumOfArmouries = BuildingsManager.getCivBuildingCount(CFG.core.getProv(nProvinceID).getCivId(), BUILDING_COUNT_ARMOURY);
-            return Math.max(50, (int)(((float)CFG.core.getGameScenars().getScenario_StartingPopulation() * (GameValues.gvBuildingArmoury.ARMOURY_BUILD_COST[nLevel] + GameValues.gvBuildingArmoury.ARMOURY_EXTRA_COST_PER_ARMOURY * (float)iNumOfArmouries) + (float)CFG.core.getGameScenars().getScenario_StartingPopulation() * (GameValues.gvBuildingArmoury.ARMOURY_COST_DEVELOPMENT_MODIFIER * (1.0f - CFG.core.getProv(nProvinceID).getDeveLvl()))) * (1.0f + CFG.terrainTypesManager.getBuildCost(CFG.core.getProv(nProvinceID).getTerrainTypeID()))));
+            int iNumOfBuildigns = BuildingsManager.getCivBuildingCount(CFG.core.getProv(nProvinceID).getCivId(), BUILDING_COUNT_ARMOURY);
+            return BuildingsManager.getBalancedBuildCost(GameValues.gvBuildingArmoury.ARMOURY_BUILD_COST[nLevel], GameValues.gvBuildingArmoury.ARMOURY_EXTRA_COST_PER_ARMOURY, GameValues.gvBuildingArmoury.ARMOURY_COST_DEVELOPMENT_MODIFIER, BUILDING_COUNT_ARMOURY, nLevel, nProvinceID);
         }
         catch (Exception e) {
             return 0;
@@ -1050,7 +1088,7 @@ public class BuildingsManager {
     public static final int getWorkshop_BuildCost(int nLevel, int nProvinceID) {
         try {
             int iNumOfBuildigns = BuildingsManager.getCivBuildingCount(CFG.core.getProv(nProvinceID).getCivId(), BUILDING_COUNT_WORKSHOP);
-            return Math.max(50, (int)(((float)CFG.core.getGameScenars().getScenario_StartingPopulation() * (GameValues.gvBuildingWorkshop.WORKSHOP_BUILD_COST[nLevel] + GameValues.gvBuildingWorkshop.WORKSHOP_EXTRA_COST_PER_WORKSHOP * (float)iNumOfBuildigns) + (float)CFG.core.getGameScenars().getScenario_StartingPopulation() * (GameValues.gvBuildingWorkshop.WORKSHOP_COST_DEVELOPMENT_MODIFIER * (1.0f - CFG.core.getProv(nProvinceID).getDeveLvl()))) * (1.0f + CFG.terrainTypesManager.getBuildCost(CFG.core.getProv(nProvinceID).getTerrainTypeID()))));
+            return BuildingsManager.getBalancedBuildCost(GameValues.gvBuildingWorkshop.WORKSHOP_BUILD_COST[nLevel], GameValues.gvBuildingWorkshop.WORKSHOP_EXTRA_COST_PER_WORKSHOP, GameValues.gvBuildingWorkshop.WORKSHOP_COST_DEVELOPMENT_MODIFIER, BUILDING_COUNT_WORKSHOP, nLevel, nProvinceID);
         }
         catch (Exception e) {
             return 0;
@@ -1168,7 +1206,7 @@ public class BuildingsManager {
     public static final int getMarket_BuildCost(int nLevel, int nProvinceID) {
         try {
             int iNumOfBuildigns = BuildingsManager.getCivBuildingCount(CFG.core.getProv(nProvinceID).getCivId(), BUILDING_COUNT_MARKET);
-            return Math.max(50, (int)(((float)CFG.core.getGameScenars().getScenario_StartingPopulation() * (GameValues.gvBuildingMarket.MARKET_BUILD_COST[nLevel] + GameValues.gvBuildingMarket.MARKET_EXTRA_COST_PER_MARKET * (float)iNumOfBuildigns) + (float)CFG.core.getGameScenars().getScenario_StartingPopulation() * (GameValues.gvBuildingMarket.MARKET_COST_DEVELOPMENT_MODIFIER * (1.0f - CFG.core.getProv(nProvinceID).getDeveLvl()))) * (1.0f + CFG.terrainTypesManager.getBuildCost(CFG.core.getProv(nProvinceID).getTerrainTypeID()))));
+            return BuildingsManager.getBalancedBuildCost(GameValues.gvBuildingMarket.MARKET_BUILD_COST[nLevel], GameValues.gvBuildingMarket.MARKET_EXTRA_COST_PER_MARKET, GameValues.gvBuildingMarket.MARKET_COST_DEVELOPMENT_MODIFIER, BUILDING_COUNT_MARKET, nLevel, nProvinceID);
         }
         catch (Exception e) {
             return 0;
@@ -1278,7 +1316,7 @@ public class BuildingsManager {
     public static final int getSupply_BuildCost(int nLevel, int nProvinceID) {
         try {
             int iNumOfBuildigns = BuildingsManager.getCivBuildingCount(CFG.core.getProv(nProvinceID).getCivId(), BUILDING_COUNT_SUPPLY);
-            return Math.max(50, (int)(((float)CFG.core.getGameScenars().getScenario_StartingPopulation() * (GameValues.gvBuildingSupplyCamp.SUPPLY_BUILD_COST[nLevel] + GameValues.gvBuildingSupplyCamp.SUPPLY_EXTRA_COST_PER_SUPPLY * (float)iNumOfBuildigns) + (float)CFG.core.getGameScenars().getScenario_StartingPopulation() * (GameValues.gvBuildingSupplyCamp.SUPPLY_COST_DEVELOPMENT_MODIFIER * (1.0f - CFG.core.getProv(nProvinceID).getDeveLvl()))) * (1.0f + CFG.terrainTypesManager.getBuildCost(CFG.core.getProv(nProvinceID).getTerrainTypeID()))));
+            return BuildingsManager.getBalancedBuildCost(GameValues.gvBuildingSupplyCamp.SUPPLY_BUILD_COST[nLevel], GameValues.gvBuildingSupplyCamp.SUPPLY_EXTRA_COST_PER_SUPPLY, GameValues.gvBuildingSupplyCamp.SUPPLY_COST_DEVELOPMENT_MODIFIER, BUILDING_COUNT_SUPPLY, nLevel, nProvinceID);
         }
         catch (Exception e) {
             return 0;
@@ -1409,9 +1447,10 @@ public class BuildingsManager {
 
     public static final int getAirDefense_BuildCost(int nLevel, int nProvinceID) {
         try {
-            int iNumOfBuildings = BuildingsManager.getCivBuildingCount(CFG.core.getProv(nProvinceID).getCivId(), BUILDING_COUNT_AIR_DEFENSE);
-            return Math.max(100, (int)(((float)CFG.core.getGameScenars().getScenario_StartingPopulation() * (age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvAirDefense.AIR_DEFENSE_BUILD_COST[nLevel] + age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvAirDefense.AIR_DEFENSE_EXTRA_COST_PER_BUILDING * (float)iNumOfBuildings) + (float)CFG.core.getGameScenars().getScenario_StartingPopulation() * (age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvAirDefense.AIR_DEFENSE_COST_DEVELOPMENT_MODIFIER * (1.0f - CFG.core.getProv(nProvinceID).getDeveLvl()))) * (1.0f + CFG.terrainTypesManager.getBuildCost(CFG.core.getProv(nProvinceID).getTerrainTypeID()))));
-        } catch (Exception e) {
+            int iNumOfBuildigns = BuildingsManager.getCivBuildingCount(CFG.core.getProv(nProvinceID).getCivId(), BUILDING_COUNT_AIR_DEFENSE);
+            return BuildingsManager.getBalancedBuildCost(GameValues.gvAirDefense.AIR_DEFENSE_BUILD_COST[nLevel], GameValues.gvAirDefense.AIR_DEFENSE_EXTRA_COST_PER_BUILDING, GameValues.gvAirDefense.AIR_DEFENSE_COST_DEVELOPMENT_MODIFIER, BUILDING_COUNT_AIR_DEFENSE, nLevel, nProvinceID);
+        }
+        catch (Exception e) {
             return 0;
         }
     }

@@ -58,6 +58,7 @@ import age.of.civilizations2.jakowski.lukasz.Diplomacy.Loans;
 import age.of.civilizations2.jakowski.lukasz.Diplomacy.Plunder;
 import age.of.civilizations2.jakowski.lukasz.GameCalendar;
 import age.of.civilizations2.jakowski.lukasz.GameManager;
+import age.of.civilizations2.jakowski.lukasz.GameValues.AI.GV_AI_Budget;
 import age.of.civilizations2.jakowski.lukasz.GameValues.GameValues;
 import age.of.civilizations2.jakowski.lukasz.Managers.RivalsManager;
 import age.of.civilizations2.jakowski.lukasz.MilitaryRealism;
@@ -5231,19 +5232,22 @@ public class AIPlaystyle {
      * for debt, crisis and falling behind the world average. Save-compatible:
      * no new serialised fields.
      */
+    /** Deterministic per-civ stance review period in [30, 60] turns (R13.89). */
+    public static final int getPeaceResearchReviewPeriod(int civID) {
+        GV_AI_Budget gv = GameValues.gvAiBudget;
+        int span = Math.max(1, gv.PEACE_RESEARCH_STANCE_MAX_TURNS - gv.PEACE_RESEARCH_STANCE_MIN_TURNS + 1);
+        return gv.PEACE_RESEARCH_STANCE_MIN_TURNS + Math.floorMod(civID * 17 + 13, span);
+    }
+
+    /** Economy-driven persistent stance: constant for 30-60 turns, re-rolled by
+     *  economic conditions and chance at review; no per-turn random drift. */
     public static final float getPeaceResearchPolicy(int n) {
         Civilization civ = CFG.core.getCiv(n);
         float stance = civ.civGD.civPers.MIN_RESEARCH_SPENDINGS;
-        int reviewMod = Math.max(4, GameValues.gvAiBudget.PEACE_RESEARCH_REVIEW_TURNS);
-        if (stance < 0.0f || GameCalendar.TURNID % reviewMod == (n * 7) % reviewMod) {
+        int period = getPeaceResearchReviewPeriod(n);
+        if (stance < 0.0f || GameCalendar.TURNID % period == (n * 7) % period) {
             stance = rollPeaceResearchPolicy(n);
             civ.civGD.civPers.MIN_RESEARCH_SPENDINGS = stance;
-        }
-        float deficit = age.of.civilizations2.jakowski.lukasz.TechManager.fAverageTechLevel - civ.getTechLevel();
-        if (deficit > 0.0f) {
-            stance = Math.max(stance, GameValues.gvAiBudget.PEACE_RESEARCH_DEFAULT
-                    + Math.min(GameValues.gvAiBudget.PEACE_RESEARCH_BEHIND_BONUS_MAX,
-                            deficit * GameValues.gvAiBudget.PEACE_RESEARCH_BEHIND_BONUS_PER_TECH));
         }
         if (civ.getGold() < (long)GameValues.gvTechnology.MIN_MONEY_REQUIRED_TO_ENABLE_RESEARCH) {
             return 0.0f; // game rule: research is disabled when deeply in debt
@@ -5251,31 +5255,38 @@ public class AIPlaystyle {
         if (civ.getGold() < 0L || civ.getHappiness() < 40 || MilitaryRealism.getNeighborRelationSum(n) <= GameValues.gvMilitaryRealism.MOBILIZATION_FULL_RELATION_SUM) {
             stance = Math.min(stance, GameValues.gvAiBudget.PEACE_RESEARCH_AUSTERITY);
         }
-        if (civ.getHappiness() >= GameValues.gvAiBudget.PEACE_RESEARCH_HAPPINESS_MIN && civ.getGold() > 0L) {
-            stance += GameValues.gvAiBudget.PEACE_RESEARCH_HAPPINESS_BONUS;
-        }
         return Math.max(0.0f, Math.min(GameValues.gvAiBudget.PEACE_RESEARCH_MAX, stance));
     }
 
     private static final float rollPeaceResearchPolicy(int n) {
+        GV_AI_Budget gv = GameValues.gvAiBudget;
         Civilization civ = CFG.core.getCiv(n);
-        int provs = civ.getNumOfProvs();
-        // Large civilisations (China-like scale) and small wealthy, peaceful
-        // states (Switzerland-like) are far more likely to adopt a science culture.
-        boolean largeState = provs >= GameValues.gvAiBudget.PEACE_RESEARCH_BIG_CIV_MIN_PROVS;
-        boolean smallWealthy = provs <= GameValues.gvAiBudget.PEACE_RESEARCH_SMALL_CIV_MAX_PROVS
+        int provs = Math.max(1, civ.getNumOfProvs());
+        long balance = CFG.gameUpdate != null ? CFG.gameUpdate.getBalanceCivId(n) : 0L;
+        float incomePerProv = (float)Math.max(0L, civ.iBudget) / provs;
+        float reserveHeadroom = (float)(civ.getGold() - AIPlaystyle.getMoney_MinReserve(n));
+        boolean strongEconomy = incomePerProv >= gv.PEACE_RESEARCH_INCOME_PER_PROV_FOR_FULL_CHANCE
+                && balance > 0L && reserveHeadroom >= 0.0f;
+        boolean crisis = civ.getGold() < 0L || balance < 0L || civ.getHappiness() < 50
+                || MilitaryRealism.getNeighborRelationSum(n) <= GameValues.gvMilitaryRealism.MOBILIZATION_FULL_RELATION_SUM;
+        boolean largeState = provs >= gv.PEACE_RESEARCH_BIG_CIV_MIN_PROVS;
+        boolean smallWealthy = provs <= gv.PEACE_RESEARCH_SMALL_CIV_MAX_PROVS
                 && civ.getGold() > 0L && civ.civGD.civPers.AI_CIV_AGGRESSION < 0.6f;
-        int chance = GameValues.gvAiBudget.PEACE_RESEARCH_CULTURE_CHANCE_100;
-        if (largeState || smallWealthy) chance = Math.max(chance, GameValues.gvAiBudget.PEACE_RESEARCH_CULTURE_SIZE_CHANCE_100);
-        float stance = GameValues.gvAiBudget.PEACE_RESEARCH_DEFAULT;
-        if (CFG.oR.nextInt(100) < chance) {
-            stance = Math.max(stance, GameValues.gvAiBudget.PEACE_RESEARCH_CULTURE_TARGET
-                    + (float)CFG.oR.nextInt((int)Math.max(1L, (long)GameValues.gvAiBudget.PEACE_RESEARCH_CULTURE_RANDOM_100)) / 100.0f);
-        } else if (civ.getGold() < 0L || civ.getHappiness() < 50 || MilitaryRealism.getNeighborRelationSum(n) <= GameValues.gvMilitaryRealism.MOBILIZATION_FULL_RELATION_SUM) {
-            stance = GameValues.gvAiBudget.PEACE_RESEARCH_AUSTERITY;
+        float deficit = age.of.civilizations2.jakowski.lukasz.TechManager.fAverageTechLevel - civ.getTechLevel();
+        int chance = gv.PEACE_RESEARCH_CULTURE_CHANCE_100;
+        chance += (int)(gv.PEACE_RESEARCH_ECONOMY_CHANCE_100 * Math.min(1.0f,
+                incomePerProv / Math.max(1.0f, gv.PEACE_RESEARCH_INCOME_PER_PROV_FOR_FULL_CHANCE)));
+        if (deficit > 0.0f) chance += (int)Math.min(10.0f, deficit * 3.0f);
+        if (largeState || smallWealthy || strongEconomy) chance = Math.max(chance, gv.PEACE_RESEARCH_CULTURE_SIZE_CHANCE_100);
+        float stance = gv.PEACE_RESEARCH_DEFAULT;
+        if (!crisis && CFG.oR.nextInt(100) < chance) {
+            stance = Math.max(stance, gv.PEACE_RESEARCH_CULTURE_TARGET
+                    + (float)CFG.oR.nextInt((int)Math.max(1L, (long)gv.PEACE_RESEARCH_CULTURE_RANDOM_100)) / 100.0f);
+        } else if (crisis) {
+            stance = gv.PEACE_RESEARCH_AUSTERITY;
         }
-        if (largeState || smallWealthy) stance += GameValues.gvAiBudget.PEACE_RESEARCH_SIZE_BONUS;
-        return Math.max(0.0f, Math.min(GameValues.gvAiBudget.PEACE_RESEARCH_MAX, stance));
+        if (largeState || smallWealthy) stance += gv.PEACE_RESEARCH_SIZE_BONUS;
+        return Math.max(0.0f, Math.min(gv.PEACE_RESEARCH_MAX, stance));
     }
 
     public void manageBudget(int n) {
@@ -5309,7 +5320,7 @@ public class AIPlaystyle {
             } else {
                 f = 1.0f - f2;
                 if (CFG.core.getCiv(n).getHappiness() > GameValues.gvAiBudget.WAR_HAPPINESS_THRESHOLD_HIGH && (float)CFG.core.getCiv(n).getHappiness() > CFG.core.getCiv((int)n).civGD.civPers.MIN_PROVINCE_HAPPINESS_RUN_FESTIVAL * GameValues.gvAiBudget.WAR_MIN_PROVINCE_HAPPINESS_RUN_FESTIVAL_MODIFIER) {
-                    f = 1.0f - f2 + (float)CFG.oR.nextInt(GameValues.gvAiBudget.WAR_HAPPINESS_HIGH_RANDOM_1000) / 1000.0f;
+                    f = 1.0f - f2 + (float)(GameValues.gvAiBudget.WAR_HAPPINESS_HIGH_RANDOM_1000 > 0 ? CFG.oR.nextInt(GameValues.gvAiBudget.WAR_HAPPINESS_HIGH_RANDOM_1000) : 0) / 1000.0f;
                 }
             }
             CFG.core.getCiv(n).setTaxationLvl((CFG.ideologiesMgr.getAcceptableTaxation(CFG.core.getCiv(n).getIdeology(), n) * f2 + CFG.ideologiesMgr.getAcceptableTaxation(CFG.core.getCiv(n).getIdeology(), n) * f) * CFG.core.getCiv((int)n).civGD.civPers.TAXATION_LEVEL);
@@ -5318,7 +5329,7 @@ public class AIPlaystyle {
             CFG.core.getCiv(n).setSpendingInvestmentsB(CFG.ideologiesMgr.getInvestments(CFG.core.getCiv(n).getIdeology(), n));
             // War is not a reason to stop researching: keep a share of the
             // peaceful research budget, boosted when behind the world average.
-            float fResearchWar = CFG.core.getCiv((int)n).civGD.civPers.RESEARCH_PERC_OF_BUDGET * GameValues.gvAiBudget.WAR_RESEARCH_SHARE;
+            float fResearchWar = AIPlaystyle.getPeaceResearchPolicy(n) * GameValues.gvAiBudget.WAR_RESEARCH_SHARE;
             if (CFG.core.getCiv(n).getTechLevel() < age.of.civilizations2.jakowski.lukasz.TechManager.fAverageTechLevel) {
                 fResearchWar *= GameValues.gvAiBudget.WAR_RESEARCH_BEHIND_MULT;
             }
@@ -5367,7 +5378,7 @@ public class AIPlaystyle {
             } else {
                 f = 1.0f - f10;
                 if (CFG.core.getCiv(n).getHappiness() > GameValues.gvAiBudget.HAPPINESS_THRESHOLD_HIGH && (float)CFG.core.getCiv(n).getHappiness() > CFG.core.getCiv((int)n).civGD.civPers.MIN_PROVINCE_HAPPINESS_RUN_FESTIVAL * GameValues.gvAiBudget.MIN_PROVINCE_HAPPINESS_RUN_FESTIVAL_MODIFIER) {
-                    f = 1.0f - f10 + (float)CFG.oR.nextInt(GameValues.gvAiBudget.HAPPINESS_HIGH_RANDOM_1000) / 1000.0f;
+                    f = 1.0f - f10 + (float)(GameValues.gvAiBudget.HAPPINESS_HIGH_RANDOM_1000 > 0 ? CFG.oR.nextInt(GameValues.gvAiBudget.HAPPINESS_HIGH_RANDOM_1000) : 0) / 1000.0f;
                 }
             }
             CFG.core.getCiv(n).setTaxationLvl((CFG.ideologiesMgr.getAcceptableTaxation(CFG.core.getCiv(n).getIdeology(), n) * f10 + CFG.ideologiesMgr.getAcceptableTaxation(CFG.core.getCiv(n).getIdeology(), n) * f) * CFG.core.getCiv((int)n).civGD.civPers.TAXATION_LEVEL);
@@ -5376,7 +5387,8 @@ public class AIPlaystyle {
             if (f11 > 0.0f) {
                 if (CFG.core.getCiv(n).getGold() < 0L) {
                     float f12 = CFG.core.getCiv((int)n).civGD.civPers.GOODS_EXTRA_PERC_OF_BUDGET + CFG.core.getCiv((int)n).civGD.civPers.INVESTMENTS_EXTRA_PERC_OF_BUDGET + CFG.core.getCiv((int)n).civGD.civPers.RESEARCH_PERC_OF_BUDGET;
-                    CFG.core.getCiv(n).setSpendingGoodsB(Math.max(CFG.ideologiesMgr.getIdeologyID(CFG.core.getCiv(n).getIdeology()).getMin_Goods(n) + CFG.core.getCiv((int)n).civGD.civPers.GOODS_EXTRA_PERC_OF_BUDGET / f12 * ((f11 *= GameValues.gvAiBudget.NO_MONEY_SPENDING_MIN + (float)CFG.oR.nextInt(GameValues.gvAiBudget.NO_MONEY_SPENDING_RAND_100) / 100.0f) * CFG.core.getCiv((int)n).civGD.civPers.USE_OF_BUDGET_FOR_SPENDINGS), CFG.ideologiesMgr.getIdeologyID(CFG.core.getCiv(n).getIdeology()).getMin_Goods(n)));
+                    int noMoneyRand = GameValues.gvAiBudget.NO_MONEY_SPENDING_RAND_100 > 0 ? CFG.oR.nextInt(GameValues.gvAiBudget.NO_MONEY_SPENDING_RAND_100) : 0;
+                    CFG.core.getCiv(n).setSpendingGoodsB(Math.max(CFG.ideologiesMgr.getIdeologyID(CFG.core.getCiv(n).getIdeology()).getMin_Goods(n) + CFG.core.getCiv((int)n).civGD.civPers.GOODS_EXTRA_PERC_OF_BUDGET / f12 * ((f11 *= GameValues.gvAiBudget.NO_MONEY_SPENDING_MIN + (float)noMoneyRand / 100.0f) * CFG.core.getCiv((int)n).civGD.civPers.USE_OF_BUDGET_FOR_SPENDINGS), CFG.ideologiesMgr.getIdeologyID(CFG.core.getCiv(n).getIdeology()).getMin_Goods(n)));
                     CFG.core.getCiv(n).setSpendingInvestmentsB(Math.max(CFG.ideologiesMgr.getInvestments(CFG.core.getCiv(n).getIdeology(), n) + CFG.core.getCiv((int)n).civGD.civPers.INVESTMENTS_EXTRA_PERC_OF_BUDGET / f12 * (f11 * CFG.core.getCiv((int)n).civGD.civPers.USE_OF_BUDGET_FOR_SPENDINGS), CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).MIN_INVESTMENTS));
                     CFG.core.getCiv(n).setSpendingResearchB(0.0f);
                 } else {
@@ -5384,47 +5396,36 @@ public class AIPlaystyle {
                     if (CFG.core.getCiv((int)n).fAverageDevelopment / CFG.core.getCiv(n).getTechLevel() < CFG.core.getCiv((int)n).civGD.civPers.MIN_DIFFERENCE_IN_DEVELOPMENT_TO_TECHNOLOGY) {
                         f13 = 1.0f + (CFG.core.getCiv((int)n).civGD.civPers.MIN_DIFFERENCE_IN_DEVELOPMENT_TO_TECHNOLOGY - CFG.core.getCiv((int)n).fAverageDevelopment / CFG.core.getCiv(n).getTechLevel()) / CFG.core.getCiv(n).getTechLevel();
                     }
-                    float f14 = CFG.core.getCiv((int)n).civGD.civPers.GOODS_EXTRA_PERC_OF_BUDGET + CFG.core.getCiv((int)n).civGD.civPers.INVESTMENTS_EXTRA_PERC_OF_BUDGET * f13 + CFG.core.getCiv((int)n).civGD.civPers.RESEARCH_PERC_OF_BUDGET;
-                    CFG.core.getCiv(n).setSpendingGoodsB(Math.max(CFG.ideologiesMgr.getIdeologyID(CFG.core.getCiv(n).getIdeology()).getMin_Goods(n) + CFG.core.getCiv((int)n).civGD.civPers.GOODS_EXTRA_PERC_OF_BUDGET / f14 * (f11 * CFG.core.getCiv((int)n).civGD.civPers.USE_OF_BUDGET_FOR_SPENDINGS) * f9, CFG.ideologiesMgr.getIdeologyID(CFG.core.getCiv(n).getIdeology()).getMin_Goods(n)));
-                    CFG.core.getCiv(n).setSpendingInvestmentsB(Math.max(CFG.ideologiesMgr.getInvestments(CFG.core.getCiv(n).getIdeology(), n) + CFG.core.getCiv((int)n).civGD.civPers.INVESTMENTS_EXTRA_PERC_OF_BUDGET * f13 / f14 * (f11 * CFG.core.getCiv((int)n).civGD.civPers.USE_OF_BUDGET_FOR_SPENDINGS) * f9, CFG.ideologiesMgr.getInvestments(CFG.core.getCiv(n).getIdeology(), n)));
-                    CFG.core.getCiv(n).setSpendingResearchB(CFG.core.getCiv((int)n).civGD.civPers.RESEARCH_PERC_OF_BUDGET / f14 * (f11 * CFG.core.getCiv((int)n).civGD.civPers.USE_OF_BUDGET_FOR_SPENDINGS) * f9);
+                    float f14 = CFG.core.getCiv((int)n).civGD.civPers.GOODS_EXTRA_PERC_OF_BUDGET + CFG.core.getCiv((int)n).civGD.civPers.INVESTMENTS_EXTRA_PERC_OF_BUDGET * f13;
+                    CFG.core.getCiv(n).setSpendingGoodsB(Math.max(CFG.ideologiesMgr.getIdeologyID(CFG.core.getCiv(n).getIdeology()).getMin_Goods(n) + CFG.core.getCiv((int)n).civGD.civPers.GOODS_EXTRA_PERC_OF_BUDGET / Math.max(0.001f, f14) * (f11 * CFG.core.getCiv((int)n).civGD.civPers.USE_OF_BUDGET_FOR_SPENDINGS) * f9, CFG.ideologiesMgr.getIdeologyID(CFG.core.getCiv(n).getIdeology()).getMin_Goods(n)));
+                    CFG.core.getCiv(n).setSpendingInvestmentsB(Math.max(CFG.ideologiesMgr.getInvestments(CFG.core.getCiv(n).getIdeology(), n) + CFG.core.getCiv((int)n).civGD.civPers.INVESTMENTS_EXTRA_PERC_OF_BUDGET * f13 / Math.max(0.001f, f14) * (f11 * CFG.core.getCiv((int)n).civGD.civPers.USE_OF_BUDGET_FOR_SPENDINGS) * f9, CFG.ideologiesMgr.getInvestments(CFG.core.getCiv(n).getIdeology(), n)));
                 }
             } else {
                 CFG.core.getCiv(n).setSpendingResearchB(0.0f);
             }
-            if (CFG.core.getCiv(n).getGold() > (long)GameValues.gvAiBudget.MAX_RESEARCH_IF_GOLD_OVER && CFG.core.getCiv(n).getTechLevel() < GameValues.gvTechnology.MAX_TECHNOLOGY_LEVEL) {
-                CFG.core.getCiv(n).setSpendingResearchB(1.0f);
-            }
-            // Floor: a civ behind the world average keeps researching even when the
-            // regular budget split would give research nothing, scaling with the deficit.
-            if (CFG.core.getCiv(n).getTechLevel() < age.of.civilizations2.jakowski.lukasz.TechManager.fAverageTechLevel && CFG.core.getCiv(n).getGold() >= (long)GameValues.gvTechnology.MIN_MONEY_REQUIRED_TO_ENABLE_RESEARCH) {
-                float techDeficit = age.of.civilizations2.jakowski.lukasz.TechManager.fAverageTechLevel - CFG.core.getCiv(n).getTechLevel();
-                float researchFloor = Math.min(GameValues.gvAiBudget.RESEARCH_BEHIND_MAX, CFG.core.getCiv((int)n).civGD.civPers.RESEARCH_PERC_OF_BUDGET + techDeficit * GameValues.gvAiBudget.RESEARCH_BEHIND_PER_TECH);
-                CFG.core.getCiv(n).setSpendingResearchB(Math.max(CFG.core.getCiv(n).getSpendingResearchB(), researchFloor));
-            }
-            // Dynamic peace research stance: 10% default, science cultures,
-            // catch-up and crisis austerity. Rebalance discretionary goods and
-            // investments instead of letting a residual formula silently zero a
-            // solvent country's research.
+            // R13.89: persistent economy-conditioned stance (30-60 turns), capped by
+            // what the economy can actually afford (discretionary income * reserve pressure f9).
+            // No per-turn randomness, no gold-rich 100% override, no economy-independent floor.
             float researchStance = AIPlaystyle.getPeaceResearchPolicy(n);
             if (researchStance > 0.0f && CFG.core.getCiv(n).getGold() >= (long)GameValues.gvTechnology.MIN_MONEY_REQUIRED_TO_ENABLE_RESEARCH
                     && CFG.core.getCiv((int)n).civGD.techLevel < GameValues.gvTechnology.MAX_TECHNOLOGY_LEVEL * 100.0f) {
                 int ideology = CFG.core.getCiv(n).getIdeology();
                 float minGoods = CFG.ideologiesMgr.getIdeologyID(ideology).getMin_Goods(n);
                 float minInvestments = CFG.ideologiesMgr.getInvestments(ideology, n);
-                float otherBudget = GameValues.gvAiBudget.TOTAL_BUDGET_BASE - CFG.core.getCiv(n).iMilitaryUpkeep_PERC - minGoods - minInvestments;
-                float target = Math.min(researchStance, Math.min(GameValues.gvAiBudget.PEACE_RESEARCH_MAX, Math.max(0.0f, otherBudget)));
-                if (target > CFG.core.getCiv(n).getSpendingResearchB()) {
-                    CFG.core.getCiv(n).setSpendingResearchB(target);
-                    float otherMax = Math.max(minGoods + minInvestments, GameValues.gvAiBudget.TOTAL_BUDGET_BASE - CFG.core.getCiv(n).iMilitaryUpkeep_PERC - target);
-                    float currGoods = CFG.core.getCiv(n).getSpendingGoodsB();
-                    float currInv = CFG.core.getCiv(n).getSpendingInvestmentsB();
-                    if (currGoods + currInv > otherMax) {
-                        float scale = otherMax / Math.max(0.0001f, currGoods + currInv);
-                        CFG.core.getCiv(n).setSpendingGoodsB(Math.max(minGoods, currGoods * scale));
-                        CFG.core.getCiv(n).setSpendingInvestmentsB(Math.max(minInvestments, currInv * scale));
-                    }
+                float discretionary = Math.max(0.0f, GameValues.gvAiBudget.TOTAL_BUDGET_BASE - CFG.core.getCiv(n).iMilitaryUpkeep_PERC - minGoods - minInvestments);
+                float affordable = Math.min(GameValues.gvAiBudget.PEACE_RESEARCH_MAX, discretionary * Math.max(0.0f, Math.min(1.5f, f9)));
+                float target = Math.min(researchStance, affordable);
+                CFG.core.getCiv(n).setSpendingResearchB(target);
+                float otherMax = Math.max(minGoods + minInvestments, GameValues.gvAiBudget.TOTAL_BUDGET_BASE - CFG.core.getCiv(n).iMilitaryUpkeep_PERC - target);
+                float currGoods = CFG.core.getCiv(n).getSpendingGoodsB();
+                float currInv = CFG.core.getCiv(n).getSpendingInvestmentsB();
+                if (currGoods + currInv > otherMax) {
+                    float scale = otherMax / Math.max(0.0001f, currGoods + currInv);
+                    CFG.core.getCiv(n).setSpendingGoodsB(Math.max(minGoods, currGoods * scale));
+                    CFG.core.getCiv(n).setSpendingInvestmentsB(Math.max(minInvestments, currInv * scale));
                 }
+            } else {
+                CFG.core.getCiv(n).setSpendingResearchB(0.0f);
             }
         }
     }

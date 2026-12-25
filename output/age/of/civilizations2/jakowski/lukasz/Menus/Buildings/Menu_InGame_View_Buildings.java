@@ -49,6 +49,7 @@ extends Menu {
         out += CFG.core.getProv(nProvinceID).getLvlOfLibrary();
         out += Math.max(CFG.core.getProv(nProvinceID).getLvlOfPort(), 0);
         out += CFG.core.getProv(nProvinceID).getLvlOfWatchTower();
+        out += CFG.core.getProv(nProvinceID).getLvlOfWorkshop();
         out += CFG.core.getProv(nProvinceID).getLvlOfSupply();
         out += CFG.core.getProv(nProvinceID).provGD.iAirDefense;
         return out += CFG.core.getProv(nProvinceID).getLvlOfMarket();

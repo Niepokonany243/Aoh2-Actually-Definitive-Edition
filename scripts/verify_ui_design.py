@@ -26,6 +26,7 @@ EXPECTED_CHECKS = [
     "modular_ui_mixing",
     "ui_design_studio_menu",
     "mass_delete_saves_button",
+    "ui_theme_persistence_roundtrip",
 ]
 
 

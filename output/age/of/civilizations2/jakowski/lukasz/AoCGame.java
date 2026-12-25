@@ -555,6 +555,7 @@ public class AoCGame {
         this.checkAutoLoad();
         this.checkAdvanceTurn();
         TurnBench.tick();
+        LocalCommandServer.tick();
         this.checkCenterOnArmy();
         if (CFG.isAndroid()) {
             AndroidPerfTracer.beginFrame();
