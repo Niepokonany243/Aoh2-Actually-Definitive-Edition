@@ -298,3 +298,17 @@ Rules R13.82-R13.83. New `scripts/verify_ui_design.py` gates the theme system an
 
 Rule R13.84: `getProvinces_OwnTotal / getProvinces_Own` was always 1.0 (occupied provinces retain `trueOwner`); replaced with cached occupation-based control ratio and removed redundant +/-45 war-score gate.
 
+## Session 27 (PC): collective alliance relation sums + slow, sticky, multi-property relations
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| Unit suites x4 + AI selftest (25 + 4 source) + alliance + UI Design | pass | ALL PASS + MATCH 25/25 + MATCH 8/8 + MATCH 4/4 | test scripts + `verify_ai_fixes.py`/`verify_alliance_call.py`/`verify_ui_design.py --no-build` | 0 | MATCH |
+| Alliance collective opinion | sum of every member + hostile veto | MATCH: members=3, sumAllLike=270, positiveOpinion=70, acceptAllLike=true, sumOneHostile=120, hostileOne=true, acceptOneHostile=false, proposerCoalitionPenalty=-13 | `verify_ai_fixes.py --no-build` (`alliance_collective_relation_sum`) | 0 | MATCH |
+| Slow, stable, multi-property relations | 10x drift, 0.1 inertia at extremes | MATCH: neutralGain=4.0 from +40, highFriendInsultDrop=0.40, highEnemyGain=0.40, realInsultDrop=0.31, affinity 1.69->1.92, improve 2.04->3.06, friendlyMin=60, globalScale=0.1 | `verify_ai_fixes.py --no-build` (`relations_slow_stable_multi_property`) | 0 | MATCH |
+| Save/load (real save #0) | exact | MATCH | `verify_gui_flows.py --mode saveload --save-id 0 --no-build` | 0 | MATCH |
+| Autoplay real save #0 (30 turns) | 0 exceptions | MATCH: startTurn=2->endTurn=32, exc=0, 0 ERR/WARN/EXCEPTION; appliedImproveGainNeutral=0.1383 (raw 1.383), appliedInsultDropNeutral=-2.2883 (raw -22.883), stabilityHigh*=0.1 | `verify_gui_flows.py --mode autoplay --save-id 0 --turns 30 --no-build` | 0 | MATCH |
+| Bench gate (PC, 5 turns) | MATCH | MATCH, wall p50 590 ms, ratio 0.78, sim p50 119 ms | `bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --no-build` | 0 | MATCH |
+
+Rule R13.85. Note: save index currently has 1 original tag so valid autoLoad ID is 0 (IDs 49/50 fall back to New Game); real save verification uses `--save-id 0`.
+

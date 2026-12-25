@@ -41,11 +41,11 @@ extends Menu {
             CFG.MANAGE_DIPLOMACY_CUSTOMIZE_RELATIONS_CIV_ID = this.lCivIDs.get(iID / 4);
         } else if (iID % 4 == 1) {
             this.getMenuElem(iID + 1).setCurr(this.getMenuElem(iID + 1).getCurr() - 1);
-            CFG.core.setCivRelationOfCivB(CFG.MANAGE_DIPLOMACY_CUSTOMIZE_RELATIONS_CIV_ID, this.lCivIDs.get(iID / 4), this.getMenuElem(iID + 1).getCurr());
+            CFG.core.setCivRelationOfCivB_Exact(CFG.MANAGE_DIPLOMACY_CUSTOMIZE_RELATIONS_CIV_ID, this.lCivIDs.get(iID / 4), this.getMenuElem(iID + 1).getCurr());
         } else if (iID % 4 == 2) {
-            CFG.core.setCivRelationOfCivB(CFG.MANAGE_DIPLOMACY_CUSTOMIZE_RELATIONS_CIV_ID, this.lCivIDs.get(iID / 4), this.getMenuElem(iID).getCurr());
+            CFG.core.setCivRelationOfCivB_Exact(CFG.MANAGE_DIPLOMACY_CUSTOMIZE_RELATIONS_CIV_ID, this.lCivIDs.get(iID / 4), this.getMenuElem(iID).getCurr());
         } else if (iID % 4 == 3) {
-            CFG.core.setCivRelationOfCivB(CFG.MANAGE_DIPLOMACY_CUSTOMIZE_RELATIONS_CIV_ID, this.lCivIDs.get(iID / 4), this.getMenuElem(iID - 1).getCurr());
+            CFG.core.setCivRelationOfCivB_Exact(CFG.MANAGE_DIPLOMACY_CUSTOMIZE_RELATIONS_CIV_ID, this.lCivIDs.get(iID / 4), this.getMenuElem(iID - 1).getCurr());
             this.getMenuElem(iID - 1).setCurr(this.getMenuElem(iID - 1).getCurr() + 1);
         }
     }

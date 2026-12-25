@@ -335,6 +335,7 @@ public final class TurnBench {
                     + "," + mobilizationDiagnosticsJson()
                     + "," + researchDiagnosticsJson()
                     + "," + capitulationDiagnosticsJson()
+                    + "," + relationsDiagnosticsJson()
                     + ",\"techSum\":" + safeTechSum()
                     + ",\"researchSpendSum\":" + Math.round(safeResearchSpendingSum() * 100.0f) / 100.0f
                     + "," + warDiagnosticsJson(playerCiv) + "}");
@@ -702,6 +703,80 @@ public final class TurnBench {
                 + ",\"minOwnedRatio\":" + Math.round(minRatio * 1000.0f) / 1000.0f;
     }
 
+    /** Raw multi-state relations breakdown: positive/hated pairs, alliance collective friction,
+     *  sample improve/insult deltas and stability at neutral/high like/high dislike. */
+    private static String relationsDiagnosticsJson() {
+        int alive = 0;
+        int friendlyPairs = 0;
+        int hatedPairs = 0;
+        float positiveSum = 0.0f;
+        try {
+            for (int i = 1; i < CFG.core.getCivsSize(); ++i) {
+                if (!CFG.core.isAlive(i)) continue;
+                alive++;
+                for (int j = i + 1; j < CFG.core.getCivsSize(); ++j) {
+                    if (!CFG.core.isAlive(j)) continue;
+                    float ab = CFG.core.getCivRelationOfCivB(i, j);
+                    float ba = CFG.core.getCivRelationOfCivB(j, i);
+                    if (ab > GameValues.gvRelations.FRIENDLY_MIN_RELATION && ba > GameValues.gvRelations.FRIENDLY_MIN_RELATION) {
+                        friendlyPairs++;
+                        positiveSum += ab + ba;
+                    }
+                    if (ab < GameValues.gvRelations.HATED_MIN_RELATION || ba < GameValues.gvRelations.HATED_MIN_RELATION) hatedPairs++;
+                }
+            }
+        } catch (Throwable t) {}
+        int allianceCount = 0;
+        int allianceMaxMembers = 0;
+        int collectiveFrictionPairs = 0;
+        try {
+            for (int a = 1; a < CFG.core.getAlliancesSize(); ++a) {
+                age.of.civilizations2.jakowski.lukasz.Alliance al = CFG.core.getAlliance(a);
+                if (al == null || al.getCivilizationsSize() <= 0) continue;
+                allianceCount++;
+                allianceMaxMembers = Math.max(allianceMaxMembers, al.getCivilizationsSize());
+                for (int m = 0; m < al.getCivilizationsSize(); ++m) {
+                    int member = al.getCivilization(m);
+                    for (int p = 1; p < CFG.core.getCivsSize(); ++p) {
+                        if (!CFG.core.isAlive(p)) continue;
+                        boolean inAlliance = false;
+                        for (int m2 = 0; m2 < al.getCivilizationsSize(); ++m2) {
+                            if (al.getCivilization(m2) == p) { inAlliance = true; break; }
+                        }
+                        if (inAlliance) continue;
+                        if (CFG.core.getCivRelationOfCivB(member, p) < 0.0f && !CFG.core.getCivsAtWar(member, p)) collectiveFrictionPairs++;
+                    }
+                }
+            }
+        } catch (Throwable t) {}
+        int sampleA = -1, sampleB = -1;
+        for (int i = 1; i < CFG.core.getCivsSize(); i++) {
+            if (!CFG.core.isAlive(i) || CFG.core.getCiv(i).getIsPlayer()) continue;
+            if (sampleA < 0) sampleA = i;
+            else { sampleB = i; break; }
+        }
+        float improveSample = 0.0f, insultSample = 0.0f;
+        if (sampleA > 0 && sampleB > 0) {
+            improveSample = GameManager.getImproveRelation(sampleA, sampleB);
+            insultSample = GameManager.getDecreaseRelation(sampleA, sampleB);
+        }
+        return "\"friendlyMinRelation\":" + GameValues.gvRelations.FRIENDLY_MIN_RELATION
+                + ",\"aliveCivs\":" + alive
+                + ",\"mutualFriendlyAiPairs\":" + friendlyPairs
+                + ",\"hatedPairs\":" + hatedPairs
+                + ",\"positiveRelationSum\":" + Math.round(positiveSum)
+                + ",\"allianceCount\":" + allianceCount
+                + ",\"allianceMaxMembers\":" + allianceMaxMembers
+                + ",\"allianceMemberFrictionPairs\":" + collectiveFrictionPairs
+                + ",\"improveGainSampleRaw\":" + Math.round(improveSample * 1000.0f) / 1000.0f
+                + ",\"appliedImproveGainNeutral\":" + Math.round(DiplomacyCompat.scaleRelationDelta(improveSample, 0.0f) * 10000.0f) / 10000.0f
+                + ",\"insultDropSampleRaw\":" + Math.round(insultSample * 1000.0f) / 1000.0f
+                + ",\"appliedInsultDropNeutral\":" + Math.round(DiplomacyCompat.scaleRelationDelta(insultSample, 0.0f) * 10000.0f) / 10000.0f
+                + ",\"stabilityNeutral\":" + DiplomacyCompat.relationStability(true, 0.0f)
+                + ",\"stabilityHighFriendDown\":" + DiplomacyCompat.relationStability(false, 75.0f)
+                + ",\"stabilityHighEnemyUp\":" + DiplomacyCompat.relationStability(true, -75.0f);
+    }
+
     /** Raw multi-state research breakdown: peace vs war, zero-share and rich-zero civs. */
     private static String researchDiagnosticsJson() {
         int peaceCivs = 0;
@@ -1057,8 +1132,8 @@ public final class TurnBench {
     // ---------- AI fixes selftest (-Daoh2.selftest=ai_fixes) ----------
 
     private static void resetPairDiplomacy(int a, int b) {
-        CFG.core.setCivRelationOfCivB(a, b, 0.0f);
-        CFG.core.setCivRelationOfCivB(b, a, 0.0f);
+        CFG.core.setCivRelationOfCivB_Exact(a, b, 0.0f);
+        CFG.core.setCivRelationOfCivB_Exact(b, a, 0.0f);
         CFG.core.setCivNonAggressionPact(a, b, 0);
         CFG.core.setCivNonAggressionPact(b, a, 0);
         CFG.core.setCivTruce(a, b, 0);
@@ -1131,8 +1206,8 @@ public final class TurnBench {
             Civilization ca = CFG.core.getCiv(aid);
             Civilization cb = CFG.core.getCiv(bid);
             resetPairDiplomacy(aid, bid);
-            CFG.core.setCivRelationOfCivB(aid, bid, 0.0f);
-            CFG.core.setCivRelationOfCivB(bid, aid, 0.0f);
+            CFG.core.setCivRelationOfCivB_Exact(aid, bid, 0.0f);
+            CFG.core.setCivRelationOfCivB_Exact(bid, aid, 0.0f);
             ca.setRankPos(1);
             cb.setRankPos(2);
             float d1 = AIPlaystyle.rankWarChanceDivisor(aid, bid);
@@ -1156,11 +1231,11 @@ public final class TurnBench {
             float dNonBigPure = AIPlaystyle.rankProximityDivisor(1, false);
             ca.setRankPos(1);
             cb.setRankPos(2);
-            CFG.core.setCivRelationOfCivB(aid, bid, -100.0f);
-            CFG.core.setCivRelationOfCivB(bid, aid, -100.0f);
+            CFG.core.setCivRelationOfCivB_Exact(aid, bid, -100.0f);
+            CFG.core.setCivRelationOfCivB_Exact(bid, aid, -100.0f);
             float dRelaxed = AIPlaystyle.rankWarChanceDivisor(aid, bid);
-            CFG.core.setCivRelationOfCivB(aid, bid, 0.0f);
-            CFG.core.setCivRelationOfCivB(bid, aid, 0.0f);
+            CFG.core.setCivRelationOfCivB_Exact(aid, bid, 0.0f);
+            CFG.core.setCivRelationOfCivB_Exact(bid, aid, 0.0f);
             boolean okDiv = Math.abs(d1 - 3.0f) < 0.001f && Math.abs(d2 - 2.0f) < 0.001f && Math.abs(d3 - 2.0f) < 0.001f
                     && Math.abs(d4 - 1.4f) < 0.001f && Math.abs(d8 - 1.4f) < 0.001f && Math.abs(d9 - 1.0f) < 0.001f
                     && Math.abs(dNonBig - 1.0f) < 0.001f && Math.abs(dReverse - 3.0f) < 0.001f
@@ -1235,15 +1310,15 @@ public final class TurnBench {
             prepareIndependent(proxy);
             for (int i = 1; i < CFG.core.getCivsSize(); i++) {
                 if (i == sponsor || i == target || i == proxy) continue;
-                CFG.core.setCivRelationOfCivB(sponsor, i, -100.0f);
-                CFG.core.setCivRelationOfCivB(i, sponsor, -100.0f);
+                CFG.core.setCivRelationOfCivB_Exact(sponsor, i, -100.0f);
+                CFG.core.setCivRelationOfCivB_Exact(i, sponsor, -100.0f);
             }
-            CFG.core.setCivRelationOfCivB(sponsor, target, 0.0f);
-            CFG.core.setCivRelationOfCivB(target, sponsor, 0.0f);
-            CFG.core.setCivRelationOfCivB(sponsor, proxy, 0.0f);
-            CFG.core.setCivRelationOfCivB(proxy, sponsor, 0.0f);
-            CFG.core.setCivRelationOfCivB(proxy, target, -60.0f);
-            CFG.core.setCivRelationOfCivB(target, proxy, -60.0f);
+            CFG.core.setCivRelationOfCivB_Exact(sponsor, target, 0.0f);
+            CFG.core.setCivRelationOfCivB_Exact(target, sponsor, 0.0f);
+            CFG.core.setCivRelationOfCivB_Exact(sponsor, proxy, 0.0f);
+            CFG.core.setCivRelationOfCivB_Exact(proxy, sponsor, 0.0f);
+            CFG.core.setCivRelationOfCivB_Exact(proxy, target, -60.0f);
+            CFG.core.setCivRelationOfCivB_Exact(target, proxy, -60.0f);
             Civilization cSponsor = CFG.core.getCiv(sponsor);
             Civilization cProxy = CFG.core.getCiv(proxy);
             Civilization cTarget = CFG.core.getCiv(target);
@@ -1335,10 +1410,10 @@ public final class TurnBench {
             if (seaA > 0 && seaB > 0) {
                 for (int i = 1; i < CFG.core.getCivsSize(); i++) {
                     if (i == seaA || i == seaB) continue;
-                    CFG.core.setCivRelationOfCivB(seaA, i, 0.0f);
-                    CFG.core.setCivRelationOfCivB(i, seaA, 0.0f);
-                    CFG.core.setCivRelationOfCivB(seaB, i, 0.0f);
-                    CFG.core.setCivRelationOfCivB(i, seaB, 0.0f);
+                    CFG.core.setCivRelationOfCivB_Exact(seaA, i, 0.0f);
+                    CFG.core.setCivRelationOfCivB_Exact(i, seaA, 0.0f);
+                    CFG.core.setCivRelationOfCivB_Exact(seaB, i, 0.0f);
+                    CFG.core.setCivRelationOfCivB_Exact(i, seaB, 0.0f);
                     CFG.core.setCivTruce(seaA, i, 0);
                     CFG.core.setCivTruce(i, seaA, 0);
                     CFG.core.setCivTruce(seaB, i, 0);
@@ -1411,8 +1486,8 @@ public final class TurnBench {
                 prepareIndependent(peace);
                 for (int i = 1; i < CFG.core.getCivsSize(); i++) {
                     if (i == peace) continue;
-                    CFG.core.setCivRelationOfCivB(peace, i, 0.0f);
-                    CFG.core.setCivRelationOfCivB(i, peace, 0.0f);
+                    CFG.core.setCivRelationOfCivB_Exact(peace, i, 0.0f);
+                    CFG.core.setCivRelationOfCivB_Exact(i, peace, 0.0f);
                 }
                 pCiv.isAtWarWithCivs.clear();
                 pCiv.civGD.civPlans.warPreps.clear();
@@ -1621,9 +1696,9 @@ public final class TurnBench {
                 int rA = CFG.core.getCiv(1).getNumOfProvs() > 0 ? 1 : CFG.core.getNextAliveCiv(1);
                 int rB = CFG.core.getNextAliveCiv(rA + 1);
                 if (rB >= 0) {
-                    CFG.core.setCivRelationOfCivB(rA, rB, -42.5f);
+                    CFG.core.setCivRelationOfCivB_Exact(rA, rB, -42.5f);
                     float v1 = CFG.core.getCiv(rA).getRelationD(rB);
-                    CFG.core.setCivRelationOfCivB(rA, rB, 12.25f);
+                    CFG.core.setCivRelationOfCivB_Exact(rA, rB, 12.25f);
                     float v2 = CFG.core.getCiv(rA).getRelationD(rB);
                     float map = CFG.core.getCiv(rA).civGD.relation.get(Integer.valueOf(rB)).floatValue();
                     relationOk = Math.abs(v1 + 42.5f) < 0.001f && Math.abs(v2 - 12.25f) < 0.001f && Math.abs(map - v2) < 0.001f;
@@ -1703,8 +1778,8 @@ public final class TurnBench {
             GameValues.gvAiDiplomacy.ENABLE_AI_UNIONS_DIFFERENT_RELIGION = true;
             for (int i = 0; i < alN; i++) {
                 for (int j = i + 1; j < alN; j++) {
-                    CFG.core.setCivRelationOfCivB(alCivs[i], alCivs[j], 80.0f);
-                    CFG.core.setCivRelationOfCivB(alCivs[j], alCivs[i], 80.0f);
+                    CFG.core.setCivRelationOfCivB_Exact(alCivs[i], alCivs[j], 80.0f);
+                    CFG.core.setCivRelationOfCivB_Exact(alCivs[j], alCivs[i], 80.0f);
                 }
                 CFG.core.getCiv(alCivs[i]).getCivDiploGD().messageBox.clearMessages();
             }
@@ -1723,8 +1798,8 @@ public final class TurnBench {
             }
             for (int i = 0; i < al3Civs.length; i++) {
                 for (int j = i + 1; j < al3Civs.length; j++) {
-                    CFG.core.setCivRelationOfCivB(al3Civs[i], al3Civs[j], 80.0f);
-                    CFG.core.setCivRelationOfCivB(al3Civs[j], al3Civs[i], 80.0f);
+                    CFG.core.setCivRelationOfCivB_Exact(al3Civs[i], al3Civs[j], 80.0f);
+                    CFG.core.setCivRelationOfCivB_Exact(al3Civs[j], al3Civs[i], 80.0f);
                 }
             }
             CFG.oAI.getAIStyle(CFG.core.getCiv(alCivs[0]).getAIStyleID()).diplomacyActions_Union(al3Civs[0]);
@@ -1739,8 +1814,8 @@ public final class TurnBench {
                 prepareIndependent(i);
                 CFG.core.getAlliance(al3).addCivilization(i);
                 CFG.core.getCiv(i).setAlliance(al3);
-                CFG.core.setCivRelationOfCivB(al3Civs[0], i, 80.0f);
-                CFG.core.setCivRelationOfCivB(i, al3Civs[0], 80.0f);
+                CFG.core.setCivRelationOfCivB_Exact(al3Civs[0], i, 80.0f);
+                CFG.core.setCivRelationOfCivB_Exact(i, al3Civs[0], 80.0f);
                 extra++;
             }
             boolean growAt9WhenFull = AIPlaystyle.aiAllianceCanGrow(al3);
@@ -1799,15 +1874,15 @@ public final class TurnBench {
                 int base, rem;
                 // Apply an exact summed relation value across all distinct neighbours.
                 for (int i = 0; i < mobN; i++) {
-                    CFG.core.setCivRelationOfCivB(mobCiv, mobNeighbours[i], 80.0f);
-                    CFG.core.setCivRelationOfCivB(mobNeighbours[i], mobCiv, 80.0f);
+                    CFG.core.setCivRelationOfCivB_Exact(mobCiv, mobNeighbours[i], 80.0f);
+                    CFG.core.setCivRelationOfCivB_Exact(mobNeighbours[i], mobCiv, 80.0f);
                 }
                 int calm = MilitaryRealism.getNeighborhoodThreatLevel(mobCiv);
                 float calmSum = MilitaryRealism.getNeighborRelationSum(mobCiv);
                 int hostileNeeded = (int)Math.ceil(mobN * 0.6f);
                 for (int i = 0; i < hostileNeeded; i++) {
-                    CFG.core.setCivRelationOfCivB(mobCiv, mobNeighbours[i], -45.0f);
-                    CFG.core.setCivRelationOfCivB(mobNeighbours[i], mobCiv, -45.0f);
+                    CFG.core.setCivRelationOfCivB_Exact(mobCiv, mobNeighbours[i], -45.0f);
+                    CFG.core.setCivRelationOfCivB_Exact(mobNeighbours[i], mobCiv, -45.0f);
                 }
                 int majorityOffset = MilitaryRealism.getNeighborhoodThreatLevel(mobCiv);
                 float majoritySum = MilitaryRealism.getNeighborRelationSum(mobCiv);
@@ -1820,8 +1895,8 @@ public final class TurnBench {
                     rem = sums[k] - base * mobN;
                     for (int i = 0; i < mobN; i++) {
                         float v = base + (i == 0 ? rem : 0);
-                        CFG.core.setCivRelationOfCivB(mobCiv, mobNeighbours[i], v);
-                        CFG.core.setCivRelationOfCivB(mobNeighbours[i], mobCiv, v);
+                        CFG.core.setCivRelationOfCivB_Exact(mobCiv, mobNeighbours[i], v);
+                        CFG.core.setCivRelationOfCivB_Exact(mobNeighbours[i], mobCiv, v);
                     }
                     int lvl = MilitaryRealism.getNeighborhoodThreatLevel(mobCiv);
                     float gotSum = MilitaryRealism.getNeighborRelationSum(mobCiv);
@@ -1832,8 +1907,8 @@ public final class TurnBench {
                 base = 200 / mobN; rem = 200 - base * mobN;
                 for (int i = 0; i < mobN; i++) {
                     float v = base + (i == 0 ? rem : 0);
-                    CFG.core.setCivRelationOfCivB(mobCiv, mobNeighbours[i], v);
-                    CFG.core.setCivRelationOfCivB(mobNeighbours[i], mobCiv, v);
+                    CFG.core.setCivRelationOfCivB_Exact(mobCiv, mobNeighbours[i], v);
+                    CFG.core.setCivRelationOfCivB_Exact(mobNeighbours[i], mobCiv, v);
                 }
                 int mobTarget = MilitaryRealism.getTargetMobilization(mobCiv);
                 MilitaryRealism.updateMobilization(mobCiv);
@@ -1971,8 +2046,8 @@ public final class TurnBench {
                 float friendDown = DiplomacyCompat.relationStability(false, 60.0f);
                 float neutralDown = DiplomacyCompat.relationStability(false, 0.0f);
                 boolean rivalDuration = GameValues.gvAiRivals.END_OF_RIVALRY_AFTER_EXTRA_TURNS_BASE >= 200;
-                CFG.core.setCivRelationOfCivB(rA, rB, 80.0f);
-                CFG.core.setCivRelationOfCivB(rB, rA, 80.0f);
+                CFG.core.setCivRelationOfCivB_Exact(rA, rB, 80.0f);
+                CFG.core.setCivRelationOfCivB_Exact(rB, rA, 80.0f);
                 boolean allianceAccept = DiplomacyCompat.allianceAcceptable(rA, rB);
                 boolean allianceList = CFG.core.getPossibleAlliances(rA).contains(Integer.valueOf(rB));
                 int powerPenalty = GameManager.getAllianceProposal_Negative_PowerfulAllies(rA, rB);
@@ -2028,6 +2103,150 @@ public final class TurnBench {
             recordCheck("capitulation_setting_works", capitulationOk,
                     "New Game Capitulation X% triggers when controlled territory <= X% (occupation-based)",
                     capitulationActual);
+
+            // T) Alliance opinion is the SUM of every member's relation toward the other side.
+            boolean allianceSumOk = false;
+            String allianceSumActual = "need_civs";
+            int[] sumCivs = new int[5];
+            int sc = 0;
+            for (int i = 1; i < CFG.core.getCivsSize() && sc < sumCivs.length; i++) {
+                Civilization c = CFG.core.getCiv(i);
+                if (c.getNumOfProvs() <= 0 || c.getIsPlayer() || c.getPuppetOfCiv() != i || c.isAtWarC()) continue;
+                prepareIndependent(i);
+                sumCivs[sc++] = i;
+            }
+            if (sc == 5) {
+                int m0 = sumCivs[0], m1 = sumCivs[1], m2 = sumCivs[2], out = sumCivs[3], enemy = sumCivs[4];
+                resetPairDiplomacy(m0, out); resetPairDiplomacy(m1, out); resetPairDiplomacy(m2, out);
+                resetPairDiplomacy(m0, enemy); resetPairDiplomacy(out, enemy);
+                CFG.core.addAlliance("BENCH_SUM");
+                int alSum = CFG.core.getAlliancesSize() - 1;
+                CFG.core.getAlliance(alSum).addCivilization(m0);
+                CFG.core.getAlliance(alSum).addCivilization(m1);
+                CFG.core.getAlliance(alSum).addCivilization(m2);
+                CFG.core.getCiv(m0).setAlliance(alSum);
+                CFG.core.getCiv(m1).setAlliance(alSum);
+                CFG.core.getCiv(m2).setAlliance(alSum);
+                CFG.core.getCiv(m0).civGD.civRivals.add(new age.of.civilizations2.jakowski.lukasz.AI.AI_Rival(enemy, GameCalendar.TURNID + 200));
+                CFG.core.getCiv(out).civGD.civRivals.add(new age.of.civilizations2.jakowski.lukasz.AI.AI_Rival(enemy, GameCalendar.TURNID + 200));
+                CFG.core.getCiv(m0).civGD.civRivalsSize = CFG.core.getCiv(m0).civGD.civRivals.size();
+                CFG.core.getCiv(out).civGD.civRivalsSize = CFG.core.getCiv(out).civGD.civRivals.size();
+                CFG.core.setCivRelationOfCivB_Exact(m0, out, 90.0f);
+                CFG.core.setCivRelationOfCivB_Exact(m1, out, 90.0f);
+                CFG.core.setCivRelationOfCivB_Exact(m2, out, 90.0f);
+                CFG.core.setCivRelationOfCivB_Exact(out, m0, 90.0f);
+                float sumAllLike = DiplomacyCompat.allianceOpinionSum(m0, out);
+                int members = DiplomacyCompat.allianceMemberCount(m0);
+                int posOpinion = GameManager.getAllianceProposal_Positive_Opinion(out, m0);
+                boolean acceptAllLike = DiplomacyCompat.allianceAcceptable(out, m0);
+                boolean hostileAllLike = DiplomacyCompat.allianceAnyMemberHostile(m0, out);
+                CFG.core.setCivRelationOfCivB_Exact(m2, out, -60.0f);
+                float sumWithHostile = DiplomacyCompat.allianceOpinionSum(m0, out);
+                boolean hostileOne = DiplomacyCompat.allianceAnyMemberHostile(m0, out);
+                boolean acceptOneHostile = DiplomacyCompat.allianceAcceptable(out, m0);
+                CFG.core.setCivRelationOfCivB_Exact(m2, out, 90.0f);
+                CFG.core.addAlliance("BENCH_SUM_PROPOSER");
+                int alProp = CFG.core.getAlliancesSize() - 1;
+                CFG.core.getAlliance(alProp).addCivilization(out);
+                CFG.core.getAlliance(alProp).addCivilization(enemy);
+                CFG.core.getCiv(out).setAlliance(alProp);
+                CFG.core.getCiv(enemy).setAlliance(alProp);
+                CFG.core.setCivRelationOfCivB_Exact(enemy, m0, -60.0f);
+                int proposerCoalitionPenalty = GameManager.getAllianceProposal_Negative_CoalitionOpinion(out, m0);
+                allianceSumOk = members == 3 && sumAllLike == 270.0f && posOpinion > 0
+                        && acceptAllLike && !hostileAllLike
+                        && sumWithHostile == 120.0f && hostileOne && !acceptOneHostile
+                        && proposerCoalitionPenalty < 0;
+                allianceSumActual = "members=" + members + " sumAllLike=" + sumAllLike
+                        + " positiveOpinion=" + posOpinion + " acceptAllLike=" + acceptAllLike
+                        + " hostileAllLike=" + hostileAllLike + " sumOneHostile=" + sumWithHostile
+                        + " hostileOne=" + hostileOne + " acceptOneHostile=" + acceptOneHostile
+                        + " proposerCoalitionPenalty=" + proposerCoalitionPenalty;
+                for (int i = 0; i < 3; i++) CFG.core.getCiv(sumCivs[i]).setAlliance(0);
+                CFG.core.getCiv(out).setAlliance(0);
+                CFG.core.getCiv(enemy).setAlliance(0);
+                CFG.core.getAlliance(alSum).removeAllCivilizations();
+                CFG.core.getAlliance(alProp).removeAllCivilizations();
+                resetPairDiplomacy(m0, out); resetPairDiplomacy(m1, out); resetPairDiplomacy(m2, out);
+            }
+            total++;
+            if (!allianceSumOk) failed++;
+            recordCheck("alliance_collective_relation_sum", allianceSumOk,
+                    "alliance opinion sums every member's relation; one hostile member vetoes acceptance",
+                    allianceSumActual);
+
+            // U) Relations drift 10x slower, strongly stable at extremes, multi-property affinity, hard to befriend.
+            boolean relationsSlowOk = false;
+            String relationsSlowActual = "need_civs";
+            int p = -1, q = -1, r = -1;
+            for (int i = 1; i < CFG.core.getCivsSize(); i++) {
+                Civilization c = CFG.core.getCiv(i);
+                if (c.getNumOfProvs() <= 0 || c.getIsPlayer() || c.getPuppetOfCiv() != i || c.isAtWarC()) continue;
+                prepareIndependent(i);
+                if (p < 0) p = i;
+                else if (q < 0) q = i;
+                else { r = i; break; }
+            }
+            if (p > 0 && q > 0 && r > 0) {
+                resetPairDiplomacy(p, q);
+                CFG.core.setCivRelationOfCivB_Exact(p, q, 0.0f);
+                CFG.core.setCivRelationOfCivB(p, q, 40.0f);
+                float neutralGain = CFG.core.getCivRelationOfCivB(p, q);
+                CFG.core.setCivRelationOfCivB_Exact(p, q, 75.0f);
+                CFG.core.setCivRelationOfCivB(p, q, 35.0f);
+                float highFriendInsultDrop = 75.0f - CFG.core.getCivRelationOfCivB(p, q);
+                CFG.core.setCivRelationOfCivB_Exact(p, q, -75.0f);
+                CFG.core.setCivRelationOfCivB(p, q, -35.0f);
+                float highEnemyGain = CFG.core.getCivRelationOfCivB(p, q) + 75.0f;
+                CFG.core.setCivRelationOfCivB_Exact(p, q, 75.0f);
+                CFG.core.setCivRelationOfCivB_Exact(q, p, 75.0f);
+                CFG.core.getCiv(p).setDiploPoints(10);
+                float beforeInsult = CFG.core.getCivRelationOfCivB(q, p);
+                GameManager.decreaseRelation(p, q, 15);
+                float insultDrop = beforeInsult - CFG.core.getCivRelationOfCivB(q, p);
+                float aff0 = DiplomacyCompat.relationAffinity(p, q);
+                float improve0 = GameManager.getImproveRelation(p, q);
+                resetPairDiplomacy(p, r);
+                CFG.core.getCiv(p).civGD.civRivals.add(new age.of.civilizations2.jakowski.lukasz.AI.AI_Rival(r, GameCalendar.TURNID + 200));
+                CFG.core.getCiv(q).civGD.civRivals.add(new age.of.civilizations2.jakowski.lukasz.AI.AI_Rival(r, GameCalendar.TURNID + 200));
+                CFG.core.getCiv(p).civGD.civRivalsSize = CFG.core.getCiv(p).civGD.civRivals.size();
+                CFG.core.getCiv(q).civGD.civRivalsSize = CFG.core.getCiv(q).civGD.civRivals.size();
+                CFG.core.setDefensivePact(p, q, GameCalendar.TURNID + 20);
+                CFG.core.setDefensivePact(q, p, GameCalendar.TURNID + 20);
+                float aff1 = DiplomacyCompat.relationAffinity(p, q);
+                float improve1 = GameManager.getImproveRelation(p, q);
+                boolean stabOk = DiplomacyCompat.relationStability(true, 75.0f) <= 0.1001f
+                        && DiplomacyCompat.relationStability(false, 75.0f) <= 0.1001f
+                        && DiplomacyCompat.relationStability(true, -75.0f) <= 0.1001f
+                        && DiplomacyCompat.relationStability(false, -75.0f) <= 0.1001f
+                        && Math.abs(DiplomacyCompat.scaleRelationDelta(40.0f, 0.0f) - 4.0f) < 0.001f;
+                relationsSlowOk = stabOk
+                        && Math.abs(neutralGain - 4.0f) < 0.01f
+                        && highFriendInsultDrop <= 0.45f && highFriendInsultDrop > 0.0f
+                        && highEnemyGain <= 0.45f && highEnemyGain > 0.0f
+                        && insultDrop <= 0.45f
+                        && aff1 > aff0 && improve1 > improve0
+                        && GameValues.gvRelations.FRIENDLY_MIN_RELATION >= 60
+                        && GameValues.gvRelations.RELATION_CHANGE_GLOBAL_SCALE == 0.1f;
+                relationsSlowActual = "neutralGain=" + neutralGain + " highFriendInsultDrop=" + highFriendInsultDrop
+                        + " highEnemyGain=" + highEnemyGain + " realInsultDrop=" + insultDrop
+                        + " affinity=" + aff0 + "->" + aff1 + " improve=" + improve0 + "->" + improve1
+                        + " friendlyMin=" + GameValues.gvRelations.FRIENDLY_MIN_RELATION
+                        + " globalScale=" + GameValues.gvRelations.RELATION_CHANGE_GLOBAL_SCALE
+                        + " stabilityOk=" + stabOk;
+                resetPairDiplomacy(p, q);
+                resetPairDiplomacy(p, r);
+                resetPairDiplomacy(q, r);
+                CFG.core.getCiv(p).civGD.civRivals.clear();
+                CFG.core.getCiv(q).civGD.civRivals.clear();
+                CFG.core.getCiv(p).civGD.civRivalsSize = 0;
+                CFG.core.getCiv(q).civGD.civRivalsSize = 0;
+            }
+            total++;
+            if (!relationsSlowOk) failed++;
+            recordCheck("relations_slow_stable_multi_property", relationsSlowOk,
+                    "10x slower drift, 10x inertia at strong like/dislike, many affinity properties, harder positive relations",
+                    relationsSlowActual);
 
             String done = "{\"ev\":\"done\",\"selftest\":\"ai_fixes\",\"passed\":" + (total - failed) + ",\"failed\":" + failed + "}";
             CFG.LOG("BENCHJSON", done);
@@ -2208,8 +2427,8 @@ public final class TurnBench {
                     CFG.core.setGuarantee(b, a, 0);
                     CFG.core.setMilitaryAccess(a, b, 0);
                     CFG.core.setMilitaryAccess(b, a, 0);
-                    CFG.core.setCivRelationOfCivB(a, b, 0.0f);
-                    CFG.core.setCivRelationOfCivB(b, a, 0.0f);
+                    CFG.core.setCivRelationOfCivB_Exact(a, b, 0.0f);
+                    CFG.core.setCivRelationOfCivB_Exact(b, a, 0.0f);
                 }
             }
             int total = 0, failed = 0;

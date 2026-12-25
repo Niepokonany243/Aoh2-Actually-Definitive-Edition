@@ -5487,8 +5487,8 @@ public class CFG {
                 continue;
             }
             if (core.getCivsAtWar(i2, nCivA)) continue;
-            core.setCivRelationOfCivB(nCivA, i2, (core.getCivRelationOfCivB(nCivA, i2) + core.getCivRelationOfCivB(nCivB, i2)) / 2.0f);
-            core.setCivRelationOfCivB(i2, nCivA, (core.getCivRelationOfCivB(i2, nCivA) + core.getCivRelationOfCivB(i2, nCivB)) / 2.0f);
+            core.setCivRelationOfCivB_Exact(nCivA, i2, (core.getCivRelationOfCivB(nCivA, i2) + core.getCivRelationOfCivB(nCivB, i2)) / 2.0f);
+            core.setCivRelationOfCivB_Exact(i2, nCivA, (core.getCivRelationOfCivB(i2, nCivA) + core.getCivRelationOfCivB(i2, nCivB)) / 2.0f);
         }
         if (!core.getCiv(nCivA).getIsPlayer()) {
             core.getCiv(nCivA).buildCivPersonality();

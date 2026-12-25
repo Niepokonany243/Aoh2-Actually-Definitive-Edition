@@ -1316,7 +1316,8 @@ public class AIPlaystyle {
                     Civilization friend = CFG.core.getCiv(friendID);
                     if (friend.getPuppetOfCiv() != friendID || friend.isAtWarC() || friend.getCapitalProvID() < 0
                             || !aiAllianceCanGrow(friend.getAlliance()) || (friend.getAlliance() > 0 && friend.getAlliance() == CFG.core.getCiv(n).getAlliance())
-                            || !DiplomacyCompat.hasStrategicReason(n, friendID)) continue;
+                            || !DiplomacyCompat.hasStrategicReason(n, friendID)
+                            || DiplomacyCompat.allianceAnyMemberHostile(friendID, n)) continue;
                     arrayList.add(friendID);
                 }
                 if (!arrayList.isEmpty()) {
@@ -1359,9 +1360,9 @@ public class AIPlaystyle {
                 // A union is a merger: require a real strategic bond (shared
                 // enemy, border, ideology/religion group, treaty, deep trust),
                 // never just a high relation with a random distant ally.
-                if (!DiplomacyCompat.hasStrategicReason(n, n2)) continue;
+                if (!DiplomacyCompat.hasStrategicReason(n, n2) || DiplomacyCompat.allianceAnyMemberHostile(n2, n)) continue;
                 int improveTurns = Math.min(30, GameValues.gvRelationImprove.IMPROVE_RELATIONS_MAX_NUM_OF_TURNS);
-                if (CFG.core.getCivRelationOfCivB(n, n2) > (float)GameValues.gvAiDiplomacy.UNION_ALLY_MIN_RELATION) {
+                if (DiplomacyCompat.allianceOpinionAverage(n, n2) > (float)GameValues.gvAiDiplomacy.UNION_ALLY_MIN_RELATION) {
                     GameManager.sendUnionProposal(n2, n);
                 } else {
                     GameManager.improveRelation(n, n2);
@@ -5939,7 +5940,8 @@ public class AIPlaystyle {
                             message.onDecline(n);
                         } else if (DiplomacyCompat.allianceAcceptable(message.fromCivID, n)
                                 || (DiplomacyCompat.hasStrategicReason(message.fromCivID, n)
-                                    && CFG.core.getCivRelationOfCivB(n, message.fromCivID) > 0.0f
+                                    && !DiplomacyCompat.allianceAnyMemberHostile(n, message.fromCivID)
+                                    && DiplomacyCompat.allianceOpinionAverage(n, message.fromCivID) > 0.0f
                                     && CFG.oR.nextInt(1000) < GameValues.gvAiDiplomacy.ALLIANCE_RANDOM_ACCEPT_CHANCE_PER_1000)) {
                             message.onAccept(n);
                         } else {

@@ -393,8 +393,8 @@ public class Commands {
                         int civB = Integer.parseInt(tempCommand[2]);
                         int relation = Integer.parseInt(tempCommand[3]);
                         if (civA > 0 && civB > 0) {
-                            CFG.core.getCiv(civA).setRelationD(civB, relation);
-                            CFG.core.getCiv(civB).setRelationD(civA, relation);
+                            CFG.core.getCiv(civA).setRelationD_Exact(civB, relation);
+                            CFG.core.getCiv(civB).setRelationD_Exact(civA, relation);
                             CFG.toastM.addM(Commands.cheatMess() + CFG.lang.get("Relations") + ": " + CFG.core.getCiv(civA).getCivName() + " - " + CFG.core.getCiv(civB).getCivName() + ": " + relation);
                             Commands.addMessage(CFG.lang.get("Relations") + ": " + CFG.core.getCiv(civA).getCivName() + " - " + CFG.core.getCiv(civB).getCivName() + ": " + relation);
                         } else {
@@ -602,8 +602,8 @@ public class Commands {
                         int civA = Integer.parseInt(tempCommand[1]);
                         int civB = Integer.parseInt(tempCommand[2]);
                         if (civA > 0 && civB > 0) {
-                            CFG.core.setCivRelationOfCivB(civA, civB, Math.max(CFG.core.getCivRelationOfCivB(civA, civB), 25.0f));
-                            CFG.core.setCivRelationOfCivB(civB, civA, Math.max(CFG.core.getCivRelationOfCivB(civB, civA), 25.0f));
+                            CFG.core.setCivRelationOfCivB_Exact(civA, civB, Math.max(CFG.core.getCivRelationOfCivB(civA, civB), 25.0f));
+                            CFG.core.setCivRelationOfCivB_Exact(civB, civA, Math.max(CFG.core.getCivRelationOfCivB(civB, civA), 25.0f));
                             ++CFG.core.getCiv((int)civA).civGD.numOfUnions;
                             ++CFG.core.getCiv((int)civB).civGD.numOfUnions;
                             CFG.createUnionCivs(civA, civB);

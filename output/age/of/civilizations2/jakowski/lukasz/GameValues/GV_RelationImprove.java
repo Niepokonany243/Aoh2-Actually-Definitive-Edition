@@ -13,5 +13,24 @@ public class GV_RelationImprove {
     public float IMPROVE_RELATIONS_RECIPROCITY_MODIFIER = 0.9175f;
     public float IMPROVE_RELATIONS_WITH_VASSAL_TURNS_MIN = 10.0f;
     public float IMPROVE_RELATIONS_WITH_VASSAL_TURNSLIMIT = 25.0f;
+    /** Multi-property affinity modifiers for relation improvement. */
+    public float AFFINITY_SAME_GOVERNMENT = 0.25f;
+    public float AFFINITY_SAME_GOVERNMENT_GROUP = 0.10f;
+    public float AFFINITY_DIFFERENT_GOVERNMENT_GROUP = -0.10f;
+    public float AFFINITY_SAME_RELIGION = 0.20f;
+    public float AFFINITY_SAME_RELIGION_GROUP = 0.08f;
+    public float AFFINITY_DIFFERENT_RELIGION_GROUP = -0.08f;
+    public float AFFINITY_SHARED_ENEMY_PER_ENEMY = 0.08f;
+    public float AFFINITY_SHARED_ENEMY_MAX = 0.24f;
+    public float AFFINITY_BORDER = 0.12f;
+    public float AFFINITY_TREATY = 0.15f;
+    public float AFFINITY_ALLIANCE = 0.25f;
+    public float AFFINITY_POWER_BALANCE = 0.12f;
+    public float AFFINITY_POWER_IMBALANCE = -0.15f;
+    public float AFFINITY_HAPPY = 0.10f;
+    public float AFFINITY_UNHAPPY = -0.12f;
+    public float AFFINITY_COALITION_OPINION_WEIGHT = 0.30f;
+    public float AFFINITY_MIN = 0.05f;
+    public float AFFINITY_MAX = 2.5f;
 }
 

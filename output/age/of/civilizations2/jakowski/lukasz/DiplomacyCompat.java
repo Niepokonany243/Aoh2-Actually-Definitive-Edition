@@ -1,17 +1,22 @@
 package age.of.civilizations2.jakowski.lukasz;
 
+import age.of.civilizations2.jakowski.lukasz.GameValues.GV_RelationImprove;
 import age.of.civilizations2.jakowski.lukasz.GameValues.GameValues;
 
 /**
- * Realistic diplomatic compatibility (no distance veto).
+ * Realistic diplomatic compatibility and collective alliance opinion (no distance veto).
  *
- * Shared enemies are the strongest real-world reason for cross-continent
- * alliances (e.g. Germany-Italy-Japan), followed by alliance/government/religion
- * alignment, borders, treaties and long-standing trust. Relations are sticky:
- * hostility is slow to reconcile and friendship is slow to erode.
+ * Shared enemies are the strongest real-world reason for cross-continent alliances
+ * (e.g. Germany-Italy-Japan), followed by alliance/government/religion alignment,
+ * borders, treaties and long-standing trust. An alliance is judged by the SUM of
+ * how every member feels about the other side, not just one delegate.
+ *
+ * Relations drift 10x slower than vanilla and carry graded inertia: near-neutral
+ * opinions move normally, while strong like/dislike resists change 10x harder,
+ * with extra asymmetry against winning over enemies or eroding friendships.
  *
  * Stateless and allocation-free via generation-stamped scratch arrays; safe to
- * call from AI, UI and GameManager without any save-format changes.
+ * call from AI, UI, GameManager and Civilization without any save-format changes.
  */
 public final class DiplomacyCompat {
     private static int[] seen = new int[0];
@@ -63,6 +68,88 @@ public final class DiplomacyCompat {
         return shared;
     }
 
+    /** Number of alive members in the alliance of civSide (1 when not in an alliance). */
+    public static int allianceMemberCount(int civSide) {
+        int size = CFG.core.getCivsSize();
+        if (civSide <= 0 || civSide >= size) return 0;
+        int allianceID = CFG.core.getCiv(civSide).getAlliance();
+        if (allianceID <= 0 || allianceID >= CFG.core.getAlliancesSize()) return 1;
+        age.of.civilizations2.jakowski.lukasz.Alliance alliance = CFG.core.getAlliance(allianceID);
+        if (alliance == null) return 1;
+        int count = 0;
+        for (int i = 0; i < alliance.getCivilizationsSize(); ++i) {
+            int member = alliance.getCivilization(i);
+            if (member > 0 && member < size && CFG.core.isAlive(member)) count++;
+        }
+        return Math.max(1, count);
+    }
+
+    /** SUM of how every alive member of civSide's alliance feels about otherCiv. */
+    public static float allianceOpinionSum(int civSide, int otherCiv) {
+        int size = CFG.core.getCivsSize();
+        if (civSide <= 0 || civSide >= size || otherCiv <= 0 || otherCiv >= size) return 0.0f;
+        int allianceID = CFG.core.getCiv(civSide).getAlliance();
+        if (allianceID <= 0 || allianceID >= CFG.core.getAlliancesSize()) {
+            return CFG.core.getCivRelationOfCivB(civSide, otherCiv);
+        }
+        age.of.civilizations2.jakowski.lukasz.Alliance alliance = CFG.core.getAlliance(allianceID);
+        if (alliance == null) return CFG.core.getCivRelationOfCivB(civSide, otherCiv);
+        float sum = 0.0f;
+        for (int i = 0; i < alliance.getCivilizationsSize(); ++i) {
+            int member = alliance.getCivilization(i);
+            if (member > 0 && member < size && CFG.core.isAlive(member)) {
+                sum += CFG.core.getCivRelationOfCivB(member, otherCiv);
+            }
+        }
+        return sum;
+    }
+
+    /** Mean opinion of civSide's alliance toward otherCiv. */
+    public static float allianceOpinionAverage(int civSide, int otherCiv) {
+        return allianceOpinionSum(civSide, otherCiv) / (float)allianceMemberCount(civSide);
+    }
+
+    /** SUM over every alive member of civSide's alliance of (opinion - that member's acceptance threshold). */
+    public static float allianceCollectiveOpinion(int civSide, int otherCiv) {
+        int size = CFG.core.getCivsSize();
+        if (civSide <= 0 || civSide >= size || otherCiv <= 0 || otherCiv >= size) return 0.0f;
+        int allianceID = CFG.core.getCiv(civSide).getAlliance();
+        if (allianceID <= 0 || allianceID >= CFG.core.getAlliancesSize()) {
+            return CFG.core.getCivRelationOfCivB(civSide, otherCiv) - CFG.core.getCiv(civSide).RESPONSE_ALLIANCE_OPINION;
+        }
+        age.of.civilizations2.jakowski.lukasz.Alliance alliance = CFG.core.getAlliance(allianceID);
+        if (alliance == null) {
+            return CFG.core.getCivRelationOfCivB(civSide, otherCiv) - CFG.core.getCiv(civSide).RESPONSE_ALLIANCE_OPINION;
+        }
+        float sum = 0.0f;
+        for (int i = 0; i < alliance.getCivilizationsSize(); ++i) {
+            int member = alliance.getCivilization(i);
+            if (member > 0 && member < size && CFG.core.isAlive(member)) {
+                sum += CFG.core.getCivRelationOfCivB(member, otherCiv) - CFG.core.getCiv(member).RESPONSE_ALLIANCE_OPINION;
+            }
+        }
+        return sum;
+    }
+
+    /** True when ANY alive member of civSide's alliance is at war with or hates otherCiv. */
+    public static boolean allianceAnyMemberHostile(int civSide, int otherCiv) {
+        int size = CFG.core.getCivsSize();
+        if (civSide <= 0 || civSide >= size || otherCiv <= 0 || otherCiv >= size) return false;
+        int allianceID = CFG.core.getCiv(civSide).getAlliance();
+        if (allianceID <= 0 || allianceID >= CFG.core.getAlliancesSize()) return false;
+        age.of.civilizations2.jakowski.lukasz.Alliance alliance = CFG.core.getAlliance(allianceID);
+        if (alliance == null) return false;
+        for (int i = 0; i < alliance.getCivilizationsSize(); ++i) {
+            int member = alliance.getCivilization(i);
+            if (member <= 0 || member >= size || member == otherCiv || !CFG.core.isAlive(member)) continue;
+            if (CFG.core.getCivsAtWar(member, otherCiv)
+                    || CFG.core.getCivRelationOfCivB(member, otherCiv) <= (float)GameValues.gvRelations.HATED_MIN_RELATION) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     /** True when there is a real geopolitical reason to cooperate across any distance. */
     public static boolean hasStrategicReason(int a, int b) {
         int size = CFG.core.getCivsSize();
@@ -76,21 +163,82 @@ public final class DiplomacyCompat {
         if (CFG.religionManager.getReligion(ca.getReligionID()).ReligionGroupID == CFG.religionManager.getReligion(cb.getReligionID()).ReligionGroupID) return true;
         if (CFG.core.getDefensivePact(a, b) > 0 || CFG.core.getCivNonAggressionPact(a, b) > 0
                 || CFG.core.getGuarantee(a, b) > 0 || CFG.core.getMilitaryAccess(a, b) > 0) return true;
-        return ca.getRelationD(b) >= GameValues.gvRelations.FRIENDLY_MIN_RELATION + 30.0f;
+        return allianceOpinionAverage(a, b) >= GameValues.gvRelations.FRIENDLY_MIN_RELATION + 30.0f;
     }
 
     /** Single source of truth for alliance acceptance (AI, UI and scenario menus). */
     public static boolean allianceAcceptable(int proposer, int recipient) {
         return hasStrategicReason(proposer, recipient)
+                && !allianceAnyMemberHostile(recipient, proposer)
+                && !allianceAnyMemberHostile(proposer, recipient)
                 && GameManager.getAllianceProposal_Positive(proposer, recipient)
-                 + GameManager.getAllianceProposal_Negative(proposer, recipient) > 0;
+                 + GameManager.getAllianceProposal_Negative(proposer, recipient)
+                 + GameManager.getAllianceProposal_Negative_CoalitionOpinion(proposer, recipient) > 0;
     }
 
-    /** Asymmetric relation inertia: hard to win over an enemy, hard to break a friend. */
+    /** Graded stability: 1.0 near neutral, 0.1 at |relation| >= full; asymmetric against
+     *  winning over an enemy or eroding a friend. */
     public static float relationStability(boolean improving, float currentRelation) {
-        if (improving) {
-            return currentRelation < 0.0f ? GameValues.gvRelations.RELATION_STABILITY_ENEMY_UP : 1.0f;
+        float GV = GameValues.gvRelations.RELATION_STABILITY_START_ABS;
+        float span = Math.max(1.0f, GameValues.gvRelations.RELATION_STABILITY_FULL_ABS - GV);
+        float ramp = (Math.abs(currentRelation) - GV) / span;
+        if (ramp < 0.0f) ramp = 0.0f;
+        else if (ramp > 1.0f) ramp = 1.0f;
+        float inertia = 1.0f - (1.0f - GameValues.gvRelations.RELATION_STABILITY_HIGH_INERTIA) * ramp;
+        if (improving && currentRelation < 0.0f) {
+            inertia = Math.min(inertia, GameValues.gvRelations.RELATION_STABILITY_ENEMY_UP);
+        } else if (!improving && currentRelation > 0.0f) {
+            inertia = Math.min(inertia, GameValues.gvRelations.RELATION_STABILITY_FRIEND_DOWN);
         }
-        return currentRelation > 0.0f ? GameValues.gvRelations.RELATION_STABILITY_FRIEND_DOWN : 1.0f;
+        return inertia;
+    }
+
+    /** Global slowdown for incremental relation drift (10x by default). */
+    public static float scaleRelationDelta(float rawDelta, float currentRelation) {
+        if (rawDelta == 0.0f || Float.isNaN(rawDelta) || Float.isInfinite(rawDelta)) return 0.0f;
+        return rawDelta * GameValues.gvRelations.RELATION_CHANGE_GLOBAL_SCALE
+                * relationStability(rawDelta > 0.0f, currentRelation);
+    }
+
+    /** Multi-property affinity multiplier for improving relations (government, religion,
+     *  shared enemies, border, treaties, power balance, happiness and coalition opinion). */
+    public static float relationAffinity(int a, int b) {
+        int size = CFG.core.getCivsSize();
+        if (a <= 0 || b <= 0 || a >= size || b >= size || a == b) return 0.0f;
+        if (allianceAnyMemberHostile(a, b) || CFG.core.getCivsAtWar(a, b)) return 0.0f;
+        GV_RelationImprove gv = GameValues.gvRelationImprove;
+        Civilization ca = CFG.core.getCiv(a);
+        Civilization cb = CFG.core.getCiv(b);
+        float mult = 1.0f;
+        int govA = CFG.ideologiesMgr.getIdeologyID(ca.getIdeology()).GOV_GROUP_ID;
+        int govB = CFG.ideologiesMgr.getIdeologyID(cb.getIdeology()).GOV_GROUP_ID;
+        if (govA == govB) {
+            mult += ca.getIdeology() == cb.getIdeology() ? gv.AFFINITY_SAME_GOVERNMENT : gv.AFFINITY_SAME_GOVERNMENT_GROUP;
+        } else {
+            mult += gv.AFFINITY_DIFFERENT_GOVERNMENT_GROUP;
+        }
+        int relA = CFG.religionManager.getReligion(ca.getReligionID()).ReligionGroupID;
+        int relB = CFG.religionManager.getReligion(cb.getReligionID()).ReligionGroupID;
+        if (relA == relB) {
+            mult += ca.getReligionID() == cb.getReligionID() ? gv.AFFINITY_SAME_RELIGION : gv.AFFINITY_SAME_RELIGION_GROUP;
+        } else {
+            mult += gv.AFFINITY_DIFFERENT_RELIGION_GROUP;
+        }
+        mult += Math.min(gv.AFFINITY_SHARED_ENEMY_MAX, sharedEnemyCount(a, b) * gv.AFFINITY_SHARED_ENEMY_PER_ENEMY);
+        if (ca.isNeighbor(b)) mult += gv.AFFINITY_BORDER;
+        boolean treaty = CFG.core.getDefensivePact(a, b) > 0 || CFG.core.getCivNonAggressionPact(a, b) > 0
+                || CFG.core.getGuarantee(a, b) > 0 || CFG.core.getMilitaryAccess(a, b) > 0;
+        if (treaty) mult += gv.AFFINITY_TREATY;
+        if (ca.getAlliance() > 0 && ca.getAlliance() == cb.getAlliance()) mult += gv.AFFINITY_ALLIANCE;
+        float rankA = Math.max(1.0f, ca.getRankScore());
+        float rankB = Math.max(1.0f, cb.getRankScore());
+        float ratio = rankA / rankB;
+        mult += (ratio >= 0.5f && ratio <= 2.0f) ? gv.AFFINITY_POWER_BALANCE : gv.AFFINITY_POWER_IMBALANCE;
+        float happiness = (ca.getHappiness() + cb.getHappiness()) * 0.5f;
+        mult += happiness >= 60.0f ? gv.AFFINITY_HAPPY : (happiness < 35.0f ? gv.AFFINITY_UNHAPPY : 0.0f);
+        mult += allianceOpinionAverage(a, b) / 100.0f * gv.AFFINITY_COALITION_OPINION_WEIGHT;
+        if (mult < gv.AFFINITY_MIN) return gv.AFFINITY_MIN;
+        if (mult > gv.AFFINITY_MAX) return gv.AFFINITY_MAX;
+        return mult;
     }
 }

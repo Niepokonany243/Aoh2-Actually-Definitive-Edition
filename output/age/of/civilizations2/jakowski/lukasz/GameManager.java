@@ -1645,6 +1645,7 @@ public class GameManager {
         if (GameManager.getAllianceProposal_CivStrength(nCivA, nCivB) > 0) {
             out += GameManager.getAllianceProposal_CivStrength(nCivA, nCivB);
         }
+        out += GameManager.getAllianceProposal_Positive_CoalitionOpinion(nCivA, nCivB);
         return out += GameManager.getAllianceProposal_Positive_HRE(nCivA, nCivB);
     }
 
@@ -1661,6 +1662,7 @@ public class GameManager {
         out += GameManager.getAllianceProposal_Negative_HaveACore(nCivA, nCivB);
         out += GameManager.getAllianceProposal_Negative_IsAVassal(nCivA, nCivB);
         out += GameManager.getAllianceProposal_Negative_Distance(nCivA, nCivB);
+        out += GameManager.getAllianceProposal_Negative_CoalitionOpinion(nCivA, nCivB);
         if (GameManager.getAllianceProposal_CivStrength(nCivA, nCivB) < 0) {
             out += GameManager.getAllianceProposal_CivStrength(nCivA, nCivB);
         }
@@ -1674,9 +1676,12 @@ public class GameManager {
         return 0;
     }
 
+    /** SUM of every alive member of the recipient's alliance: how much it likes the proposer,
+     *  minus each member's own acceptance threshold (R13.85). */
     public static int getAllianceProposal_Positive_Opinion(int nCivA, int nCivB) {
-        if (CFG.core.getCivRelationOfCivB(nCivB, nCivA) - CFG.core.getCiv((int)nCivB).RESPONSE_ALLIANCE_OPINION > 0.0f) {
-            return (int)((CFG.core.getCivRelationOfCivB(nCivB, nCivA) - CFG.core.getCiv((int)nCivB).RESPONSE_ALLIANCE_OPINION) * GameValues.gvAllianceOffer.SCORE_POSITIVE_RELATION_MODIFIER);
+        float collective = DiplomacyCompat.allianceCollectiveOpinion(nCivB, nCivA);
+        if (collective > 0.0f) {
+            return (int)(collective * GameValues.gvAllianceOffer.SCORE_POSITIVE_RELATION_MODIFIER);
         }
         return 0;
     }
@@ -1708,11 +1713,30 @@ public class GameManager {
         return ratio > 2.0f ? 0 : Math.min(20, (int)(ratio * 4.0f));
     }
 
+    /** SUM of every alive member of the recipient's alliance: how much it dislikes the proposer. */
     public static int getAllianceProposal_Negative_Opinion(int nCivA, int nCivB) {
-        if (CFG.core.getCivRelationOfCivB(nCivB, nCivA) - CFG.core.getCiv((int)nCivB).RESPONSE_ALLIANCE_OPINION < 0.0f) {
-            return (int)((CFG.core.getCivRelationOfCivB(nCivB, nCivA) - CFG.core.getCiv((int)nCivB).RESPONSE_ALLIANCE_OPINION) * GameValues.gvAllianceOffer.SCORE_NEGATIVE_RELATION_MODIFIER - (float)(CFG.core.getCivRelationOfCivB(nCivB, nCivA) < (float)GameValues.gvAllianceOffer.SCORE_NEGATIVE_RELATION_BELOW_X_VALUE ? GameValues.gvAllianceOffer.SCORE_NEGATIVE_RELATION_BELOW_X_PENALTY : 0));
+        float collective = DiplomacyCompat.allianceCollectiveOpinion(nCivB, nCivA);
+        if (collective < 0.0f) {
+            float average = DiplomacyCompat.allianceOpinionAverage(nCivB, nCivA);
+            return (int)(collective * GameValues.gvAllianceOffer.SCORE_NEGATIVE_RELATION_MODIFIER
+                    - (average < (float)GameValues.gvAllianceOffer.SCORE_NEGATIVE_RELATION_BELOW_X_VALUE
+                        ? GameValues.gvAllianceOffer.SCORE_NEGATIVE_RELATION_BELOW_X_PENALTY * DiplomacyCompat.allianceMemberCount(nCivB) : 0));
         }
         return 0;
+    }
+
+    /** The proposer's own coalition also has a say: its members' summed opinion toward B. */
+    public static int getAllianceProposal_Positive_CoalitionOpinion(int nCivA, int nCivB) {
+        if (DiplomacyCompat.allianceMemberCount(nCivA) <= 1) return 0;
+        float collective = DiplomacyCompat.allianceCollectiveOpinion(nCivA, nCivB);
+        return collective > 0.0f ? (int)(collective * GameValues.gvAllianceOffer.SCORE_POSITIVE_RELATION_MODIFIER * 0.5f) : 0;
+    }
+
+    /** The proposer's own coalition also has a say: hostile allies weigh against the offer. */
+    public static int getAllianceProposal_Negative_CoalitionOpinion(int nCivA, int nCivB) {
+        if (DiplomacyCompat.allianceMemberCount(nCivA) <= 1) return 0;
+        float collective = DiplomacyCompat.allianceCollectiveOpinion(nCivA, nCivB);
+        return collective < 0.0f ? (int)(collective * GameValues.gvAllianceOffer.SCORE_NEGATIVE_RELATION_MODIFIER * 0.5f) : 0;
     }
 
     public static int getAllianceProposal_Negative_HRE(int nCivA, int nCivB) {
@@ -2686,8 +2710,8 @@ public class GameManager {
                     for (i = 0; i < peaceTreaty.civsDemandsDefenders.size(); ++i) {
                         for (int j = 0; j < peaceTreaty.civsDemandsDefenders.get((int)i).lWillVassalizeCivsID.size(); ++j) {
                             CFG.core.getCiv(peaceTreaty.civsDemandsDefenders.get((int)i).lWillVassalizeCivsID.get(j)).setPuppetOfCivId(peaceTreaty.civsDemandsDefenders.get((int)i).iCivID);
-                            CFG.core.setCivRelationOfCivB(peaceTreaty.civsDemandsDefenders.get((int)i).lWillVassalizeCivsID.get(j), peaceTreaty.civsDemandsDefenders.get((int)i).iCivID, Math.max(CFG.core.getCivRelationOfCivB(peaceTreaty.civsDemandsDefenders.get((int)i).lWillVassalizeCivsID.get(j), peaceTreaty.civsDemandsDefenders.get((int)i).iCivID), 22.0f));
-                            CFG.core.setCivRelationOfCivB(peaceTreaty.civsDemandsDefenders.get((int)i).iCivID, peaceTreaty.civsDemandsDefenders.get((int)i).lWillVassalizeCivsID.get(j), Math.max(CFG.core.getCivRelationOfCivB(peaceTreaty.civsDemandsDefenders.get((int)i).iCivID, peaceTreaty.civsDemandsDefenders.get((int)i).lWillVassalizeCivsID.get(j)), 22.0f));
+                            CFG.core.setCivRelationOfCivB_Exact(peaceTreaty.civsDemandsDefenders.get((int)i).lWillVassalizeCivsID.get(j), peaceTreaty.civsDemandsDefenders.get((int)i).iCivID, Math.max(CFG.core.getCivRelationOfCivB(peaceTreaty.civsDemandsDefenders.get((int)i).lWillVassalizeCivsID.get(j), peaceTreaty.civsDemandsDefenders.get((int)i).iCivID), 22.0f));
+                            CFG.core.setCivRelationOfCivB_Exact(peaceTreaty.civsDemandsDefenders.get((int)i).iCivID, peaceTreaty.civsDemandsDefenders.get((int)i).lWillVassalizeCivsID.get(j), Math.max(CFG.core.getCivRelationOfCivB(peaceTreaty.civsDemandsDefenders.get((int)i).iCivID, peaceTreaty.civsDemandsDefenders.get((int)i).lWillVassalizeCivsID.get(j)), 22.0f));
                             CFG.historyManager.addHistoryLog(new HistoryLog_IsVassal(peaceTreaty.civsDemandsDefenders.get((int)i).iCivID, peaceTreaty.civsDemandsDefenders.get((int)i).lWillVassalizeCivsID.get(j)));
                         }
                     }
@@ -2699,8 +2723,8 @@ public class GameManager {
                     for (int i3 = 0; i3 < peaceTreaty.civsDemandsAggressors.size(); ++i3) {
                         for (int j = 0; j < peaceTreaty.civsDemandsAggressors.get((int)i3).lWillVassalizeCivsID.size(); ++j) {
                             CFG.core.getCiv(peaceTreaty.civsDemandsAggressors.get((int)i3).lWillVassalizeCivsID.get(j)).setPuppetOfCivId(peaceTreaty.civsDemandsAggressors.get((int)i3).iCivID);
-                            CFG.core.setCivRelationOfCivB(peaceTreaty.civsDemandsAggressors.get((int)i3).lWillVassalizeCivsID.get(j), peaceTreaty.civsDemandsAggressors.get((int)i3).iCivID, Math.max(CFG.core.getCivRelationOfCivB(peaceTreaty.civsDemandsAggressors.get((int)i3).lWillVassalizeCivsID.get(j), peaceTreaty.civsDemandsAggressors.get((int)i3).iCivID), 22.0f));
-                            CFG.core.setCivRelationOfCivB(peaceTreaty.civsDemandsAggressors.get((int)i3).iCivID, peaceTreaty.civsDemandsAggressors.get((int)i3).lWillVassalizeCivsID.get(j), Math.max(CFG.core.getCivRelationOfCivB(peaceTreaty.civsDemandsAggressors.get((int)i3).iCivID, peaceTreaty.civsDemandsAggressors.get((int)i3).lWillVassalizeCivsID.get(j)), 22.0f));
+                            CFG.core.setCivRelationOfCivB_Exact(peaceTreaty.civsDemandsAggressors.get((int)i3).lWillVassalizeCivsID.get(j), peaceTreaty.civsDemandsAggressors.get((int)i3).iCivID, Math.max(CFG.core.getCivRelationOfCivB(peaceTreaty.civsDemandsAggressors.get((int)i3).lWillVassalizeCivsID.get(j), peaceTreaty.civsDemandsAggressors.get((int)i3).iCivID), 22.0f));
+                            CFG.core.setCivRelationOfCivB_Exact(peaceTreaty.civsDemandsAggressors.get((int)i3).iCivID, peaceTreaty.civsDemandsAggressors.get((int)i3).lWillVassalizeCivsID.get(j), Math.max(CFG.core.getCivRelationOfCivB(peaceTreaty.civsDemandsAggressors.get((int)i3).iCivID, peaceTreaty.civsDemandsAggressors.get((int)i3).lWillVassalizeCivsID.get(j)), 22.0f));
                             CFG.historyManager.addHistoryLog(new HistoryLog_IsVassal(peaceTreaty.civsDemandsAggressors.get((int)i3).iCivID, peaceTreaty.civsDemandsAggressors.get((int)i3).lWillVassalizeCivsID.get(j)));
                         }
                     }
@@ -3487,12 +3511,17 @@ public class GameManager {
             return false;
         }
         if (CFG.core.getCiv(iCivA).getDiploPoints() >= GameValues.gvRelationImprove.COST_OFFER_IMPROVE_RELATIONS_DIPLOMACY_POINTS && !CFG.core.getCivsAtWar(iCivA, iCivB)) {
+            if (DiplomacyCompat.relationAffinity(iCivA, iCivB) <= 0.0f) {
+                return false;
+            }
+            // AI pays per-action diplo points (the player pays once when starting
+            // a multi-turn improve-relations mission).
+            if (!CFG.core.getCiv(iCivA).getIsPlayer()) {
+                CFG.core.getCiv(iCivA).setDiploPoints(CFG.core.getCiv(iCivA).getDiploPoints() - GameValues.gvRelationImprove.COST_OFFER_IMPROVE_RELATIONS_DIPLOMACY_POINTS);
+            }
             float out = GameManager.getImproveRelation(iCivA, iCivB);
             float out2 = GameManager.getImproveRelation(iCivB, iCivA) * GameValues.gvRelationImprove.IMPROVE_RELATIONS_RECIPROCITY_MODIFIER;
-            // Realistic inertia: hostile relations improve slowly, friendly ones improve normally.
-            float stability = DiplomacyCompat.relationStability(true, CFG.core.getCivRelationOfCivB(iCivB, iCivA));
-            out *= stability;
-            out2 *= stability;
+            // Graded stability + 10x slowdown are applied centrally by Civilization.setRelationD.
             boolean updateFriendlyRelation = false;
             if (CFG.core.getCivRelationOfCivB(iCivA, iCivB) < (float)GameValues.gvRelations.FRIENDLY_MIN_RELATION) {
                 updateFriendlyRelation = true;
@@ -3516,7 +3545,7 @@ public class GameManager {
     public static float getImproveRelation(int iCivA, int iCivB) {
         float out = GameValues.gvRelationImprove.IMPROVE_RELATIONS_BASE + (float)CFG.oR.nextInt(GameValues.gvRelationImprove.IMPROVE_RELATIONS_RANDOM_100) / 100.0f;
         out = GameValues.gvRelationImprove.IMPROVE_RELATIONS_MIN_GAIN + out * (Math.min(CFG.core.getCivRelationOfCivB(iCivB, iCivA) + 100.0f, GameValues.gvRelationImprove.IMPROVE_RELATIONS_RELATION_MAX_EFFECTIVE) / 200.0f) * Math.min(Math.max(GameValues.gvRelationImprove.IMPROVE_RELATIONS_RANK_SCORE_MIN_RATIO, (float)CFG.core.getCiv(iCivA).getRankScore() / (float)CFG.core.getCiv(iCivB).getRankScore()), GameValues.gvRelationImprove.IMPROVE_RELATIONS_RANK_SCORE_MAX_RATIO);
-        return out;
+        return out * DiplomacyCompat.relationAffinity(iCivA, iCivB);
     }
 
     public static boolean decreaseRelation(int iCivA, int iCivB, int nNumOfTurns) {
@@ -3534,8 +3563,7 @@ public class GameManager {
             } else if (CFG.core.getCiv(iCivB).getIsPlayer()) {
                 Core.addDiplomacyLines(CFG.core.getCapitalOrProvince(iCivB), CFG.core.getCapitalOrProvince(iCivA), CFG.COLOR_NEGATIVE_1, CFG.COLOR_NEGATIVE_ACTIVE);
             }
-            float out = GameManager.getDecreaseRelation(iCivA, iCivB)
-                    * DiplomacyCompat.relationStability(false, CFG.core.getCivRelationOfCivB(iCivB, iCivA));
+            float out = GameManager.getDecreaseRelation(iCivA, iCivB);
             CFG.core.setCivRelationOfCivB(iCivA, iCivB, CFG.core.getCivRelationOfCivB(iCivA, iCivB) > (float)GameValues.gvDiplomacy.RELATION_AT_WAR && CFG.core.getCivRelationOfCivB(iCivA, iCivB) + out <= (float)GameValues.gvDiplomacy.RELATION_AT_WAR ? (float)(GameValues.gvDiplomacy.RELATION_AT_WAR + 1) : CFG.core.getCivRelationOfCivB(iCivA, iCivB) + out);
             CFG.core.setCivRelationOfCivB(iCivB, iCivA, CFG.core.getCivRelationOfCivB(iCivB, iCivA) > (float)GameValues.gvDiplomacy.RELATION_AT_WAR && CFG.core.getCivRelationOfCivB(iCivB, iCivA) + out <= (float)GameValues.gvDiplomacy.RELATION_AT_WAR ? (float)(GameValues.gvDiplomacy.RELATION_AT_WAR + 1) : CFG.core.getCivRelationOfCivB(iCivB, iCivA) + out);
             if (GameValues.gvDiplomacy.INSULT_WORLD_REACTIONS) {

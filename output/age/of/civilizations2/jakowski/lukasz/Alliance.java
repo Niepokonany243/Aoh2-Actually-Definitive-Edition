@@ -32,8 +32,8 @@ implements Serializable {
         this.lCivilizations.add(nCivID);
         this.iCivilizationsSize = this.lCivilizations.size();
         for (i = 0; i < this.iCivilizationsSize - 1; ++i) {
-            CFG.core.setCivRelationOfCivB(this.lCivilizations.get(i), nCivID, Math.min(CFG.core.getCivRelationOfCivB(this.lCivilizations.get(i), nCivID), 65.0f));
-            CFG.core.setCivRelationOfCivB(nCivID, this.lCivilizations.get(i), Math.min(CFG.core.getCivRelationOfCivB(nCivID, this.lCivilizations.get(i)), 65.0f));
+            CFG.core.setCivRelationOfCivB_Exact(this.lCivilizations.get(i), nCivID, Math.min(CFG.core.getCivRelationOfCivB(this.lCivilizations.get(i), nCivID), 65.0f));
+            CFG.core.setCivRelationOfCivB_Exact(nCivID, this.lCivilizations.get(i), Math.min(CFG.core.getCivRelationOfCivB(nCivID, this.lCivilizations.get(i)), 65.0f));
         }
     }
 
@@ -44,8 +44,8 @@ implements Serializable {
             this.iCivilizationsSize = this.lCivilizations.size();
             for (int a = 0; a < this.iCivilizationsSize; ++a) {
                 if (!(CFG.core.getCivRelationOfCivB(this.lCivilizations.get(a), nCivID) > 0.0f) && !(CFG.core.getCivRelationOfCivB(nCivID, this.lCivilizations.get(a)) > 0.0f)) continue;
-                CFG.core.setCivRelationOfCivB(this.lCivilizations.get(a), nCivID, 0.0f);
-                CFG.core.setCivRelationOfCivB(nCivID, this.lCivilizations.get(a), 0.0f);
+                CFG.core.setCivRelationOfCivB_Exact(this.lCivilizations.get(a), nCivID, 0.0f);
+                CFG.core.setCivRelationOfCivB_Exact(nCivID, this.lCivilizations.get(a), 0.0f);
             }
             return;
         }

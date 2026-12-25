@@ -2907,14 +2907,34 @@ public class Civilization {
         this.civGD.fVassalLibertyDesire = fLiberityDesire;
     }
 
+    private final float clampRelation(float nOpinion) {
+        float minRelation = Math.max((float)GameValues.gvRelations.MIN_RELATION_VALUE, (float)(GameValues.gvDiplomacy.RELATION_AT_WAR + 1));
+        if (nOpinion > (float)GameValues.gvRelations.MAX_RELATION_VALUE) {
+            return GameValues.gvRelations.MAX_RELATION_VALUE;
+        } else if (nOpinion < minRelation) {
+            return minRelation;
+        }
+        return nOpinion;
+    }
+
+    /** Incremental relation change: callers pass current + rawDelta; the raw delta is
+     *  slowed 10x and gated by graded stability (R13.85). */
     public final void setRelationD(int iID, float nOpinion) {
         try {
-            float minRelation = Math.max((float)GameValues.gvRelations.MIN_RELATION_VALUE, (float)(GameValues.gvDiplomacy.RELATION_AT_WAR + 1));
-            if (nOpinion > (float)GameValues.gvRelations.MAX_RELATION_VALUE) {
-                nOpinion = GameValues.gvRelations.MAX_RELATION_VALUE;
-            } else if (nOpinion < minRelation) {
-                nOpinion = minRelation;
-            }
+            float current = this.getRelationD(iID);
+            float rawDelta = nOpinion - current;
+            float effective = current + DiplomacyCompat.scaleRelationDelta(rawDelta, current);
+            this.setRelationD_Exact(iID, this.clampRelation(effective));
+        }
+        catch (Exception exception) {
+            
+        }
+    }
+
+    /** Explicit/scripted absolute assignment (war, white peace, alliance, scenario, console). */
+    public final void setRelationD_Exact(int iID, float nOpinion) {
+        try {
+            nOpinion = this.clampRelation(nOpinion);
             if (this.civGD.relation == null) {
                 this.civGD.relation = new java.util.concurrent.ConcurrentHashMap<Integer, Float>();
             }

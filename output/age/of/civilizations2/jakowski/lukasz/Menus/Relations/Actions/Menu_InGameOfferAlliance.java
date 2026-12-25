@@ -72,7 +72,7 @@ extends Menu {
                 return Menu_InGameOfferAlliance.this.getElementW() * 2;
             }
         });
-        menuElements.add(new Button_Likelihood(GameManager.getLikelihoodScore(GameManager.getAllianceProposal_Positive(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), this.iOnCivID) + GameManager.getAllianceProposal_Negative(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), this.iOnCivID)), 0, tY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE() + CFG.PADD, CFG.BUTTON_W * 2){
+        menuElements.add(new Button_Likelihood(GameManager.getLikelihoodScore(GameManager.getAllianceProposal_Positive(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), this.iOnCivID) + GameManager.getAllianceProposal_Negative(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), this.iOnCivID) + GameManager.getAllianceProposal_Negative_CoalitionOpinion(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), this.iOnCivID)), 0, tY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE() + CFG.PADD, CFG.BUTTON_W * 2){
 
             @Override
             public int getWidthE() {
@@ -268,7 +268,7 @@ extends Menu {
         nData.add(new ME_Hover_2Type_Image_Big(Images.diploAlliance, CFG.PADD, 0));
         nElements.add(new MEHover_2E(nData));
         nData.clear();
-        float score = GameManager.getLikelihoodScore(GameManager.getAllianceProposal_Positive(civA, iOnCivID) + GameManager.getAllianceProposal_Negative(civA, iOnCivID));
+        float score = GameManager.getLikelihoodScore(GameManager.getAllianceProposal_Positive(civA, iOnCivID) + GameManager.getAllianceProposal_Negative(civA, iOnCivID) + GameManager.getAllianceProposal_Negative_CoalitionOpinion(civA, iOnCivID));
         boolean strategic = age.of.civilizations2.jakowski.lukasz.DiplomacyCompat.hasStrategicReason(civA, iOnCivID);
         boolean acceptable = age.of.civilizations2.jakowski.lukasz.DiplomacyCompat.allianceAcceptable(civA, iOnCivID);
         nData.add(new ME_Hover_2Type_Text(CFG.lang.get("LikelihoodOfSuccess") + ": "));
@@ -281,7 +281,7 @@ extends Menu {
         nData.add(new ME_Hover_2Type_Image(strategic ? Images.iconTrue : Images.iconFalse, CFG.PADD, 0));
         nElements.add(new MEHover_2E(nData));
         nData.clear();
-        int tNum = GameManager.getAllianceProposal_Positive(civA, iOnCivID) + GameManager.getAllianceProposal_Negative(civA, iOnCivID);
+        int tNum = GameManager.getAllianceProposal_Positive(civA, iOnCivID) + GameManager.getAllianceProposal_Negative(civA, iOnCivID) + GameManager.getAllianceProposal_Negative_CoalitionOpinion(civA, iOnCivID);
         nData.add(new ME_Hover_2Type_Text(CFG.lang.get("Score") + ": "));
         nData.add(new ME_Hover_2Type_Text((tNum > 0 ? "+" : "") + tNum, tNum > 0 ? CFG.COLOR_POSITIVE : (tNum == 0 ? CFG.COLOR_NEUTRAL2 : CFG.COLOR_NEGATIVE_2)));
         nElements.add(new MEHover_2E(nData));
@@ -297,7 +297,7 @@ extends Menu {
             nData.clear();
         }
         if ((tNum = GameManager.getAllianceProposal_Positive_Opinion(civA, iOnCivID)) > 0) {
-            nData.add(new ME_Hover_2Type_Text(CFG.lang.get("Relations") + ": "));
+            nData.add(new ME_Hover_2Type_Text("Alliance members' relations (" + age.of.civilizations2.jakowski.lukasz.DiplomacyCompat.allianceMemberCount(iOnCivID) + "): "));
             nData.add(new ME_Hover_2Type_Text("+" + tNum, CFG.COLOR_POSITIVE));
             nElements.add(new MEHover_2E(nData));
             nData.clear();

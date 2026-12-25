@@ -4021,8 +4021,8 @@ public class Core {
                     }
                 }
             });
-            CFG.core.setCivRelationOfCivB(nVassalOfCivID, nCivID, Math.min(CFG.core.getCivRelationOfCivB(nVassalOfCivID, nCivID) + (float)GameValues.gvVassal.CREATE_VASSAL_STARTING_RELATION_MIN, (float)GameValues.gvVassal.CREATE_VASSAL_STARTING_RELATION_MIN));
-            CFG.core.setCivRelationOfCivB(nCivID, nVassalOfCivID, Math.min(CFG.core.getCivRelationOfCivB(nCivID, nVassalOfCivID) + (float)GameValues.gvVassal.CREATE_VASSAL_STARTING_RELATION_MIN, (float)GameValues.gvVassal.CREATE_VASSAL_STARTING_RELATION_MIN));
+            CFG.core.setCivRelationOfCivB_Exact(nVassalOfCivID, nCivID, Math.min(CFG.core.getCivRelationOfCivB(nVassalOfCivID, nCivID) + (float)GameValues.gvVassal.CREATE_VASSAL_STARTING_RELATION_MIN, (float)GameValues.gvVassal.CREATE_VASSAL_STARTING_RELATION_MIN));
+            CFG.core.setCivRelationOfCivB_Exact(nCivID, nVassalOfCivID, Math.min(CFG.core.getCivRelationOfCivB(nCivID, nVassalOfCivID) + (float)GameValues.gvVassal.CREATE_VASSAL_STARTING_RELATION_MIN, (float)GameValues.gvVassal.CREATE_VASSAL_STARTING_RELATION_MIN));
             CFG.historyManager.addHistoryLog(new HistoryLog_IsVassal(nVassalOfCivID, nCivID));
             return nCivID;
         }
@@ -6188,8 +6188,8 @@ lbl94:
     }
 
     public final void acceptPeaceOffer(int iCivA, int iCivB, int nTruceNumOfTurns) {
-        this.setCivRelationOfCivB(iCivA, iCivB, Math.max(this.getCivRelationOfCivB(iCivA, iCivB), (float)GameValues.gvDiplomacy.RELATION_WHITE_PEACE_AFTER));
-        this.setCivRelationOfCivB(iCivB, iCivA, Math.max(this.getCivRelationOfCivB(iCivB, iCivA), (float)GameValues.gvDiplomacy.RELATION_WHITE_PEACE_AFTER));
+        this.setCivRelationOfCivB_Exact(iCivA, iCivB, Math.max(this.getCivRelationOfCivB(iCivA, iCivB), (float)GameValues.gvDiplomacy.RELATION_WHITE_PEACE_AFTER));
+        this.setCivRelationOfCivB_Exact(iCivB, iCivA, Math.max(this.getCivRelationOfCivB(iCivB, iCivA), (float)GameValues.gvDiplomacy.RELATION_WHITE_PEACE_AFTER));
         CFG.core.getCiv((int)iCivA).getCivDiploGD().messageBox.addMessage(new Message_Truce(iCivB));
         CFG.core.getCiv((int)iCivB).getCivDiploGD().messageBox.addMessage(new Message_Truce(iCivA));
         GameManager.sNCST(iCivA, iCivB);
@@ -12174,8 +12174,8 @@ lbl94:
                 for (int e = 1; e < this.getCivsSize(); ++e) {
                     if (e == i || this.getCiv(e).getNumOfProvs() <= 0) continue;
                     if (!this.getCivsAtWar(i, e)) continue;
-                    this.setCivRelationOfCivB(i, e, 0);
-                    this.setCivRelationOfCivB(e, i, 0);
+                    this.setCivRelationOfCivB_Exact(i, e, 0);
+                    this.setCivRelationOfCivB_Exact(e, i, 0);
                 }
             }
             this.cleanupWars();
@@ -12190,8 +12190,8 @@ lbl94:
         for (int e = dead.isAtWarWithCivs.size() - 1; e >= 0; --e) {
             int enemy = dead.isAtWarWithCivs.get(e);
             if (enemy <= 0 || !this.getCivsAtWar(civID, enemy)) continue;
-            this.setCivRelationOfCivB(civID, enemy, 0);
-            this.setCivRelationOfCivB(enemy, civID, 0);
+            this.setCivRelationOfCivB_Exact(civID, enemy, 0);
+            this.setCivRelationOfCivB_Exact(enemy, civID, 0);
         }
     }
 
@@ -15056,8 +15056,8 @@ lbl94:
     }
 
     public final void whitePeace(int iCivA, int iCivB) {
-        this.setCivRelationOfCivB(iCivA, iCivB, GameValues.gvDiplomacy.RELATION_WHITE_PEACE_AFTER);
-        this.setCivRelationOfCivB(iCivB, iCivA, GameValues.gvDiplomacy.RELATION_WHITE_PEACE_AFTER);
+        this.setCivRelationOfCivB_Exact(iCivA, iCivB, GameValues.gvDiplomacy.RELATION_WHITE_PEACE_AFTER);
+        this.setCivRelationOfCivB_Exact(iCivB, iCivA, GameValues.gvDiplomacy.RELATION_WHITE_PEACE_AFTER);
     }
 
     public final void whitePeace_ReturnProvincesToRightfulOwners(int nCivA, int nCivB) {
@@ -15231,6 +15231,16 @@ lbl94:
     public final void setCivRelationOfCivB(int iCivA, int iCivB, float nOpinion) {
         try {
             this.getCiv(iCivA).setRelationD(iCivB, nOpinion);
+        }
+        catch (Exception ex) {
+            CFG.exceptionStack(ex);
+        }
+    }
+
+    /** Explicit/scripted absolute assignment that bypasses the 10x drift and stability gate. */
+    public final void setCivRelationOfCivB_Exact(int iCivA, int iCivB, float nOpinion) {
+        try {
+            this.getCiv(iCivA).setRelationD_Exact(iCivB, nOpinion);
         }
         catch (Exception ex) {
             CFG.exceptionStack(ex);

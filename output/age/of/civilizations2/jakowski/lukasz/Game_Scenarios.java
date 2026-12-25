@@ -1316,20 +1316,20 @@ public class Game_Scenarios {
             }
             if (editor) {
                 for (i = 0; i < scenario_GameData_Diplomacy.getRelations().size(); ++i) {
-                    CFG.core.setCivRelationOfCivB(scenario_GameData_Diplomacy.getRelations().get(i).getCivA(), scenario_GameData_Diplomacy.getRelations().get(i).getCivB(), scenario_GameData_Diplomacy.getRelations().get(i).getValue());
+                    CFG.core.setCivRelationOfCivB_Exact(scenario_GameData_Diplomacy.getRelations().get(i).getCivA(), scenario_GameData_Diplomacy.getRelations().get(i).getCivB(), scenario_GameData_Diplomacy.getRelations().get(i).getValue());
                 }
             } else {
                 for (i = 0; i < scenario_GameData_Diplomacy.getRelations().size(); ++i) {
-                    CFG.core.setCivRelationOfCivB(scenario_GameData_Diplomacy.getRelations().get(i).getCivA(), scenario_GameData_Diplomacy.getRelations().get(i).getCivB(), scenario_GameData_Diplomacy.getRelations().get(i).getValue());
+                    CFG.core.setCivRelationOfCivB_Exact(scenario_GameData_Diplomacy.getRelations().get(i).getCivA(), scenario_GameData_Diplomacy.getRelations().get(i).getCivB(), scenario_GameData_Diplomacy.getRelations().get(i).getValue());
                 }
                 if (GameValues.gvDiplomacy.NEW_GAME_SET_RANDOM_RELATIONS) {
                     for (i = 1; i < CFG.core.getCivsSize() - 1; ++i) {
                         for (j = i + 1; j < CFG.core.getCivsSize(); ++j) {
                             if ((int)CFG.core.getCivRelationOfCivB(i, j) == 0) {
-                                CFG.core.setCivRelationOfCivB(i, j, CFG.oR.nextInt(GameValues.gvDiplomacy.NEW_GAME_RANDOM_RELATIONS_RANDOM) - GameValues.gvDiplomacy.NEW_GAME_RANDOM_RELATIONS_BASE_MINUS);
+                                CFG.core.setCivRelationOfCivB_Exact(i, j, CFG.oR.nextInt(GameValues.gvDiplomacy.NEW_GAME_RANDOM_RELATIONS_RANDOM) - GameValues.gvDiplomacy.NEW_GAME_RANDOM_RELATIONS_BASE_MINUS);
                             }
                             if ((int)CFG.core.getCivRelationOfCivB(j, i) != 0) continue;
-                            CFG.core.setCivRelationOfCivB(j, i, CFG.oR.nextInt(GameValues.gvDiplomacy.NEW_GAME_RANDOM_RELATIONS_RANDOM) - GameValues.gvDiplomacy.NEW_GAME_RANDOM_RELATIONS_BASE_MINUS);
+                            CFG.core.setCivRelationOfCivB_Exact(j, i, CFG.oR.nextInt(GameValues.gvDiplomacy.NEW_GAME_RANDOM_RELATIONS_RANDOM) - GameValues.gvDiplomacy.NEW_GAME_RANDOM_RELATIONS_BASE_MINUS);
                         }
                     }
                 }
@@ -1532,7 +1532,7 @@ public class Game_Scenarios {
                     for (int j = 0; j < civData.relations.size(); ++j) {
                         Scenario_CustomJSON.RelationData rel = civData.relations.get(j);
                         int targetID = rel != null ? this.getCustomCivID(rel.targetTag) : -1;
-                        if (targetID > 0 && rel.value != null) { CFG.core.setCivRelationOfCivB(civID, targetID, rel.value); ++relations; }
+                        if (targetID > 0 && rel.value != null) { CFG.core.setCivRelationOfCivB_Exact(civID, targetID, rel.value); ++relations; }
                     }
                 }
                 if (civData.nonAggressionPacts != null) {
