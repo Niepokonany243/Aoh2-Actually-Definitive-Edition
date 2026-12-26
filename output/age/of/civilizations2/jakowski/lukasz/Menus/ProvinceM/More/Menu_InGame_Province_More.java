@@ -17,6 +17,7 @@ import age.of.civilizations2.jakowski.lukasz.Button.GameN.ButtonN_Wonder_2;
 import age.of.civilizations2.jakowski.lukasz.Button.MenuElemUI;
 import age.of.civilizations2.jakowski.lukasz.Button2.TextIcon_FlagDiplomacy;
 import age.of.civilizations2.jakowski.lukasz.CFG;
+import age.of.civilizations2.jakowski.lukasz.Civilization;
 import age.of.civilizations2.jakowski.lukasz.Civilizations.Construction.ConstructionType;
 import age.of.civilizations2.jakowski.lukasz.Colors;
 import age.of.civilizations2.jakowski.lukasz.Core.Core;
@@ -95,30 +96,6 @@ extends Menu {
         IN_BUILD_MENU = true;
         boolean ownProvince = CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getCivId() == CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId();
         ArrayList<MenuElemUI> menuElements = new ArrayList<MenuElemUI>();
-        // R13.98: prominent direct entry to the categorized 50-type Buildings & Research menu.
-        age.of.civilizations2.jakowski.lukasz.ModernUI.ModernButton catalogueBtn =
-                new age.of.civilizations2.jakowski.lukasz.ModernUI.ModernButton("BUILDINGS & RESEARCH  |  Categories + Research + Brush",
-                        CFG.PADD, tPosY, tempW + extraW - CFG.PADD * 2, buttonH, true) {
-                    @Override
-                    public void actionElem(int iID) {
-                        CFG.menus.setMenuID(View.eINGAME_BUILDINGS);
-                    }
-                    @Override
-                    public void buildElemHover() {
-                        ArrayList<MEHover_2E> nE = new ArrayList<MEHover_2E>();
-                        ArrayList<ME_Hover_2Type> nD = new ArrayList<ME_Hover_2Type>();
-                        nD.add(new ME_Hover_2Type_Text_Big("Buildings & Research", CFG.COLOR_HOVER_TITLE));
-                        nE.add(new MEHover_2E(nD));
-                        nD.clear();
-                        nD.add(new ME_Hover_2Type_TextDesc("Open the 50-type buildings menu: 5 category tabs, building research points, era upgrades and the mass-build brush."));
-                        nE.add(new MEHover_2E(nD));
-                        this.menuElemHover = new ME_Hover_v2(nE);
-                    }
-                };
-        catalogueBtn.setBadge("50 TYPES", age.of.civilizations2.jakowski.lukasz.ModernUI.GOOD);
-        catalogueBtn.setAccent(age.of.civilizations2.jakowski.lukasz.ModernUI.INFO);
-        menuElements.add(catalogueBtn);
-        tPosY += buttonH;
         if (ownProvince) {
             menuElements.add(new Button_BuildAll(CFG.lang.get("More") + ": " + CFG.lang.get("AllProvinces"), Images.buildAll, 0, tPosY, tempW + extraW){
 
@@ -352,112 +329,33 @@ extends Menu {
                 tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
             }
         if (ownProvince) {
-            menuElements.add(new TextBuildTitle(CFG.lang.get("Buildings"), -1, 0, tPosY, tempW + extraW, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4){});
+            final int playerCivID = CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId();
+            final int buildProvID = BuildingsManager.iBuildInProvinceID;
+            final Civilization pCiv = CFG.core.getCiv(playerCivID);
+
+            // ---- BUILDING RESEARCH (native classic rows) ----
+            int researchPts = pCiv.civGD.techPoints == null ? 0 : pCiv.civGD.techPoints.buildingResearchPoints;
+            menuElements.add(new TextBuildTitle("Building Research  |  Points: " + researchPts, -1, 0, tPosY, tempW + extraW, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4){});
             tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
-
-            
-            menuElements.add(new Button_Build_Level(CFG.lang.get(BuildingsManager.getFort_Name(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfFort() + 1)), Images.bFort, "" + CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfFort(), BuildingsManager.getFort_BuildCost(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfFort() + 1, BuildingsManager.iBuildInProvinceID), BuildingsManager.getFort_BuildMovementCost(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfFort() + 1), 0, tPosY, tempW, true, CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfFort() == BuildingsManager.getFort_MaxLevel(), CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).isInConstruction(BuildingsManager.iBuildInProvinceID, ConstructionType.FORT), BuildingsManager.getFort_TechLevel(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfFort() + 1)){
-                @Override
-                public void actionElem(int iID) {
-                    CFG.menus.rebuildInGame_BuildFort(BuildingsManager.iBuildInProvinceID);
-                }
-            });
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
-            menuElements.add(new Button_Build_Text(">>", tempW, tPosY, extraW, true, BuildingsManager.iBuildInProvinceID){
-                @Override
-                public void actionElem(int iID) {
-                    Menu_InGame_Province_More.quickBuild(BuildingsManager.iBuildInProvinceID, ConstructionType.FORT);
-                }
-            });
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
-            tRow = (tRow + 1) % 2;
-            tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
-
-            final int airDefenseLevel = CFG.core.getProv(BuildingsManager.iBuildInProvinceID).provGD.iAirDefense;
-            final int airDefenseMaxLevel = BuildingsManager.getAirDefense_MaxLevel();
-            final boolean airDefenseMaxed = airDefenseLevel >= airDefenseMaxLevel;
-            final int airDefenseNextLevel = Math.min(airDefenseLevel + 1, airDefenseMaxLevel);
-            menuElements.add(new Button_Build_Level(BuildingsManager.getAirDefense_Name(airDefenseNextLevel), Images.bSupply, "" + airDefenseLevel, airDefenseMaxed ? 0 : BuildingsManager.getAirDefense_BuildCost(airDefenseNextLevel, BuildingsManager.iBuildInProvinceID), airDefenseMaxed ? 0 : BuildingsManager.getAirDefense_BuildMovementCost(airDefenseNextLevel), 0, tPosY, tempW, true, airDefenseMaxed, CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).isInConstruction(BuildingsManager.iBuildInProvinceID, ConstructionType.AIR_DEFENSE), BuildingsManager.getAirDefense_TechLevel(airDefenseNextLevel)){
-                {
-                    if (airDefenseMaxed) {
-                        this.sCost = "";
-                        this.iCostWidth = 0;
-                        this.sMovementCost = "";
-                        this.iMovementCostWidth = 0;
-                        this.sTech = "";
-                        this.iTechWidth = 0;
-                    }
-                }
-
-                @Override
-                public void actionElem(int iID) {
-                    if (!airDefenseMaxed) {
-                        CFG.menus.rebuildInGame_BuildAirDefense(BuildingsManager.iBuildInProvinceID);
-                    }
-                }
-
-                @Override
-                public boolean getIsClickable() {
-                    return !airDefenseMaxed && super.getIsClickable();
-                }
-            });
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
-            menuElements.add(new Button_Build_Text(">>", tempW, tPosY, extraW, !airDefenseMaxed, BuildingsManager.iBuildInProvinceID){
-                @Override
-                public void actionElem(int iID) {
-                    if (!airDefenseMaxed) {
-                        Menu_InGame_Province_More.quickBuild(BuildingsManager.iBuildInProvinceID, ConstructionType.AIR_DEFENSE);
-                    }
-                }
-
-                @Override
-                public boolean getIsClickable() {
-                    return !airDefenseMaxed && super.getIsClickable();
-                }
-            });
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
-            tRow = (tRow + 1) % 2;
-            tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
-
-            
-            
-            menuElements.add(new Button_Build_Level(CFG.lang.get(BuildingsManager.getTower_Name(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfWatchTower() + 1)), Images.bTower, "" + CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfWatchTower(), BuildingsManager.getTower_BuildCost(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfWatchTower() + 1, BuildingsManager.iBuildInProvinceID), BuildingsManager.getTower_BuildMovementCost(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfWatchTower() + 1), 0, tPosY, tempW, true, CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfWatchTower() == BuildingsManager.getTower_MaxLevel(), CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).isInConstruction(BuildingsManager.iBuildInProvinceID, ConstructionType.TOWER), BuildingsManager.getTower_TechLevel(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfWatchTower() + 1)){
-                @Override
-                public void actionElem(int iID) {
-                    CFG.menus.rebuildInGame_BuildTower(BuildingsManager.iBuildInProvinceID);
-                }
-            });
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
-            menuElements.add(new Button_Build_Text(">>", tempW, tPosY, extraW, true, BuildingsManager.iBuildInProvinceID){
-                @Override
-                public void actionElem(int iID) {
-                    Menu_InGame_Province_More.quickBuild(BuildingsManager.iBuildInProvinceID, ConstructionType.TOWER);
-                }
-            });
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
-            tRow = (tRow + 1) % 2;
-            tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
-
-            
-            if (CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getNeighSeaProvincesSize() > 0) {
-                menuElements.add(new Button_Build_Level(CFG.lang.get(BuildingsManager.getPort_Name(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfPort() + 1)), Images.bPort, "" + CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfPort(), BuildingsManager.getPort_BuildCost(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfPort() + 1, BuildingsManager.iBuildInProvinceID), BuildingsManager.getPort_BuildMovementCost(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfPort() + 1), 0, tPosY, tempW, true, CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfPort() == BuildingsManager.getPort_MaxLevel(), CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).isInConstruction(BuildingsManager.iBuildInProvinceID, ConstructionType.PORT), BuildingsManager.getPort_TechLevel(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfPort() + 1)){
-                @Override
-                public void actionElem(int iID) {
-                    CFG.menus.rebuildInGame_BuildPort(BuildingsManager.iBuildInProvinceID);
-                }
-            });
-                ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-                ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
-                menuElements.add(new Button_Build_Text(">>", tempW, tPosY, extraW, true, BuildingsManager.iBuildInProvinceID){
+            for (int s = 0; s < age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.MAX_CONCURRENT; ++s) {
+                final int slot = s;
+                int slotID = pCiv.civGD.activeBuildingResearch[slot];
+                String slotText = slotID >= 0
+                        ? "Researching: " + labelOf(slotID) + "  " + pCiv.civGD.activeBuildingResearchProgress[slot] + "/" + age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.costProgress(slotID)
+                        : "Research Slot " + (slot + 1) + " - Empty (click to auto-select)";
+                menuElements.add(new Button_Build_Level(slotText, Images.bLibrary, "" + (slot + 1), 0, 0, 0, tPosY, tempW, true, false, 0, 0.0f){
                     @Override
                     public void actionElem(int iID) {
-                        Menu_InGame_Province_More.quickBuild(BuildingsManager.iBuildInProvinceID, ConstructionType.PORT);
+                        if (pCiv.civGD.activeBuildingResearch[slot] >= 0) {
+                            pCiv.civGD.activeBuildingResearch[slot] = -1;
+                            pCiv.civGD.activeBuildingResearchProgress[slot] = 0L;
+                        } else {
+                            for (int id = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.LEGACY_COUNT;
+                                    id < age.of.civilizations2.jakowski.lukasz.BuildingCatalog.TYPE_COUNT; ++id) {
+                                if (age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.startResearch(pCiv, id)) break;
+                            }
+                        }
+                        CFG.menus.setVisible_InGame_ProvinceMore(true, true);
                     }
                 });
                 ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
@@ -466,125 +364,75 @@ extends Menu {
                 tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
             }
 
-            
-            menuElements.add(new Button_Build_Level(CFG.lang.get(BuildingsManager.getFarm_Name(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfFarm() + 1)), Images.bFarm, "" + CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfFarm(), BuildingsManager.getFarm_BuildCost(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfFarm() + 1, BuildingsManager.iBuildInProvinceID), BuildingsManager.getFarm_BuildMovementCost(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfFarm() + 1), 0, tPosY, tempW, true, CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfFarm() == BuildingsManager.getFarm_MaxLevel(), CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).isInConstruction(BuildingsManager.iBuildInProvinceID, ConstructionType.FARM), BuildingsManager.getFarm_TechLevel(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfFarm() + 1)){
-                @Override
-                public void actionElem(int iID) {
-                    CFG.menus.rebuildInGame_BuildFarm(BuildingsManager.iBuildInProvinceID);
+            // ---- 5 CATEGORIES x 10 BUILDINGS (native classic widgets) ----
+            for (int cat = 0; cat < age.of.civilizations2.jakowski.lukasz.BuildingCatalog.CATEGORY_COUNT; ++cat) {
+                menuElements.add(new TextBuildTitle(age.of.civilizations2.jakowski.lukasz.BuildingCatalog.CATEGORY_NAMES[cat] + "  (" + cat + "/4)", -1, 0, tPosY, tempW + extraW, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4){});
+                tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
+                for (int idx = 0; idx < 10; ++idx) {
+                    final int bid = sortedBuilding(cat, idx);
+                    final age.of.civilizations2.jakowski.lukasz.BuildingCatalog.BuildingType bt = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.get(bid);
+                    final boolean unlocked = age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.isUnlocked(pCiv, bid);
+                    final int slot = age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.progressSlot(pCiv, bid);
+                    final int lvl = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getLevel(CFG.core.getProv(buildProvID), bid);
+                    final int cost = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getBuildCost(CFG.core.getProv(buildProvID), bid, lvl);
+                    final int techReq = (int)(bt.minTech * 100.0f);
+                    final int mp = bt.maxLevel <= lvl ? 0 : (bid < age.of.civilizations2.jakowski.lukasz.BuildingCatalog.LEGACY_COUNT ? 4 : 2);
+                    String suffix = slot >= 0 ? " [RESEARCHING]"
+                            : (!unlocked ? " [NOT RESEARCHED]" : (lvl >= bt.maxLevel ? " [MAX]" : " [Lv " + lvl + "/" + bt.maxLevel + "]"));
+                    menuElements.add(new Button_Build_Level(labelOf(bid) + suffix, iconOf(bid), "" + lvl,
+                            unlocked && lvl < bt.maxLevel ? cost : 0, unlocked && lvl < bt.maxLevel ? mp : 0,
+                            0, tPosY, tempW, true, lvl >= bt.maxLevel, 0, unlocked ? 0.0f : bt.minTech){
+                        @Override
+                        public void actionElem(int iID) {
+                            if (!unlocked) {
+                                age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.startResearch(pCiv, bid);
+                            } else if (slot >= 0) {
+                                pCiv.civGD.activeBuildingResearch[slot] = -1;
+                                pCiv.civGD.activeBuildingResearchProgress[slot] = 0L;
+                            } else {
+                                age.of.civilizations2.jakowski.lukasz.BuildingBrush.setEnabled(false, bid);
+                                CFG.toastM.addM("Brush type: " + labelOf(bid) + " - press BRUSH to paint", CFG.COLOR_POSITIVE);
+                            }
+                            CFG.menus.setVisible_InGame_ProvinceMore(true, true);
+                        }
+                    });
+                    ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
+                    ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
+                    String act = slot >= 0 ? "X" : (!unlocked ? "R" : (lvl >= bt.maxLevel ? "--" : ">>"));
+                    menuElements.add(new Button_Build_Text(act, tempW, tPosY, extraW,
+                            slot >= 0 || (unlocked && lvl < bt.maxLevel) || (!unlocked
+                                && bt.minTech <= pCiv.getTechLevel() + age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.TECH_UNLOCK_LEAD), buildProvID){
+                        @Override
+                        public void actionElem(int iID) {
+                            if (slot >= 0) {
+                                pCiv.civGD.activeBuildingResearch[slot] = -1;
+                                pCiv.civGD.activeBuildingResearchProgress[slot] = 0L;
+                            } else if (!unlocked) {
+                                age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.startResearch(pCiv, bid);
+                            } else {
+                                age.of.civilizations2.jakowski.lukasz.BuildingBrush.constructInProvince(buildProvID, bid, playerCivID);
+                            }
+                            CFG.menus.setVisible_InGame_ProvinceMore(true, true);
+                        }
+                    });
+                    ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
+                    ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
+                    tRow = (tRow + 1) % 2;
+                    tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
                 }
-            });
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
-            menuElements.add(new Button_Build_Text(">>", tempW, tPosY, extraW, true, BuildingsManager.iBuildInProvinceID){
-                @Override
-                public void actionElem(int iID) {
-                    Menu_InGame_Province_More.quickBuild(BuildingsManager.iBuildInProvinceID, ConstructionType.FARM);
-                }
-            });
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
-            tRow = (tRow + 1) % 2;
-            tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
-
-            
-            menuElements.add(new Button_Build_Level(CFG.lang.get(BuildingsManager.getWorkshop_Name(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfWorkshop() + 1)), Images.bWorkshop, "" + CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfWorkshop(), BuildingsManager.getWorkshop_BuildCost(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfWorkshop() + 1, BuildingsManager.iBuildInProvinceID), BuildingsManager.getWorkshop_BuildMovementCost(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfWorkshop() + 1), 0, tPosY, tempW, true, CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfWorkshop() == BuildingsManager.getWorkshop_MaxLevel(), CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).isInConstruction(BuildingsManager.iBuildInProvinceID, ConstructionType.WORKSHOP), BuildingsManager.getWorkshop_TechLevel(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfWorkshop() + 1)){
-                @Override
-                public void actionElem(int iID) {
-                    CFG.menus.rebuildInGame_BuildWorkshop(BuildingsManager.iBuildInProvinceID);
-                }
-            });
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
-            menuElements.add(new Button_Build_Text(">>", tempW, tPosY, extraW, true, BuildingsManager.iBuildInProvinceID){
-                @Override
-                public void actionElem(int iID) {
-                    Menu_InGame_Province_More.quickBuild(BuildingsManager.iBuildInProvinceID, ConstructionType.WORKSHOP);
-                }
-            });
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
-            tRow = (tRow + 1) % 2;
-            tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
-
-            
-            menuElements.add(new Button_Build_Level(CFG.lang.get(BuildingsManager.getMarket_Name(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfMarket() + 1)), Images.bMarket, "" + CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfMarket(), BuildingsManager.getMarket_BuildCost(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfMarket() + 1, BuildingsManager.iBuildInProvinceID), BuildingsManager.getMarket_BuildMovementCost(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfMarket() + 1), 0, tPosY, tempW, true, CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfMarket() == BuildingsManager.getMarket_MaxLevel(), CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).isInConstruction(BuildingsManager.iBuildInProvinceID, ConstructionType.MARKET), BuildingsManager.getMarket_TechLevel(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfMarket() + 1)){
-                @Override
-                public void actionElem(int iID) {
-                    CFG.menus.rebuildInGame_BuildMarket(BuildingsManager.iBuildInProvinceID);
-                }
-            });
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
-            menuElements.add(new Button_Build_Text(">>", tempW, tPosY, extraW, true, BuildingsManager.iBuildInProvinceID){
-                @Override
-                public void actionElem(int iID) {
-                    Menu_InGame_Province_More.quickBuild(BuildingsManager.iBuildInProvinceID, ConstructionType.MARKET);
-                }
-            });
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
-            tRow = (tRow + 1) % 2;
-            tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
-
-            
-            menuElements.add(new Button_Build_Level(CFG.lang.get(BuildingsManager.getLibrary_Name(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfLibrary() + 1)), Images.bLibrary, "" + CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfLibrary(), BuildingsManager.getLibrary_BuildCost(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfLibrary() + 1, BuildingsManager.iBuildInProvinceID), BuildingsManager.getLibrary_BuildMovementCost(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfLibrary() + 1), 0, tPosY, tempW, true, CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfLibrary() == BuildingsManager.getLibrary_MaxLevel(), CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).isInConstruction(BuildingsManager.iBuildInProvinceID, ConstructionType.LIBRARY), BuildingsManager.getLibrary_TechLevel(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfLibrary() + 1)){
-                @Override
-                public void actionElem(int iID) {
-                    CFG.menus.rebuildInGame_BuildLibrary(BuildingsManager.iBuildInProvinceID);
-                }
-            });
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
-            menuElements.add(new Button_Build_Text(">>", tempW, tPosY, extraW, true, BuildingsManager.iBuildInProvinceID){
-                @Override
-                public void actionElem(int iID) {
-                    Menu_InGame_Province_More.quickBuild(BuildingsManager.iBuildInProvinceID, ConstructionType.LIBRARY);
-                }
-            });
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
-            tRow = (tRow + 1) % 2;
-            tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
-
-            
-            menuElements.add(new Button_Build_Level(CFG.lang.get(BuildingsManager.getArmoury_Name(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfArmoury() + 1)), Images.bArmoury, "" + CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfArmoury(), BuildingsManager.getArmoury_BuildCost(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfArmoury() + 1, BuildingsManager.iBuildInProvinceID), BuildingsManager.getArmoury_BuildMovementCost(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfArmoury() + 1), 0, tPosY, tempW, true, CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfArmoury() == BuildingsManager.getArmoury_MaxLevel(), CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).isInConstruction(BuildingsManager.iBuildInProvinceID, ConstructionType.ARMOURY), BuildingsManager.getArmoury_TechLevel(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfArmoury() + 1)){
-                @Override
-                public void actionElem(int iID) {
-                    CFG.menus.rebuildInGame_BuildArmoury(BuildingsManager.iBuildInProvinceID);
-                }
-            });
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
-            menuElements.add(new Button_Build_Text(">>", tempW, tPosY, extraW, true, BuildingsManager.iBuildInProvinceID){
-                @Override
-                public void actionElem(int iID) {
-                    Menu_InGame_Province_More.quickBuild(BuildingsManager.iBuildInProvinceID, ConstructionType.ARMOURY);
-                }
-            });
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
-            tRow = (tRow + 1) % 2;
-            tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
-
-            
-            menuElements.add(new Button_Build_Level(CFG.lang.get(BuildingsManager.getSupply_Name(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfSupply() + 1)), Images.bSupply, "" + CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfSupply(), BuildingsManager.getSupply_BuildCost(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfSupply() + 1, BuildingsManager.iBuildInProvinceID), BuildingsManager.getSupply_BuildMovementCost(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfSupply() + 1), 0, tPosY, tempW, true, CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfSupply() == BuildingsManager.getSupply_MaxLevel(), CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).isInConstruction(BuildingsManager.iBuildInProvinceID, ConstructionType.SUPPLY), BuildingsManager.getSupply_TechLevel(CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getLvlOfSupply() + 1)){
-                @Override
-                public void actionElem(int iID) {
-                    CFG.menus.rebuildInGame_BuildSupply(BuildingsManager.iBuildInProvinceID);
-                }
-            });
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
-            menuElements.add(new Button_Build_Text(">>", tempW, tPosY, extraW, true, BuildingsManager.iBuildInProvinceID){
-                @Override
-                public void actionElem(int iID) {
-                    Menu_InGame_Province_More.quickBuild(BuildingsManager.iBuildInProvinceID, ConstructionType.SUPPLY);
-                }
-            });
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
-            tRow = (tRow + 1) % 2;
-            tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
+                // Native mass-build brush toggle for the active category's selected type.
+                final int brushCat = cat;
+                menuElements.add(new Button_Build_Text("BRUSH (" + age.of.civilizations2.jakowski.lukasz.BuildingCatalog.CATEGORY_NAMES[cat] + ")", tempW, tPosY, extraW * 2, true, buildProvID){
+                    @Override
+                    public void actionElem(int iID) {
+                        age.of.civilizations2.jakowski.lukasz.BuildingBrush.setEnabled(!age.of.civilizations2.jakowski.lukasz.BuildingBrush.enabled, -1);
+                        CFG.toastM.addM("Mass Build Brush: " + (age.of.civilizations2.jakowski.lukasz.BuildingBrush.enabled ? "ON" : "OFF")
+                                + " - click a building row to pick its type", CFG.COLOR_POSITIVE);
+                    }
+                });
+                ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
+                tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
+            }
         }
 
         int tempBuildings = menuElements.size();
@@ -1955,6 +1803,68 @@ extends Menu {
         }
         CFG.menus.updateInGameTopAll(civID);
         return built;
+    }
+
+    private static String labelOf(int id) {
+        String name = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.get(id).name;
+        try { return CFG.lang.get(name); } catch (Exception e) { return name; }
+    }
+
+    private static int iconOf(int id) {
+        switch (id) {
+            case 0: return Images.bPort;
+            case 1: return Images.bTower;
+            case 2: return Images.bFort;
+            case 3: return Images.bFarm;
+            case 4: return Images.bLibrary;
+            case 5: return Images.bArmoury;
+            case 6: return Images.bWorkshop;
+            case 7: return Images.bSupply;
+            case 8: return Images.bMarket;
+            case 9: return Images.bFort;
+            default:
+                int cat = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.get(id).category;
+                if (cat == 0) return Images.bFarm;
+                if (cat == 1) return Images.bFort;
+                if (cat == 2) return Images.bLibrary;
+                if (cat == 3) return Images.bWorkshop;
+                return Images.bMarket;
+        }
+    }
+
+    /** Stable era -> tech -> id ordering of the 10 building types in a category. */
+    private static int sortedBuilding(int category, int idx) {
+        int[] ids = new int[10];
+        int n = 0;
+        for (int id = 0; id < age.of.civilizations2.jakowski.lukasz.BuildingCatalog.TYPE_COUNT; ++id) {
+            if (age.of.civilizations2.jakowski.lukasz.BuildingCatalog.get(id).category == category) ids[n++] = id;
+        }
+        for (int i = 1; i < n; ++i) {
+            int key = ids[i];
+            age.of.civilizations2.jakowski.lukasz.BuildingCatalog.BuildingType kb = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.get(key);
+            int j = i - 1;
+            while (j >= 0) {
+                age.of.civilizations2.jakowski.lukasz.BuildingCatalog.BuildingType prev = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.get(ids[j]);
+                if (prev.era < kb.era || (prev.era == kb.era && prev.minTech <= kb.minTech)) break;
+                ids[j + 1] = ids[j];
+                j--;
+            }
+            ids[j + 1] = key;
+        }
+        return idx < n ? ids[idx] : -1;
+    }
+
+    /** Classic widget snapshot for zero-touch UI topology verification. */
+    public static String buildingsMenuTopology() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("categories=").append(age.of.civilizations2.jakowski.lukasz.BuildingCatalog.CATEGORY_COUNT)
+          .append(" types=").append(age.of.civilizations2.jakowski.lukasz.BuildingCatalog.TYPE_COUNT)
+          .append(" researchSlots=").append(age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.MAX_CONCURRENT);
+        for (int cat = 0; cat < 5; ++cat) {
+            sb.append(" | ").append(age.of.civilizations2.jakowski.lukasz.BuildingCatalog.CATEGORY_NAMES[cat]).append(":");
+            for (int i = 0; i < 10; ++i) sb.append(labelOf(sortedBuilding(cat, i))).append(i < 9 ? "," : "");
+        }
+        return sb.toString();
     }
 
     @Override

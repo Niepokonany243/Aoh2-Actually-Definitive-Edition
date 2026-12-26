@@ -178,7 +178,7 @@ public final class LocalCommandServer {
             if (!("console".equals(cmd) || "batch".equals(cmd) || "menu".equals(cmd)
                     || "next_turn".equals(cmd) || "select_civ".equals(cmd)
                     || "center_prov".equals(cmd) || "ui_theme".equals(cmd)
-                    || "better_ui".equals(cmd) || "ui_mix".equals(cmd) || "buildings".equals(cmd))) {
+                    || "better_ui".equals(cmd) || "ui_mix".equals(cmd))) {
                 return "{\"ok\":false,\"error\":\"ERR_SERVER_UNKNOWN_CMD\",\"cmd\":" + jsonStr(cmd) + "}";
             }
             String[] commands;
@@ -245,8 +245,6 @@ public final class LocalCommandServer {
                             CFG.settingsGD.UI_CUSTOM_MIX = "1".equals(a.trim()) || "true".equalsIgnoreCase(a.trim());
                             CFG.applyUITheme();
                             CFG.saveSettings();
-                        } else if ("buildings".equals(verb)) {
-                            CFG.menus.setMenuID(View.eINGAME_BUILDINGS);
                         }
                     }
                     result.append("{\"ok\":true,\"executed\":").append(cmds.length).append("}");

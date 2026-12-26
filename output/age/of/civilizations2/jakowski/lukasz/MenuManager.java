@@ -1302,7 +1302,6 @@ public class MenuManager {
     public int SETTINGS_GAMEVALUES = -1;
     public int SETTINGS_UI = -1;
     public int SETTINGS_UI_DESIGN = -1;
-    public int INGAME_BUILDINGS = -1;
     public int SELECT_CIVILIZATION = -1;
     public int SELECT_CIVILIZATION_CLASSIC = -1;
     public int CHOOSE_SCENARIO = -1;
@@ -4644,14 +4643,7 @@ public class MenuManager {
                     return this.EDITOR_RELIGION_ADD;
                 }
 
-            case eINGAME_BUILDINGS: {
-                if (this.INGAME_BUILDINGS == -1) {
-                    this.INGAME_BUILDINGS = this.addMenu(new age.of.civilizations2.jakowski.lukasz.Menus.Build.Menu_InGame_Buildings());
-                } else {
-                    this.menus.get(this.INGAME_BUILDINGS).set(0, new age.of.civilizations2.jakowski.lukasz.Menus.Build.Menu_InGame_Buildings());
-                }
-                return this.INGAME_BUILDINGS;
-            }
+
             }
             return this.MAIN_MENU;
         }

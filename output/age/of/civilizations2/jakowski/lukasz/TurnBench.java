@@ -759,7 +759,7 @@ public final class TurnBench {
                 + ",\"farmTopEra\":" + age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getBuildingLevelEra(GameValues.gvBuildingFarm.FARM_TECHNOLOGY_LEVEL[age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getFarm_MaxLevel()])
                 + ",\"workshopTopEra\":" + age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getBuildingLevelEra(GameValues.gvBuildingWorkshop.WORKSHOP_TECHNOLOGY_LEVEL[age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getWorkshop_MaxLevel()])
                 + ",\"buildingLevelGettersOk\":" + gettersOk
-;
+                + ",\"buildingsMenuTopology\":\"" + age.of.civilizations2.jakowski.lukasz.Menus.ProvinceM.More.Menu_InGame_Province_More.buildingsMenuTopology() + "\"";
     }
 
     /** Raw multi-state relations breakdown: positive/hated pairs, alliance collective friction,
@@ -2448,17 +2448,13 @@ public final class TurnBench {
                 if (CFG.core.isAlive(i) && CFG.core.getCiv(i).iBudget > 0 && CFG.core.getCiv(i).getCapitalProvID() >= 0) { bc = i; break; }
             }
             if (bc > 0 && catalogOk) {
-                age.of.civilizations2.jakowski.lukasz.Menus.Build.Menu_InGame_Buildings menu =
-                        new age.of.civilizations2.jakowski.lukasz.Menus.Build.Menu_InGame_Buildings();
-                int elems = menu.getMenuElemsSize();
-                int expElems = age.of.civilizations2.jakowski.lukasz.Menus.Build.Menu_InGame_Buildings.expectedElementCount();
-                for (int c = 0; c < BuildingCatalog.CATEGORY_COUNT; c++) menu.actionEL(1 + c);
-                menu.updateLang();
-                age.of.civilizations2.jakowski.lukasz.Menus.ProvinceM.More.Menu_InGame_Province_More provMore =
-                        new age.of.civilizations2.jakowski.lukasz.Menus.ProvinceM.More.Menu_InGame_Province_More();
-                boolean directEntry = provMore.getMenuElemsSize() > 0
-                        && provMore.getMenuElem(0).getTextE() != null
-                        && provMore.getMenuElem(0).getTextE().contains("BUILDINGS & RESEARCH");
+                int elems = age.of.civilizations2.jakowski.lukasz.Menus.ProvinceM.More.Menu_InGame_Province_More.buildingsMenuTopology().length();
+                int expElems = 0; // native topology check below
+                String topology = age.of.civilizations2.jakowski.lukasz.Menus.ProvinceM.More.Menu_InGame_Province_More.buildingsMenuTopology();
+                boolean directEntry = topology.contains("categories=5 types=50 researchSlots=4")
+                        && topology.contains("ECONOMY:") && topology.contains("MILITARY:")
+                        && topology.contains("SCIENCE:") && topology.contains("INFRASTRUCTURE:")
+                        && topology.contains("CIVIC:") && !topology.contains("MODERN");
                 Civilization bciv = CFG.core.getCiv(bc);
                 int prov = bciv.getCapitalProvID();
                 int[] oldUnlocked = bciv.civGD.unlockedBuildingTypes;
@@ -2509,10 +2505,10 @@ public final class TurnBench {
                 bciv.setGold(oldGold);
                 bciv.iBudget = oldBud;
                 bciv.setSpendingResearchB(oldRes);
-                buildingSystemOk = catalogOk && elems == expElems && directEntry && multi && pointsAfter < 30
+                buildingSystemOk = catalogOk && directEntry && multi && pointsAfter < 30
                         && unlockedNew >= 2 && upgraded && brushBuilt;
                 buildingSystemActual = "types=" + BuildingCatalog.TYPE_COUNT + " perCat=10x" + BuildingCatalog.CATEGORY_COUNT
-                        + " ui=" + elems + "/" + expElems + " directEntry=" + directEntry
+                        + " nativeTopology=" + directEntry + " topologyChars=" + elems
                         + " multiProject=" + multi + " ptsLeft=" + pointsAfter
                         + " unlocked=" + unlockedNew + " upgraded=" + upgraded + " brushBuilt=" + brushBuilt
                         + " poolDuring=" + poolDuring + " slotsDuring=" + slotsDuring;

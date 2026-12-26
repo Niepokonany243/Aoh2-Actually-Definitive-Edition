@@ -442,3 +442,14 @@ Rule R13.98: `Menu_InGame_Province_More` element 0 now opens the 50-type categor
 
 Rule R13.99: themed BetterUI panel chrome, native icons, era-sorted sections, distinct unlocked/researching/available/blocked card states and dedicated Active Research section.
 
+## Session 38 (PC): native classic categories & research integrated into Buildings menu
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| `building_catalog_research_and_brush` | native Buildings menu with 5 categories, 50 types, 4 research slots | `nativeTopology=true`, types=50 perCat=10x5, 31/31 AI selftest | `verify_ai_fixes.py --no-build` | 0 | MATCH |
+| Unit x5 + alliance + UI + local server + saveload + bench | pass | ALL PASS + 8/8 + 5/5 + 7/7 + MATCH (ratio 0.83) | test_*.py + verify_*.py `--no-build` | 0 | MATCH |
+| Autoplay real save #0 (30 turns) | 0 exceptions | `exc=0`, 0 ERR/WARN/EXCEPTION; emitted exact `buildingsMenuTopology` text | `verify_gui_flows.py --mode autoplay --save-id 0 --turns 30 --no-build` | 0 | MATCH |
+
+Rule R14.00: R13.96/98/99 separate modern UI deprecated; all 50 buildings, 5 categories, research rows and brush are now native widgets inside `Menu_InGame_Province_More`.
+

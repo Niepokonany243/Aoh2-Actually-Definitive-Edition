@@ -275,30 +275,6 @@ public class Menu_InGame_Strategy extends Menu {
         });
         tY += CFG.BUTTON_H / 2 + CFG.PADD;
 
-        // R13.96: categorized 50-type Buildings & Research menu with mass-build brush.
-        int bH = (int)((float)CFG.BUTTON_H * 0.75f);
-        age.of.civilizations2.jakowski.lukasz.ModernUI.ModernButton buildingsBtn =
-                new age.of.civilizations2.jakowski.lukasz.ModernUI.ModernButton("Buildings & Research  (50 Types)", CFG.PADD, tY, tempWidth - CFG.PADD * 2, bH, true) {
-                    @Override
-                    public void actionElem(int iID) {
-                        CFG.menus.setMenuID(View.eINGAME_BUILDINGS);
-                    }
-                    @Override
-                    public void buildElemHover() {
-                        ArrayList<age.of.civilizations2.jakowski.lukasz.MenuE_HoverP.MEHover_2E> nE = new ArrayList<age.of.civilizations2.jakowski.lukasz.MenuE_HoverP.MEHover_2E>();
-                        ArrayList<age.of.civilizations2.jakowski.lukasz.MenuE_HoverP.ME_Hover_2Type> nD = new ArrayList<age.of.civilizations2.jakowski.lukasz.MenuE_HoverP.ME_Hover_2Type>();
-                        nD.add(new age.of.civilizations2.jakowski.lukasz.MenuE_HoverP.ME_Hover_2Type_Text_Big("Buildings & Research", CFG.COLOR_HOVER_TITLE));
-                        nE.add(new age.of.civilizations2.jakowski.lukasz.MenuE_HoverP.MEHover_2E(nD));
-                        nD.clear();
-                        nD.add(new age.of.civilizations2.jakowski.lukasz.MenuE_HoverP.ME_Hover_2Type_TextDesc("5 categories x 10 buildings, TechPoints-style building research, era upgrades and middle-click mass-build brush."));
-                        nE.add(new age.of.civilizations2.jakowski.lukasz.MenuE_HoverP.MEHover_2E(nD));
-                        this.menuElemHover = new age.of.civilizations2.jakowski.lukasz.MenuE_HoverP.ME_Hover_v2(nE);
-                    }
-                };
-        buildingsBtn.setBadge("OPEN", age.of.civilizations2.jakowski.lukasz.ModernUI.GOOD);
-        menuElements.add(buildingsBtn);
-        tY += bH + CFG.PADD;
-
         int tempMenuPosY = IMGManager.getIMG(Images.topBar).getHeight() + CFG.PADD * 2;
         this.initMenu(new TitleM(CFG.lang.get("Strategy"), CFG.BUTTON_H * 4 / 5, true, true), CFG.GAMEWIDTH / 2 - tempWidth / 2, tempMenuPosY, tempWidth, tY + CFG.PADD, menuElements, true, true);
     }
