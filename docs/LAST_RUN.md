@@ -431,3 +431,14 @@ Rule R13.97: manual mobilisation authoritative during war/occupation; building-c
 
 Rule R13.98: `Menu_InGame_Province_More` element 0 now opens the 50-type categorized Buildings & Research menu directly.
 
+## Session 37 (PC): Buildings & Research menu visual design pass
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| `building_catalog_research_and_brush` | 30-element themed UI + direct entry | `ui=30/30 directEntry=true`, 31/31 AI selftest | `verify_ai_fixes.py --no-build` | 0 | MATCH |
+| Unit x5 + alliance + UI + local server + saveload + bench | pass | ALL PASS + 8/8 + 5/5 + 7/7 + MATCH (ratio 1.00) | test_*.py + verify_*.py `--no-build` | 0 | MATCH |
+| Autoplay real save #0 (30 turns) | 0 exceptions | `exc=0`, 0 ERR/WARN/EXCEPTION | `verify_gui_flows.py --mode autoplay --save-id 0 --turns 30 --no-build` | 0 | MATCH |
+
+Rule R13.99: themed BetterUI panel chrome, native icons, era-sorted sections, distinct unlocked/researching/available/blocked card states and dedicated Active Research section.
+

@@ -139,4 +139,62 @@ public final class ModernUI {
             }
         }
     }
+
+    /** Modern card button with a native game building/category icon and dimmed locked state. */
+    public static class ModernCardButton extends ModernButton {
+        private int iconID = -1;
+        private float dim = 0.0f;
+
+        public ModernCardButton(String text, int x, int y, int w, int h, boolean clickable, int icon) {
+            super(text, x, y, w, h, clickable);
+            this.iconID = icon;
+        }
+
+        private int iconSlotWidth() {
+            return this.iconID >= 0 ? Math.min(32, Math.max(18, this.getHeightE() - CFG.PADD * 2)) + CFG.PADD : 0;
+        }
+
+        @Override
+        public int getTextPosElem() {
+            return CFG.PADD * 2 + iconSlotWidth();
+        }
+
+        public void setIcon(int icon) { this.iconID = icon; }
+
+        /** 0 = normal, 0.45 = researching, 0.65 = locked/not researched. */
+        public void setDim(float amount) { this.dim = Math.max(0.0f, Math.min(0.8f, amount)); }
+
+        @Override
+        public void drawButtonBGE(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive) {
+            super.drawButtonBGE(oSB, iTranslateX, iTranslateY, isActive);
+            int x = this.getPosXE() + iTranslateX;
+            int y = this.getPosY() + iTranslateY;
+            int h = this.getHeightE();
+            if (this.iconID >= 0) {
+                try {
+                    Image img = IMGManager.getIMG(this.iconID);
+                    int ih = Math.min(h - CFG.PADD, Math.max(14, h * 2 / 3));
+                    int iw = (int)((float)img.getWidth() * ((float)ih / (float)Math.max(1, img.getHeight())));
+                    iw = Math.min(iw, iconSlotWidth() - CFG.PADD);
+                    oSB.setColor(1.0f, 1.0f, 1.0f, 1.0f - this.dim);
+                    img.drawO(oSB, x + CFG.PADD * 2, y + (h - ih) / 2 - img.getHeight(), iw, ih);
+                    oSB.setColor(Color.WHITE);
+                } catch (Throwable ignore) { oSB.setColor(Color.WHITE); }
+            }
+            if (this.dim > 0.0f) {
+                TMP.set(0.0f, 0.0f, 0.0f, this.dim * 0.55f);
+                rect(oSB, x + 3, y, this.getWidthE() - 6, h, TMP);
+            }
+        }
+    }
+
+    /** Section divider / era header matching the modern card language. */
+    public static void drawSectionHeader(SpriteBatch oSB, int x, int y, int w, int h,
+            String title, Color accent) {
+        rect(oSB, x, y, w, h, new Color(0.0f, 0.0f, 0.0f, 0.45f));
+        rect(oSB, x, y, 3, h, accent);
+        rect(oSB, x, y + h - 1, w, 1, HAIRLINE);
+        Renderer.drawTextFittedCentered(oSB, CFG.FONT_BOLD_SMALL, title, x, y, w,
+                y + (h - CFG.TEXT_HEIGHT_DEFAULT) / 2, accent, false);
+    }
 }
