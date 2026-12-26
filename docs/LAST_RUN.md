@@ -421,3 +421,13 @@ Rule R13.96: R13.91/R13.94/R13.95 unit+catalog surface removed; R13.90 building 
 
 Rule R13.97: manual mobilisation authoritative during war/occupation; building-count cache generation invalidated on ownership change; inclusive mass-build selection box + all-owned-provinces fallback.
 
+## Session 36 (PC): direct Buildings & Research button in the in-game Buildings menu
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| `building_catalog_research_and_brush` | direct entry button present | `directEntry=true` (`Menu_InGame_Province_More` elem 0 = `BUILDINGS & RESEARCH`), 31/31 AI selftest | `verify_ai_fixes.py --no-build` | 0 | MATCH |
+| Unit x5 + alliance + UI + local server + saveload + bench | pass | ALL PASS + 8/8 + 5/5 + 7/7 + MATCH (ratio 0.89) | test_*.py + verify_*.py `--no-build` | 0 | MATCH |
+
+Rule R13.98: `Menu_InGame_Province_More` element 0 now opens the 50-type categorized Buildings & Research menu directly.
+

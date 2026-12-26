@@ -95,6 +95,30 @@ extends Menu {
         IN_BUILD_MENU = true;
         boolean ownProvince = CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getCivId() == CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId();
         ArrayList<MenuElemUI> menuElements = new ArrayList<MenuElemUI>();
+        // R13.98: prominent direct entry to the categorized 50-type Buildings & Research menu.
+        age.of.civilizations2.jakowski.lukasz.ModernUI.ModernButton catalogueBtn =
+                new age.of.civilizations2.jakowski.lukasz.ModernUI.ModernButton("BUILDINGS & RESEARCH  |  Categories + Research + Brush",
+                        CFG.PADD, tPosY, tempW + extraW - CFG.PADD * 2, buttonH, true) {
+                    @Override
+                    public void actionElem(int iID) {
+                        CFG.menus.setMenuID(View.eINGAME_BUILDINGS);
+                    }
+                    @Override
+                    public void buildElemHover() {
+                        ArrayList<MEHover_2E> nE = new ArrayList<MEHover_2E>();
+                        ArrayList<ME_Hover_2Type> nD = new ArrayList<ME_Hover_2Type>();
+                        nD.add(new ME_Hover_2Type_Text_Big("Buildings & Research", CFG.COLOR_HOVER_TITLE));
+                        nE.add(new MEHover_2E(nD));
+                        nD.clear();
+                        nD.add(new ME_Hover_2Type_TextDesc("Open the 50-type buildings menu: 5 category tabs, building research points, era upgrades and the mass-build brush."));
+                        nE.add(new MEHover_2E(nD));
+                        this.menuElemHover = new ME_Hover_v2(nE);
+                    }
+                };
+        catalogueBtn.setBadge("50 TYPES", age.of.civilizations2.jakowski.lukasz.ModernUI.GOOD);
+        catalogueBtn.setAccent(age.of.civilizations2.jakowski.lukasz.ModernUI.INFO);
+        menuElements.add(catalogueBtn);
+        tPosY += buttonH;
         if (ownProvince) {
             menuElements.add(new Button_BuildAll(CFG.lang.get("More") + ": " + CFG.lang.get("AllProvinces"), Images.buildAll, 0, tPosY, tempW + extraW){
 

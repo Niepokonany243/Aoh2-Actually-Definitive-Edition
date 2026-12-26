@@ -2454,6 +2454,11 @@ public final class TurnBench {
                 int expElems = age.of.civilizations2.jakowski.lukasz.Menus.Build.Menu_InGame_Buildings.expectedElementCount();
                 for (int c = 0; c < BuildingCatalog.CATEGORY_COUNT; c++) menu.actionEL(1 + c);
                 menu.updateLang();
+                age.of.civilizations2.jakowski.lukasz.Menus.ProvinceM.More.Menu_InGame_Province_More provMore =
+                        new age.of.civilizations2.jakowski.lukasz.Menus.ProvinceM.More.Menu_InGame_Province_More();
+                boolean directEntry = provMore.getMenuElemsSize() > 0
+                        && provMore.getMenuElem(0).getTextE() != null
+                        && provMore.getMenuElem(0).getTextE().contains("BUILDINGS & RESEARCH");
                 Civilization bciv = CFG.core.getCiv(bc);
                 int prov = bciv.getCapitalProvID();
                 int[] oldUnlocked = bciv.civGD.unlockedBuildingTypes;
@@ -2504,10 +2509,11 @@ public final class TurnBench {
                 bciv.setGold(oldGold);
                 bciv.iBudget = oldBud;
                 bciv.setSpendingResearchB(oldRes);
-                buildingSystemOk = catalogOk && elems == expElems && multi && pointsAfter < 30
+                buildingSystemOk = catalogOk && elems == expElems && directEntry && multi && pointsAfter < 30
                         && unlockedNew >= 2 && upgraded && brushBuilt;
                 buildingSystemActual = "types=" + BuildingCatalog.TYPE_COUNT + " perCat=10x" + BuildingCatalog.CATEGORY_COUNT
-                        + " ui=" + elems + "/" + expElems + " multiProject=" + multi + " ptsLeft=" + pointsAfter
+                        + " ui=" + elems + "/" + expElems + " directEntry=" + directEntry
+                        + " multiProject=" + multi + " ptsLeft=" + pointsAfter
                         + " unlocked=" + unlockedNew + " upgraded=" + upgraded + " brushBuilt=" + brushBuilt
                         + " poolDuring=" + poolDuring + " slotsDuring=" + slotsDuring;
             }
