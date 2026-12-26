@@ -162,6 +162,32 @@ public final class BuildingCatalog {
         invalidateCache();
     }
 
+    /** Real native icon for any of the 50 building types (category-based for extra types). */
+    public static int iconOf(int id) {
+        switch (id) {
+            case 0: return age.of.civilizations2.jakowski.lukasz.Images.bPort;
+            case 1: return age.of.civilizations2.jakowski.lukasz.Images.bTower;
+            case 2: return age.of.civilizations2.jakowski.lukasz.Images.bFort;
+            case 3: return age.of.civilizations2.jakowski.lukasz.Images.bFarm;
+            case 4: return age.of.civilizations2.jakowski.lukasz.Images.bLibrary;
+            case 5: return age.of.civilizations2.jakowski.lukasz.Images.bArmoury;
+            case 6: return age.of.civilizations2.jakowski.lukasz.Images.bWorkshop;
+            case 7: return age.of.civilizations2.jakowski.lukasz.Images.bSupply;
+            case 8: return age.of.civilizations2.jakowski.lukasz.Images.bMarket;
+            case 9: return age.of.civilizations2.jakowski.lukasz.Images.bFort;
+            default:
+                BuildingType bt = get(id);
+                if (bt == null) return age.of.civilizations2.jakowski.lukasz.Images.bMarket;
+                switch (bt.category) {
+                    case 0: return age.of.civilizations2.jakowski.lukasz.Images.bFarm;
+                    case 1: return age.of.civilizations2.jakowski.lukasz.Images.bFort;
+                    case 2: return age.of.civilizations2.jakowski.lukasz.Images.bLibrary;
+                    case 3: return age.of.civilizations2.jakowski.lukasz.Images.bWorkshop;
+                    default: return age.of.civilizations2.jakowski.lukasz.Images.bMarket;
+                }
+        }
+    }
+
     /** Short readable effect label for any of the 50 building types. */
     public static String effectLabel(int id) {
         BuildingType bt = get(id);

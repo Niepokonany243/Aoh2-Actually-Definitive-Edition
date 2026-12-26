@@ -186,6 +186,11 @@ extends Menu {
                 public void actionElem(int iID) {
                     BuildingMenuState.dispatch(BuildingMenuState.ACT_BUILD_NOW, 0);
                 }
+
+                @Override
+                public void buildElemHover() {
+                    this.menuElemHover = buildingsHover(selBid, buildProvID, pCiv);
+                }
             });
             ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
             ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
@@ -203,6 +208,22 @@ extends Menu {
                 @Override
                 public void actionElem(int iID) {
                     BuildingMenuState.dispatch(BuildingMenuState.ACT_BUILD_NOW, 0);
+                }
+
+                @Override
+                public void buildElemHover() {
+                    this.menuElemHover = buildingsHover(selBid, buildProvID, pCiv);
+                }
+            });
+            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
+            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
+            tRow = (tRow + 1) % 2;
+            tPosY += buttonH;
+
+            menuElements.add(new Button_Build_Text("BUILD ALL - " + labelOf(selBid), 0, tPosY, fullW, true, buildProvID){
+                @Override
+                public void actionElem(int iID) {
+                    BuildingMenuState.dispatch(BuildingMenuState.ACT_BUILD_ALL, 0);
                 }
             });
             ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
@@ -233,44 +254,11 @@ extends Menu {
                     BuildingMenuState.ACT_DROPDOWN_BUILDING,
                     BuildingMenuState.ACT_SELECT_BUILDING, bldIds);
 
-            String[] lvlOptions = new String[selBt.maxLevel];
-            int[] lvlArgs = new int[selBt.maxLevel];
-            for (int i = 0; i < selBt.maxLevel; ++i) { lvlOptions[i] = "Level " + (i + 1); lvlArgs[i] = i + 1; }
-            tPosY += BuildingDropdown.add(menuElements, "Target", lvlOptions,
-                    Math.min(BuildingMenuState.targetLevel - 1, selBt.maxLevel - 1),
-                    0, tPosY, fullW, buttonH,
-                    BuildingMenuState.ACT_DROPDOWN_LEVEL,
-                    BuildingMenuState.ACT_SELECT_LEVEL, lvlArgs);
-
             // ---- ONE FULL-WIDTH REAL PROVINCE-SELECTION BRUSH BUTTON ----
             menuElements.add(new Button_Build_Text("BRUSH - Select Provinces", 0, tPosY, fullW, true, buildProvID){
                 @Override
                 public void actionElem(int iID) {
                     BuildingMenuState.dispatch(BuildingMenuState.ACT_BRUSH, 0);
-                }
-            });
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
-            tRow = (tRow + 1) % 2;
-            tPosY += buttonH;
-
-            menuElements.add(new Button_Build_Text("BUILD ALL - " + labelOf(selBid), 0, tPosY, fullW, true, buildProvID){
-                @Override
-                public void actionElem(int iID) {
-                    BuildingMenuState.dispatch(BuildingMenuState.ACT_BUILD_ALL, 0);
-                }
-            });
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
-            tRow = (tRow + 1) % 2;
-            tPosY += buttonH;
-
-            menuElements.add(new Button_Build_Text("INFINITE MP (ALL CIVS): "
-                    + (CFG.settingsGD != null && CFG.settingsGD.INFINITE_MOVEMENT_POINTS_ALL_CIVS ? "ON" : "OFF"),
-                    0, tPosY, fullW, true, buildProvID){
-                @Override
-                public void actionElem(int iID) {
-                    BuildingMenuState.dispatch(BuildingMenuState.ACT_TOGGLE_INFINITE_MP, 0);
                 }
             });
             ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
@@ -332,6 +320,11 @@ extends Menu {
                     @Override
                     public void actionElem(int iID) {
                         BuildingMenuState.dispatch(BuildingMenuState.ACT_SELECT_LIST_BUILDING, listBid);
+                    }
+
+                    @Override
+                    public void buildElemHover() {
+                        this.menuElemHover = buildingsHover(listBid, buildProvID, pCiv);
                     }
                 });
                 ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
@@ -1905,6 +1898,48 @@ extends Menu {
         return built;
     }
 
+    /** Compact effect/bonus summary used by the native hover tooltip and diagnostics. */
+    public static String buildingsHoverSummary(int bid, int provinceID, Civilization civ) {
+        BuildingCatalog.BuildingType bt = BuildingCatalog.get(bid);
+        if (bt == null) return "";
+        int lvl = BuildingCatalog.getLevel(CFG.core.getProv(provinceID), bid);
+        return "Effect: " + BuildingCatalog.effectLabel(bid)
+                + " | Lv " + lvl + "/" + bt.maxLevel
+                + " | Bonus +" + CFG.getPrecision2(bt.effectPerLevel * lvl * 100.0f, 100) + "%"
+                + " | Tech " + String.format(java.util.Locale.ROOT, "%.2f", BuildingBrush.techRequirement(bid, lvl + 1));
+    }
+
+    /** Native hover tooltip with real building effects, level bonus, tech, cost and turns. */
+    private static ME_Hover_v2 buildingsHover(int bid, int provinceID, Civilization civ) {
+        BuildingCatalog.BuildingType bt = BuildingCatalog.get(bid);
+        if (bt == null) return null;
+        Province prov = CFG.core.getProv(provinceID);
+        int lvl = BuildingCatalog.getLevel(prov, bid);
+        int nextLvl = lvl + 1;
+        float tech = BuildingBrush.techRequirement(bid, nextLvl);
+        int turns = BuildingCatalog.getConstructionTurns(prov, bid);
+        ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
+        ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
+        nData.add(new ME_Hover_2Type_Text_Big(labelOf(bid), CFG.COLOR_TEXT_NUM_OF_PROVINCES));
+        nData.add(new ME_Hover_2Type_Image(BuildingCatalog.iconOf(bid), CFG.PADD, 0));
+        nElements.add(new MEHover_2E(nData));
+        nData.clear();
+        nData.add(new ME_Hover_2Type_Text(CFG.lang.get("Level") + ": " + lvl + "/" + bt.maxLevel, CFG.COLOR_NEUTRAL));
+        nData.add(new ME_Hover_2Type_Text("  |  " + BuildingCatalog.effectLabel(bid), CFG.COLOR_POSITIVE));
+        nElements.add(new MEHover_2E(nData));
+        nData.clear();
+        nData.add(new ME_Hover_2Type_TextDesc("Total bonus now: "
+                + CFG.getPrecision2(bt.effectPerLevel * lvl * 100.0f, 100) + "%", CFG.COLOR_HOVER_TITLE));
+        nElements.add(new MEHover_2E(nData));
+        nData.clear();
+        nData.add(new ME_Hover_2Type_Text("Tech " + String.format(java.util.Locale.ROOT, "%.2f", tech)
+                + "  |  Cost " + BuildingCatalog.getBuildCost(prov, bid, lvl)
+                + "  |  MP " + BuildingBrush.movementCost(bid)
+                + (turns > 0 ? "  |  " + CFG.lang.get("TurnsX", turns) : ""), CFG.COLOR_NEUTRAL));
+        nElements.add(new MEHover_2E(nData));
+        return new ME_Hover_v2(nElements);
+    }
+
     private static String labelOf(int id) {
         String name = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.get(id).name;
         try { return CFG.lang.get(name); } catch (Exception e) { return name; }
@@ -1945,12 +1980,11 @@ extends Menu {
           .append(" research=VANILLA_TECH")
           .append(" turn=").append(GameCalendar.TURNID)
           .append(" year=").append(GameCalendar.currYear)
-          .append(" dropdowns=3")
+          .append(" dropdowns=2")
           .append(" brushButtons=1")
           .append(" effects=1")
           .append(" buildAll=1")
-          .append(" infiniteMpOption=1")
-          .append(" actions=").append(age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACTION_COUNT);
+                    .append(" actions=").append(age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACTION_COUNT);
         for (int cat = 0; cat < 5; ++cat) {
             sb.append(" | ").append(age.of.civilizations2.jakowski.lukasz.BuildingCatalog.CATEGORY_NAMES[cat]).append(":");
             for (int i = 0; i < 10; ++i) sb.append(labelOf(sortedBuilding(cat, i))).append(i < 9 ? "," : "");

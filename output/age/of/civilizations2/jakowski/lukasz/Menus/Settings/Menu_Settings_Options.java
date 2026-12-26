@@ -323,6 +323,24 @@ extends Menu {
                 return CFG.settingsGD.DISABLE_RECRUIT_TIMER;
             }
         });
+        menuElements.add(new Button_Classic(null, (int)(50.0f * CFG.GUI_SCALE), 0,
+                tY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE() + CFG.PADD,
+                menuW, CFG.BUTTON_H, true, CFG.settingsGD.INFINITE_MOVEMENT_POINTS_ALL_CIVS){
+
+            @Override
+            public boolean getCheckboxSt() {
+                return CFG.settingsGD.INFINITE_MOVEMENT_POINTS_ALL_CIVS;
+            }
+        });
+        // R14.25: show the new toggle at the top of general settings without
+        // renumbering the 101 existing index-bound controls.
+        int shiftY = CFG.BUTTON_H + CFG.PADD;
+        int firstY = menuElements.get(0).getPosY();
+        for (int pi = 0; pi < 101; ++pi) {
+            menuElements.get(pi).setPosY(menuElements.get(pi).getPosY() + shiftY);
+        }
+        menuElements.get(101).setPosY(firstY);
+        tY += shiftY;
         if (CFG.settingsGD.BETTER_UI) {
             this.initMenu(null, CFG.GAMEWIDTH / 2 - menuW / 2 + AoCGame.LEFT, CFG.BUTTON_H, menuW, CFG.GAMEHEIGHT - CFG.BUTTON_H * 2, menuElements);
         } else {
@@ -364,6 +382,7 @@ extends Menu {
         this.getMenuElem(22).setTextE(CFG.lang.get("CustomCursor"));
         this.getMenuElem(23).setTextE(CFG.lang.get("Defaults"));
         this.getMenuElem(25).setTextE(Menu_Settings_Options.getSettingsText_Names());
+        this.getMenuElem(101).setTextE("Infinite Movement Points (All Countries)");
         this.getMenuElem(28).setTextE(CFG.lang.get("ShortenArmyOver") + ": " + CFG.settingsGD.SHORTEN_ARMY_OVER);
         this.getMenuElem(31).setTextE(CFG.lang.get("ShowBattleReports") + ": " + (CFG.settingsGD.SHOW_BATTLE_REPORT ? CFG.lang.get("On") : CFG.lang.get("Off")));
         this.getMenuElem(34).setTextE(CFG.lang.get("ShowCombatMovement") + ": " + (CFG.settingsGD.SHOW_COMBAT_MOVEMENT ? CFG.lang.get("On") : CFG.lang.get("Off")));
@@ -462,6 +481,7 @@ extends Menu {
         CFG.settingsGD.CONTINUOUS_RENDERING = true;
         CFG.settingsGD.CONFIRM_END_TURN = false;
         CFG.settingsGD.CONFIRM_NO_ORDERS = false;
+        CFG.settingsGD.INFINITE_MOVEMENT_POINTS_ALL_CIVS = false;
         CFG.settingsGD.ANNEXATION_DELAY = true;
         CFG.settingsGD.ANNEXATION_DELAY_TURNS = 5;
         CFG.settingsGD.DISABLE_INFLATION = true;
@@ -984,6 +1004,11 @@ extends Menu {
                 float newVal = CFG.settingsGD.BAT_PLUS_BREAKTHROUGH_RATIO + 0.5f;
                 CFG.settingsGD.BAT_PLUS_BREAKTHROUGH_RATIO = Math.min(50.0f, newVal);
                 this.getMenuElem(92).setTextE("Bat+ Breakthrough: " + CFG.getPrecision2(CFG.settingsGD.BAT_PLUS_BREAKTHROUGH_RATIO, 2) + "x");
+                break;
+            }
+            case 101: {
+                CFG.settingsGD.INFINITE_MOVEMENT_POINTS_ALL_CIVS = !CFG.settingsGD.INFINITE_MOVEMENT_POINTS_ALL_CIVS;
+                CFG.saveSettings();
                 break;
             }
             case 94: {

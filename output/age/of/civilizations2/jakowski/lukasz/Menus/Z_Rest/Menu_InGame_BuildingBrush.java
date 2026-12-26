@@ -9,15 +9,11 @@ import age.of.civilizations2.jakowski.lukasz.Button.MenuElemUI;
 import age.of.civilizations2.jakowski.lukasz.CFG;
 import age.of.civilizations2.jakowski.lukasz.GameCalendar;
 import age.of.civilizations2.jakowski.lukasz.Menu;
-import age.of.civilizations2.jakowski.lukasz.TextB.Texts.TextBuildTitle;
 import java.util.ArrayList;
 
 /**
- * R14.10 compact native toolbar for the single real province-selection brush.
- *
- * Click-paint or drag-paint owned provinces on the map, choose building type and
- * target level from native dropdowns, then QUEUE & BUILD. Orders persist across
- * turns and are retried until the target level is constructed or canceled.
+ * R14.25 compact native toolbar for the single real province-selection brush.
+ * Upgrade level is automatic (current level + 1 per province); no level dropdown.
  */
 public class Menu_InGame_BuildingBrush extends Menu {
     public Menu_InGame_BuildingBrush() {
@@ -27,9 +23,11 @@ public class Menu_InGame_BuildingBrush extends Menu {
         int y = 0;
         int selected = BuildingBrush.selectedProvinceCount();
 
-        elems.add(new TextBuildTitle("BRUSH  |  Turn " + GameCalendar.TURNID + "  |  Selected: " + selected,
+        elems.add(new age.of.civilizations2.jakowski.lukasz.TextB.Texts.TextBuildTitle(
+                "BRUSH  |  Turn " + GameCalendar.TURNID + "  |  Selected: " + selected,
                 -1, 0, y, w, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4){});
         y += ((MenuElemUI)elems.get(elems.size() - 1)).getHeightE();
+
         String[] cats = BuildingCatalog.CATEGORY_NAMES;
         int[] catArgs = {0, 1, 2, 3, 4};
         y += BuildingDropdown.add(elems, "Category", cats, BuildingBrush.brushCategory, 0, y, w, h,
@@ -37,19 +35,19 @@ public class Menu_InGame_BuildingBrush extends Menu {
 
         String[] blds = new String[10];
         int[] bldArgs = new int[10];
+        int bldSel = 0;
         for (int i = 0; i < 10; ++i) {
             bldArgs[i] = BuildingMenuState.sortedBuilding(BuildingBrush.brushCategory, i);
             blds[i] = BuildingCatalog.get(bldArgs[i]).name;
+            if (bldArgs[i] == BuildingBrush.brushBuilding) bldSel = i;
         }
-        y += BuildingDropdown.add(elems, "Building", blds, 0, 0, y, w, h,
+        y += BuildingDropdown.add(elems, "Building", blds, bldSel, 0, y, w, h,
                 BuildingMenuState.ACT_BRUSH_DROPDOWN_BUILDING, BuildingMenuState.ACT_SELECT_BRUSH_BUILDING, bldArgs);
 
-        BuildingCatalog.BuildingType bt = BuildingCatalog.get(BuildingBrush.brushBuilding);
-        String[] lvls = new String[bt.maxLevel];
-        int[] lvlArgs = new int[bt.maxLevel];
-        for (int i = 0; i < bt.maxLevel; ++i) { lvls[i] = "Level " + (i + 1); lvlArgs[i] = i + 1; }
-        y += BuildingDropdown.add(elems, "Target", lvls, BuildingBrush.brushTargetLevel - 1, 0, y, w, h,
-                BuildingMenuState.ACT_BRUSH_DROPDOWN_LEVEL, BuildingMenuState.ACT_SELECT_BRUSH_LEVEL, lvlArgs);
+        String eff = BuildingCatalog.effectLabel(BuildingBrush.brushBuilding);
+        elems.add(new age.of.civilizations2.jakowski.lukasz.TextB.Texts.TextBuildTitle(
+                "Effect: " + eff + "  |  Auto next Lv", -1, 0, y, w, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4){});
+        y += ((MenuElemUI)elems.get(elems.size() - 1)).getHeightE();
 
         elems.add(new Button_Build_Text("QUEUE & BUILD (" + selected + ")", 0, y, w, true, -1){
             @Override

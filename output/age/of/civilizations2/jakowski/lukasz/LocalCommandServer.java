@@ -186,7 +186,8 @@ public final class LocalCommandServer {
                     || "buildings_fast_turn".equals(cmd)
                     || "real_click".equals(cmd) || "real_click_elem".equals(cmd)
                     || "real_drag".equals(cmd)
-                    || "buildings_reset".equals(cmd) || "buildings_open_budget".equals(cmd) || "ui_debug".equals(cmd))) {
+                    || "buildings_reset".equals(cmd) || "buildings_open_budget".equals(cmd)
+                    || "buildings_open_settings".equals(cmd) || "ui_debug".equals(cmd))) {
                 return "{\"ok\":false,\"error\":\"ERR_SERVER_UNKNOWN_CMD\",\"cmd\":" + jsonStr(cmd) + "}";
             }
             String[] commands;
@@ -340,6 +341,10 @@ public final class LocalCommandServer {
                                     + ",\"dispatched\":" + (after - before)
                                     + ",\"diag\":" + jsonStr(diag)
                                     + ",\"lastAction\":" + jsonStr(age.of.civilizations2.jakowski.lukasz.BuildingMenuState.lastAction) + "}";
+                        } else if ("buildings_open_settings".equals(verb)) {
+                            CFG.menus.setMenuID(View.eSETTINGS);
+                            out = "{\"ok\":true,\"slot\":" + (CFG.menus.SETTINGS >= 0 ? 1 : -1)
+                                    + ",\"view\":" + CFG.menus.getMenuID().ordinal() + "}";
                         } else if ("buildings_open_budget".equals(verb)) {
                             CFG.menus.setVisible_InGame_Budget(true);
                             out = "{\"ok\":true,\"slot\":" + CFG.menus.INGAME_BUDGET + ",\"visible\":"
@@ -363,7 +368,6 @@ public final class LocalCommandServer {
                             BuildingMenuState.showQueue = true;
                             BuildingMenuState.category = 0;
                             BuildingMenuState.building = 3;
-                            BuildingMenuState.targetLevel = 1;
                             BuildingBrush.endSelection();
                             BuildingBrush.clearSelection();
                             out = "{\"ok\":true,\"reset\":true,\"year\":1440}";
@@ -446,9 +450,11 @@ public final class LocalCommandServer {
     private static String buildingsElements(String arg) {
         try {
             if (CFG.menus == null) return "{\"ok\":false,\"error\":\"ERR_UI_NO_GAME\"}";
-            int slot = "active".equals(arg) ? CFG.menus.getActiveMenuID()
+            int slot = "settings".equals(arg) ? (CFG.menus.SETTINGS >= 0 ? 1 : 0)
+                    : ("moreall".equals(arg) ? CFG.menus.INGAME_PROVINCE_MORE
+                    : ("active".equals(arg) ? CFG.menus.getActiveMenuID()
                     : ("brush".equals(arg) ? CFG.menus.INGAME_BUILDING_BRUSH
-                    : ("budget".equals(arg) ? CFG.menus.INGAME_BUDGET : CFG.menus.INGAME_PROVINCE_MORE));
+                    : ("budget".equals(arg) ? CFG.menus.INGAME_BUDGET : CFG.menus.INGAME_PROVINCE_MORE))));
             age.of.civilizations2.jakowski.lukasz.Menu m = CFG.menus.getActiveMenu().get(slot);
             StringBuilder sb = new StringBuilder("{\"ok\":true,\"slot\":").append(slot)
                     .append(",\"sectionEnd\":").append(age.of.civilizations2.jakowski.lukasz.Menus.ProvinceM.More.Menu_InGame_Province_More.BUILDINGS_SECTION_END)
@@ -601,18 +607,24 @@ public final class LocalCommandServer {
                .append(",\"selectedConstructionTurns\":").append(BuildingCatalog.getConstructionTurns(
                        CFG.core.getProv(age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.iBuildInProvinceID),
                        age.of.civilizations2.jakowski.lukasz.BuildingMenuState.building))
+                .append(",\"selectedHoverSummary\":").append(jsonStr(
+                        age.of.civilizations2.jakowski.lukasz.Menus.ProvinceM.More.Menu_InGame_Province_More.buildingsHoverSummary(
+                                age.of.civilizations2.jakowski.lukasz.BuildingMenuState.building,
+                                age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.iBuildInProvinceID, pc)))
+                .append(",\"provinceTotalBuiltLevels\":").append(BuildingCatalog.getProvinceBuildingTotal(
+                        CFG.core.getProv(age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.iBuildInProvinceID)))
+                .append(",\"provinceExtraBuiltTypes\":").append(provinceExtraBuiltTypes(
+                        CFG.core.getProv(age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.iBuildInProvinceID)))
                .append(",\"dropdown\":").append(age.of.civilizations2.jakowski.lukasz.BuildingMenuState.openDropdown)
                .append(",\"category\":").append(age.of.civilizations2.jakowski.lukasz.BuildingMenuState.category)
                .append(",\"building\":").append(age.of.civilizations2.jakowski.lukasz.BuildingMenuState.building)
                .append(",\"showQueue\":").append(age.of.civilizations2.jakowski.lukasz.BuildingMenuState.showQueue)
-               .append(",\"targetLevel\":").append(age.of.civilizations2.jakowski.lukasz.BuildingMenuState.targetLevel)
                .append(",\"selectedMaxLevel\":").append(BuildingCatalog.get(age.of.civilizations2.jakowski.lukasz.BuildingMenuState.building) == null
                        ? 0 : BuildingCatalog.get(age.of.civilizations2.jakowski.lukasz.BuildingMenuState.building).maxLevel)
                .append(",\"brushMaxLevel\":").append(BuildingCatalog.get(age.of.civilizations2.jakowski.lukasz.BuildingBrush.brushBuilding) == null
                        ? 0 : BuildingCatalog.get(age.of.civilizations2.jakowski.lukasz.BuildingBrush.brushBuilding).maxLevel)
                .append(",\"brushSelectionMode\":").append(age.of.civilizations2.jakowski.lukasz.BuildingBrush.selectionMode)
                .append(",\"brushBuilding\":").append(age.of.civilizations2.jakowski.lukasz.BuildingBrush.brushBuilding)
-               .append(",\"brushTargetLevel\":").append(age.of.civilizations2.jakowski.lukasz.BuildingBrush.brushTargetLevel)
                .append(",\"selectedProvinces\":").append(age.of.civilizations2.jakowski.lukasz.BuildingBrush.selectedProvinceCount())
                .append(",\"provinceMoreVisible\":").append(CFG.menus.getInGame_ProvincemMore_Visible())
                .append(",\"brushToolbarVisible\":").append(CFG.menus.getInGame_BuildingBrush())
@@ -651,6 +663,15 @@ sb.append(",\"orders\":[");
         } catch (Throwable t) {
             return "{\"ok\":false,\"error\":" + jsonStr("ERR_BUILDINGS_STATUS " + t) + "}";
         }
+    }
+
+    private static int provinceExtraBuiltTypes(Province prov) {
+        if (prov == null || prov.provGD == null) return 0;
+        int n = 0;
+        for (int id = BuildingCatalog.LEGACY_COUNT; id < BuildingCatalog.TYPE_COUNT; ++id) {
+            if (BuildingCatalog.getLevel(prov, id) > 0) n++;
+        }
+        return n;
     }
 
     private static String uiDebug(int cx, int cy) {

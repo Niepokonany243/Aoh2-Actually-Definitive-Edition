@@ -17,7 +17,6 @@ public final class BuildingBrush {
     public static boolean selectionMode = false;
     public static int brushCategory = 0;
     public static int brushBuilding = 3;
-    public static int brushTargetLevel = 1;
 
     private BuildingBrush() {}
 
@@ -132,7 +131,10 @@ public final class BuildingBrush {
             if (prov.getCivId() != civ.getCivId() && CFG.core.getCiv(prov.getCivId()).getPuppetOfCiv() != civ.getCivId()) continue;
             if (prov.getSeaProv() || prov.isOccupied() || prov.getWastelandLvl() >= 0) continue;
             int current = BuildingCatalog.getLevel(prov, buildingID);
-            int target = Math.min(BuildingCatalog.get(buildingID).maxLevel, Math.max(1, targetLevel));
+            // 0 = automatic next upgrade level for this province.
+            int target = targetLevel <= 0
+                    ? Math.min(BuildingCatalog.get(buildingID).maxLevel, current + 1)
+                    : Math.min(BuildingCatalog.get(buildingID).maxLevel, Math.max(1, targetLevel));
             if (current >= target) continue;
             boolean dup = false;
             for (BuildingBuildOrder o : civ.civGD.buildingBuildOrders) {

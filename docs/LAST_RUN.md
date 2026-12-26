@@ -505,3 +505,13 @@ Rule R14.23: custom building research deleted; vanilla tech-level + turn constru
 
 Rule R14.24: vanilla tech scale 0..3, visible 50-building catalog with effects, Build All, all-civ infinite MP toggle.
 
+### Session 43 (R14.25): hover effects, province 50-type display, Build All, auto level, settings option
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| AI selftest | 31/31 | 31/31 | `verify_ai_fixes.py --no-build` | 0 | MATCH |
+| 58 UI scenarios / real clicks | all pass | 58/58 MATCH, 125 real Touch clicks, 3 slider drags, 29 turns, 0 exceptions | `verify_buildings_ui.py --no-build` | 0 | MATCH |
+
+Rule R14.25: hover effects, all 50 built types visible in province, Build All for every type, auto next upgrade level, infinite MP moved to general settings.
+

@@ -992,6 +992,14 @@ extends Menu {
         if (CFG.core.getProv(nProvinceID).getLvlOfSupply() > 0) {
             lBuildingsImages.add(Images.bSupply);
         }
+
+        // R14.25: show all 40 additional building types once built in this province.
+        for (int eb = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.LEGACY_COUNT;
+                eb < age.of.civilizations2.jakowski.lukasz.BuildingCatalog.TYPE_COUNT; ++eb) {
+            if (age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getLevel(CFG.core.getProv(nProvinceID), eb) > 0) {
+                lBuildingsImages.add(age.of.civilizations2.jakowski.lukasz.BuildingCatalog.iconOf(eb));
+            }
+        }
         iBuildingsWidth = 0;
         for (int i = 0; i < lBuildingsImages.size(); ++i) {
             iBuildingsWidth += (int)((float)IMGManager.getIMG(lBuildingsImages.get(i)).getWidth() * Menu_InGame_ProvInfoSmall.getImageScale(lBuildingsImages.get(i))) + CFG.PADD;

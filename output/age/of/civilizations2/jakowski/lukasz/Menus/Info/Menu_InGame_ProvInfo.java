@@ -1276,6 +1276,14 @@ extends Menu {
         if (CFG.core.getProv(nProvinceID).provGD.iAirDefense > 0) {
             lBuildingsImages.add(Images.bSupply); 
         }
+
+        // R14.25: show all 40 additional building types once built in this province.
+        for (int eb = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.LEGACY_COUNT;
+                eb < age.of.civilizations2.jakowski.lukasz.BuildingCatalog.TYPE_COUNT; ++eb) {
+            if (age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getLevel(CFG.core.getProv(nProvinceID), eb) > 0) {
+                lBuildingsImages.add(age.of.civilizations2.jakowski.lukasz.BuildingCatalog.iconOf(eb));
+            }
+        }
         iBuildingsWidth = 0;
         for (int i = 0; i < lBuildingsImages.size(); ++i) {
             iBuildingsWidth += (int)((float)IMGManager.getIMG(lBuildingsImages.get(i)).getWidth() * Menu_InGame_ProvInfo.getImageScale(lBuildingsImages.get(i))) + CFG.PADD;
@@ -2795,6 +2803,21 @@ extends Menu {
             } else {
                 return null;
             }
+                age.of.civilizations2.jakowski.lukasz.Province hvProv = CFG.core.getProv(CFG.ACTIVE_PROVINCE_INFO);
+                for (int eb = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.LEGACY_COUNT;
+                        eb < age.of.civilizations2.jakowski.lukasz.BuildingCatalog.TYPE_COUNT; ++eb) {
+                    int eLvl = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getLevel(hvProv, eb);
+                    if (eLvl <= 0) continue;
+                    nData.add(new ME_Hover_2Type_Text(age.of.civilizations2.jakowski.lukasz.BuildingCatalog.get(eb).name, CFG.COLOR_TEXT_NUM_OF_PROVINCES));
+                    nData.add(new ME_Hover_2Type_Image(age.of.civilizations2.jakowski.lukasz.BuildingCatalog.iconOf(eb), CFG.PADD, CFG.PADD));
+                    nData.add(new ME_Hover_2Type_Text(CFG.lang.get("Level") + ": " + eLvl, CFG.COLOR_NEUTRAL));
+                    nElements.add(new MEHover_2E(nData));
+                    nData.clear();
+                    nData.add(new ME_Hover_2Type_Text(" - " + age.of.civilizations2.jakowski.lukasz.BuildingCatalog.effectLabel(eb)
+                            + " (now +" + CFG.getPrecision2(age.of.civilizations2.jakowski.lukasz.BuildingCatalog.get(eb).effectPerLevel * eLvl * 100.0f, 100) + "%)", CFG.COLOR_POSITIVE));
+                    nElements.add(new MEHover_2E(nData));
+                    nData.clear();
+                }
             return new ME_Hover_v2(nElements);
         }
         catch (Exception exception) {

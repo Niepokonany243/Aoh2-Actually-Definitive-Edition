@@ -47,3 +47,18 @@ across provinces with persistent retrying orders.
 - `INFINITE MP (ALL CIVS)` saved setting (`SettingsGD.INFINITE_MOVEMENT_POINTS_ALL_CIVS`)
   makes `Civilization.getMovemPoints()` return `Integer.MAX_VALUE/4` for every country.
 
+## R14.25 additions
+- **Hover effects:** `buildElemHover()` on selected and catalog building rows shows
+  native tooltip with `BuildingCatalog.effectLabel`, current level bonus, tech gate,
+  gold/MP cost and `TurnsX`.
+- **Province built buildings (all 50):** `Menu_InGame_ProvInfo`, `ProvInfoSmall` and
+  `ProvInfoSmallClassic` append `BuildingCatalog.iconOf(eb)` for every extra type
+  with `getLevel > 0`; province hover lists each extra type with its effect and bonus.
+- **Build All for all 50:** `Menu_InGame_Province_MoreAll` lists 40 extra `BUILD ALL`
+  rows at the top with hover effects; `BuildingBrush.buildAll` enqueues turn-based
+  construction across every owned province.
+- **Automatic upgrade level:** manual level dropdown removed from both Buildings
+  menu and brush toolbar; selecting a building targets `currentLevel + 1` per province.
+- **Infinite MP in general settings:** `Menu_Settings_Options` top checkbox
+  `Infinite Movement Points (All Countries)` toggles saved `SettingsGD` flag.
+

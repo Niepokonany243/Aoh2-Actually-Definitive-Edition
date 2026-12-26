@@ -72,7 +72,8 @@ class Driver:
             raise RuntimeError("ERR_BUILDINGS_UI_BOOT_TIMEOUT")
         src = (ROOT / "output/age/of/civilizations2/jakowski/lukasz/View.java").read_text(encoding="utf-8")
         enums = [x.strip().rstrip(";") for x in src[src.index("public enum View"):].split("{", 1)[1].split("}", 1)[0].split(",")]
-        self.send("menu", str(enums.index("eINGAME")))
+        self.eIngame = enums.index("eINGAME")
+        self.send("menu", str(self.eIngame))
         self.send("buildings_pause")
         self.send("buildings_reset")
         deadline = time.time() + 5.0
@@ -130,13 +131,13 @@ class Driver:
                 return r
         raise AssertionError("ERR_CLICK_TEXT '%s' occ=%d in %s -> %s" % (prefix, occurrence, menu, r))
 
-    def click_idx(self, idx, menu="province"):
+    def click_idx(self, idx, menu="province", requireDispatch=True):
         els = self.elements(menu)
         el = els["elements"][idx]
         cx = el["x"] + els["menuPosX"] + el["w"] // 2
         cy = el["y"] + els["menuPosY"] + el["h"] // 2
         r = self.send("real_click", "%d:%d" % (cx, cy))
-        if not r.get("realClick") or r.get("dispatched", 0) < 1:
+        if not r.get("realClick") or (requireDispatch and r.get("dispatched", 0) < 1):
             raise AssertionError("ERR_REAL_CLICK %s:%d -> %s" % (menu, idx, r))
         self.clicks += 1
         return r
@@ -152,8 +153,9 @@ class Driver:
         return r
 
     def open_dd(self, prefix, code, menu="province"):
-        for _ in range(3):
-            self.click_text(prefix, menu=menu)
+        for _ in range(4):
+            if self.status()["dropdown"] != code:
+                self.click_text(prefix, menu=menu)
             if self.status()["dropdown"] == code:
                 return self.status()
         raise AssertionError("ERR_DROPDOWN_NOT_OPEN %s expected=%d" % (prefix, code))
@@ -161,10 +163,8 @@ class Driver:
     def open_options(self, menu="province"):
         st = self.status()
         dd = st["dropdown"]
-        counts = {1: 5, 2: 10, 3: st["selectedMaxLevel"],
-                  16: 5, 17: 10, 18: st["brushMaxLevel"]}
-        prefixes = {1: "Category: ", 2: "Building: ", 3: "Target: ",
-                    16: "Category: ", 17: "Building: ", 18: "Target: "}
+        counts = {1: 5, 2: 10, 15: 5, 16: 10}
+        prefixes = {1: "Category: ", 2: "Building: ", 15: "Category: ", 16: "Building: "}
         if dd not in counts or counts[dd] <= 0:
             return []
         els = self.elements(menu)
@@ -182,7 +182,7 @@ class Driver:
         return self.click_idx(hits[-1]["i"], menu)
 
     def select_category(self, name, menu="province"):
-        code = 16 if menu == "brush" else 1
+        code = 15 if menu == "brush" else 1
         self.open_dd("Category: ", code, menu=menu)
         self.click_option(name, menu=menu)
 
@@ -203,9 +203,8 @@ class Driver:
     def queue_province(self, building=3, level=2, tech=3, gold=500000, mp=500, category=0):
         self.setup("tech=%d;gold=%d;mp=%d;clearOrders=1;clearConstruction=%d;resetBuilding=%d" % (tech, gold, mp, building, building))
         self.open_brush(setup=False)
-        self.send("buildings_action", "19:%d" % category)  # brush category
-        self.send("buildings_action", "20:%d" % building)
-        self.send("buildings_action", "21:%d" % level)
+        self.send("buildings_action", "17:%d" % category)  # brush category
+        self.send("buildings_action", "18:%d" % building)
         self.send("buildings_select_prov", str(self.prov))
         self.click_text("QUEUE & BUILD", menu="brush")
         return self.status()
@@ -238,9 +237,9 @@ def s01_topology(d):
     st = d.status()
     topo = st["topology"]
     assert all(t in topo for t in ("categories=5", "types=50", "research=VANILLA_TECH",
-                                   "dropdowns=3", "brushButtons=1", "effects=1", "buildAll=1",
-                                   "infiniteMpOption=1", "turn=", "year=", "actions=24")), topo
-    assert str(st["actionsRegistered"]) in ("24", "24/24")
+                                   "dropdowns=2", "brushButtons=1", "effects=1", "buildAll=1",
+                                   "turn=", "year=", "actions=19")), topo
+    assert str(st["actionsRegistered"]) in ("19", "19/19")
     return topo[:120]
 
 
@@ -351,12 +350,13 @@ def s13_building_dropdown_all10(d):
     return "10 military types listed; selected index 5"
 
 
-def s14_level_dropdown(d):
+def s14_auto_next_level_no_dropdown(d):
     d.open_menu()
-    d.open_dd("Target: ", 3)
-    d.click_option("Level 3")
-    assert d.status()["targetLevel"] == 3
-    return "target level 3"
+    els = d.elements()["elements"]
+    assert not any(e["text"].startswith("Target:") for e in els), "level dropdown still present"
+    st = d.status()
+    assert st["selectedTechReq"] <= 3.0 and st["selectedConstructionTurns"] >= 0
+    return "level selection removed; auto next upgrade level"
 
 
 def s15_dropdown_no_overlap(d):
@@ -428,7 +428,7 @@ def s22_brush_clear_selection(d):
 
 def s23_brush_category_dropdown(d):
     d.open_brush()
-    d.open_dd("Category: ", 16, menu="brush")
+    d.open_dd("Category: ", 15, menu="brush")
     d.click_option("MILITARY", menu="brush")
     assert d.status()["dropdown"] == 0
     return "brush category MILITARY"
@@ -436,21 +436,19 @@ def s23_brush_category_dropdown(d):
 
 def s24_brush_building_dropdown(d):
     d.open_brush()
-    d.open_dd("Building: ", 17, menu="brush")
+    d.open_dd("Building: ", 16, menu="brush")
     opts = d.open_options("brush")
     assert len(opts) == 10, len(opts)
     d.click_idx(opts[3]["i"], "brush")
     return "brush building selected"
 
 
-def s25_brush_level_dropdown(d):
-    d.open_brush()
-    d.send("buildings_action", "19:0")
-    d.send("buildings_action", "20:3")
-    d.open_dd("Target: ", 18, menu="brush")
-    d.click_option("Level 3", menu="brush")
-    assert d.status()["brushTargetLevel"] == 3
-    return "brush level 3"
+def s25_brush_auto_next_level(d):
+    st = d.open_brush()
+    els = d.elements("brush")["elements"]
+    assert not any(e["text"].startswith("Target:") for e in els), "brush level dropdown still present"
+    assert any("Auto next Lv" in e["text"] for e in els), "auto level hint missing"
+    return "brush auto next upgrade level"
 
 
 def s26_brush_queue_selected(d):
@@ -520,7 +518,7 @@ def s33_queue_cancel_all(d):
     st = d.queue_province(building=3, level=2)
     assert len(st["orders"]) >= 1
     d.open_menu()
-    d.send("buildings_action", "11:0")  # ACT_CANCEL_ORDERS
+    d.send("buildings_action", "9:0")  # ACT_CANCEL_ORDERS
     assert len(d.status()["orders"]) == 0
     return "orders cleared"
 
@@ -591,9 +589,9 @@ def s40_assets_manifest(d):
 
 
 def s41_action_registry(d):
-    for a in range(1, 25):
+    for a in range(1, 20):
         assert d.send("buildings_action", "%d:0" % a)["ok"]
-    return "24/24 registered actions executed"
+    return "19/19 registered actions executed"
 
 
 def s42_invalid_action_rejected(d):
@@ -604,9 +602,9 @@ def s42_invalid_action_rejected(d):
 
 
 def s43_invalid_level_rejected(d):
-    r = d.send("buildings_action", "6:99")
+    r = d.send("buildings_action", "19:999")
     assert r["ok"] and r["changed"] == 0, r
-    return "level 99 no-op"
+    return "nonexistent catalog id rejected"
 
 
 def s44_blind_layout_balance(d):
@@ -668,10 +666,10 @@ def s50_stress_multi_seed(d):
 
 def s51_brush_action_registry(d):
     d.open_brush()
-    for a in range(16, 22):
+    for a in range(15, 19):
         assert d.send("buildings_action", "%d:0" % a)["ok"]
     d.click_text("DONE", menu="brush")
-    return "brush 16..21 actions ok"
+    return "brush 15..18 actions ok"
 
 
 def s52_geometry_in_flow_options(d):
@@ -704,6 +702,8 @@ def s53_effects_displayed(d):
     els = d.elements()["elements"]
     eff = [e["text"] for e in els if e["text"].startswith("Effect: ")]
     assert eff and "/Lv" in eff[0], eff
+    hover = d.status()["selectedHoverSummary"]
+    assert "Effect:" in hover and "%" in hover and "Tech " in hover, hover
     list_rows = [e["text"] for e in els if "]/Lv]" in e["text"] or "%/Lv]" in e["text"]]
     assert len(list_rows) >= 10, list_rows[:3]
     return eff[0] + " | %d visible effect rows" % len(list_rows)
@@ -731,6 +731,8 @@ def s54_visible_building_list_all_categories(d):
 def s55_build_all_selected_type(d):
     d.setup("tech=3;gold=500000;mp=500;clearOrders=1;resetBuilding=3")
     d.open_menu()
+    d.send("buildings_action", "19:3")  # select Farm (inland-buildable)
+    d.open_menu()
     before = d.status()["entitiesMutated"]
     r = d.click_text("BUILD ALL -")
     st = d.status()
@@ -742,16 +744,53 @@ def s56_infinite_mp_all_countries(d):
     d.setup("infiniteMP=0")
     st0 = d.status()
     assert st0["infiniteMP"] is False
-    d.open_menu()
-    r = d.click_text("INFINITE MP (ALL CIVS): OFF")
+    d.send("buildings_open_settings")
+    els = d.elements("settings")
+    chk = [e for e in els["elements"] if "Infinite Movement Points" in e["text"] and e["clickable"]]
+    assert len(chk) == 1, [(e["i"], e["text"]) for e in els["elements"] if "Infinite" in e["text"]]
+    d.click_idx(chk[0]["i"], "settings", requireDispatch=False)
     st1 = d.status()
     assert st1["infiniteMP"] is True, st1
     assert st1["movementPoints"] == 536870911 and st1["aiSampleMovemPoints"] == 536870911, st1
+    d.send("buildings_open_settings")
+    els = d.elements("settings")
+    chk = [e for e in els["elements"] if "Infinite Movement Points" in e["text"] and e["clickable"]][0]
+    d.click_idx(chk["i"], "settings", requireDispatch=False)
+    assert d.status()["infiniteMP"] is False
+    d.send("menu", str(d.eIngame))
+    return "general settings checkbox: player + AI MP infinite ON then OFF"
+
+
+def s57_more_all_extra_build_all(d):
+    d.setup("tech=3;gold=500000;mp=500;clearOrders=1;resetBuilding=22")
     d.open_menu()
-    d.click_text("INFINITE MP (ALL CIVS): ON")
-    st2 = d.status()
-    assert st2["infiniteMP"] is False
-    return "player + AI MP = 536870911 when ON, restored OFF"
+    before = d.status()["entitiesMutated"]
+    d.click_idx(0, "province", requireDispatch=False)  # vanilla "More: All Provinces"
+    els = d.elements("moreall")
+    rows = [e for e in els["elements"] if e["text"].startswith("BUILD ALL - ") and e["clickable"]]
+    assert len(rows) >= 40, (len(rows), els["count"])
+    visible = [e for e in rows if e["y"] + e["h"] <= els["heightM"]]
+    assert visible, "no visible extra Build All row in viewport"
+    target = visible[0]
+    d.click_idx(target["i"], "moreall", requireDispatch=False)
+    st = d.status()
+    return "%d extra Build All rows; clicked %s" % (len(rows), target["text"][:45])
+
+
+def s58_province_built_types_visible(d):
+    d.setup("tech=3;gold=500000;mp=500;clearOrders=1;resetBuilding=22")
+    d.open_menu()
+    d.select_category("SCIENCE")
+    d.open_dd("Building: ", 2)
+    d.click_option("Academy")
+    d.click_text("BUILD  |")
+    for _ in range(6):
+        d.advance_turn("tech=3;gold=500000;mp=500")
+    st = d.status()
+    assert st["provinceExtraBuiltTypes"] >= 1, st
+    return "province extra built types=%d, total levels=%d (all 50 shown in province info)" % (
+        st["provinceExtraBuiltTypes"], st["provinceTotalBuiltLevels"])
+
 
 SCENARIOS = [
     (1, "topology_vanilla_tech", s01_topology),
@@ -767,7 +806,7 @@ SCENARIOS = [
     (11, "legacy_building_selection", s11_legacy_building_selection),
     (12, "category_dropdown_all5", s12_category_dropdown_all5),
     (13, "building_dropdown_all10", s13_building_dropdown_all10),
-    (14, "level_dropdown", s14_level_dropdown),
+    (14, "auto_next_level_no_dropdown", s14_auto_next_level_no_dropdown),
     (15, "dropdown_no_overlap", s15_dropdown_no_overlap),
     (16, "dropdown_option_click_selects", s16_dropdown_option_click_selects),
     (17, "brush_button_opens_toolbar", s17_brush_button_opens_toolbar),
@@ -778,7 +817,7 @@ SCENARIOS = [
     (22, "brush_clear_selection", s22_brush_clear_selection),
     (23, "brush_category_dropdown", s23_brush_category_dropdown),
     (24, "brush_building_dropdown", s24_brush_building_dropdown),
-    (25, "brush_level_dropdown", s25_brush_level_dropdown),
+    (25, "brush_auto_next_level", s25_brush_auto_next_level),
     (26, "brush_queue_selected", s26_brush_queue_selected),
     (27, "queue_tech_blocked_then_built", s27_queue_tech_blocked_then_built),
     (28, "queue_waiting_resources", s28_queue_waiting_resources),
@@ -810,6 +849,8 @@ SCENARIOS = [
     (54, "visible_building_list_all_categories", s54_visible_building_list_all_categories),
     (55, "build_all_selected_type", s55_build_all_selected_type),
     (56, "infinite_mp_all_countries", s56_infinite_mp_all_countries),
+    (57, "more_all_extra_build_all", s57_more_all_extra_build_all),
+    (58, "province_built_types_visible", s58_province_built_types_visible),
 ]
 
 

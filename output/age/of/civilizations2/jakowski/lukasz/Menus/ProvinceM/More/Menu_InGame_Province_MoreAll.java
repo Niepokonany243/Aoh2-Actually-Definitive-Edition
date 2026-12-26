@@ -91,6 +91,47 @@ extends Menu {
             ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
             ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(1);
             tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
+        // R14.25: Build All for every one of the 40 additional building types.
+        menuElements.add(new TextBuildTitle("Build All - All Building Types  |  Effects", -1, 0,
+                tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE() + CFG.PADD,
+                tempW, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4){});
+        tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
+        for (int eb = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.LEGACY_COUNT;
+                eb < age.of.civilizations2.jakowski.lukasz.BuildingCatalog.TYPE_COUNT; ++eb) {
+            final int bid = eb;
+            final int rowY = tPosY;
+            final age.of.civilizations2.jakowski.lukasz.BuildingCatalog.BuildingType bt =
+                    age.of.civilizations2.jakowski.lukasz.BuildingCatalog.get(bid);
+            menuElements.add(new age.of.civilizations2.jakowski.lukasz.Button.Build.Button_Build_Text(
+                    "BUILD ALL - " + bt.name + "  [" + age.of.civilizations2.jakowski.lukasz.BuildingCatalog.effectLabel(bid) + "]",
+                    0, rowY, tempW, true, -1){
+                @Override
+                public void actionElem(int iID) {
+                    age.of.civilizations2.jakowski.lukasz.BuildingBrush.buildAll(
+                            CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()), bid);
+                    CFG.menus.setVisible_InGame_MoreAll(true, true);
+                }
+
+                @Override
+                public void buildElemHover() {
+                    ArrayList<MEHover_2E> nE = new ArrayList<MEHover_2E>();
+                    ArrayList<ME_Hover_2Type> nD = new ArrayList<ME_Hover_2Type>();
+                    nD.add(new ME_Hover_2Type_Text_Big("Build All - " + bt.name, CFG.COLOR_TEXT_NUM_OF_PROVINCES));
+                    nD.add(new ME_Hover_2Type_Image(age.of.civilizations2.jakowski.lukasz.BuildingCatalog.iconOf(bid), CFG.PADD, 0));
+                    nE.add(new MEHover_2E(nD));
+                    nD.clear();
+                    nD.add(new ME_Hover_2Type_Text(age.of.civilizations2.jakowski.lukasz.BuildingCatalog.effectLabel(bid), CFG.COLOR_POSITIVE));
+                    nE.add(new MEHover_2E(nD));
+                    nD.clear();
+                    nD.add(new ME_Hover_2Type_TextDesc("Tech " + String.format(java.util.Locale.ROOT, "%.2f", bt.minTech)
+                            + " | Starts one turn-based construction in every owned province.", CFG.COLOR_HOVER_TITLE));
+                    nE.add(new MEHover_2E(nD));
+                    this.menuElemHover = new ME_Hover_v2(nE);
+                }
+            });
+            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
+            tPosY += buttonH;
+        }
         } else if (GameValues.gvInGame.MORE_ALL_ARMY_BUTTONS) {
             menuElements.add(new TextBuildTitle(CFG.lang.get("Army"), -1, 0, tPosY, tempW, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4){
 
