@@ -384,6 +384,7 @@ extends Menu {
                     RTS.reset();
                     CFG.core.sanitizeWarsAfterLoad();
                     CFG.oAI.buildAI_Data();
+                    age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.invalidateBuildingCountCacheAll();
                     age.of.civilizations2.jakowski.lukasz.BuildingCatalog.invalidateCache();
                     CFG.core.disableDrawCivlizationsRegions_Players();
                     CFG.mapModesManager.disableAllViews();

@@ -46,6 +46,8 @@ public class BuildingsManager {
     private static int[][] civBuildingCountCache = new int[0][BUILDING_COUNT_TYPES];
     private static int[] civBuildingCountCacheTurn = new int[0];
     private static int[] civBuildingCountCacheProvs = new int[0];
+    private static int[] civBuildingCountCacheGen = new int[0];
+    private static int buildingCountGeneration = 0;
 
     private static void ensureBuildingCountCache() {
         int civsSize = CFG.core.getCivsSize();
@@ -55,24 +57,37 @@ public class BuildingsManager {
         int[][] nCache = new int[civsSize][BUILDING_COUNT_TYPES];
         int[] nTurn = new int[civsSize];
         int[] nProvs = new int[civsSize];
+        int[] nGen = new int[civsSize];
         for (int i = 0; i < civsSize; ++i) {
             java.util.Arrays.fill(nCache[i], -1);
             nTurn[i] = -1;
             nProvs[i] = -1;
+            nGen[i] = -1;
         }
         for (int i = 0; i < civBuildingCountCache.length; ++i) {
             System.arraycopy(civBuildingCountCache[i], 0, nCache[i], 0, BUILDING_COUNT_TYPES);
             nTurn[i] = civBuildingCountCacheTurn[i];
             nProvs[i] = civBuildingCountCacheProvs[i];
+            nGen[i] = civBuildingCountCacheGen[i];
         }
         civBuildingCountCache = nCache;
         civBuildingCountCacheTurn = nTurn;
         civBuildingCountCacheProvs = nProvs;
+        civBuildingCountCacheGen = nGen;
     }
 
     private static synchronized void invalidateBuildingCountCache(int civID) {
+        buildingCountGeneration++;
         if (civID >= 0 && civID < civBuildingCountCache.length) {
             java.util.Arrays.fill(civBuildingCountCache[civID], -1);
+        }
+    }
+
+    /** Call on any province ownership change so all civs' cached building counts refresh. */
+    public static synchronized void invalidateBuildingCountCacheAll() {
+        buildingCountGeneration++;
+        for (int i = 0; i < civBuildingCountCache.length; ++i) {
+            java.util.Arrays.fill(civBuildingCountCache[i], -1);
         }
     }
 
@@ -80,10 +95,13 @@ public class BuildingsManager {
         try {
             BuildingsManager.ensureBuildingCountCache();
             int provsSize = CFG.core.getCiv(civID).getNumOfProvs();
-            if (civBuildingCountCacheTurn[civID] != GameCalendar.TURNID || civBuildingCountCacheProvs[civID] != provsSize) {
+            if (civBuildingCountCacheTurn[civID] != GameCalendar.TURNID
+                    || civBuildingCountCacheProvs[civID] != provsSize
+                    || civBuildingCountCacheGen[civID] != buildingCountGeneration) {
                 java.util.Arrays.fill(civBuildingCountCache[civID], -1);
                 civBuildingCountCacheTurn[civID] = GameCalendar.TURNID;
                 civBuildingCountCacheProvs[civID] = provsSize;
+                civBuildingCountCacheGen[civID] = buildingCountGeneration;
             }
             if (civBuildingCountCache[civID][buildingType] >= 0) {
                 return civBuildingCountCache[civID][buildingType];
@@ -91,6 +109,9 @@ public class BuildingsManager {
             int out = 0;
             for (int i = 0; i < provsSize; ++i) {
                 int provID = CFG.core.getCiv(civID).getProvID(i);
+                // R13.97: skip stale/invalid province IDs after conquest instead of
+                // aborting the whole count and returning 0 for every building type.
+                if (provID < 0 || provID >= CFG.core.getProvinSize()) continue;
                 switch (buildingType) {
                     case BUILDING_COUNT_FORT: {
                         out += CFG.core.getProv(provID).getLvlOfFort();
@@ -797,6 +818,53 @@ public class BuildingsManager {
     }
 
     /** Approximate historical era in which a building level becomes relevant (0..11). */
+    /** R13.97 fallback for mass-build map modes: covers ALL owned provinces
+     *  (including newly captured ones missing from the visible PIV index) and
+     *  single-click boxes on the active province. */
+    public static final int massBuildFallback(int mapModeID, int minX, int minY, int maxX, int maxY, int activeProvID) {
+        ConstructionType type = null;
+        if (mapModeID == age.of.civilizations2.jakowski.lukasz.MapA.Mode.MapModesManager.VIEW_LEVEL_OF_SUPPLY_MODE) type = ConstructionType.SUPPLY;
+        else if (mapModeID == age.of.civilizations2.jakowski.lukasz.MapA.Mode.MapModesManager.VIEW_LEVEL_OF_FARM_MODE) type = ConstructionType.FARM;
+        else if (mapModeID == age.of.civilizations2.jakowski.lukasz.MapA.Mode.MapModesManager.VIEW_LEVEL_OF_WORKSHOP_MODE) type = ConstructionType.WORKSHOP;
+        else if (mapModeID == age.of.civilizations2.jakowski.lukasz.MapA.Mode.MapModesManager.VIEW_LEVEL_OF_MARKET_MODE) type = ConstructionType.MARKET;
+        else if (mapModeID == age.of.civilizations2.jakowski.lukasz.MapA.Mode.MapModesManager.VIEW_LEVEL_OF_LIBRARY_MODE) type = ConstructionType.LIBRARY;
+        else if (mapModeID == age.of.civilizations2.jakowski.lukasz.MapA.Mode.MapModesManager.VIEW_LEVEL_OF_ARMOURY_MODE) type = ConstructionType.ARMOURY;
+        else if (mapModeID == age.of.civilizations2.jakowski.lukasz.MapA.Mode.MapModesManager.VIEW_LEVEL_OF_PORT_MODE) type = ConstructionType.PORT;
+        else if (mapModeID == age.of.civilizations2.jakowski.lukasz.MapA.Mode.MapModesManager.VIEW_LEVEL_OF_FORTIFICATIONS_MODE) type = ConstructionType.FORT;
+        else if (mapModeID == age.of.civilizations2.jakowski.lukasz.MapA.Mode.MapModesManager.VIEW_LEVEL_OF_WATCH_TOWER_MODE) type = ConstructionType.TOWER;
+        if (type == null) return 0;
+        int playerCiv = CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId();
+        boolean tinyBox = Math.abs(maxX - minX) <= CFG.PADD && Math.abs(maxY - minY) <= CFG.PADD;
+        int done = 0;
+        int size = CFG.core.getProvinSize();
+        for (int p = 0; p < size; ++p) {
+            if (tinyBox) {
+                if (p != activeProvID) continue;
+            } else if (!age.of.civilizations2.jakowski.lukasz.TouchManager.aUSMIIBXC(p, minX, minY, maxX, maxY)) continue;
+            Province prov = CFG.core.getProv(p);
+            if (prov.getCivId() != playerCiv || prov.isOccupied() || prov.getWastelandLvl() >= 0) continue;
+            boolean built = false;
+            switch (type) {
+                case SUPPLY: built = BuildingsManager.constructSupply(p, playerCiv); break;
+                case FARM: built = BuildingsManager.constructFarm(p, playerCiv); break;
+                case WORKSHOP: built = BuildingsManager.constructWorkshop(p, playerCiv); break;
+                case MARKET: built = BuildingsManager.constructMarket(p, playerCiv); break;
+                case LIBRARY: built = BuildingsManager.constructLibrary(p, playerCiv); break;
+                case ARMOURY: built = BuildingsManager.constructArmoury(p, playerCiv); break;
+                case PORT: built = BuildingsManager.constructPort(p, playerCiv); break;
+                case FORT: built = BuildingsManager.constructFort(p, playerCiv); break;
+                case TOWER: built = BuildingsManager.constructTower(p, playerCiv); break;
+                default: break;
+            }
+            if (built) done++;
+        }
+        if (done > 0) {
+            CFG.gameAction.updateInGame_ProvinceInfo();
+            CFG.menus.updateInGameTopAll(playerCiv);
+        }
+        return done;
+    }
+
     public static final int getBuildingLevelEra(float techRequirement) {
         return Math.max(0, Math.min(11, (int)(techRequirement * 6.0f)));
     }

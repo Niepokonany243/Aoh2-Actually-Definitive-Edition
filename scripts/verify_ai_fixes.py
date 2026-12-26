@@ -60,6 +60,8 @@ EXPECTED_CHECKS = [
     ("research_economy_driven_stances", 1),
     ("building_cost_and_levels", 1),
     ("building_catalog_research_and_brush", 1),
+    ("manual_mobilization_war_guard", 1),
+    ("building_count_cache_ownership_refresh", 1),
 ]
 EXPECTED_TOTAL = sum(n for _, n in EXPECTED_CHECKS)
 

@@ -992,6 +992,14 @@ public class TouchManager {
                     }
                 }
             }
+            // R13.97: cover newly captured / not-yet-indexed provinces and small selection boxes.
+            int extraBuilt = BuildingsManager.massBuildFallback(
+                    CFG.mapModesManager.getActiveMapModeID(), this.iSBXX, this.iSBXY, nMaxX, nMaxY,
+                    CFG.core.getActiveProvID());
+            if (extraBuilt > 0) {
+                CFG.toastM.addM("Built: " + extraBuilt, CFG.COLOR_POSITIVE);
+                CFG.toastM.setTimeInView(3500);
+            }
         }
         catch (Exception ex) {
             CFG.exceptionStack(ex);
@@ -1004,7 +1012,11 @@ public class TouchManager {
             int nY = TouchManager.getDetailsPosY2N(nProvinceID);
             int nWidth = 1;
             int nHeight = 1;
-            if ((nX < nMaxX && nX > nMinX || nX + nWidth < nMaxX && nX + nWidth > nMinX) && (nY > nMinY && nY < nMaxY || nY + nHeight > nMinY && nY + nHeight < nMaxY)) {
+            // R13.97: inclusive bounds with small tolerance so single-click / short-drag
+            // mass-build selection boxes hit the hovered province's center.
+            int pad = 4;
+            if (nX + nWidth >= nMinX - pad && nX <= nMaxX + pad
+                    && nY + nHeight >= nMinY - pad && nY <= nMaxY + pad) {
                 return true;
             }
         }

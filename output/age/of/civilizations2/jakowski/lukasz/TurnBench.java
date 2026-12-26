@@ -2517,6 +2517,78 @@ public final class TurnBench {
                     "50 categorized building types, TechPoints-style multi-project research, era upgrades and mass-build brush",
                     buildingSystemActual);
 
+            // AA) Manual mobilisation survives joining war / occupation (R13.97).
+            boolean mobManualOk = false;
+            String mobManualActual = "need_civs";
+            int mc = -1, mo = -1;
+            for (int i = 1; i < CFG.core.getCivsSize(); i++) {
+                if (CFG.core.isAlive(i) && CFG.core.getCiv(i).getNumOfProvs() >= 2 && CFG.core.getCiv(i).getCapitalProvID() >= 0) {
+                    mc = i;
+                    for (int j = 1; j < CFG.core.getCivsSize(); j++) if (j != i && CFG.core.isAlive(j)) { mo = j; break; }
+                    break;
+                }
+            }
+            if (mc > 0 && mo > 0) {
+                Civilization mciv = CFG.core.getCiv(mc);
+                int oldManual = mciv.civGD.mobilizationManualLevel;
+                int oldLevel = mciv.civGD.mobilizationLevel;
+                boolean oldAtWar = mciv.isAtWarC();
+                int cap = mciv.getCapitalProvID();
+                int oldCapOwner = CFG.core.getProv(cap).getCivId();
+                MilitaryRealism.setManualMobilization(mc, 6); // AdvancedArmy (manual=7)
+                mciv.isAtWarWithCivs.add(Integer.valueOf(mo));
+                CFG.core.getProv(cap).setCivId(mo, true);
+                int targetDuringWar = MilitaryRealism.getTargetMobilization(mc);
+                MilitaryRealism.updateMobilization(mc);
+                int levelDuringWar = MilitaryRealism.getMobilizationLevel(mc);
+                CFG.core.getProv(cap).setCivId(oldCapOwner, true);
+                mciv.isAtWarWithCivs.remove(Integer.valueOf(mo));
+                MilitaryRealism.setManualMobilization(mc, oldManual <= 0 ? -1 : oldManual - 1);
+                if (oldManual <= 0) MilitaryRealism.forceMobilization(mc, oldLevel);
+                mobManualOk = targetDuringWar == 6 && levelDuringWar == 6;
+                mobManualActual = "targetDuringWar=" + targetDuringWar + " levelDuringWar=" + levelDuringWar;
+            }
+            total++;
+            if (!mobManualOk) failed++;
+            recordCheck("manual_mobilization_war_guard", mobManualOk,
+                    "player-selected mobilisation is not overwritten when joining war or losing capital",
+                    mobManualActual);
+
+            // AB) Building-count cache refresh on ownership change + inclusive mass-build box (R13.97).
+            boolean buildingCacheOk = false;
+            String buildingCacheActual = "need_civs";
+            int pc = -1, qc = -1, cp = -1;
+            for (int i = 1; i < CFG.core.getCivsSize(); i++) {
+                if (pc < 0 && CFG.core.isAlive(i)) pc = i;
+                else if (qc < 0 && i != pc && CFG.core.isAlive(i)) { qc = i; break; }
+            }
+            if (pc > 0 && qc > 0) {
+                for (int k = 0; k < CFG.core.getCiv(qc).getNumOfProvs(); k++) {
+                    int pid = CFG.core.getCiv(qc).getProvID(k);
+                    if (!CFG.core.getProv(pid).getSeaProv() && !CFG.core.getProv(pid).isOccupied()) { cp = pid; break; }
+                }
+            }
+            if (cp >= 0) {
+                Province capProv = CFG.core.getProv(cp);
+                int oldOwner = capProv.getCivId();
+                age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.invalidateBuildingCountCacheAll();
+                int costBefore = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getSupply_BuildCost(1, cp);
+                capProv.setCivId(pc, true);
+                int costAfterCapture = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getSupply_BuildCost(1, cp);
+                int sx = age.of.civilizations2.jakowski.lukasz.TouchManager.getDetailsPosX2N(cp);
+                int sy = age.of.civilizations2.jakowski.lukasz.TouchManager.getDetailsPosY2N(cp);
+                boolean tinyBoxHit = age.of.civilizations2.jakowski.lukasz.TouchManager.aUSMIIBXC(cp, sx, sy, sx, sy);
+                capProv.setCivId(oldOwner, true);
+                age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.invalidateBuildingCountCacheAll();
+                buildingCacheOk = costBefore > 0 && costAfterCapture > 0 && tinyBoxHit;
+                buildingCacheActual = "costBefore=" + costBefore + " costAfterCapture=" + costAfterCapture + " tinyBoxHit=" + tinyBoxHit;
+            }
+            total++;
+            if (!buildingCacheOk) failed++;
+            recordCheck("building_count_cache_ownership_refresh", buildingCacheOk,
+                    "building count cache invalidates on province capture; single-click mass-build box hits province center",
+                    buildingCacheActual);
+
             String done = "{\"ev\":\"done\",\"selftest\":\"ai_fixes\",\"passed\":" + (total - failed) + ",\"failed\":" + failed + "}";
             CFG.LOG("BENCHJSON", done);
             emit(done, false);

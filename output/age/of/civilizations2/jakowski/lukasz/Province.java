@@ -3971,6 +3971,7 @@ public class Province {
         int oldCivID = this.getCivId();
         ProvinceMesh.markDirty(this.iProvinceID);
         VisibleProvinceCache.markOwnershipChanged();
+        age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.invalidateBuildingCountCacheAll();
         try {
             if (oldCivID >= 0) {
                 CFG.core.getCiv(oldCivID).updateNumberOfUnits();

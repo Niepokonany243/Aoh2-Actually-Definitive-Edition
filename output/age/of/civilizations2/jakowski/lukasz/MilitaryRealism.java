@@ -51,6 +51,18 @@ public class MilitaryRealism {
             invalidateCiv(civID);
             return;
         }
+        // R13.97: manual player mobilisation is authoritative and must never be
+        // overwritten when joining a war or when a province is occupied.
+        if (civ.civGD.mobilizationManualLevel > 0) {
+            int maxManual = GameValues.gvMilitaryRealism.MOBILIZATION_RECRUIT_COST.length - 1;
+            int manual = Math.max(0, Math.min(maxManual, civ.civGD.mobilizationManualLevel - 1));
+            if (getMobilizationLevel(civID) != manual) {
+                civ.civGD.mobilizationLevel = manual;
+                civ.civGD.mobilizationLastChangeTurnID = GameCalendar.TURNID;
+                invalidateCiv(civID);
+            }
+            return;
+        }
         int target = getTargetMobilization(civID);
         int current = getMobilizationLevel(civID);
         if (target > current) {
@@ -114,12 +126,13 @@ public class MilitaryRealism {
 
     public static int getTargetMobilization(int civID) {
         Civilization civ = CFG.core.getCiv(civID);
+        // Manual selection outranks war, occupation and threat escalation (R13.97).
+        if (civ.civGD.mobilizationManualLevel > 0) return civ.civGD.mobilizationManualLevel - 1;
         int capital = civ.getCapitalProvID();
         if (capital >= 0 && CFG.core.getProv(capital).getCivId() != civID) return 5;
         for (int i = 0; i < civ.getNumOfProvs(); ++i) {
             if (CFG.core.getProv(civ.getProvID(i)).isOccupied()) return 4;
         }
-        if (civ.civGD.mobilizationManualLevel > 0) return civ.civGD.mobilizationManualLevel - 1;
         if (civ.civGD.sandboxMilitarise) return 4;
         if (civ.civGD.civPlans.isPreparingForTheWar()) return 4;
         int threatLevel = getNeighborhoodThreatLevel(civID);

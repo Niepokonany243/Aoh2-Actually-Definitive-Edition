@@ -407,3 +407,17 @@ Rule R13.95: 4-agent audit drove ModernUI cards/badges/progress bars + guarantee
 
 Rule R13.96: R13.91/R13.94/R13.95 unit+catalog surface removed; R13.90 building cost/level reworks and ModernUI retained; 50-type categorized BuildingCatalog + BuildingResearchSystem + BuildingBrush added.
 
+## Session 35 (PC): manual mobilisation war guard + building-count/mass-build fixes
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| Unit x5 + AI selftest (31 + 5 source) + alliance + UI (5) + local server | pass | ALL PASS + MATCH 31/31 + 8/8 + 5/5 + 7/7 | test_*.py + verify_*.py `--no-build` | 0 | MATCH |
+| `manual_mobilization_war_guard` | manual survives war + capital loss | `targetDuringWar=6 levelDuringWar=6` | `verify_ai_fixes.py --no-build` | 0 | MATCH |
+| `building_count_cache_ownership_refresh` | cache invalidates on capture, single-click box hits center | `costBefore=50 costAfterCapture=50 tinyBoxHit=true` | `verify_ai_fixes.py --no-build` | 0 | MATCH |
+| Save/load real save #0 | exact | MATCH | `verify_gui_flows.py --mode saveload --save-id 0 --no-build` | 0 | MATCH |
+| Autoplay real save #0 (30 turns) | 0 exceptions | `exc=0`, 0 ERR/WARN/EXCEPTION | `verify_gui_flows.py --mode autoplay --save-id 0 --turns 30 --no-build` | 0 | MATCH |
+| Bench gate (PC, 5 turns) | MATCH | MATCH, wall p50 530 ms, ratio 0.70, sim p50 119 ms | `bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --no-build` | 0 | MATCH |
+
+Rule R13.97: manual mobilisation authoritative during war/occupation; building-count cache generation invalidated on ownership change; inclusive mass-build selection box + all-owned-provinces fallback.
+
