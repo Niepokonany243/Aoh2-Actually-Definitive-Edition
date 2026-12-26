@@ -434,6 +434,7 @@ public final class LocalCommandServer {
             int slot = "brush".equals(arg) ? CFG.menus.INGAME_BUILDING_BRUSH : CFG.menus.INGAME_PROVINCE_MORE;
             age.of.civilizations2.jakowski.lukasz.Menu m = CFG.menus.getActiveMenu().get(slot);
             StringBuilder sb = new StringBuilder("{\"ok\":true,\"slot\":").append(slot)
+                    .append(",\"sectionEnd\":").append(age.of.civilizations2.jakowski.lukasz.Menus.ProvinceM.More.Menu_InGame_Province_More.BUILDINGS_SECTION_END)
                     .append(",\"menuPosX\":").append(m.getMenuPosX())
                     .append(",\"menuPosY\":").append(m.getMenuPosY())
                     .append(",\"posX\":").append(m.getPosX()).append(",\"posY\":").append(m.getPosY())
@@ -447,7 +448,8 @@ public final class LocalCommandServer {
                   .append(",\"x\":").append(el.getPosXE()).append(",\"y\":").append(el.getPosY())
                   .append(",\"w\":").append(el.getWidthE()).append(",\"h\":").append(el.getHeightE())
                   .append(",\"clickable\":").append(el.getIsClickable())
-                  .append(",\"visible\":").append(el.getVisibleE()).append('}');
+                  .append(",\"visible\":").append(el.getVisibleE())
+                  .append(",\"inView\":").append(el.getIsInView()).append('}');
             }
             return sb.append("]}").toString();
         } catch (Throwable t) {
@@ -674,7 +676,9 @@ public final class LocalCommandServer {
               .append(",\"menuPosY\":").append(m.getMenuPosY())
               .append(",\"elems\":").append(m.getMenuElemsSize()).append('}');
         }
-        return sb.append("],\"langTest\":").append(jsonStr(CFG.lang.get("Port Lv 1, Price 130 (0 yrs)"))).append("}").toString();
+        return sb.append("],\"cfgWidths\":").append(jsonStr(CFG.CIV_INFO_MENU_WIDTH + "," + CFG.BUTTON_W + ","
+                + age.of.civilizations2.jakowski.lukasz.Menus.ProvinceM.More.Menu_InGame_Province_More.getExtraW()))
+          .append(",\"langTest\":").append(jsonStr(CFG.lang.get("Port Lv 1, Price 130 (0 yrs)"))).append("}").toString();
     }
 
     private static String statusJson() {

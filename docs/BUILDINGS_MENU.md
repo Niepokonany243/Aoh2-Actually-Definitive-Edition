@@ -38,3 +38,13 @@ No research points, no tech-level gates, one active project.
 - Popup dropdown rows appended last and hit-tested in reverse draw order.
 - Construction is turn-based (`Province_Save_GD.buildingConstructionTurns`).
 - Orders survive save/load on `Save_Civ_GameData.buildingBuildOrders`.
+
+## R14.21 layout-balance invariant
+All 15 buildings/research controls are placed at the top of `Menu_InGame_Province_More`
+and span 100% of the parent panel width (`BUILDINGS_SECTION_END` leading widgets are
+snapped to `tempW + extraW` before `initMenu`). No right-column-only action buttons and
+no left-side empty void. Verified blind by `scripts/ui_layout_audit.py` (component-tree
+bounds only, zero screenshots): `minWidthCoverage=1.0`, `comXRatio=0.5`,
+`leftAreaShare=rightAreaShare=0.5`, `maxVerticalVoidRatio=0.0`, `overlaps=0`,
+`outOfBoundsInView=0`; scenario 57 in `verify_buildings_ui.py` gates it on every run.
+

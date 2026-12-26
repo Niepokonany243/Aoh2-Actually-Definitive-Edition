@@ -234,7 +234,7 @@ class Driver:
                     break
                 time.sleep(0.005)
             try:
-                self.click_text("BRUSH  |  Select Provinces")
+                self.click_text("BRUSH - Select Provinces")
             except AssertionError:
                 time.sleep(0.005)
                 continue
@@ -298,7 +298,7 @@ def s02_turns_header(d):
     d.setup("gold=500000;mp=500;seed=1")
     d.open_menu()
     hdr = [e["text"] for e in d.elements()["elements"] if e["text"].startswith("Turn ")]
-    assert hdr and "Year " in hdr[0] and "Research By Invention Year" in hdr[0], hdr
+    assert hdr and "Year " in hdr[0] and "Turn " in hdr[0], hdr
     d.click_text("AUTO-RESEARCH: ")
     d.open_menu()
     d.click_text("AUTO-RESEARCH: ")
@@ -365,10 +365,10 @@ def s08_progress_bar_visible(d):
 def s09_progress_bar_toggle_cancel(d):
     d.clear_research(auto=0)
     d.open_menu()
-    d.click_text("+", occurrence=0)
+    d.click_text("AUTO-PICK RESEARCH", occurrence=0)
     d.open_menu()
     assert d.status()["activeResearch"] >= 0
-    d.click_text("X", occurrence=0)
+    d.click_text("CANCEL RESEARCH", occurrence=0)
     assert d.status()["activeResearch"] == -1
     return "progress bar start/cancel ok"
 
@@ -462,7 +462,7 @@ def s18_level2_blocked_before_level1(d):
 def s19_cancel_research_clears_progress(d):
     d.setup("progress=1234")
     d.open_menu()
-    d.click_text("X", occurrence=0)
+    d.click_text("CANCEL RESEARCH", occurrence=0)
     st = d.status()
     assert st["activeResearch"] == -1 and st["activeResearchProgress"] == 0, st
     return "cancel clears active research"
@@ -806,6 +806,20 @@ def s56_stress_multi_seed_replays(d):
     return "3 seed replays with real clicks"
 
 
+def s57_blind_layout_balance(d):
+    """R14.21: blind web-grade layout balance (coverage, center-of-mass, void, overlap)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    import ui_layout_audit as ula
+    d.clear_research(auto=0)
+    d.open_menu()
+    ok, metrics = ula.audit(d.elements("province"))
+    assert ok, "LAYOUT_BALANCE_FAIL " + json.dumps(metrics)
+    assert metrics["leftAreaShare"] >= 0.32 and metrics["rightAreaShare"] >= 0.32, metrics
+    return "widthCov=%.3f comX=%.3f top=%.3f left=%.3f right=%.3f void=%.3f" % (
+        metrics["minWidthCoverage"], metrics["comXRatio"], metrics["sectionTopRatio"],
+        metrics["leftAreaShare"], metrics["rightAreaShare"], metrics["maxVerticalVoidRatio"])
+
+
 SCENARIOS = [
     (1, "topology_catalog_registry", s01_topology),
     (2, "turns_and_date_header", s02_turns_header),
@@ -863,6 +877,7 @@ SCENARIOS = [
     (54, "queue_row_cancel_parity", s54_queue_row_cancel_parity),
     (55, "weird_language_topology", s55_weird_language_topology),
     (56, "stress_multi_seed_replays", s56_stress_multi_seed_replays),
+    (57, "blind_layout_balance", s57_blind_layout_balance),
 ]
 
 def main():

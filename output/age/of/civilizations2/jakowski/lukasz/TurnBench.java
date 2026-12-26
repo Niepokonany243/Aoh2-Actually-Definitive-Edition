@@ -2461,8 +2461,8 @@ public final class TurnBench {
                         && topology.contains("SCIENCE:") && topology.contains("INFRASTRUCTURE:")
                         && topology.contains("CIVIC:") && !topology.contains("MODERN");
                 boolean registryOk = age.of.civilizations2.jakowski.lukasz.BuildingMenuState.auditJson()
-                        .contains("\"actionsRegistered\":" + age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACTION_COUNT
-                                + "/" + age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACTION_COUNT);
+                        .contains("\"actionsRegistered\":\"" + age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACTION_COUNT
+                                + "/" + age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACTION_COUNT + "\"");
                 boolean noTechGates = true;
                 for (int b = 0; b < BuildingCatalog.TYPE_COUNT; ++b) {
                     if (BuildingCatalog.get(b).minTech > 0.0f) noTechGates = false;

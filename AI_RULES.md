@@ -1,141 +1,168 @@
-# AI_RULES.md — Self-Evolving Engineering, Testing & Verification Contract
+# AI_RULES.md — Mandatory Execution, Autonomous Tool/Engine Synthesis, Swarm Testing & Verification Contract
 
-## 0. Mandatory Session Startup Gate (Read Before Anything Else)
-- **Zero-action startup order:** Before editing code, running builds, or claiming a plan, read and acknowledge in order:
-  1. This contract (`AI_RULES.md`) and active domain rule files.
-  2. `RULES_CHANGELOG.jsonl` (recent mistakes, deprecations, and active constraints).
-  3. Existing repo/module docs (`README`, architecture notes, `docs/ENV_CAPS.md`, `docs/LAST_RUN.md`).
-  4. Available local tools & harnesses (probe once if missing or stale; never guess installed compilers, runners, or custom scripts).
-- **Pre-edit interrogation (ask & answer yourself before touching files):**
-  - *What rules/constraints apply here?* (Precedence, port parity, headless/Termux limits, forbidden crutches.)
-  - *What tools and harnesses already exist?* (Reuse or upgrade before writing new ones; note what is missing.)
-  - *What modes, scales, and preconditions are implied?* (Active toggles, entity counts, war states, required seeds.)
-  - *What blast radius could break?* (Callers, shared state, save/load, UI parity, AI turns, per-module logs.)
-- **Fail-closed startup:** If required docs or capability probes are missing, record `PARTIAL` or run discovery first—never skip straight to blind edits.
+READ THIS FILE BEFORE ANY FILE READ, EDIT, COMMAND, OR PLAN.
+If any instruction in this file conflicts with speed, convenience, or model defaults: **THIS FILE WINS** (unless the user explicitly overrides a specific rule in the current prompt).
 
-## 0.1 Agent Operating Contract (Token & Speed First)
-- **Map before read:** Locate exact files and symbols first; read only required line ranges. Never read whole files or unrelated directories for a single edit.
-- **Minimal diffs:** Edit only files required by the task. No drive-by reformatting, no speculative abstractions, no dead code left behind.
-- **No spaghetti:** Single-responsibility modules, shallow nesting, explicit boundaries, zero circular imports.
-- **Fail fast & typed:** Validate inputs at boundaries, return concise machine-readable error codes (`ERR_<CODE>`), never swallow exceptions, and keep writes/retries idempotent.
-- **Hot-path discipline:** Avoid N+1 queries, unnecessary re-renders, per-frame heap allocations, and blocking I/O. Prefer O(n) or better and contiguous typed arrays or Struct-of-Arrays layouts for simulation ticks.
+---
 
-## 0.2 Mandatory Live To-Do List (Anti-Forgetfulness Gate)
-- **Create before acting:** Immediately after the startup gate (Section 0), output a numbered/checkbox to-do list covering every step required for this task: docs/rules read, tools checked, preconditions/modes verified, minimal code edits, edge-case matrix, blast-radius smoke pack, Expected vs. Reality proof, doc/changelog updates, and end-of-session Git commit.
-- **Update in real time:** Check items off (`[x]`) only after real command output proves them done—never batch-check at the end, never delete or skip a failing item.
-- **No silent drops:** If an item is blocked or skipped (e.g., GUI-only on Termux), mark it `[SKIP:TERMUX]` or `[FAIL]` with the exact reason and command—never leave an open `[ ]` unmarked or claim completion while required items remain unchecked.
+## HARD STOP / REFUSAL CONDITIONS (Automatic `FAIL`)
+You MUST output `STATUS: FAIL` or `STATUS: BLOCKED` (never `DONE`, `PASS`, or `VERIFIED`) if ANY of these are true:
+1. You edited code, UI, logic, or assets without executing real commands and pasting raw exit codes + outputs.
+2. You relied on a collapsed/lossy diagnostic (e.g., `ports=0`) without proving the exact emission predicate and raw multi-state breakdown (`-1`, `0`, `1+`).
+3. You skipped a task-implied mode, flag, or scale (e.g., benchmarking a peaceful map instead of active total war) without logging a `FAIL`/`PARTIAL` fallback error.
+4. Any referenced icon, sprite, drawable, or asset path is missing on disk or substituted with a lazy emoji/ASCII crutch in production UI.
+5. Any button, dropdown, brush, hotkey, or command has a `null`/no-op handler.
+6. A behavior, simulation, UI, or performance task executed `0` real state transitions.
+7. You left hanging processes, open wait-loops, idle sleeps, or multi-minute stalls without explicit timeout/kill budgets.
+8. Any screen/panel fails blind layout/balance math (e.g., controls stranded on one side leaving huge dead space, unanchored gaps, overlaps, clipping, or contrast breaches).
+9. You surrendered to "missing external tool/engine/runner" instead of exploiting available resources or building a minimal local tool/driver/engine in `scripts/` or `tools/`.
+10. You skipped the Mandatory Startup Gate, Live To-Do List, Blast-Radius Smoke Pack, or Mandatory Proof Block.
 
-## 0.5 Hard Enforcement & Proof-of-Compliance Gate (No Exceptions)
-- **No proof, not done:** A task or session is **INVALID** if the agent finishes without pasting real, non-simulated proof for every applicable gate below. Never claim "clean", "optimized", "fixed", or "verified" without output evidence.
-- **Required Pre-Completion Interrogation & Evidence Block:** Before ending any task that edits files, explicitly **ask and answer with concrete proof**:
-  1. *What changed & was it minimal?* — Paste exact `git diff --stat` (confirming minimal diffs, no dead code, no unrelated reformats, no spaghetti/circular imports).
-  2. *Did it actually run clean & fast?* — Exact linter/typecheck/build command + exit code + measured hot-path/turn-speed/load metric (`p50`/`p95`/`p99`, allocs, or complexity note).
-  3. *What docs were updated & what does everything do?* — Exact module `README`/docstring or `docs/` file updated covering responsibility, inputs/outputs, flags, log file, and invariants.
-  4. *What could have stayed OFF or silently fallen back?* — Proof that every required mode/flag/entity count actually engaged (no peaceful-map or degraded fallback).
-  5. *What neighboring or "unrelated" system could this have broken?* — Blast-radius list + proof from the baseline smoke pack and cross-module log scan.
-  6. *Expected vs. Reality:* — Table with every check, `Expected`, `Reality (Actual)`, exact command run, exit code, and verdict (`MATCH` | `DRIFT` | `PARTIAL` | `FAIL` | `SKIP:TERMUX`).
-  7. *Rules & Git state:* — `RULES_CHANGELOG.jsonl` update (if a bug/quirk occurred), `git status` showing no stray logs/secrets/artifacts, and the end-of-session commit hash + message (plus push status).
-- **Hard failure rules:**
-  - Missing verification command, unanswered question, or unrun precondition => mark `PARTIAL` or `FAIL`, never `PASS`.
-  - Any `FAIL` in required checks blocks push to main/shared branches (commit only to a WIP branch clearly marked `FAIL`/`PARTIAL`).
-  - Never fabricate command outputs, log lines, metrics, or test results.
+---
 
-## 1. Mandatory Rule Creation & Self-Updating (Living Rules)
-- **Never repeat a solved mistake:** Whenever a bug, build failure, token trap, environment quirk, or false assumption occurs, append a concise, actionable rule to this file (or a domain rule file if the main file grows too large) in the same task.
-- **Rule amendment ledger:** Record every rule change as one JSON-lines entry in the repo changelog ledger with timestamp, rule ID, action (`ADD`, `UPDATE`, `DEPRECATE`), trigger, reason, and verifying check.
-- **Prune & merge:** Keep rules imperative and short. Consolidate duplicates and drop obsolete rules rather than letting them rot.
-- **Precedence:** Explicit user prompt > this file > domain rule files > agent defaults. Never weaken safety, audit, or verification gates without explicit user approval.
+## 0. Mandatory Session Startup Gate (Execute Before Touching Source)
+1. Read in order:
+   - `AI_RULES.md` and active domain rule files.
+   - `RULES_CHANGELOG.jsonl` (recent bugs, deprecations, and active constraints).
+   - Repo/module docs (`README*`, `PROJECT_WIRING.md`, `docs/ENV_CAPS.md`, `docs/LAST_RUN.md`).
+2. Probe ALL available system & repo resources once: CPUs/cores, RAM, disk/cache dirs, compilers (`clang`, `gcc`, `rustc`, `go`, `javac`), runtimes (`python3`, `node`, `java`), GUI/headless capabilities, git hooks, and existing harnesses. Cache in `docs/ENV_CAPS.md` (gitignored if machine-specific). Never guess installed tools.
+3. Output a **Live To-Do List** with explicit IDs (`T1`, `T2`, ...) covering: rules/docs read, full resource/tool probe, preconditions/modes, spec conflicts, minimal edits, asset/icon synthesis, custom tool/driver/engine synthesis (where needed), parallel swarm testing (`>=50` scenarios & `>=100` transitions), blind web-grade layout/balance audit, edge-case matrix, blast-radius smoke pack, log scan, docs/changelog update, Mandatory Proof Block, and Git commit.
+   - Check off (`[x]`) ONLY after real command output proves completion. Never batch-check at the end or delete failing items.
+   - Mark blocked/GUI-only items `[SKIP:TERMUX]` or `[FAIL]` with the exact reason and command.
+4. State before editing:
+   - **Spec Contradictions** (if any) and the single canonical rule chosen.
+   - **Active Preconditions / Modes** (toggles, entity counts, war states, seeds).
+   - **Blast Radius** (callers, shared state, save/load, AI, turn loop, UI, logs).
 
-## 2. Autonomous Tool Discovery & Custom Test-Harness Synthesis
-- **Discover before guessing:** On a new repo or environment, probe available runtimes, compilers, linters, test runners, and CLI tools once, then cache capabilities in a local capabilities doc (gitignored if machine-specific).
-- **Fastest shortcut first:** Choose the narrowest, fastest verification path for the change (targeted unit test -> module harness -> smoke gate -> full suite only at merge or release gates).
-- **Build custom tools without external crutches:** When built-in runners cannot target game entities, UI elements, or states reliably, synthesize a minimal project-local driver/harness (CLI, IPC, stdin command hook, scripted input injector, and state asserter) using whatever local runtime is available—without relying on screenshots, vision models, or brittle recording macros.
-- **Synthesize tests for every feature:** For every new feature, parser, compiler, map generator, or physics rule, write a standalone verification script covering happy path with deterministic seeds, malformed inputs and expected `ERR_*` codes, domain invariants, and non-zero exit codes on failure.
-- **Self-healing harnesses:** Upgrade slow, flaky, or blind verification scripts and document why—never delete, skip, or mute failing assertions to fake a pass.
+---
 
-## 2.5 Context-Aware Test Setup & Anti-Blind-Spot Edge Cases
-- **Extract every context precondition first:** Before running any benchmark, debug loop, or test harness, list all task-implied modes, scales, targets, and prerequisites (for example, "global war turn speed" requires full-world active combatants, multi-front war state, and any required total-war toggle—never a quiet default/peaceful map).
-- **Mode-activation & no-silent-fallback gate:** Every harness must assert that requested stress modes, flags, and entity counts actually engaged. If a required mode is broken, disabled, or falls back to a smaller simulation, treat that as a primary bug to fix and log—never silently benchmark the degraded state.
-- **Structured edge-case matrix (no relying on AI "creativity"):** Because models routinely miss obscure failure modes, every test suite must cover a fixed checklist regardless of whether the prompt mentions edge cases:
+## 1. Operating Contract (Token, Code & Invariant Discipline)
+- **Map before read:** Locate exact files and symbols first; read only required line ranges.
+- **Minimal diffs:** Edit only files required by the task. No drive-by reformatting, speculative abstractions, dead code, or circular imports.
+- **Single-responsibility & typed boundaries:** Shallow nesting, explicit validation, machine-readable error codes (`ERR_<CODE>`), never swallow exceptions, idempotent writes/retries.
+- **Hot-path discipline:** No N+1 queries, unnecessary re-renders, per-frame heap allocations, or blocking I/O. Prefer O(n) or better and contiguous typed arrays / SoA layouts for simulation ticks.
+- **Protected core invariants:** NEVER delete, bypass, or silently disable foundational loop mechanics (turn/tick progression, save/load, AI decision cycles, baseline resource/research seeding, or cancel/undo paths) during feature or performance edits.
+- **Deterministic defaults & seeding:** Initialize derived state from existing domain baselines (e.g., starting research points from existing tech levels) and enable safe autonomous defaults (e.g., deterministic auto-research picker when enabled) unless explicitly overridden.
+- **Stop on conflicting specs:** If a prompt contradicts itself (e.g., requiring a gate while simultaneously removing it), state the conflict and apply one canonical rule before coding—never ship half-wired gates.
+
+---
+
+## 2. Full Resource Exploitation & Autonomous Tool / Engine Synthesis
+- **Use 100% of lawful local capacity (bounded):** Never run single-threaded or cold-cache when caches, incremental builds, native compilers, and bounded worker pools exist. Tune concurrency to detected cores/RAM/Termux OOM limits; reuse build/compiler/test caches across runs.
+- **Build your own tools first:** When built-in test runners, profilers, UI drivers, asset packers, or log analyzers are missing, weak, or stack-locked, synthesize clean, self-contained local tools in `scripts/` or `tools/` (CLI hooks, IPC/stdin drivers, scene/widget dumpers, layout math auditors, JSONL swarm aggregators, SVG/atlas compilers, deterministic fuzzers).
+- **Build your own sub-engines when needed:** If a project lacks a deterministic headless simulation kernel, replay/diff engine, SoA tick benchmark runner, parametric UI/asset compiler, or cross-seed state verifier, build a minimal project-local engine/core module rather than faking results or giving up.
+- **Zero crutch dependency:** Never require screenshots, vision models, cloud services, or brittle GUI macros to verify logic, math, layout, or regressions.
+- **Upgrade, don't duplicate:** Before writing a new tool or mini-engine, inspect `scripts/` and `tools/` and extend existing harnesses if they already fit.
+
+---
+
+## 3. Anti-Laziness, Real Execution & Exhaustive Coverage
+- **Unit/compile checks are NEVER E2E proof:** Passing builds, lints, or isolated helper tests never prove gameplay or UI behavior. Execute real state transitions through actual harnesses/drivers.
+- **No "too hard to automate" surrender:** Never skip UI or scenario verification because the stack is Java, Swing, LibGDX, Android, Termux, desktop, or a custom engine. Synthesize or extend a project-local driver (`scripts/verify_*.py`, CLI/IPC/stdin hook, headless component/scene dumper, input injector, or direct controller invoker).
+- **Single Action Registry (zero dead controls):** Bind every button, dropdown, hotkey, and brush/selection tool to a registered, non-null command ID. Audit at startup/test time; any unmapped or silent no-op control = `FAIL`.
+- **Universal stateful batch & queue contract:** Multi-target selections (brush/marquee/multi-select) must hold real entity IDs and enqueue persistent multi-step orders (`targetState`, `remainingSteps`, `status`, `blockReason`) that survive across turns/cycles until completed or canceled.
+- **Coverage floors (for UI/system/feature tasks, unless single-line typo):**
+  - `>= 50` deterministic scenarios (happy path, active stress/war, sentinel/multi-state entities, zero/cap values, cancel/retry, mid-cycle save/reload, locale expansion).
+  - `>= 100` real UI/command transitions (clicks, dropdown changes, brush selections, queue enqueues, turns, cancels, reloads).
+- **No blind coordinate scanning:** Resolve exact target IDs and projected coordinates from logs/state dumps/hooks. When debugging a missed click, run BOTH (1) projected-coordinate injection and (2) direct controller invocation with the same ID to separate input math from UI logic.
+- **UI-branch parity gates:** Assert internal state flags AND visible UI states together (selected ID, active mode, expected panel shown, conflicting panel hidden).
+
+---
+
+## 4. High-Speed Testing, Zero-Delay Discipline & Swarm Execution
+- **Best-method test pyramid:** Run in fast stages: (1) incremental compile/typecheck with cache, (2) parallel unit/invariant checks, (3) sharded headless scenario/action harnesses (`>=50` scenarios, `>=100` transitions), (4) blast-radius smoke pack. Keep targeted iteration loops under tight wall-clock budgets.
+- **No unnecessary delays or hangs:**
+  - Ban arbitrary `sleep`, polling loops without backoff, interactive prompts, watch-mode daemons, and waiting on idle sockets/teardowns.
+  - Every command, harness, and worker MUST carry an explicit timeout (`--timeout`, `timeout`, or process-group kill on exit) and terminate cleanly (`SIGINT`/`SIGTERM` -> reap children).
+  - Never sit idle waiting minutes before closing; report `FAIL`/`TIMEOUT` immediately with the exact hung phase and stack/log trace.
+- **Optimized multi-instance swarm testing:**
+  - Shard scenarios, seeds, edge cases, and log-triage tasks across bounded parallel workers (respecting CPU/RAM/Termux OOM caps; never spawn unbounded forks).
+  - Use read-only parallel workers for search, symbol mapping, and per-module log triage (`sim`, `ai`, `combat`, `path`, `ui`, `perf`).
+  - Run isolated temporary state dirs (`tmp/worker_<id>`) for parallel simulation instances so workers never contend on saves or lock files, then merge deterministic JSON run records.
+
+---
+
+## 4.5 Context-Aware Testing & Structured Edge-Case Matrix
+- **Extract every context precondition first:** List all task-implied modes, scales, and prerequisites (e.g., "global war turn speed" requires full-world active combatants, multi-front war state, and any required total-war toggle—never a quiet default/peaceful map).
+- **No-silent-fallback gate:** Assert that required stress modes, flags, and entity counts actually engaged. If a mode is broken or falls back to a smaller simulation, fix that bug first—never benchmark the degraded state.
+- **Fixed edge-case matrix (never rely on ad-hoc AI brainstorming):**
   - *Cardinality & scale:* `0`, `1`, boundary, max-capacity, empty rosters, all-vs-all saturation.
-  - *State & mode interactions:* conflicting toggles, mid-action/in-flight states, ownership flips, zero-resource/zero-army entities, sea/border transitions, reset/reload mid-cycle.
-  - *Numeric & invariant traps:* ties, rounding/drift, `NaN`/`Inf` guards, order-dependence (shuffled IDs/iteration order), idempotency on repeat calls.
+  - *State & mode interactions:* conflicting toggles, mid-action states, ownership flips, zero-resource/zero-army entities, sea/border transitions, reset/reload mid-cycle.
+  - *Numeric & invariant traps:* ties, rounding/drift, `NaN`/`Inf` guards, shuffled ID/iteration order, idempotency on repeat calls.
   - *Failure & recovery paths:* malformed inputs, partial writes, timeouts, missing hooks, expected `ERR_*` codes.
-- **Seeded mutation & stress sweeps:** Pair fixed edge cases with deterministic multi-seed fuzz/replay runs (varying RNG seeds, action orders, and load spikes) and promote every caught hang, desync, or regression into a permanent named test case.
-- **Pre-finish blind-spot audit:** Before closing a task, explicitly check "what precondition could have stayed OFF?" and "what state transition was assumed without a failing assertion?"—add missing checks or mark the run `PARTIAL`.
+- **Seeded sweeps & regression promotion:** Pair fixed edge cases with deterministic multi-seed fuzz/replay runs. Promote every caught hang, desync, or spike into a permanent named test.
 
-## 2.6 Mandatory Blast-Radius & Cross-System Regression Gate
-- **Never test in a vacuum:** Fixing or optimizing one system (e.g., turn speed, UI bar, pathfinding) is **never** verified until dependent and baseline game systems are also smoke-checked. Do not wait for the human to list each system to test.
-- **Auto-map the blast radius first:** Before closing a change, trace callers, shared state, data schemas, and tick-order neighbors from the diff, and add their checks to the run automatically.
-- **Universal baseline smoke pack (always run after core/shared edits):** Regardless of what the task asked for, verify the core loop hasn't silently regressed:
-  - *Boot & loading health:* cold startup/load time against baseline budget, zero missing assets/specs, zero load-time errors.
-  - *Core player interactions:* entity/province selection, movement/command dispatch, turn advance, and UI state parity.
-  - *AI & autonomous systems:* AI completes at least one full decision cycle with valid actions (no frozen turns, skipped factions, infinite loops, or `NaN`/illegal moves).
-  - *State persistence & reset:* save/load or snapshot round-trip and clean restart without state leakage between runs.
-  - *Cross-system telemetry:* compare `logs/*.jsonl` and `logs/perf.jsonl` across **all** modules—flag any new `ERR`/`WARN`, spike, or unexpected silence in an "unrelated" module as a regression candidate.
-- **Fail closed on unrun neighbors:** If a baseline subsystem couldn't be executed in the current environment, mark it `PARTIAL` or `SKIP:TERMUX` with the exact reason and command—never assume "unrelated, so probably fine."
+---
 
-## 3. Targeted Input, State Parity & Honest Verification
-- **No blind coordinate scanning:** Never debug UI or map interactions by sweeping random or grid clicks when entity coordinates or IDs are computable. Resolve exact target IDs and projected screen coordinates from logs, state dumps, or test hooks first.
-- **Separate input math from UI state:** When an automated click misses or state looks wrong, drive both (1) exact projected-coordinate injection and (2) direct controller/handler invocation with the same entity ID, proving whether the bug is input/camera projection or logic/UI branching.
-- **UI-branch parity gates:** Assert both internal state flags and visible UI states together (for example, selected source ID, active mode flag, expected bar/menu shown, conflicting bar/menu hidden) so silent or half-updated state transitions count as `FAIL`, never a pass.
-- **Honest verification scope:** Never mark an end-to-end flow as verified if the required precondition was never actually executed (such as clicking a confirmed player-owned entity). Label it `PARTIAL` or `FAIL` with the exact missing transition.
+## 5. Mandatory Blast-Radius & Cross-System Regression Gate
+- **Never test in a vacuum:** Trace callers, shared state, schemas, and tick-order neighbors from the diff and test them automatically without waiting for the human to list every system.
+- **Universal baseline smoke pack (always run after core/shared edits):**
+  1. *Boot & loading health:* cold startup/load time vs. baseline budget, zero missing assets/specs, zero load-time errors.
+  2. *Core player interactions:* selection, movement/command dispatch, turn/tick advance, UI state parity.
+  3. *AI & autonomous systems:* AI completes at least one full decision cycle with valid actions (no frozen turns, skipped factions, infinite loops, or `NaN`/illegal moves).
+  4. *State persistence & reset:* save/load round-trip and clean restart without state leakage.
+  5. *Cross-system telemetry:* scan ALL `logs/*.jsonl` and `logs/perf.jsonl` for new `ERR`/`WARN`, spikes, or unexpected silence in "unrelated" modules.
+- **Fail closed on unrun neighbors:** Mark unavailable subsystems `PARTIAL` or `SKIP:TERMUX` with the exact reason and command.
 
-## 4. Zero-Touch Stress Harnesses & Swarm Log Optimization
-- **Hands-off scenario & stress drivers:** Build automated test tools that boot straight into stress/edge states without menus, save-loading, manual setup, or player clicks (e.g., `--scenario total_war`, `--seed <n>`, `--turns <k>`, zero-army, border-spam, multi-front siege, tie/overflow states).
-- **Swarm log triage for turn-speed bottlenecks:** When diagnosing slow turns under total-world combat, fan out read-only analysis across per-module logs (`sim`, `ai`, `combat`, `path`, `ui`, `perf`) in parallel workers—each scoped to one module, stage timing bucket, or target port—to rank slowest phases, hot call sites, allocation spikes, and redundant queries.
-- **Cross-port turn-speed parity & budgets:** Benchmark and compare total-war turn times on both mobile/Android and PC ports under identical seeds and world states; track `p50`, `p95`, `p99`, and max turn duration, flagging regressions and isolating whether slowdowns are algorithmic, GC/allocation-driven, or platform/IPC-bound.
-- **Automated edge-case & regression synthesis:** Whenever a stress run catches a hang, desync, or turn spike, synthesize a minimal deterministic reproducer and add it to the automated test suite so it runs on every future gate.
+---
 
-## 5. Clean Documentation & Expected-vs-Reality Reporting
-- **Concise module docs:** Every module folder needs a short README or header summary explaining what it does, inputs/outputs, CLI flags, its isolated log file, and its invariants.
-- **Mandatory Expected vs. Reality report:** Every verification run and task handoff must compare Expected vs. Reality per check using verdicts `MATCH`, `DRIFT`, `PARTIAL`, `FAIL`, or `SKIP:TERMUX`, including root cause whenever not `MATCH`.
-- **Run artifacts:** Persist structured JSON run records and a concise markdown summary of the latest run, keeping noisy logs out of source commits.
+## 6. Semantic Telemetry, Swarm Log Triage & Zero-Screenshot Verification
+- **Per-module JSONL logging:** Separate files under `logs/` (e.g., `sim.jsonl`, `ai.jsonl`, `combat.jsonl`, `path.jsonl`, `ui.jsonl`, `perf.jsonl`). One UTF-8 `LF` JSON object per line (`timestamp`, `level`, `module`, `trace_id`, `msg`, bounded metadata). Redact secrets; rotate close-before-rename for Windows file-lock safety.
+- **Anti-misread / zero lossy counts:** NEVER collapse sentinel or multi-state values into one count. Emit explicit buckets (e.g., `landlocked=`, `coastal_unbuilt=`, `built_ports_gt0=`, never ambiguous `ports=0`).
+- **Trace predicate & raw sample first:** Before changing logic from a diagnostic, quote the exact emission condition and inspect a concrete raw entity sample. Label metrics with units/semantics (`ms_p99=`, `built_ports_gt0=`).
+- **Cross-port parity:** Compare `p50`/`p95`/`p99`/max turn duration on Android/Termux and PC under identical seeds.
+- **Zero-screenshot rule:** Never inspect screenshots to debug. Verify via DOM/accessibility/component trees, CLI stdout, JSON assertions, exit codes, ASCII dumps (`--dump-ascii`), and logs.
 
-## 6. Isolated, Compact Logging
-- **Per-module files:** Write each module or service to its own log file under the logs directory (for example, `sim.jsonl`, `net.jsonl`, `ui.jsonl`); never dump everything into one shared log.
-- **One-line schema:** Emit one JSON object per line with timestamp, level, module, trace ID, short message, and bounded key-value metadata. Redact secrets, tokens, and credentials; enforce UTF-8 and `LF` line endings.
-- **Safe rotation:** Rotate by size or count using close-before-rename handling so Windows file locks never break agents.
-- **Aggregated performance telemetry:** Never log every frame. Emit windowed summaries (`p50`, `p95`, `p99` frame/tick time, minimum FPS, draw calls, entity count, memory) to a dedicated performance log and fail gates when budgets are breached.
+---
 
-## 7. Zero-Screenshot Verification & Fast Test Loops
-- **Ban image/screenshot loops:** Never inspect screenshots or images to debug. Verify via DOM or accessibility snapshot refs, CLI stdout, JSON assertions, exit codes, telemetry, and per-module logs.
-- **Deterministic hooks:** Expose `--smoke`, `--module <name>`, `--seed <n>`, `--dump-ascii`, and idempotent reset/teardown commands so agents can test and re-run without manual UI clicks.
-- **Audit-safe runs:** Keep generated logs and test artifacts out of source commits; never silence or rewrite failing assertions.
+## 7. Blind Web-Grade UI Design, Layout Balance, Localization & Asset Synthesis
+- **Design like a disciplined web product (no AI taste guessing):** Enforce one spec for spacing grid (4px/8px multiples), responsive containers, clear hierarchy (primary action -> secondary controls -> telemetry), typography scale, radii, elevation/z-layers, and perceptual color tokens (`OKLCH`/`HSL`/`CIELAB`). Ban hardcoded magic colors, ad-hoc font sizes, and unaligned one-off margins.
+- **Blind layout-balance & anti-emptiness rules (mandatory math gates):**
+  - *Viewport coverage & balance:* Measure occupied bounding-box ratio per region/panel and horizontal/vertical center-of-mass of visible widgets. Fail if controls are stranded on one edge (e.g., buttons jammed on the right while leaving a large empty void on the left) or if a container exceeds configured empty-void thresholds without an intentional canvas/viewport role.
+  - *Alignment & rhythm:* Snap sibling controls to shared baselines, columns, or flex/grid tracks; enforce consistent gaps and outer margins (`>=` minimum gutter).
+  - *Bounds & anti-overlap:* Assert finite bounds (`x, y, w, h`), non-zero hit targets, zero text clipping (`text_bounds` inside `box_bounds`), and zero unintended overlaps between interactive controls or labels.
+  - *Contrast:* Enforce WCAG contrast (`>= 4.5:1` text, `>= 3.0:1` UI/borders).
+- **Structured UI over brittle toggles:** Prefer dropdowns/selects, unified real selection brushes, and persistent queues over scattered dead toggles.
+- **Weird-language & expansion stress (never English-only):** Test +40%–+60% string expansion (e.g., Polish/German), diacritics, punctuation, currency/units, CJK/fallback glyphs, long no-space tokens, RTL/LTR mirror sanity, and raw/missing key leaks (`ERR_MISSING_I18N`).
+- **Parametric 2D/3D assets:** Define assets declaratively in `specs/` (dimensions, sockets, materials, LODs, soft-body node-beam physics). Enforce unit scale (1 unit = 1m in 3D), applied transforms, LOD budgets, and deterministic tick stability.
+- **Icon & asset completeness (zero lazy placeholders):** Every action in the Single Action Registry, dropdown item, status badge, and sentinel state MUST have a real, verified asset on disk. Never use raw emojis/ASCII brackets as production UI icons. Generate missing assets deterministically via local script (`scripts/build_assets.py` or equivalent) and verify `assets_missing == 0` in `assets_manifest.json`.
 
-## 8. Blind Visual, Color & Layout Math (No Eyes Required)
-- **Perceptual color gates:** Generate colors in perceptual spaces (OKLCH, HSL, or CIELAB), never unguarded random RGB. Enforce adjacency separation across neighbor graphs (minimum perceptual distance or distinct hue/luminance bands) and WCAG contrast ratios (`>= 4.5:1` for labels/text, `>= 3.0:1` for borders/icons).
-- **Geometry & UI invariants:** Assert finite coordinates (no `NaN` or `Inf`), positive area, valid winding, no unintended polygon or element overlaps, non-zero bounds, and label anchors inside their own bounds.
-- **Text topology dumps:** Support coarse ASCII or ID-grid dumps (`--dump-ascii`) to verify borders, connectivity, and layout directly in terminal output.
+---
 
-## 9. Universal Parametric 2D & 3D Assets (Strategy + Soft-Body)
-- **Single source of truth:** Define assets as declarative parametric specs (dimensions, tunable parameters, sockets/mates, materials, LODs, physics) compiled into targets:
-  - *2D UI & Strategy:* Vector/SVG specs, layered atlases, adjacency and color metadata.
-  - *2D Soft-Body (BeamNG-2D style):* Nodes, beams (stiffness, damping, deformation/break limits), collision segments/polygons, wheel and axle constraints.
-  - *3D Simulations:* Mesh assets paired with 3D node-beam graphs, joints, and collision hulls.
-- **Physics & mesh gates:** Enforce unit scale (`1 unit = 1m` in 3D), applied transforms, LOD node/triangle budgets, and deterministic headless tick stability (for example, 100 steps under gravity with bounded energy and drift) before accepting an asset.
+## 8. Cross-Platform Parity, Living Rules & Git
+- **Portable tooling:** Python 3 stdlib where practical, normalized paths, UTF-8 + `LF`, no hardcoded OS-only commands.
+- **Termux / Android:** Native compilation (`clang`, `cmake`, `rustc`, `go`) allowed with capped parallelism to prevent OOM. Run headless ticks, CLI hooks, and module logs on-device; mark GUI-only E2E `SKIP:TERMUX` while preserving the exact desktop command.
+- **Living rules:** Append every solved bug, quirk, or false assumption to `AI_RULES.md` (or domain rule file) and record one JSON-line entry in `RULES_CHANGELOG.jsonl` in the same task.
+- **Git hygiene & end-of-session auto-commit:** Inspect `git status` and `git diff`, stage only intended source, specs, scripts, docs, and rule files (never `logs/`, secrets, build outputs, or machine-specific caches), and commit with verdict (`PASS`, `PARTIAL`, or `FAIL`). Push to main/shared only when required gates exit `0` (otherwise WIP branch clearly marked `FAIL`/`PARTIAL`). Mirror `--smoke` and invariant checks in CI.
 
-## 10. Cross-Platform Parity, Compilation & Headless-to-Target Usage
-- **Portable tooling:** Prefer cross-platform scripting (Python 3 stdlib where practical), normalized paths, UTF-8 + `LF`, and no hardcoded shell-only commands or OS-specific path separators.
-- **Termux / Android rules:**
-  - *Compilation allowed:* Native builds (`clang`, `cmake`, `rustc`, `go`, C/C++ extensions) are allowed. Cap parallelism to avoid OOM kills, reuse build caches, and fall back to mock or interface checks only if a toolchain is missing or fails.
-  - *Headless-to-target workflow:* Run headless simulation ticks, CLI commands, local API/state checks, and per-module logs on-device. Mark GUI-only E2E suites as `SKIP:TERMUX` while preserving the exact desktop command. Sync specs, builds, and logs to Windows, desktop, or target runtimes for final interactive and visual playtesting.
-  - *Scripts & daemons:* Prefer portable entry points over `.bat`/`.ps1`/`.exe`, support polling/one-shot modes, and handle `SIGINT`/`SIGTERM` cleanly.
+---
 
-## 11. Git, GitHub & End-of-Session Auto-Commit
-- **End-of-session auto-commit:** Before ending any task or session that modified tracked files, inspect `git status` and `git diff`, stage only intended source, specs, scripts, docs, and updated rules (never `logs/`, build artifacts, secrets, or machine-specific caches), and create a concise scoped commit describing what changed and its verification verdict (`PASS`, `PARTIAL`, or `FAIL`).
-- **Safe push & sync:** Push to the active branch only after the pre-push gate exits `0` (or push to a WIP branch if verification is `PARTIAL`/`FAIL`, clearly marked in the commit message). Never force-push shared branches, and pull/rebase first when syncing between Termux and Windows.
-- **Git-safe artifacts:** Keep `logs/`, build outputs, temp harnesses, and machine-specific env/run reports gitignored; commit only clean source, specs, self-contained verification scripts, living rules, and concise docs.
-- **CI & PR parity:** Mirror local `--smoke` and invariant checks in GitHub workflows (respecting headless/no-GUI execution) so GitHub enforces the same gates as the agent.
+## 9. Expected Repo Structure
+- Root: `AI_RULES.md`, `RULES_CHANGELOG.jsonl`, `PROJECT_WIRING.md` (exact entry points for turn/AI/save/UI/assets)
+- `docs/`: `ENV_CAPS.md`, `LAST_RUN.md`, `LAST_RUN.json`
+- `specs/`: parametric UI tokens (including balance/void budgets), i18n, 2D/3D assets, icon specs
+- `src/`: colocated modules, each with concise README/header (responsibility, I/O, flags, log file, invariants)
+- `tools/` & `scripts/`: self-synthesized drivers, mini-engines/kernels, `verify_*.py` harnesses, zero-touch stress drivers, `build_assets.py`, `check_proof.py` (pre-commit/CI gate), per-module JSONL loggers
+- `logs/`: gitignored per-module `*.jsonl` and `perf.jsonl`
 
-## 12. Expected Repo Structure (Agents Synthesize Scripts & Loggers)
-- Keep `AI_RULES.md` and `RULES_CHANGELOG.jsonl` at the root.
-- Keep environment capability notes and the latest Expected vs. Reality report under `docs/`.
-- Keep parametric specs under `specs/` and colocated feature modules (each with concise docs) under `src/`.
-- Let the AI synthesize and maintain `scripts/` verification harnesses, zero-touch stress/scenario drivers, custom entity-targeting drivers, per-module JSONL loggers, asset/physics checkers, and map/color invariant checkers tailored to the project.
-- Keep `logs/` gitignored with per-module files, performance summaries, and run records.
+---
 
-## 13. Project-Specific Rules (AoH2 — PC + Android, libGDX)
+## 10. Mandatory Proof Block (Paste Before Final Answer — No Exceptions)
+1. `STATUS`: `PASS` | `PARTIAL` | `FAIL` | `BLOCKED`
+2. **Diff & cleanliness:** `git diff --stat`, linter/typecheck/build command + exit code, measured perf (`p50`/`p95`/`p99` turn/load time) + wall-clock test duration & zero stray background processes.
+3. **Spec & invariants:** canonical resolution of any contradiction + proof core loops (turns, saves, AI, queues, research seeding) are intact.
+4. **Tools & engines synthesized:** exact scripts/drivers/sub-engines built or upgraded + worker concurrency/cache utilization proof.
+5. **Docs & changelog:** exact `README`/`docs/` and `RULES_CHANGELOG.jsonl` updates.
+6. **Preconditions & telemetry:** proof required modes engaged (no silent fallback) + exact emission predicate and raw multi-state sample (including `-1`/`0`/`1+`).
+7. **Coverage & execution receipt:** swarm worker count/shards, `scenarios_run` (`>=50`), `commands_executed` / `ui_transitions_verified` (`>=100`), `entities_mutated`, `turns_advanced`.
+8. **Assets & blind web-grade design:** `assets_referenced`, `assets_missing` (`0`), `placeholder_fallbacks` (`0`), generator command + exit code, contrast/overlap/balance-void/i18n check result.
+9. **Expected vs. Reality table:** `Check | Expected | Reality | Cmd | Exit | Verdict` (`MATCH` | `DRIFT` | `PARTIAL` | `FAIL` | `SKIP:TERMUX`).
+10. **Git proof:** `git status` (clean, no logs/secrets), commit hash + message, push status.
+
+---
+
+## 11. Project-Specific Rules (AoH2 — preserved from prior sessions)
+### R13.x preserved rules (AoH2 — PC + Android, libGDX)
 - **R13.1 (JVM for game.jar):** `game.jar` is class-file v61 (Java 17); bundled `jre/` is Java 8. Always launch/bench with a >=17 JVM (`scripts/bench_turns.py:pick_java()`).
 - **R13.2 (Stale bench dump):** Delete `logs/sim_turns.jsonl` (and clear logcat on mobile) before every bench/selftest launch — a stale `{"ev":"done"}` makes the poll loop kill the new process instantly.
 - **R13.3 (Deferred neighbors vs seeding):** `buildCivilizationsRegions()` queues `buildNeighbors` as a deferred `SimpleTask`; same-frame seeding must call `civNeighbors.buildNeighbors(i)` for all civs before `Menu_CreateNewGame.newGame()`, else `TOTAL_WARMODE` seeds zero wars.

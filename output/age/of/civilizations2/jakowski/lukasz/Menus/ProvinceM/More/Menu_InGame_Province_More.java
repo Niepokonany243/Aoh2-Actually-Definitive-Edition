@@ -82,6 +82,8 @@ extends Menu {
     public static boolean hideAnimation = true;
     public static boolean toTheBottom = false;
     public static int extraPosX = 0;
+    /** R14.21: number of leading full-width buildings/research controls for layout audit. */
+    public static int BUILDINGS_SECTION_END = 0;
 
     public static int getExtraW() {
         return CFG.BUTTON_W * 3 / 4;
@@ -146,6 +148,235 @@ extends Menu {
             tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
         }
         
+        if (ownProvince) {
+            final int playerCivID = CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId();
+            final int buildProvID = BuildingsManager.iBuildInProvinceID;
+            final Civilization pCiv = CFG.core.getCiv(playerCivID);
+            final int fullW = tempW + extraW;
+            if (pCiv.civGD != null && !pCiv.civGD.buildingResearchSeeded) {
+                age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.seedFromTechLevel(pCiv);
+            }
+            boolean autoOn = pCiv.civGD != null && pCiv.civGD.autoBuildingResearch;
+            int activeID = age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.activeResearchID(pCiv);
+            int activeLvl = age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.activeResearchLevel(pCiv);
+            long activePrice = activeID >= 0
+                    ? age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.researchPrice(activeID, activeLvl) : 0L;
+            long activeProg = age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.activeResearchProgress(pCiv);
+            int activeYears = activeID >= 0
+                    ? age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.yearsAway(activeID, activeLvl) : 0;
+
+            // ---- FULL-WIDTH PRIMARY PANEL: TURN + ANIMATED RESEARCH PROGRESS ----
+            // R14.21: every control spans fullW at x=0 (no stranded right-column buttons,
+            // no empty left void), placed at the top of the panel (primary actions first).
+            menuElements.add(new TextBuildTitle("Turn " + GameCalendar.TURNID + " | " + GameCalendar.getCurrDate()
+                    + " | Year " + GameCalendar.currYear, -1, 0, tPosY, fullW, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4){});
+            tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
+            menuElements.add(new Button_Build_Text("AUTO-RESEARCH: " + (autoOn ? "ON" : "OFF"), 0, tPosY, fullW, true, buildProvID){
+                @Override
+                public void actionElem(int iID) {
+                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.dispatch(
+                            age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_TOGGLE_AUTO_RESEARCH, 0);
+                }
+            });
+            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
+            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
+            tPosY += buttonH;
+
+            String barText = activeID >= 0
+                    ? "Researching: " + labelOf(activeID) + " Lv " + activeLvl + "  Price " + activePrice
+                            + " (" + activeYears + " yrs)  " + activeProg + "/" + activePrice
+                    : "No active research  |  Auto picks cheapest next";
+            age.of.civilizations2.jakowski.lukasz.Button.Build.Button_Build_ResearchProgress bar =
+                    new age.of.civilizations2.jakowski.lukasz.Button.Build.Button_Build_ResearchProgress(
+                            barText, 0, tPosY, fullW, buttonH, true, buildProvID){
+                        @Override
+                        public void actionElem(int iID) {
+                            age.of.civilizations2.jakowski.lukasz.BuildingMenuState.dispatch(
+                                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_RESEARCH_SLOT, 0);
+                        }
+                    };
+            bar.setProgress(activeProg, activePrice);
+            bar.setShownFraction(activePrice > 0 ? (float)activeProg / (float)activePrice : 0.0f);
+            menuElements.add(bar);
+            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
+            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
+            tRow = (tRow + 1) % 2;
+            tPosY += buttonH;
+            menuElements.add(new Button_Build_Text(activeID >= 0 ? "CANCEL RESEARCH" : "AUTO-PICK RESEARCH",
+                    0, tPosY, fullW, true, buildProvID){
+                @Override
+                public void actionElem(int iID) {
+                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.dispatch(
+                            activeID >= 0 ? age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_CANCEL_SLOT
+                                          : age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_RESEARCH_SLOT, 0);
+                }
+            });
+            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
+            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
+            tRow = (tRow + 1) % 2;
+            tPosY += buttonH;
+
+            // ---- FULL-WIDTH NATIVE DROPDOWNS ----
+            menuElements.add(new TextBuildTitle("Buildings | Dropdowns", -1, 0, tPosY, fullW, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4){});
+            tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
+            int dropdownY = tPosY;
+            buildingDropdownY = dropdownY;
+            String[] catOptions = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.CATEGORY_NAMES;
+            int[] catArgs = {0, 1, 2, 3, 4};
+            age.of.civilizations2.jakowski.lukasz.BuildingDropdown.add(menuElements, "Category", catOptions,
+                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.category, 0, tPosY, fullW, buttonH,
+                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_DROPDOWN_CATEGORY,
+                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_SELECT_CATEGORY, catArgs);
+            tPosY += buttonH;
+
+            String[] bldOptions = new String[10];
+            int[] bldIds = new int[10];
+            int bldSel = 0;
+            for (int i = 0; i < 10; ++i) {
+                bldIds[i] = age.of.civilizations2.jakowski.lukasz.BuildingMenuState.sortedBuilding(
+                        age.of.civilizations2.jakowski.lukasz.BuildingMenuState.category, i);
+                bldOptions[i] = labelOf(bldIds[i]);
+                if (bldIds[i] == age.of.civilizations2.jakowski.lukasz.BuildingMenuState.building) bldSel = i;
+            }
+            age.of.civilizations2.jakowski.lukasz.BuildingDropdown.add(menuElements, "Building", bldOptions, bldSel,
+                    0, tPosY, fullW, buttonH,
+                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_DROPDOWN_BUILDING,
+                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_SELECT_BUILDING, bldIds);
+            tPosY += buttonH;
+
+            int selBid = age.of.civilizations2.jakowski.lukasz.BuildingMenuState.building;
+            age.of.civilizations2.jakowski.lukasz.BuildingCatalog.BuildingType selBt = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.get(selBid);
+            String[] lvlOptions = new String[selBt.maxLevel];
+            int[] lvlArgs = new int[selBt.maxLevel];
+            for (int i = 0; i < selBt.maxLevel; ++i) { lvlOptions[i] = "Level " + (i + 1); lvlArgs[i] = i + 1; }
+            age.of.civilizations2.jakowski.lukasz.BuildingDropdown.add(menuElements, "Target", lvlOptions,
+                    Math.min(age.of.civilizations2.jakowski.lukasz.BuildingMenuState.targetLevel - 1, selBt.maxLevel - 1),
+                    0, tPosY, fullW, buttonH,
+                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_DROPDOWN_LEVEL,
+                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_SELECT_LEVEL, lvlArgs);
+            tPosY += buttonH;
+
+            ArrayList<Integer> researchChoices = new ArrayList<Integer>();
+            String[] researchOptions = new String[8];
+            int nResearch = 0;
+            for (int id = 0; id < age.of.civilizations2.jakowski.lukasz.BuildingCatalog.TYPE_COUNT && nResearch < researchOptions.length; ++id) {
+                int next = age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.nextLevel(pCiv, id);
+                if (next < 0 || age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.isResearching(pCiv, id, next)) continue;
+                researchChoices.add(id * 8 + next);
+                researchOptions[nResearch++] = labelOf(id) + " Lv " + next
+                        + ", Price " + age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.researchPrice(id, next)
+                        + " (" + age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.yearsAway(id, next) + " yrs)";
+            }
+            String[] resShown = new String[nResearch];
+            System.arraycopy(researchOptions, 0, resShown, 0, nResearch);
+            int[] resArgs = new int[researchChoices.size()];
+            for (int i = 0; i < resArgs.length; ++i) resArgs[i] = researchChoices.get(i);
+            age.of.civilizations2.jakowski.lukasz.BuildingDropdown.add(menuElements, "Research", resShown, -1,
+                    0, tPosY, fullW, buttonH,
+                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_DROPDOWN_RESEARCH,
+                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_SELECT_RESEARCH, resArgs);
+            tPosY += buttonH;
+
+            // ---- FULL-WIDTH SELECTED BUILDING + PRIMARY ACTIONS ----
+            Province prov = CFG.core.getProv(buildProvID);
+            int curLvl = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getLevel(prov, selBid);
+            int nextLvl = age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.nextLevel(pCiv, selBid);
+            int pendingTurns = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getConstructionTurns(prov, selBid);
+            boolean maxed = curLvl >= selBt.maxLevel;
+            int cost = maxed ? 0 : age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getBuildCost(prov, selBid, curLvl);
+            int mp = maxed ? 0 : age.of.civilizations2.jakowski.lukasz.BuildingBrush.movementCost(selBid);
+            String stateTag = maxed ? " [MAX]"
+                    : (pendingTurns > 0 ? " [BUILDING]"
+                    : (nextLvl > curLvl + 1 ? " [RESEARCH Lv " + (curLvl + 1) + " NEEDED]" : " [READY]"));
+            menuElements.add(new Button_Build_Level(labelOf(selBid) + stateTag, iconOf(selBid), "" + curLvl,
+                    cost, mp, 0, tPosY, fullW, !maxed, maxed, pendingTurns, 0.0f){
+                @Override
+                public void actionElem(int iID) {
+                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.dispatch(
+                            nextLvl == curLvl + 1 && pendingTurns == 0
+                                    ? age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_BUILD_NOW
+                                    : age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_RESEARCH_NOW, 0);
+                }
+            });
+            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
+            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
+            tRow = (tRow + 1) % 2;
+            tPosY += buttonH;
+
+            menuElements.add(new Button_Build_Text("RESEARCH", 0, tPosY, fullW, true, buildProvID){
+                @Override
+                public void actionElem(int iID) {
+                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.dispatch(
+                            age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_RESEARCH_NOW, 0);
+                }
+            });
+            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
+            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
+            tPosY += buttonH;
+            menuElements.add(new Button_Build_Text("BUILD", 0, tPosY, fullW, true, buildProvID){
+                @Override
+                public void actionElem(int iID) {
+                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.dispatch(
+                            age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_BUILD_NOW, 0);
+                }
+            });
+            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
+            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
+            tRow = (tRow + 1) % 2;
+            tPosY += buttonH;
+
+            // ---- ONE FULL-WIDTH REAL PROVINCE-SELECTION BRUSH BUTTON ----
+            menuElements.add(new Button_Build_Text("BRUSH - Select Provinces", 0, tPosY, fullW, true, buildProvID){
+                @Override
+                public void actionElem(int iID) {
+                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.dispatch(
+                            age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_BRUSH, 0);
+                }
+            });
+            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
+            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
+            tRow = (tRow + 1) % 2;
+            tPosY += buttonH;
+
+            // ---- FULL-WIDTH PERSISTENT BUILD QUEUE ----
+            menuElements.add(new Button_Build_Text("BUILD QUEUE (" + (pCiv.civGD.buildingBuildOrders == null ? 0 : pCiv.civGD.buildingBuildOrders.size()) + ")  " + (BuildingMenuState.showQueue ? "[-]" : "[+]"),
+                    0, tPosY, fullW, true, buildProvID){
+                @Override
+                public void actionElem(int iID) {
+                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.dispatch(
+                            age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_TOGGLE_QUEUE, 0);
+                }
+            });
+            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
+            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
+            tRow = (tRow + 1) % 2;
+            tPosY += buttonH;
+            if (BuildingMenuState.showQueue && pCiv.civGD.buildingBuildOrders != null) {
+                int shown = 0;
+                for (int qi = 0; qi < pCiv.civGD.buildingBuildOrders.size() && shown < 5; ++qi) {
+                    final int orderIdx = qi;
+                    age.of.civilizations2.jakowski.lukasz.BuildingBuildOrder ord = pCiv.civGD.buildingBuildOrders.get(qi);
+                    String qText = "P" + ord.provinceID + " -> " + labelOf(ord.buildingID) + " Lv" + ord.targetLevel
+                            + " [" + ord.status + (ord.blockReason.isEmpty() ? "" : ":" + ord.blockReason) + "]";
+                    menuElements.add(new Button_Build_Text(qText, 0, tPosY, fullW, true, buildProvID){
+                        @Override
+                        public void actionElem(int iID) {
+                            age.of.civilizations2.jakowski.lukasz.BuildingMenuState.dispatch(
+                                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_CANCEL_ORDER, orderIdx);
+                        }
+                    });
+                    ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
+                    ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
+                    tRow = (tRow + 1) % 2;
+                    tPosY += buttonH;
+                    shown++;
+                }
+            }
+
+            buildingResearchChoices = researchChoices;
+            BUILDINGS_SECTION_END = menuElements.size();
+        }
+
         if (CFG.core.getProv(BuildingsManager.iBuildInProvinceID).isOccupied()) {
             final int occupierCivID = CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getCivId();
             final int trueOwnerCivID = CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getTrueOwnerOfProv();
@@ -331,219 +562,6 @@ extends Menu {
                 ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(0);
                 tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
             }
-        if (ownProvince) {
-            final int playerCivID = CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId();
-            final int buildProvID = BuildingsManager.iBuildInProvinceID;
-            final Civilization pCiv = CFG.core.getCiv(playerCivID);
-            if (pCiv.civGD != null && !pCiv.civGD.buildingResearchSeeded) {
-                age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.seedFromTechLevel(pCiv);
-            }
-            boolean autoOn = pCiv.civGD != null && pCiv.civGD.autoBuildingResearch;
-            int activeID = age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.activeResearchID(pCiv);
-            int activeLvl = age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.activeResearchLevel(pCiv);
-            long activePrice = activeID >= 0
-                    ? age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.researchPrice(activeID, activeLvl) : 0L;
-            long activeProg = age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.activeResearchProgress(pCiv);
-            int activeYears = activeID >= 0
-                    ? age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.yearsAway(activeID, activeLvl) : 0;
-
-            // ---- TURN + ANIMATED RESEARCH PROGRESS BAR (no points, no slots) ----
-            menuElements.add(new TextBuildTitle("Turn " + GameCalendar.TURNID + "  |  " + GameCalendar.getCurrDate()
-                    + "  |  Year " + GameCalendar.currYear + "  |  Research By Invention Year", -1, 0, tPosY, tempW + extraW, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4){});
-            tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
-            menuElements.add(new Button_Build_Text("AUTO-RESEARCH: " + (autoOn ? "ON" : "OFF"), tempW, tPosY, extraW * 2, true, buildProvID){
-                @Override
-                public void actionElem(int iID) {
-                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.dispatch(
-                            age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_TOGGLE_AUTO_RESEARCH, 0);
-                }
-            });
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-            tPosY += buttonH;
-
-            String barText = activeID >= 0
-                    ? "Researching: " + labelOf(activeID) + " Lv " + activeLvl + "  Price " + activePrice
-                            + " (" + activeYears + " yrs)  " + activeProg + "/" + activePrice
-                    : "No active research  |  Auto picks cheapest next";
-            age.of.civilizations2.jakowski.lukasz.Button.Build.Button_Build_ResearchProgress bar =
-                    new age.of.civilizations2.jakowski.lukasz.Button.Build.Button_Build_ResearchProgress(
-                            barText, 0, tPosY, tempW, buttonH, true, buildProvID){
-                        @Override
-                        public void actionElem(int iID) {
-                            age.of.civilizations2.jakowski.lukasz.BuildingMenuState.dispatch(
-                                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_RESEARCH_SLOT, 0);
-                        }
-                    };
-            bar.setProgress(activeProg, activePrice);
-            bar.setShownFraction(activePrice > 0 ? (float)activeProg / (float)activePrice : 0.0f);
-            menuElements.add(bar);
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
-            menuElements.add(new Button_Build_Text(activeID >= 0 ? "X" : "+", tempW, tPosY, extraW, true, buildProvID){
-                @Override
-                public void actionElem(int iID) {
-                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.dispatch(
-                            activeID >= 0 ? age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_CANCEL_SLOT
-                                          : age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_RESEARCH_SLOT, 0);
-                }
-            });
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
-            tRow = (tRow + 1) % 2;
-            tPosY += buttonH;
-
-            // ---- NATIVE DROPDOWNS (category / building / level / research) ----
-            menuElements.add(new TextBuildTitle("Buildings  |  Dropdowns", -1, 0, tPosY, tempW + extraW, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4){});
-            tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
-            int dropdownY = tPosY;
-            buildingDropdownY = dropdownY;
-            String[] catOptions = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.CATEGORY_NAMES;
-            int[] catArgs = {0, 1, 2, 3, 4};
-            age.of.civilizations2.jakowski.lukasz.BuildingDropdown.add(menuElements, "Category", catOptions,
-                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.category, 0, tPosY, tempW + extraW, buttonH,
-                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_DROPDOWN_CATEGORY,
-                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_SELECT_CATEGORY, catArgs);
-            tPosY += buttonH;
-
-            String[] bldOptions = new String[10];
-            int[] bldIds = new int[10];
-            int bldSel = 0;
-            for (int i = 0; i < 10; ++i) {
-                bldIds[i] = age.of.civilizations2.jakowski.lukasz.BuildingMenuState.sortedBuilding(
-                        age.of.civilizations2.jakowski.lukasz.BuildingMenuState.category, i);
-                bldOptions[i] = labelOf(bldIds[i]);
-                if (bldIds[i] == age.of.civilizations2.jakowski.lukasz.BuildingMenuState.building) bldSel = i;
-            }
-            age.of.civilizations2.jakowski.lukasz.BuildingDropdown.add(menuElements, "Building", bldOptions, bldSel,
-                    0, tPosY, tempW + extraW, buttonH,
-                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_DROPDOWN_BUILDING,
-                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_SELECT_BUILDING, bldIds);
-            tPosY += buttonH;
-
-            int selBid = age.of.civilizations2.jakowski.lukasz.BuildingMenuState.building;
-            age.of.civilizations2.jakowski.lukasz.BuildingCatalog.BuildingType selBt = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.get(selBid);
-            String[] lvlOptions = new String[selBt.maxLevel];
-            int[] lvlArgs = new int[selBt.maxLevel];
-            for (int i = 0; i < selBt.maxLevel; ++i) { lvlOptions[i] = "Level " + (i + 1); lvlArgs[i] = i + 1; }
-            age.of.civilizations2.jakowski.lukasz.BuildingDropdown.add(menuElements, "Target", lvlOptions,
-                    Math.min(age.of.civilizations2.jakowski.lukasz.BuildingMenuState.targetLevel - 1, selBt.maxLevel - 1),
-                    0, tPosY, tempW + extraW, buttonH,
-                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_DROPDOWN_LEVEL,
-                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_SELECT_LEVEL, lvlArgs);
-            tPosY += buttonH;
-
-            ArrayList<Integer> researchChoices = new ArrayList<Integer>();
-            String[] researchOptions = new String[8];
-            int nResearch = 0;
-            for (int id = 0; id < age.of.civilizations2.jakowski.lukasz.BuildingCatalog.TYPE_COUNT && nResearch < researchOptions.length; ++id) {
-                int next = age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.nextLevel(pCiv, id);
-                if (next < 0 || age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.isResearching(pCiv, id, next)) continue;
-                researchChoices.add(id * 8 + next);
-                researchOptions[nResearch++] = labelOf(id) + " Lv " + next
-                        + ", Price " + age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.researchPrice(id, next)
-                        + " (" + age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.yearsAway(id, next) + " yrs)";
-            }
-            String[] resShown = new String[nResearch];
-            System.arraycopy(researchOptions, 0, resShown, 0, nResearch);
-            int[] resArgs = new int[researchChoices.size()];
-            for (int i = 0; i < resArgs.length; ++i) resArgs[i] = researchChoices.get(i);
-            age.of.civilizations2.jakowski.lukasz.BuildingDropdown.add(menuElements, "Research", resShown, -1,
-                    0, tPosY, tempW + extraW, buttonH,
-                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_DROPDOWN_RESEARCH,
-                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_SELECT_RESEARCH, resArgs);
-            tPosY += buttonH;
-
-            // ---- SELECTED BUILDING ROW (native turns/cost/level/cooldown display) ----
-            Province prov = CFG.core.getProv(buildProvID);
-            int curLvl = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getLevel(prov, selBid);
-            int nextLvl = age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.nextLevel(pCiv, selBid);
-            int pendingTurns = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getConstructionTurns(prov, selBid);
-            boolean maxed = curLvl >= selBt.maxLevel;
-            int cost = maxed ? 0 : age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getBuildCost(prov, selBid, curLvl);
-            int mp = maxed ? 0 : age.of.civilizations2.jakowski.lukasz.BuildingBrush.movementCost(selBid);
-            String stateTag = maxed ? " [MAX]"
-                    : (pendingTurns > 0 ? " [BUILDING]"
-                    : (nextLvl > curLvl + 1 ? " [RESEARCH Lv " + (curLvl + 1) + " NEEDED]" : " [READY]"));
-            menuElements.add(new Button_Build_Level(labelOf(selBid) + stateTag, iconOf(selBid), "" + curLvl,
-                    cost, mp, 0, tPosY, tempW, !maxed, maxed, pendingTurns, 0.0f){
-                @Override
-                public void actionElem(int iID) {
-                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.dispatch(
-                            nextLvl == curLvl + 1 && pendingTurns == 0
-                                    ? age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_BUILD_NOW
-                                    : age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_RESEARCH_NOW, 0);
-                }
-            });
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
-            tRow = (tRow + 1) % 2;
-            tPosY += buttonH;
-
-            menuElements.add(new Button_Build_Text("RESEARCH", tempW, tPosY, extraW, true, buildProvID){
-                @Override
-                public void actionElem(int iID) {
-                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.dispatch(
-                            age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_RESEARCH_NOW, 0);
-                }
-            });
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
-            menuElements.add(new Button_Build_Text("BUILD", tempW, tPosY + buttonH, extraW, true, buildProvID){
-                @Override
-                public void actionElem(int iID) {
-                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.dispatch(
-                            age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_BUILD_NOW, 0);
-                }
-            });
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
-            tRow = (tRow + 1) % 2;
-            tPosY += buttonH * 2;
-
-            // ---- ONE REAL PROVINCE-SELECTION BRUSH BUTTON ----
-            menuElements.add(new Button_Build_Text("BRUSH  |  Select Provinces", tempW, tPosY, extraW * 2, true, buildProvID){
-                @Override
-                public void actionElem(int iID) {
-                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.dispatch(
-                            age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_BRUSH, 0);
-                }
-            });
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-            tPosY += buttonH;
-
-            // ---- PERSISTENT BUILD QUEUE (retry across turns) ----
-            menuElements.add(new Button_Build_Text("BUILD QUEUE (" + (pCiv.civGD.buildingBuildOrders == null ? 0 : pCiv.civGD.buildingBuildOrders.size()) + ")  " + (BuildingMenuState.showQueue ? "[-]" : "[+]"),
-                    tempW, tPosY, extraW * 2, true, buildProvID){
-                @Override
-                public void actionElem(int iID) {
-                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.dispatch(
-                            age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_TOGGLE_QUEUE, 0);
-                }
-            });
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-            tPosY += buttonH;
-            if (BuildingMenuState.showQueue && pCiv.civGD.buildingBuildOrders != null) {
-                int shown = 0;
-                for (int qi = 0; qi < pCiv.civGD.buildingBuildOrders.size() && shown < 5; ++qi) {
-                    final int orderIdx = qi;
-                    age.of.civilizations2.jakowski.lukasz.BuildingBuildOrder ord = pCiv.civGD.buildingBuildOrders.get(qi);
-                    String qText = "P" + ord.provinceID + " -> " + labelOf(ord.buildingID) + " Lv" + ord.targetLevel
-                            + " [" + ord.status + (ord.blockReason.isEmpty() ? "" : ":" + ord.blockReason) + "]";
-                    menuElements.add(new Button_Build_Text(qText, tempW, tPosY, extraW, true, buildProvID){
-                        @Override
-                        public void actionElem(int iID) {
-                            age.of.civilizations2.jakowski.lukasz.BuildingMenuState.dispatch(
-                                    age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACT_CANCEL_ORDER, orderIdx);
-                        }
-                    });
-                    ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-                    tPosY += buttonH;
-                    shown++;
-                }
-            }
-
-            buildingResearchChoices = researchChoices;
-        }
-
         int tempBuildings = menuElements.size();
         tRow = 0;
         menuElements.add(new TextBuildTitle(CFG.lang.get("Decrees"), -1, 0, tPosY, tempW + extraW, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4){});
@@ -1801,6 +1819,13 @@ extends Menu {
             }
             catch (Exception ex) {
                 CFG.exceptionStack(ex);
+            }
+        }
+        // R14.21: snap every buildings/research control to the exact panel width
+        // so no narrow right-column buttons or left-side blank voids can appear.
+        if (ownProvince) {
+            for (int bi = 0; bi < BUILDINGS_SECTION_END; ++bi) {
+                menuElements.get(bi).setWidthE(tempW + extraW);
             }
         }
         // Popup dropdown rows appended last: drawn topmost and win hit-testing.

@@ -476,3 +476,12 @@ Rule R14.20: research points and 4 slots removed; year-gap pricing + animated na
 
 Fixed `BuildingMenuState.auditJson()` quoting (`"27/27"` instead of unquoted `27/27`) so autoplay JSON lines parse cleanly.
 
+### Session 40 (R14.21): universal rules + blind layout-balance fix
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| Blind layout balance | controls full-width, centered, top-anchored, no void/overlap | BEFORE: `leftAreaShare=0.861`, `comYRatio=1.153`, overlaps=5, out-of-bounds=5 (FAIL). AFTER: `minWidthCoverage=1.0`, `comX=0.5`, `left/right=0.5`, `void=0.0`, `overlaps=0`, `outOfBounds=0` | `ui_layout_audit.py --port <p>` | 0 | MATCH |
+| UI scenarios / real clicks | >=50 / >=100 | 57/57 MATCH, 107 real Touch clicks, 10 turns, 0 exceptions | `verify_buildings_ui.py --no-build` | 0 | MATCH |
+
+Rule R14.21: adopted user's universal contract verbatim in `AI_RULES.md` (preserved R13.x under ?11); built `scripts/ui_layout_audit.py` and added layout-balance gate scenario 57.
+
