@@ -56,6 +56,11 @@ public class TechManager {
             int tID;
             CFG.core.getCiv(i).setResearchProgressT(CFG.core.getCiv(i).getResearchProgressT() - (float)TechManager.getResearchNextLevel(i));
             CFG.core.getCiv(i).setTechLevel_INT(CFG.core.getCiv(i).getTechLevelINT() + 1);
+            // R13.96: one building research point per tech level, plus a bonus when the RESEARCH skill advances.
+            if (CFG.core.getCiv(i).civGD.techPoints != null) {
+                CFG.core.getCiv(i).civGD.techPoints.buildingResearchPoints += 1
+                        + (CFG.core.getCiv(i).civGD.techPoints.POINTS_RESEARCH > 0 && CFG.core.getCiv(i).getTechLevelINT() % 5 == 0 ? 1 : 0);
+            }
             CFG.core.getCiv(i).setGoldenAge_Science(CFG.core.getCiv(i).getGoldenAge_Science() + GameValues.gvGoldenAgeScience.RESEARCHED_TECHNOLOGY_GOLDEN_AGE_SCIENCE_SCORE);
             CFG.core.getCiv((int)i).getCivDiploGD().messageBox.addMessage(new Message_TechResearched(i));
             if (CFG.core.getCiv(i).getIsPlayer() && (tID = CFG.core.getPlayerIDbyCivID(i)) >= 0 && tID < CFG.core.getPlayersSize()) {
@@ -105,7 +110,7 @@ public class TechManager {
                 }
             }
         }
-        ExperimentalResearchSystem.updateAll();
+        BuildingResearchSystem.updateAll();
         TechManager.updateResearch();
     }
 

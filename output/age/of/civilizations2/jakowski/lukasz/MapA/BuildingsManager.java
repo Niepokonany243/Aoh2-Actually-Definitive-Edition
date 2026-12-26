@@ -704,6 +704,72 @@ public class BuildingsManager {
      *  with bounded sqrt escalation by civ building count. Never tied to the
      *  global scenario starting population (which made farm/workshop eat decades
      *  of national income in large-population scenarios). */
+    /** Legacy building ID adapters (0..9 match ConstructionType ordinals). */
+    public static final int getBuildingLegacyMaxLevel(int id) {
+        switch (id) {
+            case 0: return getPort_MaxLevel();
+            case 1: return getTower_MaxLevel();
+            case 2: return getFort_MaxLevel();
+            case 3: return getFarm_MaxLevel();
+            case 4: return getLibrary_MaxLevel();
+            case 5: return getArmoury_MaxLevel();
+            case 6: return getWorkshop_MaxLevel();
+            case 7: return getSupply_MaxLevel();
+            case 8: return getMarket_MaxLevel();
+            case 9: return getAirDefense_MaxLevel();
+            default: return 0;
+        }
+    }
+
+    public static final int getLegacyLevel(Province prov, int id) {
+        switch (id) {
+            case 0: return prov.getLvlOfPort();
+            case 1: return prov.getLvlOfWatchTower();
+            case 2: return prov.getLvlOfFort();
+            case 3: return prov.getLvlOfFarm();
+            case 4: return prov.getLvlOfLibrary();
+            case 5: return prov.getLvlOfArmoury();
+            case 6: return prov.getLvlOfWorkshop();
+            case 7: return prov.getLvlOfSupply();
+            case 8: return prov.getLvlOfMarket();
+            case 9: return prov.provGD.iAirDefense;
+            default: return 0;
+        }
+    }
+
+    public static final void setLegacyLevel(Province prov, int id, int level) {
+        switch (id) {
+            case 0: prov.setLvlOfPort(level); break;
+            case 1: prov.setLvlOfWatchTower(level); break;
+            case 2: prov.setLvlOfFort(level); break;
+            case 3: prov.setLvlOfFarm(level); break;
+            case 4: prov.setLvlOfLibrary(level); break;
+            case 5: prov.setLvlOfArmoury(level); break;
+            case 6: prov.setLvlOfWorkshop(level); break;
+            case 7: prov.setLvlOfSupply(level); break;
+            case 8: prov.setLvlOfMarket(level); break;
+            case 9: prov.provGD.iAirDefense = level; break;
+            default: break;
+        }
+    }
+
+    public static final int getLegacyBuildCost(Province prov, int id, int level) {
+        int p = prov.getProvID();
+        switch (id) {
+            case 0: return getPort_BuildCost(level, p);
+            case 1: return getTower_BuildCost(level, p);
+            case 2: return getFort_BuildCost(level, p);
+            case 3: return getFarm_BuildCost(level, p);
+            case 4: return getLibrary_BuildCost(level, p);
+            case 5: return getArmoury_BuildCost(level, p);
+            case 6: return getWorkshop_BuildCost(level, p);
+            case 7: return getSupply_BuildCost(level, p);
+            case 8: return getMarket_BuildCost(level, p);
+            case 9: return getAirDefense_BuildCost(level, p);
+            default: return Integer.MAX_VALUE;
+        }
+    }
+
     public static final int getBalancedBuildCost(float baseCost, float extraPerBuilding, float devModifier,
             int buildingType, int nLevel, int nProvinceID) {
         try {

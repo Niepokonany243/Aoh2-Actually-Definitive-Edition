@@ -18,6 +18,8 @@ implements Serializable {
     public int POINTS_MOVEMENT = 0;
     public int POINTS_ASSIMILATE = 0;
     public int POINTS_RECRUITABLE = 0;
+    /** R13.96 additive building-research points earned alongside tech levels. */
+    public int buildingResearchPoints = 0;
 
     public final int getPointsLeft(int nCivID) {
         return CFG.core.getCiv(nCivID).getTechLevelINT() - this.POINTS_POP_GROWTH - this.POINTS_ECONOMY_GROWTH - this.POINTS_INCOME_TAXATION - this.POINTS_INCOME_PRODUCTION - this.POINTS_ADMINISTRATION - this.POINTS_MILITARY_UPKEEP - this.POINTS_RESEARCH - this.POINTS_COLONIZATION - this.POINTS_MOVEMENT - this.POINTS_ASSIMILATE - this.POINTS_RECRUITABLE;

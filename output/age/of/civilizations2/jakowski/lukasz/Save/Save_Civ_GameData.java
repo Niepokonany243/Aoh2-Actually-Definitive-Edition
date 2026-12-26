@@ -36,24 +36,13 @@ public class Save_Civ_GameData
 implements Serializable {
     private static final long serialVersionUID = 0L;
 
-    /** Old saves lack the R13.91 unit-type sidecar; initialise safe defaults on deserialization. */
     private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, ClassNotFoundException {
         in.defaultReadObject();
-        if (this.unlockedUnitTypes == null) {
-            this.unlockedUnitTypes = new int[0];
-            this.autoRecruitEnabled = true;
-            this.autoRecruitPolicy = 0;
-            this.experimentalResearchEnabled = true;
-            this.experimentalResearchProgress = 0L;
-            this.experimentalResearchTarget = -1;
-        }
-        if (this.unlockedBuildingTypes == null) {
-            this.unlockedBuildingTypes = new int[0];
-            this.buildingResearchProgress = 0L;
-            this.buildingResearchTarget = -1;
-            this.researchAllEnabled = true;
-            this.researchSharePerc = 30.0f;
-            this.selectedRecruitUnitType = -1;
+        if (this.unlockedBuildingTypes == null) this.unlockedBuildingTypes = new int[0];
+        if (this.activeBuildingResearch == null) this.activeBuildingResearch = new int[4];
+        if (this.activeBuildingResearchProgress == null) this.activeBuildingResearchProgress = new long[4];
+        for (int i = 0; i < this.activeBuildingResearch.length; ++i) {
+            if (this.activeBuildingResearch[i] < 0) this.activeBuildingResearch[i] = -1;
         }
     }
     public int iReligionID = 0;
@@ -183,20 +172,11 @@ implements Serializable {
     public boolean autoBuild_Workshop = true;
     public boolean autoBuild_Port = true;
     public boolean autoBuild_Library = true;
-    /** R13.91 additive experimental research + configurable auto-recruit sidecar (old saves default safely). */
-    public boolean autoRecruitEnabled = true;
-    public int autoRecruitPolicy = 0;
-    public boolean experimentalResearchEnabled = true;
-    public long experimentalResearchProgress = 0L;
-    public int experimentalResearchTarget = -1;
-    public int[] unlockedUnitTypes = new int[0];
-    /** R13.94 unified tech research + manual recruit selection (additive, legacy-safe). */
+    /** R13.96 building research + brush sidecar (additive, legacy-safe). */
     public int[] unlockedBuildingTypes = new int[0];
-    public long buildingResearchProgress = 0L;
-    public int buildingResearchTarget = -1;
-    public boolean researchAllEnabled = true;
-    public float researchSharePerc = 30.0f;
-    public int selectedRecruitUnitType = -1;
+    public int[] activeBuildingResearch = new int[4];
+    public long[] activeBuildingResearchProgress = new long[4];
+    public int massBuildTypeId = -1;
     public int aiNoDisbandUntilTurnID = 0;
     public float sandboxMilitarySpendTarget = 0.0f;
     public boolean sandboxMilitarySpendInfinite = false;

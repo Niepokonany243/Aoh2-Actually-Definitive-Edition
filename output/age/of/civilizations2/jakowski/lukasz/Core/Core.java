@@ -3018,11 +3018,6 @@ public class Core {
         GameCalendar.currMonth = this.getGameScenars().getScenarioMonth(this.getScenarioID());
         GameCalendar.currYear = this.getGameScenars().getScenarioYearID(this.getScenarioID());
         GameCalendar.CURRENT_AGEID = CFG.gameAges.getAgeOfYear(GameCalendar.currYear);
-        // R13.95: seed era-appropriate unit/building rosters from scenario year + average tech (new scenario only).
-        try {
-            age.of.civilizations2.jakowski.lukasz.TechManager.updateAverageTechLevel();
-            age.of.civilizations2.jakowski.lukasz.TechEraPolicy.seedScenarioTech();
-        } catch (Throwable ignore) {}
         VictoryManager.VICTORY_CONTROL_PROVINCES_PERC = 100;
         VictoryManager.VICTORY_LIMIT_OF_TURNS = 0;
         VictoryManager.VICTORY_TECHNOLOGY = VictoryManager.getDefault_VictoryTechnology();

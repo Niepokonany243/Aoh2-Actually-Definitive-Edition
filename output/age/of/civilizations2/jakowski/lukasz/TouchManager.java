@@ -131,6 +131,11 @@ public class TouchManager {
 
     public final void actionMove(int nPosX, int nPosY) {
         if (bSMD) {
+            // R13.96: middle-drag mass-build brush paints hovered provinces.
+            if (age.of.civilizations2.jakowski.lukasz.BuildingBrush.enabled) {
+                age.of.civilizations2.jakowski.lukasz.BuildingBrush.paintHovered(nPosX, nPosY);
+                return;
+            }
             if (CFG.menus.getInGame_SelectProvinces() && age.of.civilizations2.jakowski.lukasz.Menus.Z_Rest.Menu_InGame_SelectProvinces.isWarSelectionType(age.of.civilizations2.jakowski.lukasz.Menus.Z_Rest.Menu_InGame_SelectProvinces.typeOfAction)) {
                 // Middle-drag paints the hovered area (live feedback); the box is
                 // still applied on release, so the final selection is the union.
@@ -254,6 +259,11 @@ public class TouchManager {
         }
         if (bSMD && (button == 2 || !CFG.getIsDesktop())) {
             bSMD = false;
+            if (age.of.civilizations2.jakowski.lukasz.BuildingBrush.enabled) {
+                age.of.civilizations2.jakowski.lukasz.BuildingBrush.paintHovered(nPosX, nPosY);
+                age.of.civilizations2.jakowski.lukasz.BuildingBrush.endStroke();
+                return;
+            }
             if (button == 2 && Math.abs(nPosX - this.iSBXX) <= CFG.PADD && Math.abs(nPosY - this.iSBXY) <= CFG.PADD) {
                 if (CFG.menus.getInGame_SendMessage() != null && CFG.menus.getInGame_SendMessage().getVisibleM() && CFG.menus.getInGame_SendMessage() instanceof Menu_InGame_RelocatePopulation) {
                 } else if (CFG.menus.getInGame_PeaceTreaty() && Menu_PeaceTreaty_Response.DRAW_TREATY_PROVINCES) {

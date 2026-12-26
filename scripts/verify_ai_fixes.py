@@ -59,8 +59,7 @@ EXPECTED_CHECKS = [
     ("ai_army_control_war_or_prep_only", 1),
     ("research_economy_driven_stances", 1),
     ("building_cost_and_levels", 1),
-    ("experimental_units_and_auto_recruit", 1),
-    ("research_tree_ui_and_buildings", 1),
+    ("building_catalog_research_and_brush", 1),
 ]
 EXPECTED_TOTAL = sum(n for _, n in EXPECTED_CHECKS)
 

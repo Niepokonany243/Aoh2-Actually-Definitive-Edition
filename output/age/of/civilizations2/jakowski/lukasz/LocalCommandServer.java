@@ -178,7 +178,7 @@ public final class LocalCommandServer {
             if (!("console".equals(cmd) || "batch".equals(cmd) || "menu".equals(cmd)
                     || "next_turn".equals(cmd) || "select_civ".equals(cmd)
                     || "center_prov".equals(cmd) || "ui_theme".equals(cmd)
-                    || "better_ui".equals(cmd) || "ui_mix".equals(cmd))) {
+                    || "better_ui".equals(cmd) || "ui_mix".equals(cmd) || "buildings".equals(cmd))) {
                 return "{\"ok\":false,\"error\":\"ERR_SERVER_UNKNOWN_CMD\",\"cmd\":" + jsonStr(cmd) + "}";
             }
             String[] commands;
@@ -245,6 +245,8 @@ public final class LocalCommandServer {
                             CFG.settingsGD.UI_CUSTOM_MIX = "1".equals(a.trim()) || "true".equalsIgnoreCase(a.trim());
                             CFG.applyUITheme();
                             CFG.saveSettings();
+                        } else if ("buildings".equals(verb)) {
+                            CFG.menus.setMenuID(View.eINGAME_BUILDINGS);
                         }
                     }
                     result.append("{\"ok\":true,\"executed\":").append(cmds.length).append("}");
@@ -285,7 +287,9 @@ public final class LocalCommandServer {
                     + ",\"units\":" + pc.getNumberOfUnits()
                     + ",\"uiTheme\":" + CFG.settingsGD.UI_THEME
                     + ",\"uiMix\":" + CFG.settingsGD.UI_CUSTOM_MIX
-                    + ",\"betterUi\":" + CFG.settingsGD.BETTER_UI + "}";
+                    + ",\"betterUi\":" + CFG.settingsGD.BETTER_UI
+                    + ",\"buildingResearchPoints\":" + (pc.civGD != null && pc.civGD.techPoints != null ? pc.civGD.techPoints.buildingResearchPoints : 0)
+                    + ",\"buildingBrush\":" + age.of.civilizations2.jakowski.lukasz.BuildingBrush.enabled + "}";
         } catch (Throwable t) {
             return "{\"ok\":false,\"error\":" + jsonStr("ERR_SERVER_STATUS " + t) + "}";
         }

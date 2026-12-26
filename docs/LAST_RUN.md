@@ -394,3 +394,16 @@ Rule R13.94. **Honest PARTIAL remaining:** army counts remain scalar longs with 
 
 Rule R13.95: 4-agent audit drove ModernUI cards/badges/progress bars + guaranteed-fit text, categorized Research Tree/Studio/Recruit redesign, TechEraPolicy year/average-tech seeding and post-clamp era battle power (5.36x Tank vs Militia; legacy identity 1.0x).
 
+## Session 34 (PC): removed unit system/Research Tree; 50 categorized buildings + research + mass-build brush
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| Unit x5 + AI selftest (29 + 5 source) + alliance + UI (5) + local server | pass | ALL PASS + MATCH 29/29 + 8/8 + 5/5 + 7/7 | test_*.py + verify_*.py `--no-build` | 0 | MATCH |
+| `building_catalog_research_and_brush` | 50 categorized types, multi-project research, upgrades, brush | MATCH: `types=50 perCat=10x5 ui=23/23 multiProject=true unlocked=3 upgraded=true brushBuilt=true` | `verify_ai_fixes.py --no-build` | 0 | MATCH |
+| Save/load real save #0 | exact | MATCH | `verify_gui_flows.py --mode saveload --save-id 0 --no-build` | 0 | MATCH |
+| Autoplay real save #0 (30 turns) | 0 exceptions | `exc=0`, 0 ERR/WARN/EXCEPTION; `buildingTypesTotal=50`, `buildingUnlockedTotal=60`, `activeBuildingResearchSlots=198` | `verify_gui_flows.py --mode autoplay --save-id 0 --turns 30 --no-build` | 0 | MATCH |
+| Bench gate (PC, 5 turns) | MATCH | MATCH, wall p50 561 ms, ratio 0.74, sim p50 130 ms | `bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --no-build` | 0 | MATCH |
+
+Rule R13.96: R13.91/R13.94/R13.95 unit+catalog surface removed; R13.90 building cost/level reworks and ModernUI retained; 50-type categorized BuildingCatalog + BuildingResearchSystem + BuildingBrush added.
+
