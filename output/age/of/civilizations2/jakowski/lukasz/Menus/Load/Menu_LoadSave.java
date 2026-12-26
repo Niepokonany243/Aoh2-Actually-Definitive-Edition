@@ -383,9 +383,6 @@ extends Menu {
                 if (loadStepID == 41) {
                     RTS.reset();
                     CFG.core.sanitizeWarsAfterLoad();
-                    for (int bi = 1; bi < CFG.core.getCivsSize(); ++bi) {
-                        if (CFG.core.isAlive(bi)) age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.seedFromTechLevel(CFG.core.getCiv(bi));
-                    }
                     CFG.oAI.buildAI_Data();
                     age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.invalidateBuildingCountCacheAll();
                     age.of.civilizations2.jakowski.lukasz.BuildingCatalog.invalidateCache();

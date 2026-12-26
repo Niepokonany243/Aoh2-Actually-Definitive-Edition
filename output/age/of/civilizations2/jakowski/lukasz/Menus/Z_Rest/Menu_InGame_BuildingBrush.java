@@ -30,13 +30,10 @@ public class Menu_InGame_BuildingBrush extends Menu {
         elems.add(new TextBuildTitle("BRUSH  |  Turn " + GameCalendar.TURNID + "  |  Selected: " + selected,
                 -1, 0, y, w, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4){});
         y += ((MenuElemUI)elems.get(elems.size() - 1)).getHeightE();
-        int dropdownY = y;
-
         String[] cats = BuildingCatalog.CATEGORY_NAMES;
         int[] catArgs = {0, 1, 2, 3, 4};
-        BuildingDropdown.add(elems, "Category", cats, BuildingBrush.brushCategory, 0, y, w, h,
+        y += BuildingDropdown.add(elems, "Category", cats, BuildingBrush.brushCategory, 0, y, w, h,
                 BuildingMenuState.ACT_BRUSH_DROPDOWN_CATEGORY, BuildingMenuState.ACT_SELECT_BRUSH_CATEGORY, catArgs);
-        y += h;
 
         String[] blds = new String[10];
         int[] bldArgs = new int[10];
@@ -44,17 +41,15 @@ public class Menu_InGame_BuildingBrush extends Menu {
             bldArgs[i] = BuildingMenuState.sortedBuilding(BuildingBrush.brushCategory, i);
             blds[i] = BuildingCatalog.get(bldArgs[i]).name;
         }
-        BuildingDropdown.add(elems, "Building", blds, 0, 0, y, w, h,
+        y += BuildingDropdown.add(elems, "Building", blds, 0, 0, y, w, h,
                 BuildingMenuState.ACT_BRUSH_DROPDOWN_BUILDING, BuildingMenuState.ACT_SELECT_BRUSH_BUILDING, bldArgs);
-        y += h;
 
         BuildingCatalog.BuildingType bt = BuildingCatalog.get(BuildingBrush.brushBuilding);
         String[] lvls = new String[bt.maxLevel];
         int[] lvlArgs = new int[bt.maxLevel];
         for (int i = 0; i < bt.maxLevel; ++i) { lvls[i] = "Level " + (i + 1); lvlArgs[i] = i + 1; }
-        BuildingDropdown.add(elems, "Target", lvls, BuildingBrush.brushTargetLevel - 1, 0, y, w, h,
+        y += BuildingDropdown.add(elems, "Target", lvls, BuildingBrush.brushTargetLevel - 1, 0, y, w, h,
                 BuildingMenuState.ACT_BRUSH_DROPDOWN_LEVEL, BuildingMenuState.ACT_SELECT_BRUSH_LEVEL, lvlArgs);
-        y += h;
 
         elems.add(new Button_Build_Text("QUEUE & BUILD (" + selected + ")", 0, y, w, true, -1){
             @Override
@@ -74,19 +69,6 @@ public class Menu_InGame_BuildingBrush extends Menu {
         });
         ((MenuElemUI)elems.get(elems.size() - 1)).setHeightE(h);
         y += h;
-
-        // Dropdown options appended last so they draw on top and win hit-testing.
-        int dd = BuildingMenuState.openDropdown;
-        if (dd == BuildingMenuState.ACT_BRUSH_DROPDOWN_CATEGORY) {
-            BuildingDropdown.appendOptions(elems, cats, BuildingBrush.brushCategory, 0, dropdownY + h, w, h,
-                    BuildingMenuState.ACT_SELECT_BRUSH_CATEGORY, catArgs);
-        } else if (dd == BuildingMenuState.ACT_BRUSH_DROPDOWN_BUILDING) {
-            BuildingDropdown.appendOptions(elems, blds, 0, 0, dropdownY + h * 2, w, h,
-                    BuildingMenuState.ACT_SELECT_BRUSH_BUILDING, bldArgs);
-        } else if (dd == BuildingMenuState.ACT_BRUSH_DROPDOWN_LEVEL) {
-            BuildingDropdown.appendOptions(elems, lvls, BuildingBrush.brushTargetLevel - 1, 0, dropdownY + h * 3, w, h,
-                    BuildingMenuState.ACT_SELECT_BRUSH_LEVEL, lvlArgs);
-        }
 
         this.initMenu(null, CFG.PADD, CFG.BUTTON_H + CFG.PADD * 2, w, y, elems, false, false);
     }

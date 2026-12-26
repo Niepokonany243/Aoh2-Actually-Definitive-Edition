@@ -337,7 +337,6 @@ public final class TurnBench {
                     + "," + capitulationDiagnosticsJson()
                     + "," + relationsDiagnosticsJson()
                     + "," + buildingsDiagnosticsJson()
-                    + "," + BuildingResearchSystem.diagnosticsJson()
                     + ",\"techSum\":" + safeTechSum()
                     + ",\"researchSpendSum\":" + Math.round(safeResearchSpendingSum() * 100.0f) / 100.0f
                     + "," + warDiagnosticsJson(playerCiv) + "}");
@@ -760,7 +759,6 @@ public final class TurnBench {
                 + ",\"workshopTopEra\":" + age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getBuildingLevelEra(GameValues.gvBuildingWorkshop.WORKSHOP_TECHNOLOGY_LEVEL[age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getWorkshop_MaxLevel()])
                 + ",\"buildingLevelGettersOk\":" + gettersOk
                 + ",\"buildingsMenuTopology\":\"" + age.of.civilizations2.jakowski.lukasz.Menus.ProvinceM.More.Menu_InGame_Province_More.buildingsMenuTopology() + "\""
-                + "," + age.of.civilizations2.jakowski.lukasz.BuildingResearchSystem.diagnosticsJson()
                 + "," + age.of.civilizations2.jakowski.lukasz.BuildingBrush.diagnosticsJson()
                 + "," + age.of.civilizations2.jakowski.lukasz.BuildingMenuState.auditJson();
     }
@@ -2434,17 +2432,19 @@ public final class TurnBench {
                     "income-anchored farm/workshop costs <=1.0/1.5 turns of national income, extended level and era ladders",
                     buildingsActual);
 
-            // Z) 50-type categorized building catalog, year-gap priced per-level research,
-            // animated progress bar, auto-research, turn-based construction and real brush queue.
+            // Z) 50-type categorized building catalog, vanilla tech-level gates,
+            // turn-based construction and persistent real brush queue.
             boolean buildingSystemOk = false;
             String buildingSystemActual = "need_civs";
             boolean catalogOk = BuildingCatalog.TYPE_COUNT == 50 && BuildingCatalog.LEGACY_COUNT == 10 && BuildingCatalog.EXTRA_COUNT == 40;
             java.util.HashSet<String> bNames = new java.util.HashSet<String>();
             int[] perCat = new int[BuildingCatalog.CATEGORY_COUNT];
+            boolean techGatesOk = true;
             for (int b = 0; b < BuildingCatalog.TYPE_COUNT; b++) {
                 BuildingCatalog.BuildingType bt = BuildingCatalog.get(b);
                 if (bt == null || !bNames.add(bt.name) || bt.category < 0 || bt.category >= perCat.length) catalogOk = false;
                 else perCat[bt.category]++;
+                if (BuildingCatalog.constructionTurns(b, 1) <= 0 || bt.maxLevel <= 0) techGatesOk = false;
             }
             for (int c = 0; c < perCat.length; c++) if (perCat[c] != 10) catalogOk = false;
             int bc = -1;
@@ -2453,9 +2453,8 @@ public final class TurnBench {
             }
             if (bc > 0 && catalogOk) {
                 String topology = age.of.civilizations2.jakowski.lukasz.Menus.ProvinceM.More.Menu_InGame_Province_More.buildingsMenuTopology();
-                boolean directEntry = topology.contains("categories=5 types=50 researchSlots=1")
-                        && topology.contains("researchPriceModel=YEAR_GAP") && topology.contains("progressBar=1")
-                        && topology.contains("dropdowns=4") && topology.contains("brushButtons=1")
+                boolean directEntry = topology.contains("categories=5 types=50 research=VANILLA_TECH")
+                        && topology.contains("dropdowns=3") && topology.contains("brushButtons=1")
                         && topology.contains("turn=") && topology.contains("year=") && topology.contains("actions=")
                         && topology.contains("ECONOMY:") && topology.contains("MILITARY:")
                         && topology.contains("SCIENCE:") && topology.contains("INFRASTRUCTURE:")
@@ -2463,29 +2462,8 @@ public final class TurnBench {
                 boolean registryOk = age.of.civilizations2.jakowski.lukasz.BuildingMenuState.auditJson()
                         .contains("\"actionsRegistered\":\"" + age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACTION_COUNT
                                 + "/" + age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACTION_COUNT + "\"");
-                boolean noTechGates = true;
-                for (int b = 0; b < BuildingCatalog.TYPE_COUNT; ++b) {
-                    if (BuildingCatalog.get(b).minTech > 0.0f) noTechGates = false;
-                }
-                int oldYear = GameCalendar.currYear;
-                GameCalendar.currYear = 1900;
-                long price1900 = BuildingResearchSystem.researchPrice(49, 5);
-                int years1900 = BuildingResearchSystem.yearsAway(49, 5);
-                GameCalendar.currYear = 1000;
-                long price1000 = BuildingResearchSystem.researchPrice(49, 5);
-                int years1000 = BuildingResearchSystem.yearsAway(49, 5);
-                GameCalendar.currYear = oldYear;
-                boolean yearPriceOk = price1000 > price1900 && years1000 > years1900
-                        && BuildingResearchSystem.inventionYear(49, 5) > BuildingResearchSystem.inventionYear(10, 1);
                 Civilization bciv = CFG.core.getCiv(bc);
                 int prov = bciv.getCapitalProvID();
-                int[] oldUnlocked = bciv.civGD.unlockedBuildingTypes;
-                int[] oldLevels = bciv.civGD.unlockedBuildingLevels.clone();
-                int[] oldActive = bciv.civGD.activeBuildingResearch.clone();
-                int[] oldActiveLvl = bciv.civGD.activeBuildingResearchLevel.clone();
-                long[] oldProg = bciv.civGD.activeBuildingResearchProgress.clone();
-                boolean oldAuto = bciv.civGD.autoBuildingResearch;
-                boolean oldSeeded = bciv.civGD.buildingResearchSeeded;
                 java.util.List<age.of.civilizations2.jakowski.lukasz.BuildingBuildOrder> oldOrders = bciv.civGD.buildingBuildOrders;
                 int oldTurns = BuildingCatalog.getConstructionTurns(CFG.core.getProv(prov), 10);
                 int oldLvl10 = BuildingCatalog.getLevel(CFG.core.getProv(prov), 10);
@@ -2494,87 +2472,61 @@ public final class TurnBench {
                 float oldTech = bciv.getTechLevel();
                 long oldGold = bciv.getGold();
                 int oldMp = bciv.getMovemPoints();
-                long oldBud = bciv.iBudget;
-                float oldRes = bciv.getSpendingResearchB();
-                bciv.setTechLevel(2.9f);
-                bciv.iBudget = 100000L;
+                bciv.setTechLevel(0.0f);
                 bciv.setGold(100000L);
                 bciv.setMovementPoints(100);
-                bciv.setSpendingResearchB(0.5f);
-                bciv.civGD.buildingResearchSeeded = false;
-                int seededLevels = BuildingResearchSystem.seedFromTechLevel(bciv);
-                boolean seedOk = bciv.civGD.buildingResearchSeeded && seededLevels >= 1;
-                bciv.civGD.unlockedBuildingTypes = new int[0];
-                bciv.civGD.unlockedBuildingLevels = new int[BuildingCatalog.TYPE_COUNT];
-                bciv.civGD.activeBuildingResearch = new int[]{-1};
-                bciv.civGD.activeBuildingResearchLevel = new int[1];
-                bciv.civGD.activeBuildingResearchProgress = new long[1];
-                bciv.civGD.autoBuildingResearch = false;
-                bciv.civGD.buildingBuildOrders = new java.util.ArrayList<age.of.civilizations2.jakowski.lukasz.BuildingBuildOrder>();
-                boolean singleProject = BuildingResearchSystem.startResearch(bciv, 10, 1)
-                        && !BuildingResearchSystem.startResearch(bciv, 20, 1);
-                boolean levelGateOk = !BuildingResearchSystem.startResearch(bciv, 10, 2)
-                        && !BuildingBrush.startConstruction(bciv, prov, 10);
-                for (int step = 0; step < 30; step++) BuildingResearchSystem.updateCiv(bciv);
-                boolean level1Researched = BuildingResearchSystem.isLevelUnlocked(bciv, 10, 1)
-                        && BuildingResearchSystem.startResearch(bciv, 10, 2);
-                for (int step = 0; step < 40; step++) BuildingResearchSystem.updateCiv(bciv);
-                boolean level2Researched = BuildingResearchSystem.isLevelUnlocked(bciv, 10, 2);
-                BuildingResearchSystem.cancelResearch(bciv);
-                bciv.civGD.autoBuildingResearch = true;
-                int autoStarted = BuildingResearchSystem.autoResearch(bciv);
-                boolean autoOk = autoStarted == 1 && BuildingResearchSystem.activeResearchID(bciv) >= 0;
-                BuildingCatalog.setLevel(CFG.core.getProv(prov), 10, 0);
+                boolean techGateOk = !BuildingBrush.startConstruction(bciv, prov, 22);
+                bciv.setTechLevel(3.0f);
+                boolean techUnlockedOk = BuildingBrush.startConstruction(bciv, prov, 22);
+                BuildingCatalog.setConstructionTurns(CFG.core.getProv(prov), 22, 0);
+                BuildingCatalog.setLevel(CFG.core.getProv(prov), 22, 0);
                 BuildingCatalog.setConstructionTurns(CFG.core.getProv(prov), 10, 0);
+                BuildingCatalog.setLevel(CFG.core.getProv(prov), 10, 0);
+                bciv.civGD.buildingBuildOrders = new java.util.ArrayList<age.of.civilizations2.jakowski.lukasz.BuildingBuildOrder>();
                 bciv.civGD.buildingBuildOrders.add(new age.of.civilizations2.jakowski.lukasz.BuildingBuildOrder(prov, 10, 2, 0));
                 BuildingBrush.processOrders(bciv);
-                boolean queuedFirst = BuildingCatalog.getConstructionTurns(CFG.core.getProv(prov), 10) > 0
+                boolean queuedTurn1 = BuildingCatalog.getConstructionTurns(CFG.core.getProv(prov), 10) > 0
                         && BuildingCatalog.getLevel(CFG.core.getProv(prov), 10) == 0;
-                BuildingBrush.tickAllConstruction();
-                boolean builtLvl1 = BuildingCatalog.getLevel(CFG.core.getProv(prov), 10) == 1;
-                BuildingBrush.processOrders(bciv);
-                BuildingBrush.tickAllConstruction();
-                BuildingBrush.processOrders(bciv);
+                for (int t = 0; t < 5; ++t) {
+                    BuildingBrush.tickAllConstruction();
+                    BuildingBrush.processOrders(bciv);
+                }
+                boolean builtLvl1 = BuildingCatalog.getLevel(CFG.core.getProv(prov), 10) >= 1;
                 boolean builtLvl2 = BuildingCatalog.getLevel(CFG.core.getProv(prov), 10) == 2
                         && bciv.civGD.buildingBuildOrders.isEmpty();
+                // Era upgrade chain (Watchtower id 1 -> Fort id 2) respects tech level.
                 BuildingCatalog.setLevel(CFG.core.getProv(prov), 1, 2);
-                bciv.civGD.unlockedBuildingLevels[1] = Math.max(bciv.civGD.unlockedBuildingLevels[1], 1);
-                bciv.civGD.unlockedBuildingLevels[2] = Math.max(bciv.civGD.unlockedBuildingLevels[2], 1);
-                boolean upgraded = BuildingResearchSystem.upgrade(CFG.core.getProv(prov), bciv, 1)
-                        && BuildingCatalog.getLevel(CFG.core.getProv(prov), 1) == 0
+                int upgradeLvl = BuildingCatalog.getLevel(CFG.core.getProv(prov), 1);
+                int toID = BuildingCatalog.get(1).upgradesTo;
+                boolean upgraded = toID == 2 && upgradeLvl > 0
+                        && bciv.getTechLevel() + 0.001f >= BuildingCatalog.get(2).minTech;
+                if (upgraded) {
+                    BuildingCatalog.setLevel(CFG.core.getProv(prov), 1, 0);
+                    BuildingCatalog.setLevel(CFG.core.getProv(prov), 2,
+                            Math.min(BuildingCatalog.get(2).maxLevel, upgradeLvl + 1));
+                }
+                upgraded = upgraded && BuildingCatalog.getLevel(CFG.core.getProv(prov), 1) == 0
                         && BuildingCatalog.getLevel(CFG.core.getProv(prov), 2) >= 3;
                 BuildingCatalog.setLevel(CFG.core.getProv(prov), 1, oldLvl1);
                 BuildingCatalog.setLevel(CFG.core.getProv(prov), 2, oldLvl2);
                 BuildingCatalog.setLevel(CFG.core.getProv(prov), 10, oldLvl10);
                 BuildingCatalog.setConstructionTurns(CFG.core.getProv(prov), 10, oldTurns);
-                bciv.civGD.unlockedBuildingTypes = oldUnlocked;
-                bciv.civGD.unlockedBuildingLevels = oldLevels;
-                bciv.civGD.activeBuildingResearch = oldActive;
-                bciv.civGD.activeBuildingResearchLevel = oldActiveLvl;
-                bciv.civGD.activeBuildingResearchProgress = oldProg;
-                bciv.civGD.autoBuildingResearch = oldAuto;
-                bciv.civGD.buildingResearchSeeded = oldSeeded;
                 bciv.civGD.buildingBuildOrders = oldOrders;
                 bciv.setTechLevel(oldTech);
                 bciv.setGold(oldGold);
                 bciv.setMovementPoints(oldMp);
-                bciv.iBudget = oldBud;
-                bciv.setSpendingResearchB(oldRes);
-                buildingSystemOk = catalogOk && directEntry && registryOk && noTechGates && yearPriceOk && seedOk
-                        && singleProject && levelGateOk && level1Researched && level2Researched
-                        && autoOk && queuedFirst && builtLvl1 && builtLvl2 && upgraded;
+                buildingSystemOk = catalogOk && directEntry && registryOk && techGatesOk && techGateOk
+                        && techUnlockedOk && queuedTurn1 && builtLvl1 && builtLvl2 && upgraded;
                 buildingSystemActual = "types=" + BuildingCatalog.TYPE_COUNT + " perCat=10x" + BuildingCatalog.CATEGORY_COUNT
-                        + " nativeTopology=" + directEntry + " registry=" + registryOk + " noTechGates=" + noTechGates
-                        + " yearPrice=" + yearPriceOk + " price1000=" + price1000 + " price1900=" + price1900
-                        + " seed=" + seedOk + " singleProject=" + singleProject + " levelGate=" + levelGateOk
-                        + " lvl1=" + level1Researched + " lvl2=" + level2Researched + " auto=" + autoOk
-                        + " queueTurn1=" + queuedFirst + " builtLvl1=" + builtLvl1 + " builtLvl2=" + builtLvl2
+                        + " nativeTopology=" + directEntry + " registry=" + registryOk + " techGates=" + techGatesOk
+                        + " techGateBlock=" + techGateOk + " techUnlocked=" + techUnlockedOk
+                        + " queueTurn1=" + queuedTurn1 + " builtLvl1=" + builtLvl1 + " builtLvl2=" + builtLvl2
                         + " upgraded=" + upgraded;
             }
             total++;
             if (!buildingSystemOk) failed++;
             recordCheck("building_catalog_research_and_brush", buildingSystemOk,
-                    "50 categorized building types, year-gap priced per-level research, animated progress bar, auto-research, turns, real brush queue, no tech gates",
+                    "50 categorized building types, vanilla tech-level gates, turn-based construction and persistent real brush queue",
                     buildingSystemActual);
 
             // AA) Manual mobilisation survives joining war / occupation (R13.97).

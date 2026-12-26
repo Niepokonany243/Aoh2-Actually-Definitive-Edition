@@ -8877,9 +8877,9 @@ public class MenuManager {
                 // the map behind it stays movable. Menu scrolling still starts when the
                 // drag begins on an element (list row, slider, graph, ...).
                 Menu activeMenuI = this.getActiveMenu().get(this.activeMenuID);
-                // R14.20: an empty draw-only overlay (e.g. Menu_InGame_ViewDetails)
-                // has no interactive elements and must never swallow real clicks.
-                if (activeMenuI.getMenuElemsSize() <= 0) continue;
+                // R14.21: only the draw-only details overlay is non-interactive;
+                // keep vanilla hit-testing semantics for every other menu.
+                if (activeMenuI instanceof age.of.civilizations2.jakowski.lukasz.Menus.Z_Rest2.Menu_InGame_ViewDetails) continue;
                 boolean deferMenuScroll = CFG.isAndroid();
                 if ((activeMenuI.getScrollableY() || activeMenuI.getScrollableX()) && !deferMenuScroll) {
                     this.sliderMenuMode = true;
@@ -8888,9 +8888,7 @@ public class MenuManager {
                     this.iSliderMenuStartPosX = activeMenuI.getMenuPosX() - nPosX;
                     this.iMenuActionDownPosX = nPosX;
                 }
-                // R14.20: hit-test in reverse draw order so topmost popup options
-                // (appended last) win over underlying rows they overlay.
-                for (int j = this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElemsSize() - 1; j >= 0; --j) {
+                for (int j = 0; j < this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElemsSize(); ++j) {
                     if (!this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getVisibleE() || nPosX < this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getPosXE() + this.getActiveMenu().get(this.getActiveOrder(i)).getMenuPosX() - touchPad || nPosX > this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getPosXE() + this.getActiveMenu().get(this.getActiveOrder(i)).getMenuPosX() + this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getWidthE() + touchPad || nPosY < this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getPosY() + this.getActiveMenu().get(this.getActiveOrder(i)).getMenuPosY() - touchPad || nPosY > this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getPosY() + this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getHeightE() + this.getActiveMenu().get(this.getActiveOrder(i)).getMenuPosY() + touchPad) continue;
                     if (this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getTypeOfElement() == MenuElemUI.TypeOfMenuElemUI.TRANSPARENT) {
                         this.hoverActiveMenuID = this.activeMenuID;

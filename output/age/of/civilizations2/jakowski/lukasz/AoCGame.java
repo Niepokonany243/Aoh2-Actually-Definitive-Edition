@@ -77,6 +77,17 @@ public class AoCGame {
     private Touch touch = new Touch();
     /** R14.20: real input-injection handle for zero-touch UI verification. */
     private static AoCGame ACTIVE;
+
+    /** Injects a real projected-coordinate drag for slider/regression verification. */
+    public static String injectUIDrag(int x1, int y1, int x2, int y2) {
+        if (ACTIVE == null || ACTIVE.touch == null) return "NO_GAME";
+        Touch.setMousePosXY(x1, y1);
+        ACTIVE.touch.actionDown(x1, y1, 0, 0);
+        Touch.setMousePosXY(x2, y2);
+        ACTIVE.touch.actionMove(x2, y2, 0);
+        ACTIVE.touch.actionUp(x2, y2, 0, 0);
+        return "drag " + x1 + "," + y1 + " -> " + x2 + "," + y2;
+    }
     public static int TOP = 0;
     public static int BOTTOM = 0;
     public static int LEFT = 0;

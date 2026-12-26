@@ -5,13 +5,17 @@ import age.of.civilizations2.jakowski.lukasz.Button.Build.Button_Build_Text;
 import age.of.civilizations2.jakowski.lukasz.Button.MenuElemUI;
 import java.util.ArrayList;
 
-/** R14.10 native dropdown builder: trigger + appended topmost native option rows. */
+/**
+ * R14.22 in-flow native dropdown: trigger + option rows inserted directly
+ * beneath it, pushing all later controls down (zero overlap with sibling rows).
+ * Returns total vertical height consumed so the caller can advance its cursor.
+ */
 public final class BuildingDropdown {
     private BuildingDropdown() {}
 
-    public static void add(ArrayList<MenuElemUI> elems, String label, String[] options, int selected,
-                           int posX, int posY, int width, int height,
-                           int toggleAction, int selectAction, int[] optionArgs) {
+    public static int add(ArrayList<MenuElemUI> elems, String label, String[] options, int selected,
+                          int posX, int posY, int width, int height,
+                          int toggleAction, int selectAction, int[] optionArgs) {
         String text = label + ": " + (selected >= 0 && selected < options.length ? options[selected] : "-");
         elems.add(new Button_Build_Dropdown(text, posX, posY, width, height, true, -1) {
             @Override
@@ -20,11 +24,11 @@ public final class BuildingDropdown {
             }
         });
         elems.get(elems.size() - 1).setHeightE(height);
-        // Popup options are appended by the caller at the very END of menuElements
-        // so they draw topmost and win hit-testing over all underlying rows.
+        if (BuildingMenuState.openDropdown != toggleAction) return height;
+        appendOptions(elems, options, selected, posX, posY + height, width, height, selectAction, optionArgs);
+        return height * (1 + options.length);
     }
 
-    /** Appends topmost native option rows (call after all other menu elements). */
     public static void appendOptions(ArrayList<MenuElemUI> elems, String[] options, int selected,
                                      int posX, int posY, int width, int height,
                                      int selectAction, int[] optionArgs) {

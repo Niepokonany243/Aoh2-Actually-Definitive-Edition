@@ -105,7 +105,10 @@ public class TechManager {
                 }
             }
         }
-        BuildingResearchSystem.updateAll();
+        BuildingBrush.tickAllConstruction();
+        for (int bi = 1; bi < CFG.core.getCivsSize(); ++bi) {
+            if (CFG.core.isAlive(bi)) BuildingBrush.processOrders(CFG.core.getCiv(bi));
+        }
         TechManager.updateResearch();
     }
 

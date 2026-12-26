@@ -106,9 +106,18 @@ public final class BuildingCatalog {
             TYPES[id] = new BuildingType(id, NAMES[id], category, era, minTech, maxLevel,
                     baseCost, EFFECTS[id], effectVal, UPGRADES_TO[id]);
         }
-        // R14.10: all building tech-level gates removed; progression is driven by
-        // per-level building research only (no minTech requirement on any building).
-        for (int id = 0; id < TYPE_COUNT; ++id) TYPES[id].minTech = 0.0f;
+        // Vanilla tech-level gates restored: buildings unlock via civilization
+        // tech level and construction takes turns. Legacy 10 mirror BuildingsManager.
+        TYPES[0].minTech = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvBuildingPort.PORT_TECHNOLOGY_LEVEL[1];
+        TYPES[1].minTech = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvBuildingWatchTower.TOWER_TECHNOLOGY_LEVEL[1];
+        TYPES[2].minTech = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvBuildingFort.FORT_TECH_LEVEL[1];
+        TYPES[3].minTech = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvBuildingFarm.FARM_TECHNOLOGY_LEVEL[1];
+        TYPES[4].minTech = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvBuildingLibrary.LIBRARY_TECH_LEVEL[1];
+        TYPES[5].minTech = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvBuildingArmoury.ARMOURY_TECH_LEVEL[1];
+        TYPES[6].minTech = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvBuildingWorkshop.WORKSHOP_TECHNOLOGY_LEVEL[1];
+        TYPES[7].minTech = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvBuildingSupplyCamp.SUPPLY_TECH_LEVEL[1];
+        TYPES[8].minTech = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvBuildingMarket.MARKET_TECHNOLOGY_LEVEL[1];
+        TYPES[9].minTech = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvAirDefense.AIR_DEFENSE_TECH_LEVEL[1];
     }
 
     private static float[][] provinceEffects = new float[0][EFFECT_COUNT];
@@ -149,6 +158,26 @@ public final class BuildingCatalog {
             levels[id - LEGACY_COUNT] = Math.max(0, Math.min(TYPES[id].maxLevel, level));
         }
         invalidateCache();
+    }
+
+    /** Vanilla tech-gated construction turns for any of the 50 building types. */
+    public static int constructionTurns(int id, int nextLevel) {
+        if (id < 0 || id >= TYPE_COUNT) return 1;
+        if (id < LEGACY_COUNT) {
+            switch (id) {
+                case 0: return age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getPort_Construction(nextLevel);
+                case 1: return age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getTower_Construction(nextLevel);
+                case 2: return age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getFort_Construction(nextLevel);
+                case 3: return age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getFarm_Construction(nextLevel);
+                case 4: return age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getLibrary_Construction(nextLevel);
+                case 5: return age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getArmoury_Construction(nextLevel);
+                case 6: return age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getWorkshop_Construction(nextLevel);
+                case 7: return age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getSupply_Construction(nextLevel);
+                case 8: return age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getMarket_Construction(nextLevel);
+                default: return age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getAirDefense_Construction(nextLevel);
+            }
+        }
+        return Math.max(1, 1 + nextLevel / 2 + TYPES[id].era);
     }
 
     /** R14.10: pending construction turns per building type (0 = none in progress). */

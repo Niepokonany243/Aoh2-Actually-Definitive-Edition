@@ -485,3 +485,13 @@ Fixed `BuildingMenuState.auditJson()` quoting (`"27/27"` instead of unquoted `27
 
 Rule R14.21: adopted user's universal contract verbatim in `AI_RULES.md` (preserved R13.x under ?11); built `scripts/ui_layout_audit.py` and added layout-balance gate scenario 57.
 
+### Session 41 (R14.23): vanilla building system restored, dropdown overlap & budget slider fixed
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| Vanilla tech/turns selftest | 31/31 | 31/31, `techGateBlock=true`, `queueTurn1=true`, `builtLvl2=true` | `verify_ai_fixes.py --no-build` | 0 | MATCH |
+| 52 UI scenarios / real clicks / slider drags | all pass | 52/52 MATCH, 110 real Touch clicks, 3 budget slider drags, 23 turns, 0 exceptions, 0 dropdown overlaps, layout balance MATCH | `verify_buildings_ui.py --no-build` | 0 | MATCH |
+
+Rule R14.23: custom building research deleted; vanilla tech-level + turn construction restored for all 50 types; in-flow dropdowns; vanilla hit-testing preserved.
+

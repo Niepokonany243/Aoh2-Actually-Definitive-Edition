@@ -4,23 +4,19 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * R14.10: ONE real province-selection brush + persistent retrying build queue.
+ * R14.23: ONE real province-selection brush + persistent retrying build queue.
  *
- * Flow: the single BRUSH button enters province-selection mode (native
- * {@code CFG.brushMode} / {@code CFG.core.getProvSelected()} and TouchManager
- * drag/box painting). The player picks a building type and target level from
- * native dropdowns, then QUEUE creates one {@link BuildingBuildOrder} per
- * selected province. Orders live on Save_Civ_GameData, survive save/load and
- * are retried every turn until the target level is built, even when the first
- * turn lacks research, gold or movement points.
- *
- * Construction takes real turns (stored in Province_Save_GD.buildingConstructionTurns)
- * and is displayed natively by Button_Build_Level ("TurnsX").
+ * Vanilla building rules are restored: construction requires the civilization's
+ * tech level (BuildingsManager / BuildingCatalog.minTech), costs gold and
+ * movement points, and takes real turns (Province_Save_GD.buildingConstructionTurns)
+ * displayed natively by Button_Build_Level ("TurnsX"). Orders live on
+ * Save_Civ_GameData.buildingBuildOrders and are retried every turn until the
+ * target level is constructed or explicitly canceled.
  */
 public final class BuildingBrush {
     public static boolean selectionMode = false;
     public static int brushCategory = 0;
-    public static int brushBuilding = 10;
+    public static int brushBuilding = 3;
     public static int brushTargetLevel = 1;
 
     private BuildingBrush() {}
@@ -78,8 +74,9 @@ public final class BuildingBrush {
         return buildingID < BuildingCatalog.LEGACY_COUNT ? 4 : 2;
     }
 
-    public static int constructionTurns(int nextLevel) {
-        return Math.max(1, 1 + nextLevel / 3);
+    public static float techRequirement(int buildingID, int nextLevel) {
+        BuildingCatalog.BuildingType bt = BuildingCatalog.get(buildingID);
+        return bt == null ? 0.0f : bt.minTech + (Math.max(1, nextLevel) - 1) * 0.25f;
     }
 
     /** Starts a single turn-based construction step; charges gold & MP only on success. */
@@ -92,13 +89,15 @@ public final class BuildingBrush {
         if (BuildingCatalog.getConstructionTurns(prov, buildingID) > 0) return false;
         int level = BuildingCatalog.getLevel(prov, buildingID);
         int nextLevel = level + 1;
-        if (nextLevel > bt.maxLevel || !BuildingResearchSystem.isLevelUnlocked(civ, buildingID, nextLevel)) return false;
+        if (nextLevel > bt.maxLevel) return false;
+        // Vanilla tech-level gate.
+        if (civ.getTechLevel() + 0.001f < techRequirement(buildingID, nextLevel)) return false;
         int cost = BuildingCatalog.getBuildCost(prov, buildingID, level);
         int mpCost = movementCost(buildingID);
         if (civ.getGold() < cost || civ.getMovemPoints() < mpCost) return false;
         civ.setGold(civ.getGold() - cost);
         civ.setMovementPoints(civ.getMovemPoints() - mpCost);
-        BuildingCatalog.setConstructionTurns(prov, buildingID, constructionTurns(nextLevel));
+        BuildingCatalog.setConstructionTurns(prov, buildingID, BuildingCatalog.constructionTurns(buildingID, nextLevel));
         ProvinceMesh.markDirty(provinceID);
         return true;
     }
@@ -120,7 +119,8 @@ public final class BuildingBrush {
             if (current >= target) continue;
             boolean dup = false;
             for (BuildingBuildOrder o : civ.civGD.buildingBuildOrders) {
-                if (o.provinceID == provID && o.buildingID == buildingID && o.targetLevel <= target && !o.status.equals(BuildingBuildOrder.STATUS_DONE)) {
+                if (o.provinceID == provID && o.buildingID == buildingID && o.targetLevel <= target
+                        && !o.status.equals(BuildingBuildOrder.STATUS_DONE)) {
                     dup = true;
                     break;
                 }
@@ -138,6 +138,8 @@ public final class BuildingBrush {
         civ.civGD.buildingBuildOrders.clear();
         return before;
     }
+
+    public static final String STATUS_TECH_LEVEL = "TECH_LEVEL";
 
     /** Called once per turn: finishes pending construction and retries queued orders. */
     public static void processOrders(Civilization civ) {
@@ -164,12 +166,10 @@ public final class BuildingBrush {
             }
             order.attempts++;
             int nextLevel = level + 1;
-            if (!BuildingResearchSystem.isLevelUnlocked(civ, order.buildingID, nextLevel)) {
-                if (civ.civGD.autoBuildingResearch) {
-                    BuildingResearchSystem.startResearch(civ, order.buildingID, nextLevel);
-                }
-                order.status = BuildingBuildOrder.STATUS_NEEDS_RESEARCH;
-                order.blockReason = "LV_" + nextLevel + "_NOT_RESEARCHED";
+            float reqTech = techRequirement(order.buildingID, nextLevel);
+            if (civ.getTechLevel() + 0.001f < reqTech) {
+                order.status = STATUS_TECH_LEVEL;
+                order.blockReason = "TECH_" + (int)(reqTech * 100.0f);
                 continue;
             }
             if (BuildingCatalog.getConstructionTurns(prov, order.buildingID) > 0) {
@@ -204,19 +204,15 @@ public final class BuildingBrush {
 
     public static String diagnosticsJson() {
         int orders = 0;
-        int needsResearch = 0;
+        int techBlocked = 0;
         int waiting = 0;
         int constructing = 0;
-        int pendingTurns = 0;
         try {
-            for (int p = 0; p < CFG.core.getProvinSize(); ++p) {
-                pendingTurns += BuildingCatalog.getConstructionTurns(CFG.core.getProv(p), p % BuildingCatalog.TYPE_COUNT);
-            }
             Civilization pc = CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
             if (pc.civGD != null && pc.civGD.buildingBuildOrders != null) {
                 orders = pc.civGD.buildingBuildOrders.size();
                 for (BuildingBuildOrder o : pc.civGD.buildingBuildOrders) {
-                    if (BuildingBuildOrder.STATUS_NEEDS_RESEARCH.equals(o.status)) needsResearch++;
+                    if (STATUS_TECH_LEVEL.equals(o.status)) techBlocked++;
                     else if (BuildingBuildOrder.STATUS_WAITING_RESOURCES.equals(o.status)) waiting++;
                     else if (BuildingBuildOrder.STATUS_CONSTRUCTING.equals(o.status)) constructing++;
                 }
@@ -225,9 +221,8 @@ public final class BuildingBrush {
         return "\"buildingBrushSelectionMode\":" + selectionMode
                 + ",\"buildingBrushSelectedProvinces\":" + selectedProvinceCount()
                 + ",\"buildingBuildOrdersPlayer\":" + orders
-                + ",\"buildingOrdersNeedsResearch\":" + needsResearch
+                + ",\"buildingOrdersTechBlocked\":" + techBlocked
                 + ",\"buildingOrdersWaitingResources\":" + waiting
-                + ",\"buildingOrdersConstructing\":" + constructing
-                + ",\"buildingPendingConstructionTurnsSample\":" + pendingTurns;
+                + ",\"buildingOrdersConstructing\":" + constructing;
     }
 }

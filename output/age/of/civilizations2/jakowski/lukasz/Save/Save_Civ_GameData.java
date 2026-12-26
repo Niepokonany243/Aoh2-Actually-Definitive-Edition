@@ -39,35 +39,7 @@ implements Serializable {
     private void readObject(java.io.ObjectInputStream in) throws java.io.IOException, ClassNotFoundException {
         in.defaultReadObject();
         if (this.unlockedBuildingTypes == null) this.unlockedBuildingTypes = new int[0];
-        if (this.unlockedBuildingLevels == null) this.unlockedBuildingLevels = new int[age.of.civilizations2.jakowski.lukasz.BuildingCatalog.TYPE_COUNT];
-        if (this.unlockedBuildingLevels.length < age.of.civilizations2.jakowski.lukasz.BuildingCatalog.TYPE_COUNT) {
-            int[] next = new int[age.of.civilizations2.jakowski.lukasz.BuildingCatalog.TYPE_COUNT];
-            System.arraycopy(this.unlockedBuildingLevels, 0, next, 0, this.unlockedBuildingLevels.length);
-            this.unlockedBuildingLevels = next;
-        }
-        if (this.activeBuildingResearch == null) this.activeBuildingResearch = new int[4];
-        if (this.activeBuildingResearchLevel == null) this.activeBuildingResearchLevel = new int[this.activeBuildingResearch.length];
-        if (this.activeBuildingResearchProgress == null) this.activeBuildingResearchProgress = new long[4];
         if (this.buildingBuildOrders == null) this.buildingBuildOrders = new ArrayList<age.of.civilizations2.jakowski.lukasz.BuildingBuildOrder>();
-        // R14.10: legacy saves predate this field; default auto-research ON.
-        this.autoBuildingResearch = true;
-        // R14.20: single active research project; legacy multi-slot arrays trimmed.
-        if (this.activeBuildingResearch.length != 1) {
-            int id = this.activeBuildingResearch.length > 0 && this.activeBuildingResearchLevel.length > 0
-                    && this.activeBuildingResearchLevel[0] > 0 ? this.activeBuildingResearch[0] : -1;
-            int lvl = id >= 0 ? this.activeBuildingResearchLevel[0] : 0;
-            long prog = id >= 0 && this.activeBuildingResearchProgress.length > 0 ? this.activeBuildingResearchProgress[0] : 0L;
-            this.activeBuildingResearch = new int[]{id};
-            this.activeBuildingResearchLevel = new int[]{lvl};
-            this.activeBuildingResearchProgress = new long[]{prog};
-        } else if (this.activeBuildingResearchLevel.length < 1) {
-            this.activeBuildingResearchLevel = new int[1];
-            this.activeBuildingResearch[0] = -1;
-        } else if (this.activeBuildingResearchLevel[0] <= 0) {
-            this.activeBuildingResearch[0] = -1;
-            this.activeBuildingResearchLevel[0] = 0;
-        }
-        if (this.activeBuildingResearchProgress.length < 1) this.activeBuildingResearchProgress = new long[1];
     }
     public int iReligionID = 0;
     public int iGroupID = 0;
@@ -196,17 +168,8 @@ implements Serializable {
     public boolean autoBuild_Workshop = true;
     public boolean autoBuild_Port = true;
     public boolean autoBuild_Library = true;
-    /** R13.96 / R14.10 building research + real brush queue (additive, legacy-safe). */
+    /** R14.23: vanilla tech-level building system + real brush queue (additive, legacy-safe). */
     public int[] unlockedBuildingTypes = new int[0];
-    /** unlockedBuildingLevels[id] = highest researched level for building type id. */
-    public int[] unlockedBuildingLevels = new int[age.of.civilizations2.jakowski.lukasz.BuildingCatalog.TYPE_COUNT];
-    public int[] activeBuildingResearch = {-1};
-    public int[] activeBuildingResearchLevel = new int[1];
-    public long[] activeBuildingResearchProgress = new long[1];
-    /** Default ON: deterministic auto-picker starts the next building-level research. */
-    public boolean autoBuildingResearch = true;
-    /** One-time seed from existing tech level on new games and legacy saves. */
-    public boolean buildingResearchSeeded = false;
     public List<age.of.civilizations2.jakowski.lukasz.BuildingBuildOrder> buildingBuildOrders = new ArrayList<age.of.civilizations2.jakowski.lukasz.BuildingBuildOrder>();
     public int massBuildTypeId = -1;
     public int aiNoDisbandUntilTurnID = 0;
