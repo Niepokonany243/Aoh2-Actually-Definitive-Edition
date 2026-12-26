@@ -31,7 +31,10 @@ public final class BuildingMenuState {
     public static final int ACT_SELECT_BRUSH_CATEGORY = 19;
     public static final int ACT_SELECT_BRUSH_BUILDING = 20;
     public static final int ACT_SELECT_BRUSH_LEVEL = 21;
-    public static final int ACTION_COUNT = 21;
+    public static final int ACT_SELECT_LIST_BUILDING = 22;
+    public static final int ACT_BUILD_ALL = 23;
+    public static final int ACT_TOGGLE_INFINITE_MP = 24;
+    public static final int ACTION_COUNT = 24;
 
     public static int category = 0;
     public static int building = 3;
@@ -244,6 +247,32 @@ public final class BuildingMenuState {
                 }
                 break;
             }
+            case ACT_SELECT_LIST_BUILDING: {
+                BuildingCatalog.BuildingType bt = BuildingCatalog.get(arg);
+                if (bt != null) {
+                    building = arg;
+                    category = bt.category;
+                    targetLevel = 1;
+                    changed = 1;
+                }
+                break;
+            }
+            case ACT_BUILD_ALL: {
+                if (civ != null) {
+                    changed = BuildingBrush.buildAll(civ, building);
+                    if (changed > 0) entitiesMutated += changed;
+                }
+                break;
+            }
+            case ACT_TOGGLE_INFINITE_MP: {
+                if (CFG.settingsGD != null) {
+                    CFG.settingsGD.INFINITE_MOVEMENT_POINTS_ALL_CIVS = !CFG.settingsGD.INFINITE_MOVEMENT_POINTS_ALL_CIVS;
+                    CFG.saveSettings();
+                    changed = 1;
+                    entitiesMutated++;
+                }
+                break;
+            }
             default: return 0;
         }
         lastAction = actionName(action) + ":" + arg + ":changed=" + changed;
@@ -285,6 +314,9 @@ public final class BuildingMenuState {
             case ACT_SELECT_BRUSH_CATEGORY: return "SELECT_BRUSH_CATEGORY";
             case ACT_SELECT_BRUSH_BUILDING: return "SELECT_BRUSH_BUILDING";
             case ACT_SELECT_BRUSH_LEVEL: return "SELECT_BRUSH_LEVEL";
+            case ACT_SELECT_LIST_BUILDING: return "SELECT_LIST_BUILDING";
+            case ACT_BUILD_ALL: return "BUILD_ALL";
+            case ACT_TOGGLE_INFINITE_MP: return "TOGGLE_INFINITE_MP";
             default: return "UNREGISTERED";
         }
     }

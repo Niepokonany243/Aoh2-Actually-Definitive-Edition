@@ -200,10 +200,10 @@ class Driver:
                 return st
         raise AssertionError("ERR_BRUSH_TOOLBAR_HIDDEN %s" % self.status())
 
-    def queue_province(self, building=3, level=2, tech=3, gold=500000, mp=500):
+    def queue_province(self, building=3, level=2, tech=3, gold=500000, mp=500, category=0):
         self.setup("tech=%d;gold=%d;mp=%d;clearOrders=1;clearConstruction=%d;resetBuilding=%d" % (tech, gold, mp, building, building))
         self.open_brush(setup=False)
-        self.send("buildings_action", "19:0")  # brush category ECONOMY
+        self.send("buildings_action", "19:%d" % category)  # brush category
         self.send("buildings_action", "20:%d" % building)
         self.send("buildings_action", "21:%d" % level)
         self.send("buildings_select_prov", str(self.prov))
@@ -238,8 +238,9 @@ def s01_topology(d):
     st = d.status()
     topo = st["topology"]
     assert all(t in topo for t in ("categories=5", "types=50", "research=VANILLA_TECH",
-                                   "dropdowns=3", "brushButtons=1", "turn=", "year=", "actions=21")), topo
-    assert str(st["actionsRegistered"]) in ("21", "21/21")
+                                   "dropdowns=3", "brushButtons=1", "effects=1", "buildAll=1",
+                                   "infiniteMpOption=1", "turn=", "year=", "actions=24")), topo
+    assert str(st["actionsRegistered"]) in ("24", "24/24")
     return topo[:120]
 
 
@@ -459,8 +460,8 @@ def s26_brush_queue_selected(d):
 
 
 def s27_queue_tech_blocked_then_built(d):
-    st = d.queue_province(building=22, level=1, tech=0)
-    assert len(st["orders"]) >= 1
+    st = d.queue_province(building=22, level=1, tech=0, category=2)
+    assert len(st["orders"]) >= 1 and st["orders"][0]["b"] == 22, st["orders"]
     st = d.advance_turn("tech=0;gold=500000;mp=500")
     assert any(o["status"] == "TECH_LEVEL" for o in st["orders"]), st["orders"]
     st = d.advance_turn("tech=3;gold=500000;mp=500")
@@ -590,9 +591,9 @@ def s40_assets_manifest(d):
 
 
 def s41_action_registry(d):
-    for a in range(1, 22):
+    for a in range(1, 25):
         assert d.send("buildings_action", "%d:0" % a)["ok"]
-    return "21/21 registered actions executed"
+    return "24/24 registered actions executed"
 
 
 def s42_invalid_action_rejected(d):
@@ -632,13 +633,17 @@ def s46_weird_language_topology(d):
 
 def s47_tech_level_from_setup(d):
     d.setup("tech=3")
-    tl = d.status()["techLevel"]
-    assert abs(tl - 3.0) < 0.01, "techLevel=%s" % tl
-    return "tech level %.2f engaged" % tl
+    d.open_menu()
+    st = d.status()
+    tl = st["techLevel"]
+    hdr = [e["text"] for e in d.elements()["elements"] if e["text"].startswith("Turn ")][0]
+    assert abs(tl - 3.0) < 0.01 and "Tech 3.00" in hdr and "Tech 300" not in hdr, (tl, hdr)
+    assert st["selectedTechReq"] <= 3.0, st
+    return "balanced tech scale 0..3 (header Tech 3.00, req %.2f)" % st["selectedTechReq"]
 
 
 def s48_queue_order_attempts(d):
-    st = d.queue_province(building=22, level=1, tech=0)
+    st = d.queue_province(building=22, level=1, tech=0, category=2)
     st = d.advance_turn("tech=0;gold=500000;mp=500")
     assert st["orders"] and st["orders"][0]["attempts"] >= 1, st["orders"]
     return "retry attempts counted"
@@ -690,6 +695,63 @@ def d_category_names(self):
 
 
 Driver.category_names = d_category_names
+
+
+
+def s53_effects_displayed(d):
+    d.setup("tech=3;gold=500000;mp=500")
+    d.open_menu()
+    els = d.elements()["elements"]
+    eff = [e["text"] for e in els if e["text"].startswith("Effect: ")]
+    assert eff and "/Lv" in eff[0], eff
+    list_rows = [e["text"] for e in els if "]/Lv]" in e["text"] or "%/Lv]" in e["text"]]
+    assert len(list_rows) >= 10, list_rows[:3]
+    return eff[0] + " | %d visible effect rows" % len(list_rows)
+
+
+def s54_visible_building_list_all_categories(d):
+    d.open_menu()
+    for cat in ("ECONOMY", "MILITARY", "SCIENCE", "INFRASTRUCTURE", "CIVIC"):
+        d.select_category(cat)
+        els = d.elements()["elements"]
+        rows = [e for e in els[:d.elements()["sectionEnd"]] if "%/Lv" in e["text"]]
+        assert len(rows) >= 10, (cat, len(rows))
+    # Click the first listed building row (within viewport) and verify selection changes.
+    before = d.status()["building"]
+    els = d.elements()
+    rows = [e for e in els["elements"][:els["sectionEnd"]]
+            if e["clickable"] and "%/Lv]" in e["text"] and e["y"] + e["h"] <= els["heightM"]]
+    assert rows, "no visible list row in viewport"
+    target = rows[1] if len(rows) > 1 else rows[0]
+    d.click_idx(target["i"])
+    assert d.status()["building"] != before, (before, d.status()["building"])
+    return "all 5 categories x 10 visible buildings; list click changed selection"
+
+
+def s55_build_all_selected_type(d):
+    d.setup("tech=3;gold=500000;mp=500;clearOrders=1;resetBuilding=3")
+    d.open_menu()
+    before = d.status()["entitiesMutated"]
+    r = d.click_text("BUILD ALL -")
+    st = d.status()
+    assert r["dispatched"] >= 1 and st["entitiesMutated"] > before, (r, before, st["entitiesMutated"])
+    return "Build All mutated %d provinces" % (st["entitiesMutated"] - before)
+
+
+def s56_infinite_mp_all_countries(d):
+    d.setup("infiniteMP=0")
+    st0 = d.status()
+    assert st0["infiniteMP"] is False
+    d.open_menu()
+    r = d.click_text("INFINITE MP (ALL CIVS): OFF")
+    st1 = d.status()
+    assert st1["infiniteMP"] is True, st1
+    assert st1["movementPoints"] == 536870911 and st1["aiSampleMovemPoints"] == 536870911, st1
+    d.open_menu()
+    d.click_text("INFINITE MP (ALL CIVS): ON")
+    st2 = d.status()
+    assert st2["infiniteMP"] is False
+    return "player + AI MP = 536870911 when ON, restored OFF"
 
 SCENARIOS = [
     (1, "topology_vanilla_tech", s01_topology),
@@ -744,6 +806,10 @@ SCENARIOS = [
     (50, "stress_multi_seed", s50_stress_multi_seed),
     (51, "brush_action_registry", s51_brush_action_registry),
     (52, "geometry_in_flow_options", s52_geometry_in_flow_options),
+    (53, "effects_displayed", s53_effects_displayed),
+    (54, "visible_building_list_all_categories", s54_visible_building_list_all_categories),
+    (55, "build_all_selected_type", s55_build_all_selected_type),
+    (56, "infinite_mp_all_countries", s56_infinite_mp_all_countries),
 ]
 
 

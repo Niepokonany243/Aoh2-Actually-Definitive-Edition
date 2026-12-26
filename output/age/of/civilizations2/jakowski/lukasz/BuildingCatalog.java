@@ -99,7 +99,9 @@ public final class BuildingCatalog {
             int category = CATEGORY_OF[id];
             int step = id < LEGACY_COUNT ? Math.min(9, id % 10) : (id - LEGACY_COUNT) % 10;
             int era = Math.min(4, step / 2);
-            float minTech = id < LEGACY_COUNT ? 0.0f : era * 0.55f + (step % 2) * 0.2f;
+            // R14.24: vanilla tech-level scale is 0.00..3.00 (MAX_TECHNOLOGY_LEVEL),
+            // NOT calendar years. Keep all 50 types reachable within that range.
+            float minTech = id < LEGACY_COUNT ? 0.0f : era * 0.45f + (step % 2) * 0.15f;
             int maxLevel = id < LEGACY_COUNT ? age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getBuildingLegacyMaxLevel(id) : (era >= 3 ? 5 : 4);
             float baseCost = 0.035f + era * 0.022f + (step % 3) * 0.006f;
             float effectVal = 0.03f + era * 0.015f + (category == 2 ? 0.01f : 0.0f);
@@ -158,6 +160,24 @@ public final class BuildingCatalog {
             levels[id - LEGACY_COUNT] = Math.max(0, Math.min(TYPES[id].maxLevel, level));
         }
         invalidateCache();
+    }
+
+    /** Short readable effect label for any of the 50 building types. */
+    public static String effectLabel(int id) {
+        BuildingType bt = get(id);
+        if (bt == null) return "-";
+        String stat;
+        switch (bt.effect) {
+            case EFFECT_TAX: stat = "Tax"; break;
+            case EFFECT_PRODUCTION: stat = "Production"; break;
+            case EFFECT_GROWTH: stat = "Growth"; break;
+            case EFFECT_RESEARCH: stat = "Research"; break;
+            case EFFECT_RECRUIT_DISCOUNT: stat = "Recruit Discount"; break;
+            case EFFECT_UPKEEP_REDUCTION: stat = "Upkeep Reduction"; break;
+            default: stat = "Defense"; break;
+        }
+        int pct = (int)(bt.effectPerLevel * 100.0f + 0.5f);
+        return stat + " +" + pct + "%/Lv";
     }
 
     /** Vanilla tech-gated construction turns for any of the 50 building types. */

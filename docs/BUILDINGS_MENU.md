@@ -35,3 +35,15 @@ across provinces with persistent retrying orders.
   >=100 real Touch clicks, 3 real slider drags, blind layout balance).
 - `python scripts/ui_layout_audit.py --port <port>` (zero-screenshot balance math).
 - Fast repeat: `start_buildings_server.py` once, then `verify_buildings_ui.py --attach`.
+
+## R14.24 additions
+- Tech scale: `0.00..3.00` (`GV_Technology.MAX_TECHNOLOGY_LEVEL`); header prints `Tech X.XX`.
+  Extra building `minTech = era*0.45 + (step%2)*0.15`, level step `+0.15/Lv`, clamped at 3.00.
+- All 50 types visible: 10 full-width `Button_Build_Level` catalog rows for the active
+  category with icon, effect (`BuildingCatalog.effectLabel`, e.g. `Production +5%/Lv`),
+  level, tech gate, cost, MP and `TurnsX`; clicking a row selects it.
+- `BUILD ALL - <type>` starts turn-based construction across every owned province
+  (respecting tech level, gold, MP, sea/occupation and pending turns).
+- `INFINITE MP (ALL CIVS)` saved setting (`SettingsGD.INFINITE_MOVEMENT_POINTS_ALL_CIVS`)
+  makes `Civilization.getMovemPoints()` return `Integer.MAX_VALUE/4` for every country.
+

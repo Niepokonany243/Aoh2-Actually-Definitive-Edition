@@ -76,7 +76,24 @@ public final class BuildingBrush {
 
     public static float techRequirement(int buildingID, int nextLevel) {
         BuildingCatalog.BuildingType bt = BuildingCatalog.get(buildingID);
-        return bt == null ? 0.0f : bt.minTech + (Math.max(1, nextLevel) - 1) * 0.25f;
+        if (bt == null) return 0.0f;
+        // Vanilla tech scale is 0.00..3.00; higher levels add 0.15 tech each.
+        return Math.min(age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvTechnology.MAX_TECHNOLOGY_LEVEL,
+                bt.minTech + (Math.max(1, nextLevel) - 1) * 0.15f);
+    }
+
+    /** Starts turn-based construction in every owned province for a building type. */
+    public static int buildAll(Civilization civ, int buildingID) {
+        if (civ == null || BuildingCatalog.get(buildingID) == null) return 0;
+        int built = 0;
+        for (int i = 0; i < civ.getNumOfProvs(); ++i) {
+            if (startConstruction(civ, civ.getProvID(i), buildingID)) built++;
+        }
+        if (built > 0) {
+            CFG.toastM.addM("Build All: " + built, CFG.COLOR_POSITIVE);
+            CFG.gameAction.updateInGame_ProvinceInfo();
+        }
+        return built;
     }
 
     /** Starts a single turn-based construction step; charges gold & MP only on success. */

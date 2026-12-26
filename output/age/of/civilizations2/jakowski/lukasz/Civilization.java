@@ -790,8 +790,11 @@ public class Civilization {
         return this.getRGB(fAlpha);
     }
 
+    public static final int INFINITE_MOVE_POINTS = Integer.MAX_VALUE / 4;
+
     public final int getMovemPoints() {
-        return this.movePoints;
+        return CFG.settingsGD != null && CFG.settingsGD.INFINITE_MOVEMENT_POINTS_ALL_CIVS
+                ? INFINITE_MOVE_POINTS : this.movePoints;
     }
 
     public final void setMovementPoints(int iMovePoints) {

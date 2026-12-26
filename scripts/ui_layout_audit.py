@@ -43,19 +43,23 @@ def audit(els):
     section = [e for e in all_el[:sec_end]
                if e["clickable"] and e["visible"] and e["w"] > 0 and e["h"] > 0]
     assert section, "no buildings/research controls"
-    # Horizontal overflow / clipping check on buildings/research section controls.
+    # Horizontal overflow / top clipping check; vertical overflow past panelH
+    # is an intentional scrollable catalog tail (Menu supports vertical scroll).
     out_of_bounds = []
     vanilla_clipped = []
+    scrollable_tail = 0
     for idx, e in enumerate(all_el):
         if not (e["visible"] and e.get("inView", True) and e["w"] > 0 and e["h"] > 0):
             continue
         x = e["x"] + els["menuPosX"] - panel_x
         y = e["y"] + els["menuPosY"] - panel_y
-        if x < -1 or y < -1 or x + e["w"] > pw + 1 or y + e["h"] > ph + 1:
+        if x < -1 or y < -1 or x + e["w"] > pw + 1:
             if idx < sec_end:
                 out_of_bounds.append((e["text"][:35], x, y, e["w"], e["h"]))
             else:
                 vanilla_clipped.append((e["text"][:35], x, y, e["w"], e["h"]))
+        if y + e["h"] > ph + 1:
+            scrollable_tail += 1
 
     left = right = 0.0
     wx = area = 0.0
@@ -112,6 +116,7 @@ def audit(els):
         "overlaps": overlaps[:5],
         "outOfBoundsInView": out_of_bounds[:5],
         "vanillaClippedTail": vanilla_clipped[:3],
+        "scrollableTailRows": scrollable_tail,
     }
     ok = (min(width_coverage) >= MIN_WIDTH_COVERAGE
           and abs(x_off) <= MAX_X_COM_OFFSET

@@ -358,6 +358,7 @@ public final class LocalCommandServer {
                             }
                             BuildingCatalog.invalidateCache();
                             GameCalendar.currYear = 1440;
+                            if (CFG.settingsGD != null) CFG.settingsGD.INFINITE_MOVEMENT_POINTS_ALL_CIVS = false;
                             BuildingMenuState.openDropdown = 0;
                             BuildingMenuState.showQueue = true;
                             BuildingMenuState.category = 0;
@@ -489,6 +490,12 @@ public final class LocalCommandServer {
                 if ("gold".equals(k)) pc.setGold(Long.parseLong(v));
                 else if ("mp".equals(k)) pc.setMovementPoints(Integer.parseInt(v));
                 else if ("tech".equals(k)) pc.setTechLevel(Float.parseFloat(v));
+                else if ("infiniteMP".equals(k)) {
+                    if (CFG.settingsGD != null) {
+                        CFG.settingsGD.INFINITE_MOVEMENT_POINTS_ALL_CIVS = "1".equals(v) || "true".equalsIgnoreCase(v);
+                        CFG.saveSettings();
+                    }
+                }
                 else if ("clearOrders".equals(k)) pc.civGD.buildingBuildOrders.clear();
                 else if ("grantProvs".equals(k)) {
                     int need = Integer.parseInt(v);
@@ -506,8 +513,10 @@ public final class LocalCommandServer {
                 else if ("resetBuilding".equals(k)) {
                     int bid = Integer.parseInt(v);
                     for (int p = 0; p < CFG.core.getProvinSize(); ++p) {
-                        if (CFG.core.getProv(p).getCivId() == playerCiv) {
-                            BuildingCatalog.setLevel(CFG.core.getProv(p), bid, 0);
+                        Province prov = CFG.core.getProv(p);
+                        if (prov.getCivId() == playerCiv
+                                || CFG.core.getCiv(prov.getCivId()).getPuppetOfCiv() == playerCiv) {
+                            BuildingCatalog.setLevel(prov, bid, 0);
                             BuildingCatalog.setConstructionTurns(CFG.core.getProv(p), bid, 0);
                         }
                     }
@@ -583,6 +592,8 @@ public final class LocalCommandServer {
               .append(",\"techLevelInt\":").append(pc.getTechLevelINT())
               .append(",\"spendingResearchB\":").append(pc.getSpendingResearchB())
                              .append(",\"researchMode\":\"VANILLA_TECH\"")
+              .append(",\"infiniteMP\":").append(CFG.settingsGD != null && CFG.settingsGD.INFINITE_MOVEMENT_POINTS_ALL_CIVS)
+              .append(",\"aiSampleMovemPoints\":").append(CFG.core.getCiv(1).getMovemPoints())
                .append(",\"selectedTechReq\":").append(BuildingBrush.techRequirement(
                        age.of.civilizations2.jakowski.lukasz.BuildingMenuState.building,
                        BuildingCatalog.getLevel(CFG.core.getProv(age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.iBuildInProvinceID),

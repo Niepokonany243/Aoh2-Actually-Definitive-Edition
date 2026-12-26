@@ -172,7 +172,7 @@ extends Menu {
             // construction takes real turns (TurnsX native clock icon). Every row is
             // full-width at the top of the panel (no stranded right-column buttons).
             menuElements.add(new TextBuildTitle("Turn " + GameCalendar.TURNID + " | " + GameCalendar.getCurrDate()
-                    + " | Year " + GameCalendar.currYear + " | Tech " + CFG.getPrecision2(pCiv.getTechLevel() * 100.0f, 100),
+                    + " | Year " + GameCalendar.currYear + " | Tech " + String.format(java.util.Locale.ROOT, "%.2f", pCiv.getTechLevel()),
                     -1, 0, tPosY, fullW, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4){});
             tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
 
@@ -191,6 +191,11 @@ extends Menu {
             ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
             tRow = (tRow + 1) % 2;
             tPosY += buttonH;
+
+            menuElements.add(new TextBuildTitle("Effect: " + BuildingCatalog.effectLabel(selBid)
+                    + "  |  Lv " + curLvl + " -> " + CFG.getPrecision2(selBt.effectPerLevel * curLvl * 100.0f, 100) + "%",
+                    -1, 0, tPosY, fullW, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4){});
+            tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
 
             menuElements.add(new Button_Build_Text("BUILD  |  " + labelOf(selBid) + " Lv " + nextLvl
                     + (maxed ? " [MAX]" : (techLocked ? " [REQUIRES TECH]" : "")),
@@ -249,6 +254,30 @@ extends Menu {
             tRow = (tRow + 1) % 2;
             tPosY += buttonH;
 
+            menuElements.add(new Button_Build_Text("BUILD ALL - " + labelOf(selBid), 0, tPosY, fullW, true, buildProvID){
+                @Override
+                public void actionElem(int iID) {
+                    BuildingMenuState.dispatch(BuildingMenuState.ACT_BUILD_ALL, 0);
+                }
+            });
+            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
+            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
+            tRow = (tRow + 1) % 2;
+            tPosY += buttonH;
+
+            menuElements.add(new Button_Build_Text("INFINITE MP (ALL CIVS): "
+                    + (CFG.settingsGD != null && CFG.settingsGD.INFINITE_MOVEMENT_POINTS_ALL_CIVS ? "ON" : "OFF"),
+                    0, tPosY, fullW, true, buildProvID){
+                @Override
+                public void actionElem(int iID) {
+                    BuildingMenuState.dispatch(BuildingMenuState.ACT_TOGGLE_INFINITE_MP, 0);
+                }
+            });
+            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
+            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
+            tRow = (tRow + 1) % 2;
+            tPosY += buttonH;
+
             // ---- FULL-WIDTH PERSISTENT BUILD QUEUE ----
             menuElements.add(new Button_Build_Text("BUILD QUEUE (" + (pCiv.civGD.buildingBuildOrders == null ? 0 : pCiv.civGD.buildingBuildOrders.size()) + ")  " + (BuildingMenuState.showQueue ? "[-]" : "[+]"),
                     0, tPosY, fullW, true, buildProvID){
@@ -280,6 +309,35 @@ extends Menu {
                     tPosY += buttonH;
                     shown++;
                 }
+            }
+
+            // ---- VISIBLE 50-TYPE CATALOG (10 rows of active category) ----
+            menuElements.add(new TextBuildTitle("All Buildings (" + BuildingCatalog.CATEGORY_NAMES[BuildingMenuState.category] + ")"
+                    + "  |  Effects", -1, 0, tPosY, fullW, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4){});
+            tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
+            for (int li = 0; li < 10; ++li) {
+                final int listBid = BuildingMenuState.sortedBuilding(BuildingMenuState.category, li);
+                final BuildingCatalog.BuildingType lbt = BuildingCatalog.get(listBid);
+                final int lLvl = BuildingCatalog.getLevel(prov, listBid);
+                final int lTurns = BuildingCatalog.getConstructionTurns(prov, listBid);
+                final float lTech = BuildingBrush.techRequirement(listBid, lLvl + 1);
+                final int lCost = lLvl >= lbt.maxLevel ? 0 : BuildingCatalog.getBuildCost(prov, listBid, lLvl);
+                final int lMp = lLvl >= lbt.maxLevel ? 0 : BuildingBrush.movementCost(listBid);
+                final boolean lTechLocked = pCiv.getTechLevel() + 0.001f < lTech;
+                String lLabel = labelOf(listBid) + "  [" + BuildingCatalog.effectLabel(listBid) + "]"
+                        + (lLvl >= lbt.maxLevel ? " [MAX]" : (lTurns > 0 ? " [BUILDING]" : (lTechLocked ? " [TECH]" : "")));
+                menuElements.add(new Button_Build_Level(lLabel, iconOf(listBid), "" + lLvl,
+                        lCost, lMp, 0, tPosY, fullW, lLvl < lbt.maxLevel, lLvl >= lbt.maxLevel, lTurns,
+                        lTechLocked ? lTech : 0.0f){
+                    @Override
+                    public void actionElem(int iID) {
+                        BuildingMenuState.dispatch(BuildingMenuState.ACT_SELECT_LIST_BUILDING, listBid);
+                    }
+                });
+                ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
+                ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
+                tRow = (tRow + 1) % 2;
+                tPosY += buttonH;
             }
 
             BUILDINGS_SECTION_END = menuElements.size();
@@ -1889,6 +1947,9 @@ extends Menu {
           .append(" year=").append(GameCalendar.currYear)
           .append(" dropdowns=3")
           .append(" brushButtons=1")
+          .append(" effects=1")
+          .append(" buildAll=1")
+          .append(" infiniteMpOption=1")
           .append(" actions=").append(age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACTION_COUNT);
         for (int cat = 0; cat < 5; ++cat) {
             sb.append(" | ").append(age.of.civilizations2.jakowski.lukasz.BuildingCatalog.CATEGORY_NAMES[cat]).append(":");

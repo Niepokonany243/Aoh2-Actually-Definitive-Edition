@@ -495,3 +495,13 @@ Rule R14.21: adopted user's universal contract verbatim in `AI_RULES.md` (preser
 
 Rule R14.23: custom building research deleted; vanilla tech-level + turn construction restored for all 50 types; in-flow dropdowns; vanilla hit-testing preserved.
 
+### Session 42 (R14.24): balanced tech scale, visible 50-type effects catalog, Build All, infinite MP
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| AI selftest | 31/31 | 31/31 | `verify_ai_fixes.py --no-build` | 0 | MATCH |
+| 56 UI scenarios / real clicks | all pass | 56/56 MATCH, 124 real Touch clicks, 3 budget slider drags, 23 turns, 0 exceptions, layout balance MATCH | `verify_buildings_ui.py --no-build` | 0 | MATCH |
+
+Rule R14.24: vanilla tech scale 0..3, visible 50-building catalog with effects, Build All, all-civ infinite MP toggle.
+

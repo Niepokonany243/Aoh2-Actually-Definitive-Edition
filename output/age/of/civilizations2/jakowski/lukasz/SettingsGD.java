@@ -72,6 +72,8 @@ implements Serializable {
     public int UI_THEME = 0;
     /** Modular theme mixing: -1 = follow UI_THEME preset, 0..5 = explicit module override. */
     public boolean UI_CUSTOM_MIX = false;
+    /** R14.24: when ON, every country has unlimited movement points. */
+    public boolean INFINITE_MOVEMENT_POINTS_ALL_CIVS = false;
     public int UI_MOD_PALETTE = -1;
     public int UI_MOD_BACKGROUND = -1;
     public int UI_MOD_PANEL = -1;
