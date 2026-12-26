@@ -51,11 +51,12 @@ extends ButtonM {
 
     @Override
     public void drawTextE(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive) {
-        if (isActive) {
-            Renderer.drawText(oSB, this.fontID, this.getTextToDrawElem(), this.getPosXE() + (this.getTextPosElem() < 0 ? (this.getWidthE() - this.getTextWidthU()) / 2 : this.getTextPosElem()) + iTranslateX, this.getPosY() + this.getHeightE() / 2 - this.getTextHeight() / 2 + iTranslateY, this.getColorE(isActive));
-        } else {
-            Renderer.drawText(oSB, this.fontID, this.getTextToDrawElem(), this.getPosXE() + (this.getTextPosElem() < 0 ? (this.getWidthE() - this.getTextWidthU()) / 2 : this.getTextPosElem()) + iTranslateX, this.getPosY() + this.getHeightE() / 2 - this.getTextHeight() / 2 + iTranslateY, this.getColorE(isActive));
-        }
+        String txt = age.of.civilizations2.jakowski.lukasz.ModernUI.fitText(this.getTextToDrawElem(), this.fontID,
+                Math.max(24, this.getWidthE() - CFG.PADD * 4));
+        Renderer.drawTextFitted(oSB, this.fontID, txt,
+                this.getPosXE() + (this.getTextPosElem() < 0 ? (this.getWidthE() - CFG.getGlyphWidth(CFG.fontMain.get(this.fontID), txt)) / 2 : this.getTextPosElem()) + iTranslateX,
+                this.getPosY() + this.getHeightE() / 2 - this.getTextHeight() / 2 + iTranslateY,
+                Math.max(24, this.getWidthE() - CFG.PADD * 4), this.getColorE(isActive), false);
     }
 
     @Override

@@ -2921,6 +2921,11 @@ public class GameAction {
         } else if (modRatio < 1.0f / 1.9f) {
             fDefensiveArmyModifiers = fOffensiveArmyModifiers * 1.9f;
         }
+        // R13.95: decisive era/unit-type power applied AFTER the 1.9x modifier clamp.
+        int attackerCivID = this.currentMoveUnits != null && this.currentMoveUnits.getMoveUnitsSize() > 0 ? this.currentMoveUnits.getCivID(0) : 0;
+        float eraGap = age.of.civilizations2.jakowski.lukasz.TechEraPolicy.eraGapFactor(attackerCivID, CFG.core.getProv(toProvinceID).getCivId(0));
+        if (eraGap >= 1.0f) fOffensiveArmyModifiers *= eraGap;
+        else fDefensiveArmyModifiers /= Math.max(0.1f, eraGap);
         if (CFG.settingsGD.BAT_PLUS) {
             float attackerPower = (float)numOfAttackers * fOffensiveArmyModifiers;
             float defenderPower = (float)numOfDefenders * fDefensiveArmyModifiers;
@@ -2950,6 +2955,8 @@ public class GameAction {
             float defenderTechBonus = numOfDefenders > 0 && defenderCivID > 0 ? Math.min(CFG.core.getCiv(defenderCivID).getTechLevel() * (float)CFG.TECHNOLOGY_LEVEL_BONUS_ARMY_DEFENSE, (float)GameValues.gvBattle.TECHNOLOGY_LEVEL_BONUS_ARMY_DEFENSE_LIMIT) : 0.0f;
             fOffensiveModifier += attackerTechBonus / 100.0f;
             fDefensiveModifier += defenderTechBonus / 100.0f;
+            fOffensiveModifier += (age.of.civilizations2.jakowski.lukasz.ExperimentalResearchSystem.getAttackMultiplier(attackersCivID) - 1.0f);
+            fDefensiveModifier += (age.of.civilizations2.jakowski.lukasz.ExperimentalResearchSystem.getDefenseMultiplier(defenderCivID) - 1.0f);
             if (fDefensiveModifier < 0.01f) fDefensiveModifier = 0.01f;
             if (fOffensiveModifier < 0.01f) fOffensiveModifier = 0.01f;
             float modRatio = fOffensiveModifier / fDefensiveModifier;
@@ -2958,6 +2965,9 @@ public class GameAction {
             } else if (modRatio < 1.0f / 1.9f) {
                 fDefensiveModifier = fOffensiveModifier * 1.9f;
             }
+            float seaEraGap = age.of.civilizations2.jakowski.lukasz.TechEraPolicy.eraGapFactor(attackersCivID, defenderCivID);
+            if (seaEraGap >= 1.0f) fOffensiveModifier *= seaEraGap;
+            else fDefensiveModifier /= Math.max(0.1f, seaEraGap);
             float attackerPower = (float)numOfAttackers * fOffensiveModifier;
             float defenderPower = (float)numOfDefenders * fDefensiveModifier;
             float powerRatio = attackerPower / Math.max(1.0f, defenderPower);

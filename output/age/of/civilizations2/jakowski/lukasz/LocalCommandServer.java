@@ -169,9 +169,16 @@ public final class LocalCommandServer {
             String arg = field(request, "arg");
             if ("ping".equals(cmd)) return "{\"ok\":true,\"pong\":true}";
             if ("status".equals(cmd)) return statusJson();
+            if ("ui_theme".equals(cmd)) {
+                try {
+                    int v = Integer.parseInt(arg.trim());
+                    if (v < 0 || v >= BetterUI_Manager.THEME_COUNT) return "{\"ok\":false,\"error\":\"ERR_SERVER_BAD_THEME\"}";
+                } catch (NumberFormatException e) { return "{\"ok\":false,\"error\":\"ERR_SERVER_BAD_THEME\"}"; }
+            }
             if (!("console".equals(cmd) || "batch".equals(cmd) || "menu".equals(cmd)
                     || "next_turn".equals(cmd) || "select_civ".equals(cmd)
-                    || "center_prov".equals(cmd) || "ui_theme".equals(cmd))) {
+                    || "center_prov".equals(cmd) || "ui_theme".equals(cmd)
+                    || "better_ui".equals(cmd) || "ui_mix".equals(cmd))) {
                 return "{\"ok\":false,\"error\":\"ERR_SERVER_UNKNOWN_CMD\",\"cmd\":" + jsonStr(cmd) + "}";
             }
             String[] commands;
@@ -224,7 +231,18 @@ public final class LocalCommandServer {
                                 CFG.map.getMpC().centerToProvID(pid);
                             }
                         } else if ("ui_theme".equals(verb)) {
-                            CFG.settingsGD.UI_THEME = Integer.parseInt(a.trim());
+                            int v = Integer.parseInt(a.trim());
+                            if (v < 0 || v >= BetterUI_Manager.THEME_COUNT) throw new IllegalArgumentException("bad theme");
+                            CFG.settingsGD.UI_THEME = v;
+                            CFG.settingsGD.UI_CUSTOM_MIX = false;
+                            CFG.applyUITheme();
+                            CFG.saveSettings();
+                        } else if ("better_ui".equals(verb)) {
+                            CFG.settingsGD.BETTER_UI = "1".equals(a.trim()) || "true".equalsIgnoreCase(a.trim());
+                            CFG.applyUITheme();
+                            CFG.saveSettings();
+                        } else if ("ui_mix".equals(verb)) {
+                            CFG.settingsGD.UI_CUSTOM_MIX = "1".equals(a.trim()) || "true".equalsIgnoreCase(a.trim());
                             CFG.applyUITheme();
                             CFG.saveSettings();
                         }
@@ -253,7 +271,8 @@ public final class LocalCommandServer {
                 return "{\"ok\":true,\"turn\":-1,\"menu\":-1,\"playerCiv\":-1,\"gold\":0"
                         + ",\"aliveCivs\":0,\"wars\":0,\"units\":0"
                         + ",\"uiTheme\":" + (CFG.settingsGD != null ? CFG.settingsGD.UI_THEME : -1)
-                        + ",\"uiMix\":" + (CFG.settingsGD != null ? CFG.settingsGD.UI_CUSTOM_MIX : false) + "}";
+                        + ",\"uiMix\":" + (CFG.settingsGD != null ? CFG.settingsGD.UI_CUSTOM_MIX : false)
+                    + ",\"betterUi\":" + (CFG.settingsGD != null ? CFG.settingsGD.BETTER_UI : false) + "}";
             }
             int playerCiv = CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId();
             Civilization pc = CFG.core.getCiv(playerCiv);
@@ -265,7 +284,8 @@ public final class LocalCommandServer {
                     + ",\"wars\":" + CFG.core.getWarsSize()
                     + ",\"units\":" + pc.getNumberOfUnits()
                     + ",\"uiTheme\":" + CFG.settingsGD.UI_THEME
-                    + ",\"uiMix\":" + CFG.settingsGD.UI_CUSTOM_MIX + "}";
+                    + ",\"uiMix\":" + CFG.settingsGD.UI_CUSTOM_MIX
+                    + ",\"betterUi\":" + CFG.settingsGD.BETTER_UI + "}";
         } catch (Throwable t) {
             return "{\"ok\":false,\"error\":" + jsonStr("ERR_SERVER_STATUS " + t) + "}";
         }

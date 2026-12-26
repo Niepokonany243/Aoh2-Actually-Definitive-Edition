@@ -110,7 +110,10 @@ extends MenuElemUI {
     }
 
     public void drawSliderText(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive, boolean scrollableY) {
-        Renderer.drawTextWithShadow(oSB, this.fontID, this.getDrawText(), this.getPosXE() + this.getWidthE() / 2 - this.getTextWidthU() / 2 + iTranslateX, this.getPosY() + this.getHeightE() / 2 - this.getTextHeight() / 2 + iTranslateY, new Color(0.945f, 0.945f, 0.945f, 1.0f));
+        Renderer.drawTextFittedCentered(oSB, this.fontID, this.getDrawText(),
+                this.getPosXE() + iTranslateX, this.getPosY(), this.getWidthE(),
+                this.getPosY() + this.getHeightE() / 2 - this.getTextHeight() / 2 + iTranslateY,
+                new Color(0.945f, 0.945f, 0.945f, 1.0f), true);
     }
 
     public void drawSliderBorder(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive, boolean scrollableY) {

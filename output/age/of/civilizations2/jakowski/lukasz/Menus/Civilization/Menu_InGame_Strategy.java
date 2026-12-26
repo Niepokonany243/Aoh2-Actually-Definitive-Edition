@@ -308,18 +308,37 @@ public class Menu_InGame_Strategy extends Menu {
         });
         tY += CFG.BUTTON_H / 2 + CFG.PADD;
 
-        // R13.94: unified Research Tree / Unit & Building catalogue.
+        // R13.95: modern Research Tree / Unit & Building catalogue entry.
         int buttonH = (int)((float)CFG.BUTTON_H * 0.75f);
-        menuElements.add(new Button_NewGameStyle("Research Tree / Units & Buildings", CFG.PADD, CFG.PADD, tY, tempWidth - CFG.PADD * 2, buttonH, true) {
+        age.of.civilizations2.jakowski.lukasz.ModernUI.ModernButton researchBtn = new age.of.civilizations2.jakowski.lukasz.ModernUI.ModernButton("Research Tree  /  Units & Buildings", CFG.PADD, tY, tempWidth - CFG.PADD * 2, buttonH, true) {
             @Override
             public void actionElem(int iID) {
                 CFG.menus.setMenuID(View.eINGAME_RESEARCH_TREE);
             }
-        });
+            @Override
+            public void buildElemHover() {
+                ArrayList<age.of.civilizations2.jakowski.lukasz.MenuE_HoverP.MEHover_2E> nE = new ArrayList<age.of.civilizations2.jakowski.lukasz.MenuE_HoverP.MEHover_2E>();
+                ArrayList<age.of.civilizations2.jakowski.lukasz.MenuE_HoverP.ME_Hover_2Type> nD = new ArrayList<age.of.civilizations2.jakowski.lukasz.MenuE_HoverP.ME_Hover_2Type>();
+                nD.add(new age.of.civilizations2.jakowski.lukasz.MenuE_HoverP.ME_Hover_2Type_Text_Big("Research Tree", CFG.COLOR_HOVER_TITLE));
+                nE.add(new age.of.civilizations2.jakowski.lukasz.MenuE_HoverP.MEHover_2E(nD));
+                nD.clear();
+                nD.add(new age.of.civilizations2.jakowski.lukasz.MenuE_HoverP.ME_Hover_2Type_TextDesc("Browse 50 unit types + 15 era building types with stats, research progress, category tabs and province construction."));
+                nE.add(new age.of.civilizations2.jakowski.lukasz.MenuE_HoverP.MEHover_2E(nD));
+                this.menuElemHover = new age.of.civilizations2.jakowski.lukasz.MenuE_HoverP.ME_Hover_v2(nE);
+            }
+        };
+        researchBtn.setBadge("OPEN", age.of.civilizations2.jakowski.lukasz.ModernUI.INFO);
+        menuElements.add(researchBtn);
         tY += buttonH + CFG.PADD;
 
         int tempMenuPosY = IMGManager.getIMG(Images.topBar).getHeight() + CFG.PADD * 2;
         this.initMenu(new TitleM(CFG.lang.get("Strategy"), CFG.BUTTON_H * 4 / 5, true, true), CFG.GAMEWIDTH / 2 - tempWidth / 2, tempMenuPosY, tempWidth, tY + CFG.PADD, menuElements, true, true);
+    }
+
+    @Override
+    public void onBackPressed() {
+        CFG.menus.setMenuID(View.eINGAME);
+        CFG.menus.setBackAnimation(true);
     }
 
     @Override

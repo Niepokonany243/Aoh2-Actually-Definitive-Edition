@@ -182,6 +182,35 @@ public class Renderer {
         }
     }
 
+    /** Single-line text guaranteed to fit nMaxWidth with libGDX ellipsis truncation (R13.95). */
+    public static final void drawTextFitted(SpriteBatch oSB, int fontID, String sText,
+            int nPosX, int nPosY, int nMaxWidth, Color color, boolean shadow) {
+        if (sText == null || sText.isEmpty() || nMaxWidth <= 0 || CFG.fontMain.size() <= fontID) return;
+        BitmapFont font = CFG.fontMain.get(fontID);
+        synchronized (font.getData()) {
+            try {
+                glyphLayout.setText(font, sText, 0, sText.length(), Color.WHITE,
+                        (float)nMaxWidth, com.badlogic.gdx.utils.Align.left, false, "...");
+                if (shadow) {
+                    font.setColor(0.0f, 0.0f, 0.0f, 0.75f * color.a);
+                    font.draw((Batch)oSB, glyphLayout, (float)(nPosX - 1), (float)(-nPosY - 1));
+                }
+                font.setColor(color);
+                font.draw((Batch)oSB, glyphLayout, (float)nPosX, (float)(-nPosY));
+            } catch (Throwable ignore) {}
+        }
+    }
+
+    /** Centered, guaranteed-fit single-line label inside a fixed-width box. */
+    public static final void drawTextFittedCentered(SpriteBatch oSB, int fontID, String sText,
+            int boxX, int boxY, int boxW, int textY, Color color, boolean shadow) {
+        if (sText == null || sText.isEmpty() || boxW <= 0 || CFG.fontMain.size() <= fontID) return;
+        int avail = Math.max(16, boxW - CFG.PADD * 4);
+        String fit = age.of.civilizations2.jakowski.lukasz.ModernUI.fitText(sText, fontID, avail);
+        int tw = CFG.getGlyphWidth(CFG.fontMain.get(fontID), fit);
+        drawTextFitted(oSB, fontID, fit, boxX + (boxW - tw) / 2, textY, avail, color, shadow);
+    }
+
     public static final void drawTextWithShadowAlpha(SpriteBatch oSB, String sText, int nPosX, int nPosY, Color color) {
         Renderer.drawTextWithShadowAlpha(oSB, 0, sText, nPosX, nPosY, color);
     }

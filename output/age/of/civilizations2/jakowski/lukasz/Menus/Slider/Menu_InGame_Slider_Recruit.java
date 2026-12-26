@@ -65,14 +65,14 @@ extends Menu {
                 }
             }
         });
-        menuElements.add(new Slider_LR_PercOver(CFG.BUTTON_W + CFG.PADD * 2, CFG.PADD, CFG.GAMEWIDTH - CFG.BUTTON_W * 3 - CFG.PADD * 5, CFG.BUTTON_H, 0L, 200L, (long)(200.0f * GameValues.gvArmyRecruit.RECRUIT_ARMY_DEFAULT_SLIDER_PERC_OF_MAX)){
+        menuElements.add(new Slider_LR_PercOver(CFG.BUTTON_W + CFG.PADD * 2, CFG.PADD, CFG.GAMEWIDTH - CFG.BUTTON_W * 3 - CFG.PADD * 7, CFG.BUTTON_H, 0L, 200L, (long)(200.0f * GameValues.gvArmyRecruit.RECRUIT_ARMY_DEFAULT_SLIDER_PERC_OF_MAX)){
 
             @Override
             public Color getColorLEFT() {
                 return CFG.COLOR_SLIDER_LEFT_BG2;
             }
         });
-        menuElements.add(new age.of.civilizations2.jakowski.lukasz.Button.CNG.Button_CNG_Options2("Unit: AUTO", CFG.PADD, CFG.GAMEWIDTH - CFG.BUTTON_W * 2 - CFG.PADD * 3, CFG.PADD, CFG.BUTTON_W + CFG.PADD, CFG.BUTTON_H, true) {
+        menuElements.add(new age.of.civilizations2.jakowski.lukasz.ModernUI.ModernButton("UNIT", CFG.GAMEWIDTH - CFG.BUTTON_W * 2 - CFG.PADD * 4, CFG.PADD, CFG.BUTTON_W + CFG.PADD * 2, CFG.BUTTON_H, true) {
             @Override
             public void actionElem(int iID) {
                 Civilization pCiv = CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
@@ -82,8 +82,14 @@ extends Menu {
                 int cur = pCiv.civGD.selectedRecruitUnitType;
                 int pos = -1;
                 for (int i = 0; i < count; ++i) if (unlocked[i] == cur) pos = i;
-                pCiv.civGD.selectedRecruitUnitType = pos + 1 >= count ? -1 : unlocked[pos + 1];
-                setTextE(unitLabel(pCiv));
+                for (int step = 1; step <= count + 1; ++step) {
+                    int next = pos + step >= count ? -1 : unlocked[pos + step];
+                    if (next < 0 || age.of.civilizations2.jakowski.lukasz.UnitCatalog.get(next).minTech <= pCiv.getTechLevel() + 0.001f) {
+                        pCiv.civGD.selectedRecruitUnitType = next;
+                        break;
+                    }
+                }
+                updateUnitButton(this, pCiv);
             }
             @Override
             public void buildElemHover() {
@@ -97,8 +103,8 @@ extends Menu {
                 nData.clear();
                 nData.add(new age.of.civilizations2.jakowski.lukasz.MenuE_HoverP.ME_Hover_2Type_TextDesc(t == null ? "No unit selected"
                         : t.name + " (Era " + t.era + ") | Attack x" + t.attack + " | Defense x" + t.defense
-                        + " | Recruit Cost x" + t.recruitCost + " | Upkeep factor " + (0.6f + 0.4f * t.recruitCost)
-                        + " | Click to cycle unlocked types / Auto"));
+                        + " | Recruit Cost x" + t.recruitCost + " | Upkeep x" + t.upkeep
+                        + " | Click to cycle unlocked types / Auto; full list in Research Tree"));
                 nElements.add(new age.of.civilizations2.jakowski.lukasz.MenuE_HoverP.MEHover_2E(nData));
                 this.menuElemHover = new age.of.civilizations2.jakowski.lukasz.MenuE_HoverP.ME_Hover_v2(nElements);
             }
@@ -113,7 +119,11 @@ extends Menu {
     public void updateLang() {
         if (this.getMenuElemsSize() > 3) {
             Civilization pCiv = CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
-            this.getMenuElem(3).setTextE(pCiv == null || pCiv.civGD == null ? "Unit: AUTO" : unitLabel(pCiv));
+            if (this.getMenuElem(3) instanceof age.of.civilizations2.jakowski.lukasz.ModernUI.ModernButton) {
+                updateUnitButton((age.of.civilizations2.jakowski.lukasz.ModernUI.ModernButton)this.getMenuElem(3), pCiv);
+            } else {
+                this.getMenuElem(3).setTextE(pCiv == null || pCiv.civGD == null ? "Unit: AUTO" : unitLabel(pCiv));
+            }
         }
     }
 
@@ -206,6 +216,14 @@ extends Menu {
                 break;
             }
         }
+    }
+
+    private static void updateUnitButton(age.of.civilizations2.jakowski.lukasz.ModernUI.ModernButton b, Civilization civ) {
+        age.of.civilizations2.jakowski.lukasz.UnitCatalog.UnitType t = age.of.civilizations2.jakowski.lukasz.ExperimentalResearchSystem.activeUnit(civ);
+        b.setRawText("UNIT");
+        b.setBadge(civ.civGD.selectedRecruitUnitType < 0 ? "AUTO" : ("#" + t.id),
+                civ.civGD.selectedRecruitUnitType < 0 ? age.of.civilizations2.jakowski.lukasz.ModernUI.INFO : age.of.civilizations2.jakowski.lukasz.ModernUI.GOOD);
+        b.setAccent(age.of.civilizations2.jakowski.lukasz.ModernUI.INFO);
     }
 
     private static String unitLabel(Civilization civ) {

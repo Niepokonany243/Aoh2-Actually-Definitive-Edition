@@ -338,6 +338,7 @@ public final class TurnBench {
                     + "," + relationsDiagnosticsJson()
                     + "," + buildingsDiagnosticsJson()
                     + "," + ExperimentalResearchSystem.diagnosticsJson()
+                    + "," + TechEraPolicy.diagnosticsJson()
                     + ",\"techSum\":" + safeTechSum()
                     + ",\"researchSpendSum\":" + Math.round(safeResearchSpendingSum() * 100.0f) / 100.0f
                     + "," + warDiagnosticsJson(playerCiv) + "}");
@@ -2513,11 +2514,12 @@ public final class TurnBench {
                 int elems = tree.getMenuElemsSize();
                 int expectedElems = age.of.civilizations2.jakowski.lukasz.Menus.Technology.Menu_InGame_ResearchTree.expectedElementCount();
                 tree.updateLang();
-                tree.actionEL(1); // Research All toggle
-                tree.actionEL(2); // policy cycle
-                tree.actionEL(3); // manual recruit cycle
-                tree.actionEL(5); // focus locked unit 0
-                tree.actionEL(55); // focus locked building 0
+                tree.actionEL(2); // BUILDINGS tab
+                tree.actionEL(3); // PROVINCE tab
+                tree.actionEL(4); // CONTROLS tab
+                tree.actionEL(1); // UNITS tab
+                tree.actionEL(5); // era 0 filter
+                tree.actionEL(5); // clear filter
                 tree.updateLang();
                 Civilization rciv = CFG.core.getCiv(rc);
                 int prov = rciv.getCapitalProvID() >= 0 ? rciv.getCapitalProvID() : rciv.getProvID(0);
@@ -2548,7 +2550,34 @@ public final class TurnBench {
                 float civGrowthEffect = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getCivEffect(rc, age.of.civilizations2.jakowski.lukasz.BuildingCatalog.EFFECT_GROWTH);
                 int mapCount = age.of.civilizations2.jakowski.lukasz.RenderProvince.getExtraBuildingCount(prov);
                 age.of.civilizations2.jakowski.lukasz.BuildingCatalog.setLevel(CFG.core.getProv(prov), 0, 0);
+                // R13.95 decisive era power: Tank (id 34, era 3) vs legacy Militia (id 0).
+                int[] modern = new int[35];
+                for (int m = 0; m < modern.length; ++m) modern[m] = m;
+                float oldTech = rciv.getTechLevel();
+                rciv.setTechLevel(2.5f);
+                rciv.civGD.unlockedUnitTypes = modern;
+                rciv.civGD.selectedRecruitUnitType = 34;
+                float tankEraPower = age.of.civilizations2.jakowski.lukasz.TechEraPolicy.unitEraPower(rc);
+                int ancientCiv = -1;
+                int[] ancientUnlocked = null;
+                int ancientSel = 0;
+                for (int i = 1; i < CFG.core.getCivsSize(); i++) {
+                    if (i != rc && CFG.core.isAlive(i)) {
+                        ancientCiv = i;
+                        ancientUnlocked = CFG.core.getCiv(i).civGD.unlockedUnitTypes;
+                        ancientSel = CFG.core.getCiv(i).civGD.selectedRecruitUnitType;
+                        CFG.core.getCiv(i).civGD.unlockedUnitTypes = new int[0];
+                        CFG.core.getCiv(i).civGD.selectedRecruitUnitType = -1;
+                        break;
+                    }
+                }
+                float eraGap = ancientCiv > 0 ? age.of.civilizations2.jakowski.lukasz.TechEraPolicy.eraGapFactor(rc, ancientCiv) : 1.0f;
+                if (ancientCiv > 0) {
+                    CFG.core.getCiv(ancientCiv).civGD.unlockedUnitTypes = ancientUnlocked;
+                    CFG.core.getCiv(ancientCiv).civGD.selectedRecruitUnitType = ancientSel;
+                }
                 rciv.civGD.unlockedUnitTypes = oldU;
+                rciv.setTechLevel(oldTech);
                 rciv.civGD.unlockedBuildingTypes = oldB;
                 rciv.civGD.experimentalResearchTarget = oldTargetU;
                 rciv.civGD.buildingResearchTarget = oldTargetB;
@@ -2559,15 +2588,19 @@ public final class TurnBench {
                 rciv.setGold(oldGold);
                 rciv.setSpendingResearchB(oldResearch);
                 researchUiOk = erasOk && elems == expectedElems && uUnlocked >= 2 && bUnlocked >= 2
-                        && growthEffect > 0.0f && civGrowthEffect > 0.0f && mapCount == 2;
+                        && growthEffect > 0.0f && civGrowthEffect > 0.0f && mapCount == 2
+                        && tankEraPower >= 5.0f && eraGap >= 5.0f
+                        && age.of.civilizations2.jakowski.lukasz.TechEraPolicy.eraFromYear(-500) == 0
+                        && age.of.civilizations2.jakowski.lukasz.TechEraPolicy.eraFromYear(1945) == 4;
                 researchUiActual = "eras5x(10u+3b)=" + erasOk + " uiElems=" + elems + "/" + expectedElems
                         + " researchUnlocked=" + uUnlocked + "u/" + bUnlocked + "b"
-                        + " growthEffect=" + growthEffect + " civEffect=" + civGrowthEffect + " mapCount=" + mapCount;
+                        + " growthEffect=" + growthEffect + " civEffect=" + civGrowthEffect + " mapCount=" + mapCount
+                        + " tankEraPower=" + tankEraPower + " eraGap=" + eraGap;
             }
             total++;
             if (!researchUiOk) failed++;
             recordCheck("research_tree_ui_and_buildings", researchUiOk,
-                    "85-element Research Tree UI, 50 unit + 15 era building types with cost/bonus indicators, effects and map count",
+                    "60-element modern Research Tree UI, 50 unit + 15 era building types, decisive era battle power, effects and map count",
                     researchUiActual);
 
             String done = "{\"ev\":\"done\",\"selftest\":\"ai_fixes\",\"passed\":" + (total - failed) + ",\"failed\":" + failed + "}";

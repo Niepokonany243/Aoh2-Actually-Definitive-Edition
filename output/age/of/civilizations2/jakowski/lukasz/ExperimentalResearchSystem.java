@@ -31,7 +31,7 @@ public final class ExperimentalResearchSystem {
     /** Next locked unit type whose tech requirement is within reach. */
     public static int pickUnitTarget(Civilization civ) {
         if (civ == null || civ.civGD == null) return -1;
-        float tech = civ.getTechLevel() + UNLOCK_LEAD_TECH;
+        float tech = Math.max(civ.getTechLevel(), TechEraPolicy.expectedTech()) + UNLOCK_LEAD_TECH;
         int[] unlocked = civ.civGD.unlockedUnitTypes;
         for (int i = 0; i < UnitCatalog.TYPE_COUNT; ++i) {
             UnitCatalog.UnitType t = UnitCatalog.get(i);
@@ -44,7 +44,7 @@ public final class ExperimentalResearchSystem {
     /** Next locked building type whose tech requirement is within reach. */
     public static int pickBuildingTarget(Civilization civ) {
         if (civ == null || civ.civGD == null) return -1;
-        float tech = civ.getTechLevel() + UNLOCK_LEAD_TECH;
+        float tech = Math.max(civ.getTechLevel(), TechEraPolicy.expectedTech()) + UNLOCK_LEAD_TECH;
         int[] unlocked = civ.civGD.unlockedBuildingTypes;
         for (int i = 0; i < BuildingCatalog.TYPE_COUNT; ++i) {
             BuildingCatalog.BuildingType b = BuildingCatalog.get(i);
@@ -63,14 +63,16 @@ public final class ExperimentalResearchSystem {
     }
 
     public static void setUnitResearchTarget(Civilization civ, int id) {
-        if (civ == null || civ.civGD == null) return;
-        civ.civGD.experimentalResearchTarget = isUnitUnlocked(civ, id) ? -1 : id;
+        if (civ == null || civ.civGD == null || id < 0 || id >= UnitCatalog.TYPE_COUNT) return;
+        if (isUnitUnlocked(civ, id) || civ.civGD.experimentalResearchTarget == id) return;
+        civ.civGD.experimentalResearchTarget = id;
         civ.civGD.experimentalResearchProgress = 0L;
     }
 
     public static void setBuildingResearchTarget(Civilization civ, int id) {
-        if (civ == null || civ.civGD == null) return;
-        civ.civGD.buildingResearchTarget = isBuildingUnlocked(civ, id) ? -1 : id;
+        if (civ == null || civ.civGD == null || id < 0 || id >= BuildingCatalog.TYPE_COUNT) return;
+        if (isBuildingUnlocked(civ, id) || civ.civGD.buildingResearchTarget == id) return;
+        civ.civGD.buildingResearchTarget = id;
         civ.civGD.buildingResearchProgress = 0L;
     }
 
@@ -81,7 +83,9 @@ public final class ExperimentalResearchSystem {
                 && isUnitUnlocked(civ, manual) && UnitCatalog.get(manual).minTech <= civ.getTechLevel() + 0.001f) {
             return UnitCatalog.get(manual);
         }
-        UnitCatalog.UnitType t = UnitCatalog.choose(civ.civGD.unlockedUnitTypes, civ.getTechLevel(), civ.civGD.autoRecruitPolicy);
+        UnitCatalog.UnitType t = civ.civGD.autoRecruitPolicy == 0
+                ? TechEraPolicy.autoUnit(civ, 0)
+                : UnitCatalog.choose(civ.civGD.unlockedUnitTypes, civ.getTechLevel(), civ.civGD.autoRecruitPolicy);
         return t != null ? t : UnitCatalog.get(0);
     }
 

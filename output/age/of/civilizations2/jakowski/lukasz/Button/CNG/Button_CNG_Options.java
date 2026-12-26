@@ -46,17 +46,12 @@ extends Button_Classic {
 
     @Override
     public void drawTextE(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive) {
-        if (this.getTextPosElem() < 0) {
-            if (isActive) {
-                Renderer.drawText(oSB, this.fontID, this.getTextToDrawElem(), this.getPosXE() + this.getWidthE() / 2 - this.getTextWidthU() / 2 + iTranslateX, this.getPosY() + this.getHeightE() / 2 - this.getTextHeight() / 2 + iTranslateY, this.getColorE(isActive));
-            } else {
-                Renderer.drawTextWithShadow(oSB, this.fontID, this.getTextToDrawElem(), this.getPosXE() + this.getWidthE() / 2 - this.getTextWidthU() / 2 + iTranslateX, this.getPosY() + this.getHeightE() / 2 - this.getTextHeight() / 2 + iTranslateY, this.getColorE(isActive));
-            }
-        } else if (isActive) {
-            Renderer.drawText(oSB, this.fontID, this.getTextToDrawElem(), this.getPosXE() + this.getTextPosElem() + iTranslateX, this.getPosY() + this.getHeightE() / 2 - this.getTextHeight() / 2 + iTranslateY, this.getColorE(isActive));
-        } else {
-            Renderer.drawTextWithShadow(oSB, this.fontID, this.getTextToDrawElem(), this.getPosXE() + this.getTextPosElem() + iTranslateX, this.getPosY() + this.getHeightE() / 2 - this.getTextHeight() / 2 + iTranslateY, this.getColorE(isActive));
-        }
+        int avail = Math.max(24, this.getWidthE() - CFG.PADD * 4);
+        String txt = age.of.civilizations2.jakowski.lukasz.ModernUI.fitText(this.getTextToDrawElem(), this.fontID, avail);
+        int tw = CFG.getGlyphWidth(CFG.fontMain.get(this.fontID), txt);
+        int x = this.getPosXE() + (this.getTextPosElem() < 0 ? (this.getWidthE() - tw) / 2 : this.getTextPosElem()) + iTranslateX;
+        int y = this.getPosY() + this.getHeightE() / 2 - this.getTextHeight() / 2 + iTranslateY;
+        Renderer.drawTextFitted(oSB, this.fontID, txt, x, y, avail, this.getColorE(isActive), !isActive);
     }
 
     @Override

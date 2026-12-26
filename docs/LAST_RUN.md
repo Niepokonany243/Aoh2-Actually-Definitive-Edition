@@ -381,3 +381,16 @@ Rule R13.93: R13.87 deprecated and reverted per user request; R13.88-R13.92 reta
 
 Rule R13.94. **Honest PARTIAL remaining:** army counts remain scalar longs with a civ-level active/manual unit type (not per-province mixed unit stacks); 15 new building types (not 50 distinct types); Research Tree is a full categorized list with detailed per-entry indicators (not a drawn connector-graph tree); map indicator is exposed via `RenderProvince.getExtraBuildingCount` and shown in the Research Tree province section rather than a per-province map glyph sprite.
 
+## Session 33 (PC): modern UI redesign, fit/scaling, decisive era unit power, year/tech auto-selection
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| Unit x5 + AI selftest (30 + 5 source) + alliance + UI (5) + local server | pass | ALL PASS + MATCH 30/30 + 8/8 + 5/5 + 7/7 | test_*.py + verify_*.py `--no-build` | 0 | MATCH |
+| `research_tree_ui_and_buildings` | modern 60-elem categorized UI, decisive era power | MATCH: `uiElems=60/60 researchUnlocked=30u/9b growthEffect=0.06 mapCount=2 tankEraPower=5.359 eraGap=5.359` | `verify_ai_fixes.py --no-build` | 0 | MATCH |
+| Save/load real save #0 | exact | MATCH | `verify_gui_flows.py --mode saveload --save-id 0 --no-build` | 0 | MATCH |
+| Autoplay real save #0 (30 turns) | 0 exceptions | `exc=0`, 0 ERR/WARN/EXCEPTION; `scenarioYear=2022 yearEra=4 expectedTech=1.8 sampleEraPower=3.06` | `verify_gui_flows.py --mode autoplay --save-id 0 --turns 30 --no-build` | 0 | MATCH |
+| Bench gate (PC, 5 turns) | MATCH | MATCH, wall p50 757 ms, ratio 1.00, sim p50 98 ms | `bench_turns.py --platform pc --turns 5 --warmup 2 --seed 1337 --no-build` | 0 | MATCH |
+
+Rule R13.95: 4-agent audit drove ModernUI cards/badges/progress bars + guaranteed-fit text, categorized Research Tree/Studio/Recruit redesign, TechEraPolicy year/average-tech seeding and post-clamp era battle power (5.36x Tank vs Militia; legacy identity 1.0x).
+
