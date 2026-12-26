@@ -131,9 +131,9 @@ public class TouchManager {
 
     public final void actionMove(int nPosX, int nPosY) {
         if (bSMD) {
-            // R13.96: middle-drag mass-build brush paints hovered provinces.
-            if (age.of.civilizations2.jakowski.lukasz.BuildingBrush.enabled) {
-                age.of.civilizations2.jakowski.lukasz.BuildingBrush.paintHovered(nPosX, nPosY);
+            // R14.10: real province-selection brush paints hovered provinces on drag.
+            if (age.of.civilizations2.jakowski.lukasz.BuildingBrush.selectionMode) {
+                age.of.civilizations2.jakowski.lukasz.BuildingBrush.paintAtScreen(nPosX, nPosY);
                 return;
             }
             if (CFG.menus.getInGame_SelectProvinces() && age.of.civilizations2.jakowski.lukasz.Menus.Z_Rest.Menu_InGame_SelectProvinces.isWarSelectionType(age.of.civilizations2.jakowski.lukasz.Menus.Z_Rest.Menu_InGame_SelectProvinces.typeOfAction)) {
@@ -259,9 +259,8 @@ public class TouchManager {
         }
         if (bSMD && (button == 2 || !CFG.getIsDesktop())) {
             bSMD = false;
-            if (age.of.civilizations2.jakowski.lukasz.BuildingBrush.enabled) {
-                age.of.civilizations2.jakowski.lukasz.BuildingBrush.paintHovered(nPosX, nPosY);
-                age.of.civilizations2.jakowski.lukasz.BuildingBrush.endStroke();
+            if (age.of.civilizations2.jakowski.lukasz.BuildingBrush.selectionMode) {
+                age.of.civilizations2.jakowski.lukasz.BuildingBrush.paintAtScreen(nPosX, nPosY);
                 return;
             }
             if (button == 2 && Math.abs(nPosX - this.iSBXX) <= CFG.PADD && Math.abs(nPosY - this.iSBXY) <= CFG.PADD) {
@@ -1826,6 +1825,32 @@ public class TouchManager {
                     }
                 }
             }
+        } : (age.of.civilizations2.jakowski.lukasz.BuildingBrush.selectionMode ? new ExtraAction(){
+
+            @Override
+            public void extraAction(int nPX, int nPY) {
+                if (CFG.core.getActiveProvID() < 0) return;
+                int provID = CFG.core.getActiveProvID();
+                Province prov = CFG.core.getProv(provID);
+                int civID = CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId();
+                boolean valid = prov.getCivId() == civID || CFG.core.getCiv(prov.getCivId()).getPuppetOfCiv() == civID;
+                valid = valid && !prov.getSeaProv() && !prov.isOccupied() && prov.getWastelandLvl() < 0;
+                if (!valid) {
+                    if (CFG.brushMode && !TouchManager.this.actionBrush) {
+                        TouchManager.this.actionMoveMap(nPX, nPY);
+                        TouchManager.this.actionBrushMove = true;
+                    }
+                    return;
+                }
+                if (CFG.brushMode) {
+                    if (TouchManager.this.actionBrushMove) {
+                        TouchManager.this.actionBrushMove = false;
+                    }
+                    TouchManager.this.actionBrush = true;
+                    age.of.civilizations2.jakowski.lukasz.BuildingBrush.onProvinceTouched(provID);
+                    RenderProvince.updateDrawProvinces();
+                }
+            }
         } : (CFG.menus.getInGame_SelectProvinces() ? new ExtraAction(){
 
             @Override
@@ -1968,7 +1993,7 @@ public class TouchManager {
             @Override
             public void extraAction(int nPX, int nPY) {
             }
-        })))))))))))))))))))))))))))))))));
+        }))))))))))))))))))))))))))))))))));
         this.mAxDEA = null;
         this.mAxDEA = CFG.menus.getInManageDiplomacy() ? new ExtraAction(){
 

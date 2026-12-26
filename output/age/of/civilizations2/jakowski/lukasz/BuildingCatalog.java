@@ -106,17 +106,9 @@ public final class BuildingCatalog {
             TYPES[id] = new BuildingType(id, NAMES[id], category, era, minTech, maxLevel,
                     baseCost, EFFECTS[id], effectVal, UPGRADES_TO[id]);
         }
-        // Legacy minimum tech requirements mirror BuildingsManager gates.
-        TYPES[0].minTech = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvBuildingPort.PORT_TECHNOLOGY_LEVEL[1];
-        TYPES[1].minTech = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvBuildingWatchTower.TOWER_TECHNOLOGY_LEVEL[1];
-        TYPES[2].minTech = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvBuildingFort.FORT_TECH_LEVEL[1];
-        TYPES[3].minTech = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvBuildingFarm.FARM_TECHNOLOGY_LEVEL[1];
-        TYPES[4].minTech = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvBuildingLibrary.LIBRARY_TECH_LEVEL[1];
-        TYPES[5].minTech = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvBuildingArmoury.ARMOURY_TECH_LEVEL[1];
-        TYPES[6].minTech = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvBuildingWorkshop.WORKSHOP_TECHNOLOGY_LEVEL[1];
-        TYPES[7].minTech = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvBuildingSupplyCamp.SUPPLY_TECH_LEVEL[1];
-        TYPES[8].minTech = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvBuildingMarket.MARKET_TECHNOLOGY_LEVEL[1];
-        TYPES[9].minTech = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvAirDefense.AIR_DEFENSE_TECH_LEVEL[1];
+        // R14.10: all building tech-level gates removed; progression is driven by
+        // per-level building research only (no minTech requirement on any building).
+        for (int id = 0; id < TYPE_COUNT; ++id) TYPES[id].minTech = 0.0f;
     }
 
     private static float[][] provinceEffects = new float[0][EFFECT_COUNT];
@@ -157,6 +149,41 @@ public final class BuildingCatalog {
             levels[id - LEGACY_COUNT] = Math.max(0, Math.min(TYPES[id].maxLevel, level));
         }
         invalidateCache();
+    }
+
+    /** R14.10: pending construction turns per building type (0 = none in progress). */
+    public static int getConstructionTurns(Province prov, int id) {
+        if (prov == null || prov.provGD == null || id < 0 || id >= TYPE_COUNT) return 0;
+        int[] turns = prov.provGD.buildingConstructionTurns;
+        return turns != null && id < turns.length ? Math.max(0, turns[id]) : 0;
+    }
+
+    public static void setConstructionTurns(Province prov, int id, int turns) {
+        if (prov == null || prov.provGD == null || id < 0 || id >= TYPE_COUNT) return;
+        int[] arr = prov.provGD.buildingConstructionTurns;
+        if (arr == null || arr.length < TYPE_COUNT) {
+            int[] next = new int[TYPE_COUNT];
+            if (arr != null) System.arraycopy(arr, 0, next, 0, Math.min(arr.length, TYPE_COUNT));
+            arr = prov.provGD.buildingConstructionTurns = next;
+        }
+        arr[id] = Math.max(0, turns);
+    }
+
+    /** Returns the building type id completed this turn, or -1. */
+    public static int tickConstruction(Province prov) {
+        if (prov == null || prov.provGD == null) return -1;
+        int[] arr = prov.provGD.buildingConstructionTurns;
+        if (arr == null) return -1;
+        for (int id = 0; id < Math.min(TYPE_COUNT, arr.length); ++id) {
+            if (arr[id] <= 0) continue;
+            arr[id]--;
+            if (arr[id] == 0) {
+                setLevel(prov, id, getLevel(prov, id) + 1);
+                ProvinceMesh.markDirty(prov.getProvID());
+                return id;
+            }
+        }
+        return -1;
     }
 
     /** Total building levels in a province (map/UI indicator). */

@@ -59,9 +59,24 @@ import com.badlogic.gdx.utils.viewport.Viewport;
 import java.util.List;
 
 public class AoCGame {
+    /** Injects a genuine touchDown/touchUp at projected game coordinates (real UI input path). */
+    public static String injectUIClick(int gx, int gy) {
+        if (ACTIVE == null || ACTIVE.touch == null) return "NO_GAME";
+        Touch.setMousePosXY(gx, gy);
+        ACTIVE.touch.actionDown(gx, gy, 0, 0);
+        int downMenu = CFG.menus.getActiveMenuID();
+        int downElem = CFG.menus.getActiveMenuElemeID();
+        boolean slider = CFG.menus.getSliderMenuMode();
+        ACTIVE.touch.actionUp(gx, gy, 0, 0);
+        return "downMenu=" + downMenu + ",downElem=" + downElem + ",slider=" + slider
+                + ",upMenu=" + CFG.menus.getActiveMenuID() + ",upElem=" + CFG.menus.getActiveMenuElemeID();
+    }
+
     public static final boolean STEAM_BUILD = true;
     public static final boolean INIT_STEAM = true;
     private Touch touch = new Touch();
+    /** R14.20: real input-injection handle for zero-touch UI verification. */
+    private static AoCGame ACTIVE;
     public static int TOP = 0;
     public static int BOTTOM = 0;
     public static int LEFT = 0;
@@ -180,6 +195,7 @@ public class AoCGame {
     }
 
     public void create() {
+        ACTIVE = this;
         Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> CFG.exceptionStack("Uncaught in thread " + thread.getName(), throwable));
         Vector2 a;
         FileManager.initLoadInterface();

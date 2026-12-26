@@ -453,3 +453,26 @@ Rule R13.99: themed BetterUI panel chrome, native icons, era-sorted sections, di
 
 Rule R14.00: R13.96/98/99 separate modern UI deprecated; all 50 buildings, 5 categories, research rows and brush are now native widgets inside `Menu_InGame_Province_More`.
 
+## Session 39 (PC): year-priced level research, animated progress bar, real-click UI verification
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| `building_catalog_research_and_brush` | year-gap priced per-level research + auto + turns + brush queue | `price1000=3166 > price1900=1366`, 31/31 AI selftest | `verify_ai_fixes.py --no-build` | 0 | MATCH |
+| 56 UI scenarios / >=100 real clicks | all pass, real `Touch.actionDown/Up` | 56/56 MATCH, 107 real clicks, 1 controller parity click, 10 turns, 0 exceptions, 16 assets 0 missing | `verify_buildings_ui.py --no-build --port <p>` | 0 | MATCH |
+| Fast repeat harness | much faster than full-save loop | cold 31.3s, `--attach` 10.7-11.7s (boot 18.6s once; test body ~11s) | `start_buildings_server.py` + `verify_buildings_ui.py --attach` | 0 | MATCH |
+
+Rule R14.20: research points and 4 slots removed; year-gap pricing + animated native progress bar + real click hit-test fixes. See `docs/BUILDINGS_MENU.md`.
+
+### Session 39 final verification (R14.20)
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| 56 UI scenarios / real clicks | all pass, >=50 scenarios, >=100 real clicks | 56/56 MATCH, 107 real `Touch.actionDown/Up` clicks, 1 controller parity click, 233 UI transitions, 70 entities mutated, 10 turns advanced, 0 exceptions, 16 assets 0 missing | `verify_buildings_ui.py --no-build --port <p>` | 0 | MATCH |
+| Fast repeat harness | much faster iteration | cold 31.3s; `start_buildings_server.py` boot 19.0s once, then `--attach` repeat runs 11.8s / 10.6s (56/56 both) | `start_buildings_server.py` + `verify_buildings_ui.py --attach` | 0 | MATCH |
+| Unit x5 + AI selftest + alliance + UI + local server | pass | `ALL PASS` x5, 31/31 AI selftest, 8/8 alliance, 5/5 UI, 7/7 local server | `test_*.py`, `verify_ai_fixes.py`, `verify_alliance_call.py`, `verify_ui_design.py`, `verify_local_server.py` | 0 | MATCH |
+| Save/load + bench | MATCH | saveload #0 MATCH; bench wall p50 561ms, ratio 0.74 | `verify_gui_flows.py --mode saveload`, `bench_turns.py` | 0 | MATCH |
+| Autoplay real save #0 (30 turns) | 0 exceptions, 30 turns | turns=30 advanced=True exceptions=0, 0 ERR/WARN/EXCEPTION | `verify_gui_flows.py --mode autoplay --save-id 0 --turns 30` | 0 | MATCH |
+
+Fixed `BuildingMenuState.auditJson()` quoting (`"27/27"` instead of unquoted `27/27`) so autoplay JSON lines parse cleanly.
+

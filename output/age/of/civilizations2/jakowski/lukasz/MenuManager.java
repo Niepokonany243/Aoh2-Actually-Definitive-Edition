@@ -930,6 +930,7 @@ public class MenuManager {
     public int INGAME_EVENT = -1;
     public int INGAME_CIV_VIEW = -1;
     public int INGAME_SELECT_PROVINCES = -1;
+    public int INGAME_BUILDING_BRUSH = -1;
     public int INGAME_TRADE_SELECT_CIV = -1;
     public int INGAME_SHOW_PROVINCES = -1;
     public int INGAME_SEND_MESSAGE = -1;
@@ -2510,6 +2511,7 @@ public class MenuManager {
                             this.INGAME_PROVINCE_DISBAND_ARMY = this.addNewMenuToViewID(this.IN_GAME_MENU, new Menu_InGame_Slider_Disband());
                             this.INGAME_PROVINCE_REGROUP_ARMY = this.addNewMenuToViewID(this.IN_GAME_MENU, new Menu_InGame_Slider_Regroup());
                             this.INGAME_PROVINCE_MORE = this.addNewMenuToViewID(this.IN_GAME_MENU, new Menu_InGame_Province_More());
+                            this.INGAME_BUILDING_BRUSH = this.addNewMenuToViewID(this.IN_GAME_MENU, new age.of.civilizations2.jakowski.lukasz.Menus.Z_Rest.Menu_InGame_BuildingBrush());
                             this.INGAME_VIEW_STATS = this.addNewMenuToViewID(this.IN_GAME_MENU, new Menu_InGame_View_Population(0));
                             this.INGAME_ACTION_INFO_CHOOSE_PROVINCE = this.addNewMenuToViewID(this.IN_GAME_MENU, new Menu_InGame_ActionInfo());
                             this.INGAME_FLAG_ACTION = this.addNewMenuToViewID(this.IN_GAME_MENU, new Menu_InGame_FA_Top());
@@ -2969,6 +2971,9 @@ public class MenuManager {
                         this.menus.get(this.INGAME_SELECT_PROVINCES).set(0, new Menu_InGame_SelectProvinces());
                     }
                     return this.INGAME_SELECT_PROVINCES;
+                }
+                case eINGAME_BUILDING_BRUSH: {
+                    return this.IN_GAME_MENU;
                 }
                 case eINGAME_SHOW_PROVINCES: {
                     if (this.INGAME_SHOW_PROVINCES == -1) {
@@ -5338,6 +5343,34 @@ public class MenuManager {
 
     public final boolean getInGame_SelectProvinces() {
         return this.viewID == this.INGAME_SELECT_PROVINCES;
+    }
+
+    public final boolean getInGame_BuildingBrush() {
+        return this.getInGameView() && this.INGAME_BUILDING_BRUSH >= 0
+                && this.menus.get(this.IN_GAME_MENU).get(this.INGAME_BUILDING_BRUSH).getVisibleM();
+    }
+
+    public final int rebuildInGame_BuildingBrush() {
+        if (this.INGAME_BUILDING_BRUSH >= 0) {
+            boolean wasVisible = this.menus.get(this.IN_GAME_MENU).get(this.INGAME_BUILDING_BRUSH).getVisibleM();
+            age.of.civilizations2.jakowski.lukasz.Menus.Z_Rest.Menu_InGame_BuildingBrush next =
+                    new age.of.civilizations2.jakowski.lukasz.Menus.Z_Rest.Menu_InGame_BuildingBrush();
+            next.setVisibleM(wasVisible);
+            this.menus.get(this.IN_GAME_MENU).set(this.INGAME_BUILDING_BRUSH, next);
+            if (wasVisible) this.setOrderOfMenuID(this.INGAME_BUILDING_BRUSH);
+        }
+        return this.INGAME_BUILDING_BRUSH;
+    }
+
+    public final void setVisible_InGame_BuildingBrush(boolean visible) {
+        if (this.INGAME_BUILDING_BRUSH < 0) return;
+        if (visible) {
+            this.rebuildInGame_BuildingBrush();
+            this.menus.get(this.IN_GAME_MENU).get(this.INGAME_BUILDING_BRUSH).setVisibleM(visible);
+            this.setOrderOfMenuID(this.INGAME_BUILDING_BRUSH);
+        } else {
+            this.menus.get(this.IN_GAME_MENU).get(this.INGAME_BUILDING_BRUSH).setVisibleM(false);
+        }
     }
 
     public final boolean getInGame_ShowProvinces() {
@@ -8844,6 +8877,9 @@ public class MenuManager {
                 // the map behind it stays movable. Menu scrolling still starts when the
                 // drag begins on an element (list row, slider, graph, ...).
                 Menu activeMenuI = this.getActiveMenu().get(this.activeMenuID);
+                // R14.20: an empty draw-only overlay (e.g. Menu_InGame_ViewDetails)
+                // has no interactive elements and must never swallow real clicks.
+                if (activeMenuI.getMenuElemsSize() <= 0) continue;
                 boolean deferMenuScroll = CFG.isAndroid();
                 if ((activeMenuI.getScrollableY() || activeMenuI.getScrollableX()) && !deferMenuScroll) {
                     this.sliderMenuMode = true;
@@ -8852,7 +8888,9 @@ public class MenuManager {
                     this.iSliderMenuStartPosX = activeMenuI.getMenuPosX() - nPosX;
                     this.iMenuActionDownPosX = nPosX;
                 }
-                for (int j = 0; j < this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElemsSize(); ++j) {
+                // R14.20: hit-test in reverse draw order so topmost popup options
+                // (appended last) win over underlying rows they overlay.
+                for (int j = this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElemsSize() - 1; j >= 0; --j) {
                     if (!this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getVisibleE() || nPosX < this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getPosXE() + this.getActiveMenu().get(this.getActiveOrder(i)).getMenuPosX() - touchPad || nPosX > this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getPosXE() + this.getActiveMenu().get(this.getActiveOrder(i)).getMenuPosX() + this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getWidthE() + touchPad || nPosY < this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getPosY() + this.getActiveMenu().get(this.getActiveOrder(i)).getMenuPosY() - touchPad || nPosY > this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getPosY() + this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getHeightE() + this.getActiveMenu().get(this.getActiveOrder(i)).getMenuPosY() + touchPad) continue;
                     if (this.getActiveMenu().get(this.getActiveOrder(i)).getMenuElem(j).getTypeOfElement() == MenuElemUI.TypeOfMenuElemUI.TRANSPARENT) {
                         this.hoverActiveMenuID = this.activeMenuID;

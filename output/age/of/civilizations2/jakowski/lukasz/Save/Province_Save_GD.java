@@ -52,6 +52,8 @@ implements Serializable {
     public int iAirDefense = 0;
     /** R13.94 additive building-type levels (old saves deserialize as null -> level 0). */
     public int[] extraBuildingLevels = new int[age.of.civilizations2.jakowski.lukasz.BuildingCatalog.TYPE_COUNT];
+    /** R14.10 additive per-type construction turns left (old saves deserialize as null -> 0). */
+    public int[] buildingConstructionTurns = new int[age.of.civilizations2.jakowski.lukasz.BuildingCatalog.TYPE_COUNT];
     public byte wasConquered = 0;
     public byte wasAttacked = 0;
     public byte neighProvinceOfCivicWasLost = 0;
