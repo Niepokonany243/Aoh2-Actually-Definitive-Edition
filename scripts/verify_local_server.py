@@ -41,6 +41,8 @@ def main():
     cmd = [java, "-Xms1G", "-Xmx4G", "-Dfile.encoding=UTF-8",
            "-Daoh2.server.enabled=1", "-Daoh2.server.port=%d" % args.port,
            "-Daoh2.smoke=1", "-jar", str(jar)]
+    guard = lc.snapshot_files(ROOT, ["settings/settingsAoH2DE.txt", "settings/settingsAoH2DE",
+                                     "game/RankingSettings.properties"])
     with open(log_path, "wb") as fh:
         proc = subprocess.Popen(cmd, cwd=str(ROOT), stdout=fh, stderr=subprocess.STDOUT)
         try:
@@ -72,6 +74,7 @@ def main():
                 proc.wait(timeout=10)
             except subprocess.TimeoutExpired:
                 proc.kill()
+            lc.restore_files(ROOT, guard)
 
 
 if __name__ == "__main__":

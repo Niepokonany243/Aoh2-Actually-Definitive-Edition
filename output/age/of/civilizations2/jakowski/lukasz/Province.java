@@ -4384,6 +4384,8 @@ public class Province {
         }
         // R14.31: Stability effect from Granary/Castle/Temple/Court etc.
         this.provinceStability += age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getEffect(this, age.of.civilizations2.jakowski.lukasz.BuildingCatalog.EFFECT_STABILITY);
+        // R14.32: government intensity stability effect.
+        if (this.getCivId() > 0) this.provinceStability += CFG.ideologiesMgr.getStabilityBonus(this.getCivId());
         this.provinceStability = Math.min(this.provinceStability, 1.0f);
         this.provinceStability -= this.updateStability_Score_Disease();
         this.provinceStability = Math.max(this.provinceStability, 0.01f);

@@ -53,6 +53,7 @@ public final class BuildingCatalog {
         public final int category;
         public final int era;
         public float minTech;
+        public float maxTech;
         public final int maxLevel;
         public final float baseCost;
         public final int effect;
@@ -169,13 +170,16 @@ public final class BuildingCatalog {
             int category = CATEGORY_OF[id];
             int step = id < LEGACY_COUNT ? Math.min(9, id % 10) : (id - LEGACY_COUNT) % 10;
             int era = Math.min(4, step / 2);
-            float minTech = id < LEGACY_COUNT ? 0.0f : era * 0.45f + (step % 2) * 0.15f;
+            // R14.32: tech gates balanced to the real in-game tech scale (megapower ceiling ~1.20).
+            float minTech = id < LEGACY_COUNT ? 0.0f : 0.10f + era * 0.08f + (step % 2) * 0.04f;
+            float maxTech = id < LEGACY_COUNT ? 0.0f : 0.55f + era * 0.12f + (step % 2) * 0.04f;
             float baseCost = id < LEGACY_COUNT
                     ? (0.035f + category * 0.004f + step * 0.002f)
                     : (0.035f + era * 0.022f + (step % 3) * 0.006f);
             TYPES[id] = new BuildingType(id, NAMES[id], category, era,
                     minTech, MAX_LEVEL[id], baseCost,
                     E1[id], E1_PER_LEVEL[id], E2[id], E2_PER_LEVEL[id], UPGRADES_TO[id]);
+            TYPES[id].maxTech = maxTech;
         }
         // Vanilla tech gates for the 10 legacy types (kept on the 0..3 scale).
         TYPES[0].minTech = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvBuildingPort.PORT_TECHNOLOGY_LEVEL[1];
@@ -188,6 +192,17 @@ public final class BuildingCatalog {
         TYPES[7].minTech = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvBuildingSupplyCamp.SUPPLY_TECH_LEVEL[1];
         TYPES[8].minTech = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvBuildingMarket.MARKET_TECHNOLOGY_LEVEL[1];
         TYPES[9].minTech = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvAirDefense.AIR_DEFENSE_TECH_LEVEL[1];
+        // R14.32: legacy max-level tech caps (<= 1.15, reachable by a tech-focused power; normal countries ~0.6-0.8).
+        TYPES[0].maxTech = 0.95f;  // Port (Lv18)
+        TYPES[1].maxTech = 0.85f;  // Watchtower (Lv12)
+        TYPES[2].maxTech = 0.95f;  // Fort (Lv15)
+        TYPES[3].maxTech = 1.05f;  // Farm (Lv20)
+        TYPES[4].maxTech = 1.15f;  // Library (Lv20)
+        TYPES[5].maxTech = 0.95f;  // Armoury (Lv15)
+        TYPES[6].maxTech = 1.10f;  // Workshop (Lv20)
+        TYPES[7].maxTech = 0.95f;  // Supply Camp (Lv15)
+        TYPES[8].maxTech = 1.05f;  // Market (Lv20)
+        TYPES[9].maxTech = 1.15f;  // Air Defense (Lv15)
     }
 
     private static float[][] provinceEffects = new float[0][EFFECT_COUNT];
@@ -297,14 +312,30 @@ public final class BuildingCatalog {
         return s;
     }
 
-    /** Tech required to construct the nextLevel of a type: linear minTech -> 3.00 at max level. */
+    /**
+     * R14.32: tech required for nextLevel, linear from the type's first-level gate
+     * to its max-level cap (legacy 0.85-1.15, new types 0.55-1.07). Never above the
+     * reachable megapower scale (~1.20), unlike the old naive 3.00 interpolation.
+     */
     public static float techRequirement(int id, int nextLevel) {
         BuildingType bt = get(id);
         if (bt == null) return 0.0f;
+        int lv = Math.max(1, Math.min(bt.maxLevel, nextLevel));
+        if (bt.maxLevel <= 1) return Math.min(bt.minTech, bt.maxTech);
+        float t = (float)(lv - 1) / (float)(bt.maxLevel - 1);
+        float req = bt.minTech + (bt.maxTech - bt.minTech) * t;
         float maxTech = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvTechnology.MAX_TECHNOLOGY_LEVEL;
-        int lv = Math.max(1, nextLevel);
-        if (lv >= bt.maxLevel) return Math.min(maxTech, bt.minTech + (bt.maxLevel - 1) * ((maxTech - bt.minTech) / (float)bt.maxLevel));
-        return Math.min(maxTech, bt.minTech + (lv - 1) * ((maxTech - bt.minTech) / (float)bt.maxLevel));
+        return Math.max(0.0f, Math.min(maxTech, req));
+    }
+
+    /** R14.32: physical province eligibility (Port only on land provinces adjacent to sea; never on sea/wasteland). */
+    public static boolean isBuildableInProvince(Province prov, int id) {
+        if (prov == null || id < 0 || id >= TYPE_COUNT) return false;
+        if (prov.getSeaProv() || prov.getWastelandLvl() >= 0) return false;
+        if (id == 0) {
+            return prov.getLvlOfPort() >= 0 && prov.getNeighSeaProvincesSize() > 0;
+        }
+        return true;
     }
 
     /** Vanilla tech-gated construction turns for any of the 50 building types. */
@@ -376,19 +407,28 @@ public final class BuildingCatalog {
     public static int getBuildCost(Province prov, int id, int currentLevel) {
         BuildingType t = get(id);
         if (t == null || prov == null) return Integer.MAX_VALUE;
+        long base;
         if (id < LEGACY_COUNT && currentLevel + 1 <= age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getBuildingLegacyMaxLevel(id)) {
             int legacy = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getLegacyBuildCost(prov, id, currentLevel + 1);
-            if (legacy > 0) return legacy;
+            base = legacy > 0 ? (long)legacy : -1L;
+        } else {
+            base = -1L;
         }
-        float income = Math.max(0.0f, prov.incomeTaxation + prov.incomeProduction);
-        if (prov.getCivId() > 0 && prov.getCivId() < CFG.core.getCivsSize()) {
-            Civilization civ = CFG.core.getCiv(prov.getCivId());
-            income += 0.5f * Math.max(0.0f, (float)civ.iBudget / (float)Math.max(1, civ.getNumOfProvs()));
+        if (base < 0L) {
+            float income = Math.max(0.0f, prov.incomeTaxation + prov.incomeProduction);
+            if (prov.getCivId() > 0 && prov.getCivId() < CFG.core.getCivsSize()) {
+                Civilization civ = CFG.core.getCiv(prov.getCivId());
+                income += 0.5f * Math.max(0.0f, (float)civ.iBudget / (float)Math.max(1, civ.getNumOfProvs()));
+            }
+            float anchor = Math.max(25.0f, income);
+            float raw = anchor * t.baseCost * 3.2f * (1.0f + currentLevel * 0.45f)
+                    * (1.0f + CFG.terrainTypesManager.getBuildCost(prov.getTerrainTypeID()));
+            base = raw > (float)Integer.MAX_VALUE ? Integer.MAX_VALUE : Math.max(50L, (long)raw);
         }
-        float anchor = Math.max(25.0f, income);
-        float raw = anchor * t.baseCost * 3.2f * (1.0f + currentLevel * 0.45f)
-                * (1.0f + CFG.terrainTypesManager.getBuildCost(prov.getTerrainTypeID()));
-        return raw > (float)Integer.MAX_VALUE ? Integer.MAX_VALUE : Math.max(50, (int)raw);
+        // R14.32: government intensity building cost multiplier.
+        float govCost = CFG.ideologiesMgr == null ? 1.0f : CFG.ideologiesMgr.getBuildingCost(prov.getCivId());
+        long scaled = Math.round((double)base * (double)Math.max(0.25f, Math.min(4.0f, govCost)));
+        return scaled > (long)Integer.MAX_VALUE ? Integer.MAX_VALUE : (int)Math.max(1L, scaled);
     }
 
     /** One O(provinces) pass per turn; O(1) per province/civ/effect lookup afterwards. */

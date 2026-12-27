@@ -907,7 +907,7 @@ public class Civilization {
         for (int i = 0; i < this.iMigrateSize; ++i) {
             if (this.lMigrate.get(i).getFromProviID() != fromProvinceID) continue;
             this.removeMigrate(i);
-            this.setMovementPoints(this.getMovemPoints() + CFG.ideologiesMgr.getIdeologyID((int)this.getIdeology()).COST_OF_MOVE);
+            this.setMovementPoints(this.getMovemPoints() + CFG.ideologiesMgr.getCostOfMove(this));
             break;
         }
         this.lMigrate.add(new MoveUnits(fromProvinceID, toProvinceID, CFG.core.getProv(fromProvinceID).getPop().getPops(), buildLine, true));
@@ -2348,7 +2348,7 @@ public class Civilization {
         for (int i = 0; i < this.civGD.recruitArmySize; ++i) {
             if (this.civGD.recruitArmy.get(i).getProvinceID() != nProvinceID) continue;
             if (nArmy == 0 && this.civGD.recruitArmy.get(i).getArmy() > 0) {
-                CFG.core.getCiv(this.getCivId()).setMovementPoints(CFG.core.getCiv(this.getCivId()).getMovemPoints() + CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)this.getCivId()).getIdeology()).COST_OF_RECRUIT);
+                CFG.core.getCiv(this.getCivId()).setMovementPoints(CFG.core.getCiv(this.getCivId()).getMovemPoints() + CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)this.getCivId())));
                 CFG.core.getCiv(this.getCivId()).setGold(CFG.core.getCiv(this.getCivId()).getGold() + (long)(this.civGD.recruitArmy.get(i).getArmy() * CFG.gCARR(nProvinceID, this.getCivId())));
                 this.removeRecruitArmy(i);
                 return true;
@@ -2363,7 +2363,7 @@ public class Civilization {
             CFG.core.getCiv(this.getCivId()).setGold(CFG.core.getCiv(this.getCivId()).getGold() + tDiff * recruitCost);
             return true;
         }
-        if (!CFG.core.getCiv((int)this.getCivId()).isAtWarC() && !CFG.core.getCiv((int)this.getCivId()).civGD.civPlans.isPreparingForTheWar() && CFG.core.getCiv(this.getCivId()).getMovemPoints() < CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)this.getCivId()).getIdeology()).COST_OF_RECRUIT) {
+        if (!CFG.core.getCiv((int)this.getCivId()).isAtWarC() && !CFG.core.getCiv((int)this.getCivId()).civGD.civPlans.isPreparingForTheWar() && CFG.core.getCiv(this.getCivId()).getMovemPoints() < CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)this.getCivId()))) {
             return false;
         }
         if (nArmy >= CFG.core.getCiv(this.getCivId()).getGold() / (long)CFG.gCARR(nProvinceID, this.getCivId())) {
@@ -2372,7 +2372,7 @@ public class Civilization {
         if (nArmy <= 0) {
             return false;
         }
-        CFG.core.getCiv(this.getCivId()).setMovementPoints(CFG.core.getCiv(this.getCivId()).getMovemPoints() - CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)this.getCivId()).getIdeology()).COST_OF_RECRUIT);
+        CFG.core.getCiv(this.getCivId()).setMovementPoints(CFG.core.getCiv(this.getCivId()).getMovemPoints() - CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)this.getCivId())));
         CFG.core.getCiv(this.getCivId()).setGold(CFG.core.getCiv(this.getCivId()).getGold() - (long)(nArmy * CFG.gCARR(nProvinceID, this.getCivId())));
         float tech = this.getTechLevel();
         int turns = GameValues.gvArmyRecruit.RECRUIT_ARMY_BASE_TURNS;
@@ -3177,6 +3177,15 @@ public class Civilization {
 
     public final int getIdeology() {
         return this.ideologyID;
+    }
+
+    /** R14.32: government intensity 0-100 (50 default) saved in civGD. */
+    public final int getGovernmentIntensity() {
+        return this.civGD == null ? IdeologiesManager.INTENSITY_DEFAULT : this.civGD.getGovernmentIntensity();
+    }
+
+    public final void setGovernmentIntensity(int intensity) {
+        if (this.civGD != null) this.civGD.setGovernmentIntensity(intensity);
     }
 
     public final int getAIStyleID() {

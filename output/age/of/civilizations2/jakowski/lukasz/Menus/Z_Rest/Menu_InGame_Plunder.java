@@ -58,7 +58,7 @@ extends Menu {
         iProvinceID = nProvinceID;
         int tempWidth = CFG.CIV_INFO_MENU_WIDTH * 2;
         int tY = 0;
-        menuElements.add(new Button_Diplomacy_Plunder("" + (float)CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).getIdeology()).COST_OF_PLUNDER / 10.0f, CFG.core.getProv(nProvinceID).getPop().getPops(), Plunder.plunderProvinceIncome(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), nProvinceID, 0), 0, tY, CFG.BUTTON_W * 2){
+        menuElements.add(new Button_Diplomacy_Plunder("" + (float)CFG.ideologiesMgr.getCostOfPlunder(CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId())) / 10.0f, CFG.core.getProv(nProvinceID).getPop().getPops(), Plunder.plunderProvinceIncome(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), nProvinceID, 0), 0, tY, CFG.BUTTON_W * 2){
 
             @Override
             public int getWidthE() {
@@ -135,7 +135,7 @@ extends Menu {
                 nElements.add(new MEHover_2E(nData));
                 nData.clear();
                 nData.add(new ME_Hover_2Type_Text(CFG.lang.get("MovementPoints") + ": "));
-                nData.add(new ME_Hover_2Type_Text("" + (float)CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).getIdeology()).COST_OF_PLUNDER / 10.0f, CFG.COLOR_MOVEMENT));
+                nData.add(new ME_Hover_2Type_Text("" + (float)CFG.ideologiesMgr.getCostOfPlunder(CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId())) / 10.0f, CFG.COLOR_MOVEMENT));
                 nData.add(new ME_Hover_2Type_Image(Images.topMovementPoints, CFG.PADD, 0));
                 nElements.add(new MEHover_2E(nData));
                 nData.clear();

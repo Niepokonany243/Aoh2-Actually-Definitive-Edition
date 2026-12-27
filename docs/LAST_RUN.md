@@ -589,3 +589,23 @@ Preview: `docs/previews/r14_30_join_wars_prep10.svg`.
 
 Preview: `docs/previews/r14_31_ai_buildings_icons_effects.svg`.
 
+### Session 49 (R14.32): realistic tech gates, funded research, port gating, settings isolation, intensity governments + modern picker
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| 81 UI scenarios | all pass | 81/81, 142 real clicks, 5 slider drags, 39 turns, 0 exceptions, settings_files_preserved=true | `verify_buildings_ui.py --no-build` | 0 | MATCH |
+| Tech gates | max <=1.20, Castle Lv1 ~0.38 | max req 1.15; Castle Lv1 0.38 (was 1.80), Lv12 0.95; builds at 0.40 | scenario 74 | 0 | MATCH |
+| Research fix | 0 spend -> 0 gain; Lv20 finite bounded | Library Lv20: 0 spend gain 0; 10% gain 10231 <= cap 3720795 (finite) | scenario 75 | 0 | MATCH |
+| Port gating in Build All | inland 0, coastal built | inland built 0 / constructing 0; coastal built 1 | scenario 76 | 0 | MATCH |
+| Settings isolation | fixture/reset never rewrite settings files | byte-identical files after suite; UI_THEME 0 + infiniteMP true preserved; guard hashes unchanged | scenarios 56/77 + full suite | 0 | MATCH |
+| Government intensity | stronger at extreme | Fascism 20?100: atk 8?19, def 9?22, stab 0.05?0.13, research 0.90?0.74x, cost 0.97?0.94x | scenario 78 | 0 | MATCH |
+| Picker UI + real input | no overlap, drag+confirm, cancel/intensity-only | 49 elems, no overlap, click Democracy + drag to 96 + Confirm (gold 4296001); cancel keeps Monarchy; intensity-only 33 free; add-civ probes 51 elems each | scenarios 79?81 | 0 | MATCH |
+| Layout audit | MATCH, 0 overlaps | MATCH (comX 0.5, halves 0.5/0.5, overlaps 0, outOfBounds 0) | `ui_layout_audit.py --port 18940` | 0 | MATCH |
+| Smoke pack | all pass | unit x5 0; AI_FIXES 0; ALLIANCE 0; UI_DESIGN 0; LOCAL_SERVER 0; saveload 0 | `verify_*.py`, `test_*.py` | 0 | MATCH |
+| Bench | p50 within budget | p50 798.0ms, ratio 1.05 | `bench_turns.py` | 0 | MATCH |
+| Autoplay 60 + realism | 0 exceptions, MATCH | 18 wars, 35 warCivs, 232 alive, aiExtraBuildingsStarted=60, oppJoinWars=4, 0 exceptions; realism MATCH (attacker 1.0, big-vs-big 0, casus 1.0, pileon 0, microstate 0.136) | `verify_gui_flows.py --mode autoplay`, `analyze_war_realism.py` | 0 | MATCH |
+| Settings guard after suite | byte-identical files | SETTINGS_FILES_UNCHANGED=True; JAVA_LEFT=0 | final receipt | 0 | MATCH |
+
+Preview: `docs/previews/r14_32_tech_research_govs.svg`.
+

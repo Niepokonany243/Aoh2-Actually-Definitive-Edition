@@ -94,7 +94,8 @@ public final class BuildingBrush {
     /** R14.26: dry-run eligibility used by vanilla-style Build All rows (count/cost/MP totals). */
     public static boolean eligibleForBuildAll(Civilization civ, Province prov, int buildingID) {
         if (civ == null || prov == null || BuildingCatalog.get(buildingID) == null) return false;
-        if (prov.getCivId() != civ.getCivId() || prov.isOccupied() || prov.getWastelandLvl() >= 0) return false;
+        if (prov.getCivId() != civ.getCivId() || prov.isOccupied() || prov.getWastelandLvl() >= 0 || prov.getSeaProv()) return false;
+        if (!BuildingCatalog.isBuildableInProvince(prov, buildingID)) return false;
         BuildingCatalog.BuildingType bt = BuildingCatalog.get(buildingID);
         if (BuildingCatalog.getConstructionTurns(prov, buildingID) > 0) return false;
         int level = BuildingCatalog.getLevel(prov, buildingID);
@@ -143,7 +144,8 @@ public final class BuildingBrush {
     public static boolean startConstruction(Civilization civ, int provinceID, int buildingID) {
         if (civ == null || civ.civGD == null || provinceID < 0 || provinceID >= CFG.core.getProvinSize()) return false;
         Province prov = CFG.core.getProv(provinceID);
-        if (prov.getCivId() != civ.getCivId() || prov.isOccupied() || prov.getWastelandLvl() >= 0) return false;
+        if (prov.getCivId() != civ.getCivId() || prov.isOccupied() || prov.getWastelandLvl() >= 0 || prov.getSeaProv()) return false;
+        if (!BuildingCatalog.isBuildableInProvince(prov, buildingID)) return false;
         BuildingCatalog.BuildingType bt = BuildingCatalog.get(buildingID);
         if (bt == null) return false;
         if (BuildingCatalog.getConstructionTurns(prov, buildingID) > 0) return false;
@@ -163,6 +165,11 @@ public final class BuildingBrush {
         if (speed > 0.0f) {
             turns = Math.max(1, (int)Math.round((float)turns * Math.max(0.35f, 1.0f - speed)));
         }
+        // R14.32: government intensity construction speed multiplier.
+        float govSpeed = CFG.ideologiesMgr == null ? 1.0f : CFG.ideologiesMgr.getConstructionSpeed(civ.getCivId());
+        if (govSpeed > 0.0f) {
+            turns = Math.max(1, (int)Math.round((float)turns / Math.max(0.5f, Math.min(2.0f, govSpeed))));
+        }
         BuildingCatalog.setConstructionTurns(prov, buildingID, Math.max(1, turns));
         ProvinceMesh.markDirty(provinceID);
         return true;
@@ -180,6 +187,7 @@ public final class BuildingBrush {
             Province prov = CFG.core.getProv(provID);
             if (prov.getCivId() != civ.getCivId() && CFG.core.getCiv(prov.getCivId()).getPuppetOfCiv() != civ.getCivId()) continue;
             if (prov.getSeaProv() || prov.isOccupied() || prov.getWastelandLvl() >= 0) continue;
+            if (!BuildingCatalog.isBuildableInProvince(prov, buildingID)) continue;
             int current = BuildingCatalog.getLevel(prov, buildingID);
             // 0 = automatic next upgrade level for this province.
             int target = targetLevel <= 0

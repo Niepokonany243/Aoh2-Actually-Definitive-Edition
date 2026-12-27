@@ -1,0 +1,105 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="760" viewBox="0 0 1180 760" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1180" height="760" fill="#0f171f"/>
+  <text x="24" y="34" fill="#e8eef5" font-size="19" font-weight="700">R14.32 — Realistic tech gates, funded research, port gating, settings isolation &amp; intensity-based governments</text>
+  <text x="24" y="55" fill="#8fa3b8" font-size="12">Aimed design: value hierarchy 8px grid, both panels balanced, modern flat cards over the game's classic dark-cyan/gold palette.</text>
+
+  <!-- Left column: tech + fixes -->
+  <rect x="20" y="70" width="420" height="270" rx="6" fill="#151f29" stroke="#2c3b4c"/>
+  <text x="34" y="94" fill="#e8eef5" font-size="14" font-weight="700">1 · Building tech gates vs real tech scale</text>
+  <g font-size="12" fill="#cfdae6">
+    <rect x="34" y="104" width="392" height="22" fill="#1c2a37"/><text x="42" y="119" fill="#8fa3b8">Type</text><text x="180" y="119" fill="#8fa3b8">Lv1 (old → new)</text><text x="300" y="119" fill="#8fa3b8">Max (old → new)</text>
+    <text x="42" y="142">Castle</text><text x="180" y="142" fill="#69d98a">1.50 → 0.38</text><text x="300" y="142" fill="#69d98a">2.85 → 0.95</text>
+    <text x="42" y="162">Farm</text><text x="180" y="162" fill="#69d98a">0.15 → 0.15</text><text x="300" y="162" fill="#69d98a">3.00 → 1.05</text>
+    <text x="42" y="182">Workshop</text><text x="180" y="182" fill="#69d98a">0.40 → 0.18</text><text x="300" y="182" fill="#69d98a">3.00 → 1.10</text>
+    <text x="42" y="202">Library</text><text x="180" y="202" fill="#69d98a">0.25 → 0.25</text><text x="300" y="202" fill="#69d98a">3.00 → 1.15</text>
+    <text x="42" y="222">Space Center</text><text x="180" y="222" fill="#69d98a">1.50 → 0.46</text><text x="300" y="222" fill="#69d98a">2.85 → 1.07</text>
+    <line x1="34" y1="234" x2="426" y2="234" stroke="#2c3b4c"/>
+    <text x="34" y="254" fill="#ffd166">Megapower ceiling ≈ 1.20 · max catalog requirement = 1.15</text>
+    <text x="34" y="272" fill="#cfdae6">New types: gate 0.10–0.46 → cap 0.55–1.07 (linear per level).</text>
+    <text x="34" y="290" fill="#cfdae6">Normal countries (0.5–0.8) reach mid-levels; megapowers reach caps.</text>
+    <text x="34" y="316" fill="#8fa3b8">Scenario 74: Castle blocked at 0.30, builds at 0.40.</text>
+  </g>
+
+  <rect x="20" y="356" width="420" height="176" rx="6" fill="#151f29" stroke="#2c3b4c"/>
+  <text x="34" y="380" fill="#e8eef5" font-size="14" font-weight="700">2 · Research: no free big-pop progress</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="34" y="402">• Library Lv20 is safe (no /0 → Infinity; clamp to Lv5 rate).</text>
+    <text x="34" y="420">• spendingResearch = 0 → province/library research gain = 0.</text>
+    <text x="34" y="438">• Funded research: libraries amplify budget, capped at 30% of</text>
+    <text x="46" y="456">the next tech per turn at ≥10% budget effort; × research speed.</text>
+    <text x="34" y="478" fill="#69d98a">Scenario 75: 0 spending gain 0; 10% share gain 4.7k ≤ cap 3.9M.</text>
+    <text x="34" y="496" fill="#8fa3b8">nextReq 15.3M (huge-pop states can no longer snowball tech).</text>
+    <text x="34" y="518" fill="#8fa3b8">Big-pop countries only progress via funded budget + tech buildings.</text>
+  </g>
+
+  <rect x="20" y="548" width="420" height="192" rx="6" fill="#151f29" stroke="#2c3b4c"/>
+  <text x="34" y="572" fill="#e8eef5" font-size="14" font-weight="700">3 · Build All + settings safety</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="34" y="594">• Port eligibility = land province with lvlOfPort ≥ 0 + sea neighbour.</text>
+    <text x="34" y="612">• Build All Buildings &amp; brush skip landlocked/inland/sea provinces.</text>
+    <text x="34" y="630" fill="#69d98a">Scenario 76: coastal ports built 4, inland built 0, inland constructing 0.</text>
+    <text x="34" y="654">• Test fixtures are in-memory only; harness snapshots &amp; restores</text>
+    <text x="46" y="672">settings/settingsAoH2DE* and game/RankingSettings.properties.</text>
+    <text x="34" y="690" fill="#69d98a">Scenario 77: settings files byte-identical after setup + reset.</text>
+    <text x="34" y="714" fill="#8fa3b8">Harness receipt: settings_files_preserved=true; TurnBench restores exact bytes.</text>
+  </g>
+
+  <!-- Right: government picker mockup -->
+  <rect x="456" y="70" width="704" height="670" rx="6" fill="#151f29" stroke="#2c3b4c"/>
+  <text x="472" y="94" fill="#e8eef5" font-size="14" font-weight="700">4 · Modern Government picker (classic theme, two columns, intensity slider)</text>
+  <!-- modal -->
+  <rect x="480" y="106" width="656" height="540" rx="5" fill="#111a22" stroke="#3a576e"/>
+  <rect x="480" y="106" width="656" height="34" rx="5" fill="#182631"/>
+  <text x="808" y="128" text-anchor="middle" fill="#e8eef5" font-size="14" font-weight="700">Change Government</text>
+  <!-- left panel -->
+  <rect x="490" y="150" width="352" height="484" rx="4" fill="#0f1922" stroke="#263b4d"/>
+  <text x="500" y="168" fill="#4fc3f7" font-size="11" font-weight="700">DEMOCRATIC</text>
+  <g font-size="11" fill="#d7e1ea">
+    <rect x="498" y="174" width="164" height="26" rx="2" fill="#16242f"/><rect x="498" y="174" width="4" height="26" fill="#ceb561"/><text x="512" y="191">Democracy</text>
+    <rect x="498" y="204" width="164" height="26" rx="2" fill="#16242f"/><rect x="498" y="204" width="4" height="26" fill="#ffc224"/><text x="512" y="221">Monarchy</text>
+    <rect x="498" y="234" width="164" height="26" rx="2" fill="#16242f"/><rect x="498" y="234" width="4" height="26" fill="#0b254a"/><text x="512" y="251" fill="#e6edf3">Constitutional Monarchy</text>
+    <rect x="498" y="264" width="164" height="26" rx="2" fill="#16242f"/><rect x="498" y="264" width="4" height="26" fill="#2d7a4f"/><text x="512" y="281">Republic</text>
+    <rect x="498" y="294" width="164" height="26" rx="2" fill="#16242f"/><rect x="498" y="294" width="4" height="26" fill="#7a5a2d"/><text x="512" y="311">Merchant Republic</text>
+    <rect x="498" y="324" width="164" height="26" rx="2" fill="#16242f"/><rect x="498" y="324" width="4" height="26" fill="#7a5a2d"/><text x="512" y="341">City State</text>
+    <text x="500" y="374" fill="#4fc3f7" font-size="11" font-weight="700">COMMUNIST</text>
+    <rect x="498" y="380" width="164" height="26" rx="2" fill="#16242f"/><rect x="498" y="380" width="4" height="26" fill="#b33a3a"/><text x="512" y="397">Communism</text>
+  </g>
+  <g font-size="11" fill="#d7e1ea">
+    <text x="680" y="168" fill="#4fc3f7" font-size="11" font-weight="700">AUTHORITARIAN</text>
+    <rect x="672" y="174" width="162" height="26" rx="2" fill="#1d3447" stroke="#4fc3f7"/><rect x="672" y="174" width="4" height="26" fill="#336ca8"/><text x="686" y="191" fill="#ffffff">Fascism</text><rect x="828" y="184" width="4" height="6" fill="#4fc3f7"/>
+    <rect x="672" y="204" width="162" height="26" rx="2" fill="#16242f"/><rect x="672" y="204" width="4" height="26" fill="#4e4e4e"/><text x="686" y="221">National Socialism</text>
+    <rect x="672" y="234" width="162" height="26" rx="2" fill="#16242f"/><rect x="672" y="234" width="4" height="26" fill="#8a6a34"/><text x="686" y="251">Horde</text>
+    <rect x="672" y="264" width="162" height="26" rx="2" fill="#16242f"/><rect x="672" y="264" width="4" height="26" fill="#6b6b6b"/><text x="686" y="281">Dictatorship</text>
+    <rect x="672" y="294" width="162" height="26" rx="2" fill="#16242f"/><rect x="672" y="294" width="4" height="26" fill="#a17c3a"/><text x="686" y="311">Banana Republic</text>
+    <text x="674" y="344" fill="#4fc3f7" font-size="11" font-weight="700">UNCIVILIZED</text>
+    <rect x="672" y="350" width="162" height="26" rx="2" fill="#16242f"/><rect x="672" y="350" width="4" height="26" fill="#8a6a34"/><text x="686" y="367">Tribal</text>
+  </g>
+  <!-- right detail -->
+  <rect x="852" y="150" width="274" height="484" rx="4" fill="#0f1922" stroke="#263b4d"/>
+  <text x="866" y="174" fill="#9dc3e6" font-size="19" font-weight="700">Fascism</text>
+  <text x="866" y="192" fill="#8fa3b8" font-size="11">Selected government  |  Authoritarian</text>
+  <rect x="866" y="204" width="246" height="34" rx="3" fill="#1a2b3a" stroke="#3a576e"/>
+  <rect x="866" y="204" width="197" height="34" rx="3" fill="#2f6f9f"/>
+  <text x="989" y="226" text-anchor="middle" fill="#ffffff" font-size="11" font-weight="700">Intensity: Extreme (100)  x1.60</text>
+  <text x="866" y="254" fill="#7f93a6" font-size="10">Mild 0 | Balanced 50 | Extreme 100 — scales every effect</text>
+  <g font-size="11">
+    <text x="866" y="276" fill="#69d98a">Tax Income: +10%</text><text x="866" y="294" fill="#69d98a">Production: +19%</text>
+    <text x="866" y="312" fill="#ef7a7a">Research Speed: -26%</text><text x="866" y="330" fill="#69d98a">Research Cost: +0%</text>
+    <text x="866" y="348" fill="#69d98a">Military Upkeep: -13%</text><text x="866" y="366" fill="#69d98a">Admin Cost: +3%</text>
+    <text x="866" y="384" fill="#69d98a">Defense Bonus: +22%</text><text x="866" y="402" fill="#69d98a">Attack Bonus: +19%</text>
+    <text x="866" y="420" fill="#69d98a">Stability: +13%</text><text x="866" y="438" fill="#69d98a">Construction Speed: +19%</text>
+    <text x="866" y="456" fill="#69d98a">Building Cost: -6%</text><text x="866" y="474" fill="#d7e1ea">Recruit Cost: 1.8 MP</text>
+    <text x="866" y="492" fill="#d7e1ea">Move Cost: 0.7 MP</text><text x="866" y="510" fill="#d7e1ea">Plunder Cost: 0.4 MP</text>
+    <text x="866" y="528" fill="#d7e1ea">Disband Cost: 2.3 MP</text><text x="994" y="276" fill="#d7e1ea">Max Tax: 29%</text>
+    <text x="994" y="294" fill="#d7e1ea">Min Goods: 15%</text><text x="994" y="312" fill="#d7e1ea">Min Investments: 13%</text>
+  </g>
+  <text x="866" y="556" fill="#ffd166" font-size="11">Cost: 478,993 gold + 22 Movement Points</text>
+  <text x="866" y="574" fill="#7f93a6" font-size="10">Higher intensity magnifies bonuses and penalties; 50 = standard.</text>
+  <rect x="866" y="588" width="118" height="32" rx="3" fill="#1a2b3a" stroke="#3a576e"/><text x="925" y="608" text-anchor="middle" fill="#d7e1ea" font-size="12">Cancel</text>
+  <rect x="994" y="588" width="118" height="32" rx="3" fill="#2f6f9f" stroke="#4fc3f7"/><text x="1053" y="608" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">Confirm</text>
+  <text x="472" y="670" fill="#cfdae6" font-size="12">Intensity factor = 0.4x at 0 → 1.0x at 50 → 1.6x at 100. All effects wired: tax/production, research cost + speed,</text>
+  <text x="472" y="688" fill="#cfdae6" font-size="12">upkeep/admin, defense/attack, stability, construction speed, building cost, recruit/move/plunder/disband costs, caps.</text>
+  <text x="472" y="710" fill="#69d98a" font-size="12">Scenario 78: Fascism 20→100: ATK 8→19, DEF 9→22, stability 0.05→0.13, research 0.90x→0.74x, cost 0.97x→0.94x.</text>
+  <text x="472" y="728" fill="#69d98a" font-size="12">Scenarios 79–80: real projected click + slider drag + Confirm changes Democracy @96 / intensity-only Monarchy @33 free;</text>
+  <text x="472" y="746" fill="#8fa3b8" font-size="11">Cancel keeps current, 19 cards clickable, 0 overlaps, both halves carry interactive area, 49 elements in-flow.</text>
+</svg>

@@ -120,7 +120,7 @@ extends CivArmyMission {
             }
             if (nClosestArmy_Num > requiredArmy) {
             } else {
-                if (CFG.core.getCiv(nCivID).getMovemPoints() < CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)nCivID).getIdeology()).COST_OF_RECRUIT) return false;
+                if (CFG.core.getCiv(nCivID).getMovemPoints() < CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)nCivID))) return false;
                 List<AI_NeighProvinces> listOfPossibleProvincesToRecruit = CFG.oAI.getAllNeighboringProvincesInRange_Recruit(this.iRegroupArmyPlace, nCivID, 3, true, false, new ArrayList<AI_NeighProvinces>(), new ArrayList<Integer>());
                 if (this.iRegroupArmyPlace >= 0 && !CFG.core.getProv(this.iRegroupArmyPlace).isOccupied() && CFG.core.getProv(this.iRegroupArmyPlace).getCivId() == nCivID) {
                     listOfPossibleProvincesToRecruit.add(new AI_NeighProvinces(this.iRegroupArmyPlace, 1));

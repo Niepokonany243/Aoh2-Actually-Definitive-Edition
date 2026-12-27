@@ -10,6 +10,7 @@ import age.of.civilizations2.jakowski.lukasz.Button.MenuElemUI;
 import age.of.civilizations2.jakowski.lukasz.Button.NewGame.Button_InGameBox;
 import age.of.civilizations2.jakowski.lukasz.Button.View.Button_View_PopulationEconomy;
 import age.of.civilizations2.jakowski.lukasz.CFG;
+import age.of.civilizations2.jakowski.lukasz.IdeologiesManager;
 import age.of.civilizations2.jakowski.lukasz.Civilization_GameData3;
 import age.of.civilizations2.jakowski.lukasz.Core.Core;
 import age.of.civilizations2.jakowski.lukasz.Files.FileManager;
@@ -51,6 +52,7 @@ extends Menu {
     public static List<Integer> provinces = new ArrayList<Integer>();
     public static float techLevel = 0.5f;
     public static String civTag = null;
+    public static int pendingGovernmentIntensity = IdeologiesManager.INTENSITY_DEFAULT;
     public static boolean addProvinceMode = true;
 
     public Menu_InGame_AddCiv() {
@@ -122,7 +124,7 @@ extends Menu {
         });
         tY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
         if (civTag != null) {
-            menuElements.add(new Button_Diplomacy_Action_Government(CFG.ideologiesMgr.getIdeologyID(civTag), CFG.lang.get("ChangeTypeOfGovernment"), 0, 2, tY, tempW - 4, tempElemH, true){
+            menuElements.add(new Button_Diplomacy_Action_Government(CFG.ideologiesMgr.getIdeologyID(civTag), CFG.ideologiesMgr.getIdeologyID((int)CFG.ideologiesMgr.getIdeologyID(civTag)).getName() + "  [" + IdeologiesManager.getIntensityTier(pendingGovernmentIntensity) + " " + pendingGovernmentIntensity + "]", 0, 2, tY, tempW - 4, tempElemH, true){
 
                 @Override
                 public void actionElem(int iID) {
@@ -138,11 +140,7 @@ extends Menu {
                     try {
                         ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
                         ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
-                        nData.add(new ME_Hover_2Type_Text_Big(CFG.lang.get("ChangeTypeOfGovernment"), CFG.COLOR_HOVER_TITLE));
-                        nData.add(new ME_Hover_2Type_Ideology_Big(CFG.ideologiesMgr.getIdeologyID(civTag), CFG.PADD, 0));
-                        nElements.add(new MEHover_2E(nData));
-                        nData.clear();
-                        this.menuElemHover = new ME_Hover_v2(nElements);
+                        this.menuElemHover = CFG.ideologiesMgr.getIdeologyHover_Just(CFG.ideologiesMgr.getIdeologyID(civTag), pendingGovernmentIntensity);
                     }
                     catch (IndexOutOfBoundsException ex) {
                         this.menuElemHover = null;
@@ -551,6 +549,7 @@ extends Menu {
                     break;
                 }
                 CFG.core.getCiv(civID).setTechLevel(techLevel);
+                CFG.core.getCiv(civID).setGovernmentIntensity(pendingGovernmentIntensity);
                 CFG.core.getCiv(civID).setGold(CFG.core.getGameScenars().getScenario_StartingMoney());
                 CFG.core.getProv(provinceID).removeArmies();
                 for (a = CFG.core.getProv(provinceID).getPop().getNatsSize() - 1; a >= 0; --a) {

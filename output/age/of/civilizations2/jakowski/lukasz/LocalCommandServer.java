@@ -189,7 +189,9 @@ public final class LocalCommandServer {
                     || "buildings_reset".equals(cmd) || "buildings_open_budget".equals(cmd)
                     || "buildings_open_settings".equals(cmd) || "ui_debug".equals(cmd)
                     || "buildings_war_rounds".equals(cmd) || "buildings_rank_toggle".equals(cmd)
-                    || "buildings_ai_build_round".equals(cmd))) {
+                    || "buildings_ai_build_round".equals(cmd)
+                    || "buildings_research_tick".equals(cmd) || "government_open".equals(cmd)
+                    || "government_picker_probe".equals(cmd))) {
                 return "{\"ok\":false,\"error\":\"ERR_SERVER_UNKNOWN_CMD\",\"cmd\":" + jsonStr(cmd) + "}";
             }
             String[] commands;
@@ -248,15 +250,12 @@ public final class LocalCommandServer {
                             CFG.settingsGD.UI_THEME = v;
                             CFG.settingsGD.UI_CUSTOM_MIX = false;
                             CFG.applyUITheme();
-                            CFG.saveSettings();
                         } else if ("better_ui".equals(verb)) {
                             CFG.settingsGD.BETTER_UI = "1".equals(a.trim()) || "true".equalsIgnoreCase(a.trim());
                             CFG.applyUITheme();
-                            CFG.saveSettings();
                         } else if ("ui_mix".equals(verb)) {
                             CFG.settingsGD.UI_CUSTOM_MIX = "1".equals(a.trim()) || "true".equalsIgnoreCase(a.trim());
                             CFG.applyUITheme();
-                            CFG.saveSettings();
                         } else if ("buildings_status".equals(verb)) {
                             out = buildingsStatusJson();
                         } else if ("ui_click".equals(verb)) {
@@ -302,11 +301,15 @@ public final class LocalCommandServer {
                             int last = argS.lastIndexOf(':');
                             if (first < 0 || last <= first) throw new IllegalArgumentException("ERR_REAL_CLICK_ELEM_ARGS");
                             String menuKind = argS.substring(0, first);
-                            int slot = "brush".equals(menuKind) ? CFG.menus.INGAME_BUILDING_BRUSH : CFG.menus.INGAME_PROVINCE_MORE;
+                            boolean govMenu = "gov".equals(menuKind);
+                            int slot = govMenu ? CFG.menus.INGAME_SEND_MESSAGE
+                                    : ("brush".equals(menuKind) ? CFG.menus.INGAME_BUILDING_BRUSH : CFG.menus.INGAME_PROVINCE_MORE);
+                            if (govMenu) CFG.menus.setOrderOfMenuID(slot);
                             String needle = argS.substring(first + 1, last);
                             int occurrence = Integer.parseInt(argS.substring(last + 1));
                             age.of.civilizations2.jakowski.lukasz.Menu m = CFG.menus.getActiveMenu().get(slot);
-                            int before = age.of.civilizations2.jakowski.lukasz.BuildingMenuState.commandsExecuted;
+                            int before = govMenu ? GovernmentPickerUI.interactions
+                                    : age.of.civilizations2.jakowski.lukasz.BuildingMenuState.commandsExecuted;
                             int found = -1;
                             for (int i = 0; i < m.getMenuElemsSize(); ++i) {
                                 age.of.civilizations2.jakowski.lukasz.Button.MenuElemUI el = m.getMenuElem(i);
@@ -324,9 +327,11 @@ public final class LocalCommandServer {
                                 int cx = el.getPosXE() + m.getMenuPosX() + el.getWidthE() / 2;
                                 int cy = el.getPosY() + m.getMenuPosY() + el.getHeightE() / 2;
                                 String diag = age.of.civilizations2.jakowski.lukasz.AoCGame.injectUIClick(cx, cy);
-                                int after = age.of.civilizations2.jakowski.lukasz.BuildingMenuState.commandsExecuted;
+                                int after = govMenu ? GovernmentPickerUI.interactions
+                                        : age.of.civilizations2.jakowski.lukasz.BuildingMenuState.commandsExecuted;
                                 out = "{\"ok\":true,\"realClick\":true,\"elem\":" + found
                                         + ",\"x\":" + cx + ",\"y\":" + cy + ",\"dispatched\":" + (after - before)
+                                        + ",\"order0\":" + CFG.menus.getActiveOrder(0) + ",\"viewID\":" + CFG.menus.getViewID()
                                         + ",\"diag\":" + jsonStr(diag)
                                         + ",\"lastAction\":" + jsonStr(age.of.civilizations2.jakowski.lukasz.BuildingMenuState.lastAction) + "}";
                             }
@@ -349,6 +354,43 @@ public final class LocalCommandServer {
                                     + ",\"dispatched\":" + (after - before)
                                     + ",\"diag\":" + jsonStr(diag)
                                     + ",\"lastAction\":" + jsonStr(age.of.civilizations2.jakowski.lukasz.BuildingMenuState.lastAction) + "}";
+                        } else if ("government_open".equals(verb)) {
+                            CFG.menus.rebuildInGame_ChangeGovernment();
+                            age.of.civilizations2.jakowski.lukasz.Menu gm = CFG.menus.getActiveMenu().get(CFG.menus.INGAME_SEND_MESSAGE);
+                            out = "{\"ok\":true,\"slot\":" + CFG.menus.INGAME_SEND_MESSAGE
+                                    + ",\"visible\":" + (gm != null && gm.getVisibleM())
+                                    + ",\"elements\":" + (gm == null ? 0 : gm.getMenuElemsSize())
+                                    + ",\"viewID\":" + CFG.menus.getViewID()
+                                    + ",\"inGameMenu\":" + CFG.menus.IN_GAME_MENU
+                                    + ",\"order0\":" + CFG.menus.getActiveOrder(0)
+                                    + ",\"order1\":" + CFG.menus.getActiveOrder(1)
+                                    + ",\"activeMenu\":" + CFG.menus.getActiveMenuID()
+                                    + ",\"gmVisible\":" + (gm != null && gm.getVisibleM()) + "}";
+                        } else if ("government_picker_probe".equals(verb)) {
+                            try {
+                                age.of.civilizations2.jakowski.lukasz.Menu m1 = new age.of.civilizations2.jakowski.lukasz.Menus.CivN.Menu_CreateNewGame_AddCiv_ChangeGovernment(0);
+                                age.of.civilizations2.jakowski.lukasz.Menu m2 = new age.of.civilizations2.jakowski.lukasz.Menus.Formable.AddCiv.Menu_InGame_AddCiv_ChangeGovernment(0);
+                                out = "{\"ok\":true,\"newGameElements\":" + m1.getMenuElemsSize()
+                                        + ",\"newGameWidth\":" + m1.getWidthM()
+                                        + ",\"inGameAddElements\":" + m2.getMenuElemsSize()
+                                        + ",\"inGameAddWidth\":" + m2.getWidthM() + "}";
+                            } catch (Throwable t) {
+                                out = "{\"ok\":false,\"error\":" + jsonStr("ERR_GOV_PICKER_PROBE " + t) + "}";
+                            }
+                        } else if ("buildings_research_tick".equals(verb)) {
+                            int pcId = CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId();
+                            Civilization pcr = CFG.core.getCiv(pcId);
+                            float before = pcr.getResearchProgressT();
+                            float nextReq = (float) TechManager.getResearchNextLevel(pcId);
+                            float speed = TechManager.researchSpeed(pcId);
+                            float budgetRaw = CFG.gameUpdate.getResearchSpending(pcId, pcr.iBudget)
+                                    * (1.0f + pcr.getModifier_Research()) * speed;
+                            float gain = TechManager.applyResearchForCiv(pcId, 1);
+                            float after = pcr.getResearchProgressT();
+                            out = "{\"ok\":true,\"gain\":" + gain + ",\"delta\":" + (after - before)
+                                    + ",\"nextReq\":" + nextReq + ",\"share\":" + pcr.getSpendingResearchB()
+                                    + ",\"speed\":" + speed + ",\"budgetRaw\":" + budgetRaw
+                                    + ",\"finite\":" + Float.isFinite(gain) + "}";
                         } else if ("buildings_open_settings".equals(verb)) {
                             CFG.menus.setMenuID(View.eSETTINGS);
                             out = "{\"ok\":true,\"slot\":" + (CFG.menus.SETTINGS >= 0 ? 1 : -1)
@@ -371,7 +413,7 @@ public final class LocalCommandServer {
                             }
                             BuildingCatalog.invalidateCache();
                             GameCalendar.currYear = 1440;
-                            if (CFG.settingsGD != null) CFG.settingsGD.INFINITE_MOVEMENT_POINTS_ALL_CIVS = false;
+                            // R14.32: test fixtures never rewrite user settings (infinite MP stays as chosen).
                             BuildingMenuState.openDropdown = 0;
                             BuildingMenuState.showQueue = true;
                             BuildingMenuState.category = 0;
@@ -465,7 +507,8 @@ public final class LocalCommandServer {
                     : ("moreall".equals(arg) ? CFG.menus.INGAME_PROVINCE_MORE
                     : ("active".equals(arg) ? CFG.menus.getActiveMenuID()
                     : ("brush".equals(arg) ? CFG.menus.INGAME_BUILDING_BRUSH
-                    : ("budget".equals(arg) ? CFG.menus.INGAME_BUDGET : CFG.menus.INGAME_PROVINCE_MORE))));
+                    : ("budget".equals(arg) ? CFG.menus.INGAME_BUDGET
+                    : ("gov".equals(arg) ? CFG.menus.INGAME_SEND_MESSAGE : CFG.menus.INGAME_PROVINCE_MORE)))));
             age.of.civilizations2.jakowski.lukasz.Menu m = CFG.menus.getActiveMenu().get(slot);
             StringBuilder sb = new StringBuilder("{\"ok\":true,\"slot\":").append(slot)
                     .append(",\"sectionEnd\":").append(age.of.civilizations2.jakowski.lukasz.Menus.ProvinceM.More.Menu_InGame_Province_More.BUILDINGS_SECTION_END)
@@ -508,12 +551,61 @@ public final class LocalCommandServer {
                 else if ("mp".equals(k)) pc.setMovementPoints(Integer.parseInt(v));
                 else if ("tech".equals(k)) pc.setTechLevel(Float.parseFloat(v));
                 else if ("infiniteMP".equals(k)) {
+                    // R14.32: in-memory only; never persist test fixture settings to disk.
                     if (CFG.settingsGD != null) {
                         CFG.settingsGD.INFINITE_MOVEMENT_POINTS_ALL_CIVS = "1".equals(v) || "true".equalsIgnoreCase(v);
-                        CFG.saveSettings();
                     }
                 }
                 else if ("clearOrders".equals(k)) pc.civGD.buildingBuildOrders.clear();
+                else if ("spendingResearch".equals(k)) pc.setSpendingResearchB(Float.parseFloat(v));
+                else if ("setGovernment".equals(k)) {
+                    String[] gi = v.split(":");
+                    if (gi.length == 2) {
+                        int gid = Integer.parseInt(gi[0].trim());
+                        int gint = Integer.parseInt(gi[1].trim());
+                        if (gid >= 0 && gid < CFG.ideologiesMgr.getIdeologiesSize()) {
+                            pc.setIdeology(gid);
+                            pc.setGovernmentIntensity(gint);
+                        }
+                    }
+                }
+                else if ("clearPortsOnOwned".equals(k)) {
+                    for (int p = 0; p < CFG.core.getProvinSize(); ++p) {
+                        Province prov = CFG.core.getProv(p);
+                        if (prov.getCivId() == playerCiv && !prov.getSeaProv()) {
+                            if (prov.getLvlOfPort() > 0) prov.setLvlOfPort(0);
+                            BuildingCatalog.setConstructionTurns(prov, 0, 0);
+                        }
+                    }
+                }
+                else if ("grantPortProvinces".equals(k)) {
+                    boolean gotCoastal = false, gotInland = false;
+                    for (int p = 0; p < CFG.core.getProvinSize() && (!gotCoastal || !gotInland); ++p) {
+                        Province prov = CFG.core.getProv(p);
+                        if (prov.getSeaProv() || prov.getWastelandLvl() >= 0 || prov.isOccupied()) continue;
+                        if (prov.getCivId() == playerCiv) {
+                            boolean coastal = prov.getLvlOfPort() >= 0 && prov.getNeighSeaProvincesSize() > 0;
+                            boolean inland = !coastal && prov.getLvlOfPort() < 0;
+                            if (coastal) gotCoastal = true;
+                            if (inland) gotInland = true;
+                            continue;
+                        }
+                        boolean coastal = prov.getLvlOfPort() >= 0 && prov.getNeighSeaProvincesSize() > 0;
+                        boolean inland = prov.getLvlOfPort() < 0 && prov.getNeighSeaProvincesSize() <= 0;
+                        if (!gotCoastal && coastal) {
+                            prov.setTrueOwnerOfProv(playerCiv);
+                            prov.setCivId(playerCiv, false, false);
+                            prov.setLvlOfPort(0);
+                            BuildingCatalog.setConstructionTurns(prov, 0, 0);
+                            gotCoastal = true; granted++;
+                        } else if (!gotInland && inland) {
+                            prov.setTrueOwnerOfProv(playerCiv);
+                            prov.setCivId(playerCiv, false, false);
+                            BuildingCatalog.setConstructionTurns(prov, 0, 0);
+                            gotInland = true; granted++;
+                        }
+                    }
+                }
                 else if ("grantProvs".equals(k)) {
                     int need = Integer.parseInt(v);
                     for (int p = 0; p < CFG.core.getProvinSize() && need > 0; ++p) {
@@ -636,6 +728,36 @@ public final class LocalCommandServer {
             }
             int playerCiv = CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId();
             Civilization pc = CFG.core.getCiv(playerCiv);
+            int portCoastalCandidates = 0, portInlandCandidates = 0;
+            int portConstructingCoastal = 0, portConstructingInland = 0;
+            int portsBuiltCoastal = 0, portsBuiltInland = 0;
+            for (int pi = 0; pi < pc.getNumOfProvs(); ++pi) {
+                Province pv = CFG.core.getProv(pc.getProvID(pi));
+                if (pv == null || pv.getSeaProv() || pv.isOccupied()) continue;
+                boolean coastal = pv.getLvlOfPort() >= 0 && pv.getNeighSeaProvincesSize() > 0;
+                boolean portTurns = BuildingCatalog.getConstructionTurns(pv, 0) > 0;
+                int portLvl = Math.max(0, pv.getLvlOfPort());
+                if (coastal) {
+                    portCoastalCandidates++;
+                    if (portTurns) portConstructingCoastal++;
+                    if (portLvl > 0) portsBuiltCoastal++;
+                } else {
+                    portInlandCandidates++;
+                    if (portTurns) portConstructingInland++;
+                    if (portLvl > 0) portsBuiltInland++;
+                }
+            }
+            int selProvID = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.iBuildInProvinceID;
+            if (selProvID < 0 || selProvID >= CFG.core.getProvinSize()) selProvID = pc.getNumOfProvs() > 0 ? pc.getProvID(0) : -1;
+            Province selProv = selProvID >= 0 ? CFG.core.getProv(selProvID) : null;
+            int libLvlFirst = pc.getNumOfProvs() > 0 ? CFG.core.getProv(pc.getProvID(0)).getLvlOfLibrary() : 0;
+            float maxTechReqAll = 0.0f;
+            for (int bt = 0; bt < BuildingCatalog.TYPE_COUNT; ++bt) {
+                BuildingCatalog.BuildingType btt = BuildingCatalog.get(bt);
+                if (btt == null) continue;
+                float r = BuildingCatalog.techRequirement(bt, btt.maxLevel);
+                if (r > maxTechReqAll) maxTechReqAll = r;
+            }
             StringBuilder sb = new StringBuilder();
             sb.append("{\"ok\":true,\"ready\":true")
               .append(",\"turn\":").append(GameCalendar.TURNID)
@@ -681,6 +803,43 @@ public final class LocalCommandServer {
                .append(",\"selectedProvinces\":").append(age.of.civilizations2.jakowski.lukasz.BuildingBrush.selectedProvinceCount())
                .append(",\"provinceMoreVisible\":").append(CFG.menus.getInGame_ProvincemMore_Visible())
                .append(",\"brushToolbarVisible\":").append(CFG.menus.getInGame_BuildingBrush())
+               .append(",\"governmentID\":").append(pc.getIdeology())
+               .append(",\"governmentName\":").append(jsonStr(CFG.ideologiesMgr.getIdeologyID(pc.getIdeology()).getName()))
+               .append(",\"governmentIntensity\":").append(pc.getGovernmentIntensity())
+               .append(",\"governmentTier\":").append(jsonStr(IdeologiesManager.getIntensityTier(pc.getGovernmentIntensity())))
+               .append(",\"attackBonusPercent\":").append(CFG.ideologiesMgr.getAttackBonusPercent(playerCiv))
+               .append(",\"defenseBonusPercent\":").append(CFG.ideologiesMgr.getDefenseBonusPercent(playerCiv))
+               .append(",\"stabilityBonus\":").append(CFG.ideologiesMgr.getStabilityBonus(playerCiv))
+               .append(",\"researchSpeed\":").append(CFG.ideologiesMgr.getResearchSpeed(playerCiv))
+               .append(",\"buildingCostMult\":").append(CFG.ideologiesMgr.getBuildingCost(playerCiv))
+               .append(",\"constructionSpeed\":").append(CFG.ideologiesMgr.getConstructionSpeed(playerCiv))
+               .append(",\"researchProgress\":").append(pc.getResearchProgressT())
+               .append(",\"researchNextLevel\":").append(TechManager.getResearchNextLevel(playerCiv))
+               .append(",\"playerPop\":").append(pc.countPop())
+               .append(",\"libraryLevelFirstProv\":").append(libLvlFirst)
+               .append(",\"techReqSelected\":").append(BuildingBrush.techRequirement(age.of.civilizations2.jakowski.lukasz.BuildingMenuState.building,
+                       selProv == null ? 1 : BuildingCatalog.getLevel(selProv, age.of.civilizations2.jakowski.lukasz.BuildingMenuState.building) + 1))
+               .append(",\"techReqCastleLv1\":").append(BuildingCatalog.techRequirement(17, 1))
+               .append(",\"techReqCastleMax\":").append(BuildingCatalog.techRequirement(17, BuildingCatalog.get(17).maxLevel))
+               .append(",\"techReqFarmMax\":").append(BuildingCatalog.techRequirement(3, BuildingCatalog.get(3).maxLevel))
+               .append(",\"techReqSpaceCenterMax\":").append(BuildingCatalog.techRequirement(29, BuildingCatalog.get(29).maxLevel))
+               .append(",\"maxBuildingTechRequirement\":").append(maxTechReqAll)
+               .append(",\"provinceCoastal\":").append(selProv != null && selProv.getLvlOfPort() >= 0 && selProv.getNeighSeaProvincesSize() > 0)
+               .append(",\"provinceLvlOfPort\":").append(selProv == null ? 0 : selProv.getLvlOfPort())
+               .append(",\"portCoastalCandidates\":").append(portCoastalCandidates)
+               .append(",\"portInlandCandidates\":").append(portInlandCandidates)
+               .append(",\"portConstructingCoastal\":").append(portConstructingCoastal)
+               .append(",\"portConstructingInland\":").append(portConstructingInland)
+               .append(",\"portsBuiltCoastal\":").append(portsBuiltCoastal)
+               .append(",\"portsBuiltInland\":").append(portsBuiltInland)
+               .append(",\"governmentInteractions\":").append(GovernmentPickerUI.interactions)
+               .append(",\"governmentEffects\":[");
+            java.util.List<IdeologiesManager.EffectLine> geLines = CFG.ideologiesMgr.describeEffects(pc.getIdeology(), pc.getGovernmentIntensity());
+            for (int gi2 = 0; gi2 < geLines.size(); ++gi2) {
+                if (gi2 > 0) sb.append(',');
+                sb.append(jsonStr(geLines.get(gi2).label + ": " + geLines.get(gi2).value));
+            }
+            sb.append(']')
                .append(",\"topology\":").append(jsonStr(age.of.civilizations2.jakowski.lukasz.Menus.ProvinceM.More.Menu_InGame_Province_More.buildingsMenuTopology()));
 sb.append(",\"orders\":[");
             if (pc.civGD.buildingBuildOrders != null) {

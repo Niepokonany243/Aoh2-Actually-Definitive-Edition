@@ -44,8 +44,15 @@ class Driver:
         self.failures = []
         self.log_path = ROOT / "logs" / "buildings_ui_game.log"
         self.log_path.parent.mkdir(exist_ok=True)
+        self.settings_snapshot = None
+        self.settings_restored = False
+        self._stopped = False
+        self.guard_files = ["settings/settingsAoH2DE.txt", "settings/settingsAoH2DE",
+                            "game/RankingSettings.properties"]
 
     def start(self):
+        # R14.32: tests must never rewrite the user's real settings files.
+        self.settings_snapshot = lc.snapshot_files(ROOT, self.guard_files)
         java = bt.pick_java(ROOT)
         cmd = [java, "-Xms1G", "-Xmx4G", "-Dfile.encoding=UTF-8",
                "-Daoh2.server.enabled=1", "-Daoh2.server.port=%d" % self.port,
@@ -76,6 +83,8 @@ class Driver:
         self.send("menu", str(self.eIngame))
         self.send("buildings_pause")
         self.send("buildings_reset")
+        # R14.32: deterministic in-memory test baseline; user's real setting/file is preserved & restored.
+        self.send("buildings_setup", "infiniteMP=0")
         deadline = time.time() + 5.0
         st = self.status()
         while not st.get("inGameView") and time.time() < deadline:
@@ -86,6 +95,9 @@ class Driver:
         return st
 
     def stop(self):
+        if self._stopped:
+            return
+        self._stopped = True
         if self.conn:
             try: self.conn.close()
             except Exception: pass
@@ -93,6 +105,8 @@ class Driver:
             bt.kill_tree(self.proc)
         if self.log_fh:
             self.log_fh.close()
+        if self.settings_snapshot is not None:
+            self.settings_restored = lc.restore_files(ROOT, self.settings_snapshot)
 
     def send(self, cmd, arg=""):
         r = lc.send_one(self.conn, {"cmd": cmd, "arg": arg, "token": ""})
@@ -768,6 +782,7 @@ def s55_build_all_selected_type(d):
 
 
 def s56_infinite_mp_all_countries(d):
+    original = d.status()["infiniteMP"]
     d.setup("infiniteMP=0")
     st0 = d.status()
     assert st0["infiniteMP"] is False
@@ -779,13 +794,18 @@ def s56_infinite_mp_all_countries(d):
     st1 = d.status()
     assert st1["infiniteMP"] is True, st1
     assert st1["movementPoints"] == 536870911 and st1["aiSampleMovemPoints"] == 536870911, st1
+    # R14.32: reset/setup must not clear the user's chosen setting.
+    d.send("buildings_reset")
+    assert d.status()["infiniteMP"] is True, "buildings_reset cleared infiniteMP"
     d.send("buildings_open_settings")
     els = d.elements("settings")
     chk = [e for e in els["elements"] if "Infinite Movement Points" in e["text"] and e["clickable"]][0]
     d.click_idx(chk["i"], "settings", requireDispatch=False)
     assert d.status()["infiniteMP"] is False
+    # restore the pre-test in-memory value (disk file is snapshot-restored on exit)
+    d.setup("infiniteMP=%d" % (1 if original else 0))
     d.send("menu", str(d.eIngame))
-    return "general settings checkbox: player + AI MP infinite ON then OFF"
+    return "general settings checkbox: player + AI MP infinite ON then OFF; reset kept setting; original restored"
 
 
 CATALOG_NAMES = [
@@ -1080,6 +1100,209 @@ def s73_unique_effect_hooks_aggregate(d):
     return "Granary Lv5 delta Growth +35%%/Stability +15%%; Bridge Lv4 delta Production +20%%/Movement +20%% (real hooks)"
 
 
+
+
+def s74_tech_requirements_realistic_scale(d):
+    st = d.status()
+    assert st["maxBuildingTechRequirement"] <= 1.20, st["maxBuildingTechRequirement"]
+    assert 0.30 <= st["techReqCastleLv1"] <= 0.50, st["techReqCastleLv1"]
+    assert 0.85 <= st["techReqCastleMax"] <= 1.05, st["techReqCastleMax"]
+    assert st["techReqFarmMax"] <= 1.15, st["techReqFarmMax"]
+    assert st["techReqSpaceCenterMax"] <= 1.15, st["techReqSpaceCenterMax"]
+    # Castle (id 17): now builds at tech 0.40, blocked at tech 0.30.
+    d.setup("tech=0.30;gold=500000;mp=500;clearOrders=1;resetBuilding=17;clearConstruction=17")
+    d.open_menu()
+    d.send("buildings_action", "19:17")
+    d.open_menu()
+    d.click_text("BUILD  |")
+    assert d.status()["selectedConstructionTurns"] == 0, "Castle started below new tech gate"
+    d.setup("tech=0.40;gold=500000;mp=500;clearOrders=1;resetBuilding=17;clearConstruction=17")
+    d.open_menu()
+    d.send("buildings_action", "19:17")
+    d.open_menu()
+    d.click_text("BUILD  |")
+    st2 = d.status()
+    assert st2["selectedConstructionTurns"] > 0, st2["selectedConstructionTurns"]
+    return "max tech req %.2f; Castle Lv1 %.2f (was 1.80) Lv12 %.2f; builds at tech 0.40" % (
+        st["maxBuildingTechRequirement"], st["techReqCastleLv1"], st["techReqCastleMax"])
+
+
+def s75_research_no_free_big_pop_progress(d):
+    d.setup("tech=1;gold=500000;mp=500;clearOrders=1;resetBuilding=4;setBuildingLevel=4:20;spendingResearch=0")
+    st = d.status()
+    assert st["libraryLevelFirstProv"] == 20, st["libraryLevelFirstProv"]
+    r0 = d.send("buildings_research_tick")
+    assert r0["finite"] and r0["gain"] == 0 and abs(r0["delta"]) < 0.001, r0
+    d.setup("spendingResearch=0.10")
+    st1 = d.status()
+    r1 = d.send("buildings_research_tick")
+    assert r1["finite"] and r1["gain"] > 0 and abs(r1["delta"] - r1["gain"]) < 0.01, r1
+    cap = r1["budgetRaw"] + r1["nextReq"] * 0.30 * r1["speed"] + 0.01
+    assert r1["gain"] <= cap, (r1, cap)
+    return "Library Lv20: 0 spending -> gain 0 (no free/Infinity); 10%% share -> gain %.1f <= cap %.1f (nextReq=%.0f)" % (
+        r1["gain"], cap, r1["nextReq"])
+
+
+def s76_build_all_skips_inland_ports(d):
+    d.setup("tech=2;gold=500000000;mp=1000000;clearOrders=1;grantPortProvinces=1;clearPortsOnOwned=1")
+    st = d.status()
+    assert st["portCoastalCandidates"] >= 1 and st["portInlandCandidates"] >= 1, (
+        st["portCoastalCandidates"], st["portInlandCandidates"])
+    d.open_menu()
+    d.click_text("BUILD ALL BUILDINGS")
+    st = d.status()
+    assert st["portConstructingInland"] == 0 and st["portsBuiltInland"] == 0, (
+        st["portConstructingInland"], st["portsBuiltInland"])
+    assert (st["portConstructingCoastal"] + st["portsBuiltCoastal"]) >= 1, (
+        st["portConstructingCoastal"], st["portsBuiltCoastal"])
+    for _ in range(10):
+        if st["portsBuiltCoastal"] >= 1:
+            break
+        d.send("buildings_fast_turn")
+        d.turns += 1
+        st = d.status()
+    assert st["portsBuiltCoastal"] >= 1 and st["portsBuiltInland"] == 0, (
+        st["portsBuiltCoastal"], st["portsBuiltInland"])
+    return "Build All Buildings: coastal ports built=%d, inland ports built=%d constructing=%d (inland skipped)" % (
+        st["portsBuiltCoastal"], st["portsBuiltInland"], st["portConstructingInland"])
+
+
+def s77_settings_fixture_keeps_user_files(d):
+    guard = ["settings/settingsAoH2DE.txt", "settings/settingsAoH2DE", "game/RankingSettings.properties"]
+    snap = lc.snapshot_files(ROOT, guard)
+    orig = d.status()["infiniteMP"]
+    d.setup("infiniteMP=%d" % (0 if orig else 1))
+    d.send("buildings_reset")
+    assert d.status()["infiniteMP"] != orig, "buildings_reset rewrote infiniteMP"
+    d.setup("infiniteMP=%d" % (1 if orig else 0))
+    assert d.status()["infiniteMP"] == orig
+    after = lc.snapshot_files(ROOT, guard)
+    assert after == snap, "fixture/reset rewrote settings files on disk"
+    return "infiniteMP fixture + reset kept setting; settings files byte-identical"
+
+
+def s78_government_intensity_effects(d):
+    st0 = d.status()
+    orig_gov, orig_int = st0["governmentID"], st0["governmentIntensity"]
+    d.setup("setGovernment=4:20")
+    low = d.status()
+    assert low["governmentName"] == "Fascism" and low["governmentIntensity"] == 20, (
+        low["governmentName"], low["governmentIntensity"])
+    d.setup("setGovernment=4:100")
+    ext = d.status()
+    assert ext["governmentIntensity"] == 100 and ext["governmentTier"] == "Extreme", ext["governmentTier"]
+    assert ext["attackBonusPercent"] > low["attackBonusPercent"], (
+        low["attackBonusPercent"], ext["attackBonusPercent"])
+    assert ext["defenseBonusPercent"] > low["defenseBonusPercent"], (
+        low["defenseBonusPercent"], ext["defenseBonusPercent"])
+    assert ext["stabilityBonus"] > low["stabilityBonus"], (low["stabilityBonus"], ext["stabilityBonus"])
+    assert ext["researchSpeed"] < low["researchSpeed"], (low["researchSpeed"], ext["researchSpeed"])
+    assert ext["buildingCostMult"] < low["buildingCostMult"], (low["buildingCostMult"], ext["buildingCostMult"])
+    assert ext["constructionSpeed"] > low["constructionSpeed"], (low["constructionSpeed"], ext["constructionSpeed"])
+    needle = "Attack Bonus: +%d%%" % ext["attackBonusPercent"]
+    assert needle in ext["governmentEffects"], (needle, ext["governmentEffects"])
+    d.setup("setGovernment=%d:%d" % (orig_gov, orig_int))
+    return "Fascism intensity 20->100: atk %d->%d, def %d->%d, stability %.2f->%.2f, research %.2fx->%.2fx, cost %.2fx->%.2fx" % (
+        low["attackBonusPercent"], ext["attackBonusPercent"], low["defenseBonusPercent"], ext["defenseBonusPercent"],
+        low["stabilityBonus"], ext["stabilityBonus"], low["researchSpeed"], ext["researchSpeed"],
+        low["buildingCostMult"], ext["buildingCostMult"])
+
+
+def s79_government_picker_modern_ui_confirm(d):
+    st_orig = d.status()
+    orig_gov, orig_int = st_orig["governmentID"], st_orig["governmentIntensity"]
+    d.setup("setGovernment=1:50;tech=1;gold=5000000;mp=1000")
+    d.send("menu", str(d.eIngame))
+    r = d.send("government_open")
+    assert r["visible"] and r["elements"] >= 20, r
+    els = d.elements("gov")
+    names = [e["text"] for e in els["elements"]]
+    for gov_name in ("Democracy", "Monarchy", "Fascism", "Communism"):
+        assert gov_name in names, (gov_name, names[:12])
+    clickable = [e for e in els["elements"]
+                 if e["clickable"] and e["visible"] and e.get("inView", True) and e["w"] > 0 and e["h"] > 0]
+    clickable_names = [e["text"] for e in clickable]
+    assert len(clickable) >= 12, len(clickable)
+    assert "Democracy" in clickable_names, clickable_names
+    overlaps = []
+    for i in range(len(clickable)):
+        a = clickable[i]
+        ax = a["x"] + els["menuPosX"] - els["posX"]
+        ay = a["y"] + els["menuPosY"] - els["posY"]
+        assert ax >= -1 and ay >= -1 and ax + a["w"] <= els["widthM"] + 1 and ay + a["h"] <= els["heightM"] + 1, (
+            a["text"], ax, ay, a["w"], a["h"], els["widthM"], els["heightM"])
+        for j in range(i + 1, len(clickable)):
+            b = clickable[j]
+            bx = b["x"] + els["menuPosX"] - els["posX"]
+            by = b["y"] + els["menuPosY"] - els["posY"]
+            if ax < bx + b["w"] and bx < ax + a["w"] and ay < by + b["h"] and by < ay + a["h"]:
+                overlaps.append((a["text"], b["text"]))
+    assert not overlaps, overlaps[:5]
+    # left rows and right detail controls must both carry interactive area
+    left_area = right_area = 0.0
+    half = els["widthM"] / 2.0
+    for e in clickable:
+        x = e["x"] + els["menuPosX"] - els["posX"]
+        w = e["w"]
+        left_area += max(0.0, min(x + w, half) - max(x, 0.0)) * e["h"]
+        right_area += max(0.0, min(x + w, els["widthM"]) - max(x, half)) * e["h"]
+    total = left_area + right_area
+    assert total > 0 and min(left_area, right_area) / total >= 0.15, (left_area, right_area)
+    # click Democracy card -> picker rebuilds; drag Intensity slider -> Confirm applies both
+    d.click_text("Democracy", menu="gov")
+    els2 = d.elements("gov")
+    sl = [e for e in els2["elements"] if e["text"] == "Intensity"]
+    assert len(sl) == 1, [(e["text"], e["i"]) for e in els2["elements"] if e["text"]]
+    x = sl[0]["x"] + els2["menuPosX"]
+    y = sl[0]["y"] + els2["menuPosY"] + sl[0]["h"] // 2
+    d.drag(x + 50, y, x + sl[0]["w"] - 12, y)
+    assert d.status()["governmentID"] == 1, "confirm should still be required"
+    d.click_text("Confirm", menu="gov")
+    st = d.status()
+    assert st["governmentID"] == 0 and st["governmentName"] == "Democracy", (st["governmentID"], st["governmentName"])
+    assert st["governmentIntensity"] >= 85, st["governmentIntensity"]
+    assert st["gold"] < 5000000, st["gold"]
+    assert st["attackBonusPercent"] < 0, st["attackBonusPercent"]
+    d.setup("setGovernment=%d:%d" % (orig_gov, orig_int))
+    return "picker rows=%d clickable=%d no-overlap; clicked Democracy + dragged intensity to %d + Confirm -> gov=Democracy, gold=%d" % (
+        len(names), len(clickable), st["governmentIntensity"], st["gold"])
+
+
+def s80_government_picker_cancel_and_intensity_only(d):
+    st_orig = d.status()
+    orig_gov, orig_int = st_orig["governmentID"], st_orig["governmentIntensity"]
+    d.setup("setGovernment=1:50;tech=1;gold=5000000;mp=1000")
+    d.send("menu", str(d.eIngame))
+    d.send("government_open")
+    d.click_text("Monarchy", menu="gov")
+    d.click_text("Cancel", menu="gov")
+    assert d.status()["governmentID"] == 1 and d.status()["governmentIntensity"] == 50, d.status()["governmentIntensity"]
+    d.send("government_open")
+    els = d.elements("gov")
+    sl = [e for e in els["elements"] if e["text"] == "Intensity"][0]
+    x = sl["x"] + els["menuPosX"]
+    y = sl["y"] + els["menuPosY"] + sl["h"] // 2
+    d.drag(x + 50, y, x + sl["w"] // 3, y)
+    before_gold = d.status()["gold"]
+    d.click_text("Confirm", menu="gov")
+    st = d.status()
+    assert st["governmentID"] == 1, st["governmentID"]
+    assert st["governmentIntensity"] < 45, st["governmentIntensity"]
+    assert st["gold"] == before_gold, (before_gold, st["gold"])
+    d.setup("setGovernment=%d:%d" % (orig_gov, orig_int))
+    return "Cancel kept Monarchy 50; intensity-only change -> %d with no gold cost" % st["governmentIntensity"]
+
+
+
+
+def s81_addciv_government_pickers_probe(d):
+    r = d.send("government_picker_probe")
+    assert r.get("newGameElements", 0) >= 20 and r.get("inGameAddElements", 0) >= 20, r
+    assert r.get("newGameWidth", 0) > 0 and r.get("inGameAddWidth", 0) > 0, r
+    return "add-civ pickers build cleanly: new-game %d elems (w=%d), in-game add %d elems (w=%d)" % (
+        r["newGameElements"], r["newGameWidth"], r["inGameAddElements"], r["inGameAddWidth"])
+
+
 SCENARIOS = [
     (1, "topology_vanilla_tech", s01_topology),
     (2, "turn_tech_header", s02_turn_tech_header),
@@ -1154,6 +1377,14 @@ SCENARIOS = [
     (71, "brush_category_only_and_rows", s71_brush_category_only_and_rows),
     (72, "custom_icons_unique_all_present", s72_custom_icons_unique_all_present),
     (73, "unique_effect_hooks_aggregate", s73_unique_effect_hooks_aggregate),
+    (74, "tech_requirements_realistic_scale", s74_tech_requirements_realistic_scale),
+    (75, "research_no_free_big_pop_progress", s75_research_no_free_big_pop_progress),
+    (76, "build_all_skips_inland_ports", s76_build_all_skips_inland_ports),
+    (77, "settings_fixture_keeps_user_files", s77_settings_fixture_keeps_user_files),
+    (78, "government_intensity_effects", s78_government_intensity_effects),
+    (79, "government_picker_modern_ui_confirm", s79_government_picker_modern_ui_confirm),
+    (80, "government_picker_cancel_intensity_only", s80_government_picker_cancel_and_intensity_only),
+    (81, "addciv_government_pickers_probe", s81_addciv_government_pickers_probe),
 ]
 
 
@@ -1178,6 +1409,8 @@ def main():
         st = d.status()
         game_log = d.log_path.read_text(encoding="utf-8", errors="replace") if d.log_path.exists() else ""
         exceptions = game_log.count("[EXCEPTION]") + game_log.count("NullPointerException")
+        d.stop()
+        assert d.settings_restored, "ERR_SETTINGS_FILES_NOT_RESTORED"
         passed = sum(1 for s in d.scenarios if s["verdict"] == "MATCH")
         receipt = {
             "scenarios_run": len(d.scenarios),
@@ -1194,6 +1427,8 @@ def main():
             "placeholder_fallbacks": st["placeholderFallbacks"],
             "actions_registered": st["actionsRegistered"],
             "researchMode": st["researchMode"],
+            "settings_files_preserved": d.settings_restored,
+            "government_interactions": st.get("governmentInteractions", 0),
             "game_exceptions": exceptions,
             "failures": d.failures,
         }
@@ -1202,7 +1437,8 @@ def main():
             print("%02d %-38s %-5s clicks=%d turns=%d %s" %
                   (s["id"], s["name"], s["verdict"], s["clicks"], s["turns"], s["detail"]))
         ok = (passed == len(d.scenarios) and len(d.scenarios) >= 50
-              and d.clicks >= 100 and exceptions == 0 and st["assetsMissing"] == 0)
+              and d.clicks >= 100 and exceptions == 0 and st["assetsMissing"] == 0
+              and d.settings_restored)
         print("MATCH" if ok else "FAIL")
         return 0 if ok else 1
     finally:

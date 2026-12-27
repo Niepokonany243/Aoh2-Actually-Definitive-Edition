@@ -1235,7 +1235,7 @@ extends Menu {
                     if (BuildingsManager.iBuildInProvinceID >= 0) {
                         if (CFG.core.getProv(BuildingsManager.iBuildInProvinceID).getTrueOwnerOfProv() == CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()) {
                             CFG.core.setActiveProvID(BuildingsManager.iBuildInProvinceID);
-                            if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getMovemPoints() < CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).getIdeology()).COST_OF_RECRUIT) {
+                            if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getMovemPoints() < CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()))) {
                                 CFG.menus.setVisible_InGame_ActionInfo_NoMovementPoints();
                             } else if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getGold() < (long)CFG.getCostOfRecruitArmyMoney_Instantly(BuildingsManager.iBuildInProvinceID)) {
                                 CFG.menus.setVisible_InGame_ActionInfo_TreasuryIsEmpty();
@@ -1275,7 +1275,7 @@ extends Menu {
                     nElements.add(new MEHover_2E(nData));
                     nData.clear();
                     nData.add(new ME_Hover_2Type_Text(CFG.lang.get("Cost") + ": "));
-                    nData.add(new ME_Hover_2Type_Text("" + (float)CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).getIdeology()).COST_OF_RECRUIT / 10.0f, CFG.COLOR_MOVEMENT));
+                    nData.add(new ME_Hover_2Type_Text("" + (float)CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId())) / 10.0f, CFG.COLOR_MOVEMENT));
                     nData.add(new ME_Hover_2Type_Image(Images.topMovementPoints, CFG.PADD, 0));
                     nElements.add(new MEHover_2E(nData));
                     nData.clear();
@@ -1333,7 +1333,7 @@ extends Menu {
 
                 @Override
                 public void actionElem(int iID) {
-                    if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getMovemPoints() < CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).getIdeology()).COST_OF_DISBAND) {
+                    if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getMovemPoints() < CFG.ideologiesMgr.getCostOfDisband(CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()))) {
                         CFG.toastM.addM(CFG.lang.get("NoMovementPoints") + ".", CFG.COLOR_NEGATIVE_2);
                     } else {
                         CFG.core.resetChooseProvinceData();
@@ -1371,7 +1371,7 @@ extends Menu {
                         nData.clear();
                     }
                     nData.add(new ME_Hover_2Type_Text(CFG.lang.get("MovementPoints") + ": "));
-                    nData.add(new ME_Hover_2Type_Text("" + (float)CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).getIdeology()).COST_OF_DISBAND / 10.0f, CFG.COLOR_MOVEMENT));
+                    nData.add(new ME_Hover_2Type_Text("" + (float)CFG.ideologiesMgr.getCostOfDisband(CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId())) / 10.0f, CFG.COLOR_MOVEMENT));
                     nData.add(new ME_Hover_2Type_Image(Images.topMovementPoints, CFG.PADD, 0));
                     nElements.add(new MEHover_2E(nData));
                     nData.clear();
@@ -1418,7 +1418,7 @@ extends Menu {
                         nElements.add(new MEHover_2E(nData));
                         nData.clear();
                         nData.add(new ME_Hover_2Type_Text(CFG.lang.get("Cost") + ": "));
-                        nData.add(new ME_Hover_2Type_Text("" + (float)CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).getIdeology()).COST_OF_PLUNDER / 10.0f, CFG.COLOR_MOVEMENT));
+                        nData.add(new ME_Hover_2Type_Text("" + (float)CFG.ideologiesMgr.getCostOfPlunder(CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId())) / 10.0f, CFG.COLOR_MOVEMENT));
                         nData.add(new ME_Hover_2Type_Image(Images.topMovementPoints, CFG.PADD, 0));
                         nElements.add(new MEHover_2E(nData));
                         nData.clear();

@@ -40,17 +40,24 @@ public class Ideology {
     public int AVAILABLE_SINCE_AGE_ID = 0;
     public boolean REVOLUTIONARY = false;
     public String DESC = "";
+    // R14.32 government intensity effects (base values = intensity 50).
+    public int ATTACK_BONUS = 0;
+    public int STABILITY_BONUS = 0;
+    public float RESEARCH_SPEED = 1.0f;
+    public float BUILDING_COST = 1.0f;
+    public float CONSTRUCTION_SPEED = 1.0f;
     private Color oColor;
 
     public final float getMin_Goods(int nCivID) {
-        return Math.max(0.01f, this.MIN_GOODS + GameValues.gvAdministrationPolicy.POLICY_MIN_GOODS[CFG.core.getCiv((int)nCivID).civGD.policyID] + CFG.religionManager.getReligion((int)CFG.core.getCiv((int)nCivID).getReligionID()).MIN_GOODS);
+        float base = CFG.ideologiesMgr != null ? CFG.ideologiesMgr.getMinGoodsBaseForCiv(nCivID) : this.MIN_GOODS;
+        return Math.max(0.01f, base + GameValues.gvAdministrationPolicy.POLICY_MIN_GOODS[CFG.core.getCiv((int)nCivID).civGD.policyID] + CFG.religionManager.getReligion((int)CFG.core.getCiv((int)nCivID).getReligionID()).MIN_GOODS);
     }
 
     public final float getMin_Goods() {
         return this.MIN_GOODS;
     }
 
-    public Ideology(String sName, String extraTag, int iR, int iG, int iB, float MIN_GOODS, float MIN_INVESTMENTS, int COST_OF_MOVE, int COST_OF_MOVE_SAME_PROVINCE, int COST_OF_MOVE_OWN_PROVINCE, float RESEARCH_COST, float ACCEPTABLE_TAXATION, int DEFENSE_BONUS, float MILITARY_UPKEEP, float ADMINISTRATION_COST, float ADMINISTRATION_COST_DISTANCE, float INCOME_TAXATION, float INCOME_PRODUCTION, int COST_OF_RECRUIT, int COST_OF_DISBAND, int COST_OF_PLUNDER, int CAN_BECOME_CIVILIZED, int AVAILABLE_SINCE_AGE_ID, float ADMINISTRATION_COST_CAPITAL, float CIVILIZE_TECH_LEVEL, String AI_TYPE, boolean REVOLUTIONARY, int GOV_GROUP_ID, String DESC) {
+    public Ideology(String sName, String extraTag, int iR, int iG, int iB, float MIN_GOODS, float MIN_INVESTMENTS, int COST_OF_MOVE, int COST_OF_MOVE_SAME_PROVINCE, int COST_OF_MOVE_OWN_PROVINCE, float RESEARCH_COST, float ACCEPTABLE_TAXATION, int DEFENSE_BONUS, float MILITARY_UPKEEP, float ADMINISTRATION_COST, float ADMINISTRATION_COST_DISTANCE, float INCOME_TAXATION, float INCOME_PRODUCTION, int COST_OF_RECRUIT, int COST_OF_DISBAND, int COST_OF_PLUNDER, int CAN_BECOME_CIVILIZED, int AVAILABLE_SINCE_AGE_ID, float ADMINISTRATION_COST_CAPITAL, float CIVILIZE_TECH_LEVEL, String AI_TYPE, boolean REVOLUTIONARY, int GOV_GROUP_ID, String DESC, int ATTACK_BONUS, int STABILITY_BONUS, float RESEARCH_SPEED, float BUILDING_COST, float CONSTRUCTION_SPEED) {
         this.sName = sName;
         this.extraTag = extraTag;
         this.oColor = new Color((float)iR / 255.0f, (float)iG / 255.0f, (float)iB / 255.0f, 0.425f);
@@ -146,6 +153,14 @@ public class Ideology {
         this.REVOLUTIONARY = REVOLUTIONARY;
         this.AI_TYPE = AI_TYPE;
         this.DESC = DESC;
+        this.ATTACK_BONUS = Math.max(-99, Math.min(99, ATTACK_BONUS));
+        this.STABILITY_BONUS = Math.max(-99, Math.min(99, STABILITY_BONUS));
+        if (RESEARCH_SPEED <= 0.01f) RESEARCH_SPEED = 1.0f;
+        if (BUILDING_COST <= 0.01f) BUILDING_COST = 1.0f;
+        if (CONSTRUCTION_SPEED <= 0.01f) CONSTRUCTION_SPEED = 1.0f;
+        this.RESEARCH_SPEED = Math.max(0.1f, Math.min(5.0f, RESEARCH_SPEED));
+        this.BUILDING_COST = Math.max(0.1f, Math.min(5.0f, BUILDING_COST));
+        this.CONSTRUCTION_SPEED = Math.max(0.1f, Math.min(5.0f, CONSTRUCTION_SPEED));
         try {
             try {
                 this.iCrownImage = new Image(new Texture(FileManager.loadFile("UI/icons/crowns/crown" + extraTag + ".png"), Pixmap.Format.RGBA8888, true), Texture.TextureFilter.Linear);

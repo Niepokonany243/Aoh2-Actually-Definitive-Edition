@@ -75,34 +75,92 @@ public class TechManager {
         }
     }
 
+    /**
+     * R14.32: one real research step for a civ (budget spending + effort-gated province research),
+     * scaled by government intensity research speed and time period (AI stagger).
+     */
+    public static float applyResearchForCiv(int nCivID, int period) {
+        try {
+            Civilization civ = CFG.core.getCiv(nCivID);
+            if (civ == null || civ.getNumOfProvs() <= 0) return 0.0f;
+            float speed = researchSpeed(nCivID);
+            float budget = CFG.gameUpdate.getResearchSpending(nCivID, civ.iBudget)
+                    * (1.0f + civ.getModifier_Research()) * speed * (float)Math.max(1, period);
+            float prov = provinceResearchGain(nCivID, period);
+            if (!Float.isFinite(budget)) budget = 0.0f;
+            float gain = Math.max(0.0f, budget) + prov;
+            if (gain > 0.0f) civ.addResearchProgressT(gain);
+            return gain;
+        } catch (Throwable t) {
+            return 0.0f;
+        }
+    }
+
+    /** R14.32: government intensity research speed multiplier. */
+    public static float researchSpeed(int nCivID) {
+        float v = CFG.ideologiesMgr == null ? 1.0f : CFG.ideologiesMgr.getResearchSpeed(nCivID);
+        return Math.max(0.25f, Math.min(2.5f, v));
+    }
+
+    /**
+     * R14.32: libraries/universities/research buildings amplify funded research, never grant
+     * free research. Zero when spendingResearchB <= 0; capped at 30% of the next tech per
+     * turn at full effort (>=10% budget). Clamps library level lookup so Lv6-20 never divides by 0.
+     */
+    private static float provinceResearchGain(int nCivID, int period) {
+        try {
+            Civilization civ = CFG.core.getCiv(nCivID);
+            if (civ == null || civ.civGD == null || civ.getNumOfProvs() <= 0) return 0.0f;
+            float share = civ.getSpendingResearchB();
+            if (share <= 0.0f || Float.isNaN(share)) return 0.0f;
+            float effort = Math.min(1.0f, share / 0.10f);
+            if (effort <= 0.0f) return 0.0f;
+            float raw = 0.0f;
+            int maxLibLvl = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvBuildingLibrary.LIBRARY_RESEARCH_PER_POPULATION.length - 1;
+            for (int j = 0; j < civ.getNumOfProvs(); ++j) {
+                Province p = CFG.core.getProv(civ.getProvID(j));
+                if (p == null || p.isOccupied()) continue;
+                float extraResearch = Math.max(0.0f, BuildingCatalog.getEffect(p, BuildingCatalog.EFFECT_RESEARCH));
+                int libLvl = p.getLvlOfLibrary();
+                if (libLvl > 0) {
+                    int perPop = BuildingsManager.getLibrary_ResearchPerPopulation(Math.min(libLvl, maxLibLvl));
+                    if (perPop > 0) {
+                        float libraryPart = (float)p.getPop().getPops() / (float)perPop * Math.max(0.01f, p.getProviStability());
+                        if (Float.isFinite(libraryPart)) raw += libraryPart * (1.0f + extraResearch);
+                    }
+                }
+                if (extraResearch > 0.0f) {
+                    float extraPart = extraResearch * (float)p.getEco() * 0.01f;
+                    if (Float.isFinite(extraPart)) raw += extraPart;
+                }
+            }
+            if (raw <= 0.0f || !Float.isFinite(raw)) return 0.0f;
+            float nextReq = Math.max(1.0f, (float)getResearchNextLevel(nCivID));
+            int per = Math.max(1, period);
+            float gain = Math.min(raw * (float)per, nextReq * 0.30f * effort * (float)per);
+            gain *= researchSpeed(nCivID);
+            return Float.isFinite(gain) ? Math.max(0.0f, gain) : 0.0f;
+        } catch (Throwable t) {
+            return 0.0f;
+        }
+    }
+
     public static final void updateCivs_ResearchProgress() {
         int j;
         int i;
         for (i = 1 + GameCalendar.TURNID % GameValues.gvUpdate.GAME_UPDATE_RESEARCH_AI; i < CFG.core.getCivsSize(); i += GameValues.gvUpdate.GAME_UPDATE_RESEARCH_AI) {
             if (CFG.core.getCiv(i).getIsPlayer() || CFG.core.getCiv(i).getNumOfProvs() <= 0) continue;
-            CFG.core.getCiv(i).addResearchProgressT(CFG.gameUpdate.getResearchSpending(i, CFG.core.getCiv((int)i).iBudget) * (1.0f + CFG.core.getCiv(i).getModifier_Research()) * (float)GameValues.gvUpdate.GAME_UPDATE_RESEARCH_AI);
+            applyResearchForCiv(i, GameValues.gvUpdate.GAME_UPDATE_RESEARCH_AI);
         }
         for (i = 1 + GameCalendar.TURNID % GameValues.gvUpdate.GAME_UPDATE_RESEARCH_AI_PROVINCES; i < CFG.core.getCivsSize(); i += GameValues.gvUpdate.GAME_UPDATE_RESEARCH_AI_PROVINCES) {
             if (CFG.core.getCiv(i).getIsPlayer() || CFG.core.getCiv(i).getNumOfProvs() <= 0) continue;
-            for (j = 0; j < CFG.core.getCiv(i).getNumOfProvs(); ++j) {
-                Province p = CFG.core.getProv(CFG.core.getCiv(i).getProvID(j));
-                float extraResearch = BuildingCatalog.getEffect(p, BuildingCatalog.EFFECT_RESEARCH);
-                if ((p.getLvlOfLibrary() <= 0 && extraResearch <= 0.0f) || p.isOccupied()) continue;
-                float libraryPart = p.getLvlOfLibrary() > 0 ? (float)p.getPop().getPops() / (float)BuildingsManager.getLibrary_ResearchPerPopulation(p.getLvlOfLibrary()) * p.getProviStability() : 0.0f;
-                CFG.core.getCiv(i).addResearchProgressT((libraryPart * (1.0f + extraResearch) + extraResearch * (float)p.getEco() * 0.01f) * (float)GameValues.gvUpdate.GAME_UPDATE_RESEARCH_AI_PROVINCES);
-            }
+            // R14.32: province/library research is effort-gated + capped (no free/infinite progress for big-pop civs).
+            CFG.core.getCiv(i).addResearchProgressT(provinceResearchGain(i, GameValues.gvUpdate.GAME_UPDATE_RESEARCH_AI_PROVINCES));
         }
         if (!CFG.SPECTATOR_MODE) {
             for (i = 0; i < CFG.core.getPlayersSize(); ++i) {
                 if (CFG.core.getCiv(CFG.core.getPlayer(i).getCivId()).getNumOfProvs() <= 0) continue;
-                CFG.core.getCiv(CFG.core.getPlayer(i).getCivId()).addResearchProgressT(CFG.gameUpdate.getResearchSpending(CFG.core.getPlayer(i).getCivId(), CFG.core.getCiv((int)CFG.core.getPlayer((int)i).getCivId()).iBudget) * (1.0f + CFG.core.getCiv(CFG.core.getPlayer(i).getCivId()).getModifier_Research()));
-                for (j = 0; j < CFG.core.getCiv(CFG.core.getPlayer(i).getCivId()).getNumOfProvs(); ++j) {
-                    Province p = CFG.core.getProv(CFG.core.getCiv(CFG.core.getPlayer(i).getCivId()).getProvID(j));
-                    float extraResearch = BuildingCatalog.getEffect(p, BuildingCatalog.EFFECT_RESEARCH);
-                    if ((p.getLvlOfLibrary() <= 0 && extraResearch <= 0.0f) || p.isOccupied()) continue;
-                    float libraryPart = p.getLvlOfLibrary() > 0 ? (float)p.getPop().getPops() / (float)BuildingsManager.getLibrary_ResearchPerPopulation(p.getLvlOfLibrary()) * p.getProviStability() : 0.0f;
-                    CFG.core.getCiv(CFG.core.getPlayer(i).getCivId()).addResearchProgressT(libraryPart * (1.0f + extraResearch) + extraResearch * (float)p.getEco() * 0.01f);
-                }
+                applyResearchForCiv(CFG.core.getPlayer(i).getCivId(), 1);
             }
         }
         BuildingBrush.tickAllConstruction();

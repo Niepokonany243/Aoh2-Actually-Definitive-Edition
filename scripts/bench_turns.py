@@ -29,6 +29,9 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import local_command as lc
 
 ROOT = Path(__file__).resolve().parent.parent
 MAPS = {"Earth14K": "1749542979455dqypuefg"}  # Earth14K 1440: 13,892 provinces, 1,007 civs
@@ -371,6 +374,7 @@ def run_pc(args, outdir):
     game_log = outdir / "game.log"
     deadline = time.time() + args.timeout_sec
     with open(game_log, "wb") as fh:
+        settings_guard = lc.snapshot_files(ROOT, ["settings/settingsAoH2DE.txt", "settings/settingsAoH2DE", "game/RankingSettings.properties"])
         proc = subprocess.Popen(cmd, cwd=str(ROOT), stdout=fh, stderr=subprocess.STDOUT)
         try:
             while time.time() < deadline:
@@ -383,6 +387,7 @@ def run_pc(args, outdir):
                 time.sleep(1.0)
         finally:
             kill_tree(proc)
+            lc.restore_files(ROOT, settings_guard)
 
     records = []
     if jsonl_path.is_file():

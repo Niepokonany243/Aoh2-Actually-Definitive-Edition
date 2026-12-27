@@ -31,7 +31,7 @@ extends ButtonStats {
         super(CFG.lang.get("MigrateTo") + ": ", 0, iPosX, iPosY, iWidth, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4);
         this.iCivA = nCivA;
         this.toProvinceID = toProvinceID;
-        this.sDiploCost = "" + (float)CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)this.iCivA).getIdeology()).COST_OF_MOVE / 10.0f;
+        this.sDiploCost = "" + (float)CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)this.iCivA)) / 10.0f;
         CFG.setGlyphLayText(CFG.fontMain.get(0), this.sDiploCost);
         this.iDiploCostWidth = (int)(CFG.glyphLay.width * 0.7f);
         this.sToProvinceID = "" + (CFG.core.getProv(toProvinceID).getName().length() > 0 ? CFG.core.getProv(toProvinceID).getName() : CFG.lang.get("NewLand"));
@@ -76,7 +76,7 @@ extends ButtonStats {
         CFG.drawTextDefaultWithShadow(oSB, this.getTextE(), this.getPosXE() + CFG.PADD * 3 + 2 + (int)((float)IMGManager.getIMG(Images.flagRectSmall).getWidth() * this.getImageScale(Images.flagRectSmall)) + iTranslateX, this.getPosY() + this.getHeightE() / 2 - (int)((float)CFG.TEXT_HEIGHT_DEFAULT * 0.7f / 2.0f) + iTranslateY, Color.WHITE);
         CFG.drawTextDefaultWithShadow(oSB, this.sToProvinceID, this.getPosXE() + CFG.PADD * 3 + 2 + (int)((float)IMGManager.getIMG(Images.flagRectSmall).getWidth() * this.getImageScale(Images.flagRectSmall)) + (int)((float)this.getTextWidthU() * 0.7f) + iTranslateX, this.getPosY() + this.getHeightE() / 2 - (int)((float)CFG.TEXT_HEIGHT_DEFAULT * 0.7f / 2.0f) + iTranslateY, CFG.COLOR_TEXT_NUM_OF_PROVINCES);
         IMGManager.getIMG(Images.topMovementPoints).drawO(oSB, this.getPosXE() + this.getWidthE() - CFG.PADD * 2 - (int)((float)IMGManager.getIMG(Images.topMovementPoints).getWidth() * this.getImageScale(Images.topMovementPoints)) + iTranslateX, this.getPosY() + this.getHeightE() / 2 - (int)((float)IMGManager.getIMG(Images.topMovementPoints).getHeight() * this.getImageScale(Images.topMovementPoints)) / 2 - IMGManager.getIMG(Images.topMovementPoints).getHeight() + iTranslateY, (int)((float)IMGManager.getIMG(Images.topMovementPoints).getWidth() * this.getImageScale(Images.topMovementPoints)), (int)((float)IMGManager.getIMG(Images.topMovementPoints).getHeight() * this.getImageScale(Images.topMovementPoints)));
-        CFG.drawTextDefaultWithShadow(oSB, this.sDiploCost, this.getPosXE() + this.getWidthE() - CFG.PADD * 3 - this.iDiploCostWidth - (int)((float)IMGManager.getIMG(Images.topMovementPoints).getWidth() * this.getImageScale(Images.topMovementPoints)) + iTranslateX, this.getPosY() + this.getHeightE() / 2 - (int)((float)CFG.TEXT_HEIGHT_DEFAULT * 0.7f / 2.0f) + iTranslateY, CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)this.iCivA).getIdeology()).COST_OF_MOVE ? CFG.COLOR_MOVEMENT : CFG.COLOR_NEGATIVE_2);
+        CFG.drawTextDefaultWithShadow(oSB, this.sDiploCost, this.getPosXE() + this.getWidthE() - CFG.PADD * 3 - this.iDiploCostWidth - (int)((float)IMGManager.getIMG(Images.topMovementPoints).getWidth() * this.getImageScale(Images.topMovementPoints)) + iTranslateX, this.getPosY() + this.getHeightE() / 2 - (int)((float)CFG.TEXT_HEIGHT_DEFAULT * 0.7f / 2.0f) + iTranslateY, CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getMovemPoints() >= CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)this.iCivA)) ? CFG.COLOR_MOVEMENT : CFG.COLOR_NEGATIVE_2);
         CFG.fontMain.get(0).getData().setScale(1.0f);
         oSB.setColor(Color.WHITE);
     }

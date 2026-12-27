@@ -48,7 +48,7 @@ extends AIPlaystyle {
                 continue block0;
             }
         }
-        if (CFG.core.getCiv(nCivID).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)nCivID).getIdeology()).COST_OF_MOVE && CFG.oR.nextInt(100) < 65) {
+        if (CFG.core.getCiv(nCivID).getMovemPoints() >= CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)nCivID)) && CFG.oR.nextInt(100) < 65) {
             ArrayList<Integer> tempProvincesFrom = new ArrayList<Integer>();
             ArrayList<Integer> tempProvincesTo = new ArrayList<Integer>();
             for (int i = 0; i < CFG.core.getCiv(nCivID).getNumOfProvs(); ++i) {
@@ -67,7 +67,7 @@ extends AIPlaystyle {
             }
             if (!tempProvincesFrom.isEmpty()) {
                 int tRandMove = 0;
-                while (!tempProvincesFrom.isEmpty() && CFG.core.getCiv(nCivID).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)nCivID).getIdeology()).COST_OF_MOVE && tRandMove < 35) {
+                while (!tempProvincesFrom.isEmpty() && CFG.core.getCiv(nCivID).getMovemPoints() >= CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)nCivID)) && tRandMove < 35) {
                     int tBest = -1;
                     float fBestScore = 0.0f;
                     for (int i = tempProvincesFrom.size() - 1; i >= 0; --i) {

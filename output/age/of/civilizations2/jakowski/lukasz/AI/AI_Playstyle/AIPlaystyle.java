@@ -434,7 +434,7 @@ public class AIPlaystyle {
             spent += toRecruit * cost;
             currentUpkeep += (long)((float)toRecruit * upkeepPerUnit);
             civ.civGD.aiNoDisbandUntilTurnID = civ.civGD.sandboxMilitarySpendInfinite || civ.civGD.sandboxMilitarise ? Math.max(civ.civGD.aiNoDisbandUntilTurnID, GameCalendar.TURNID + 50) : Math.max(civ.civGD.aiNoDisbandUntilTurnID, GameCalendar.TURNID + 10);
-            if (civ.getMovemPoints() < CFG.ideologiesMgr.getIdeologyID(civ.getIdeology()).COST_OF_RECRUIT) {
+            if (civ.getMovemPoints() < CFG.ideologiesMgr.getCostOfRecruit(civ)) {
                 return;
             }
         }
@@ -2009,7 +2009,7 @@ public class AIPlaystyle {
                 return;
             }
             
-            int recruitCost = CFG.ideologiesMgr.getIdeologyID((int)civ.getIdeology()).COST_OF_RECRUIT;
+            int recruitCost = CFG.ideologiesMgr.getCostOfRecruit(civ);
             
             java.util.ArrayList<Integer> safeProvinces = new java.util.ArrayList<Integer>();
             java.util.ArrayList<Integer> borderProvinces = new java.util.ArrayList<Integer>();
@@ -2098,7 +2098,7 @@ public class AIPlaystyle {
         long spendable = Math.max(0L, civ.getGold() - minReserve);
         if (spendable <= 0L) return;
         
-        int recruitCost = CFG.ideologiesMgr.getIdeologyID((int)civ.getIdeology()).COST_OF_RECRUIT;
+        int recruitCost = CFG.ideologiesMgr.getCostOfRecruit(civ);
         if (atPeace && !belowPeaceMilitaryTarget) {
             if (this.isForcedPeaceDisband(n)) return;
             long surplusRecruitmentTrigger = Math.max((long)GameValues.gvAiProvince.MIN_GOLD_TO_BUILD, (long)civ.iBudget);
@@ -2387,7 +2387,7 @@ public class AIPlaystyle {
                             }
                         }
                     }
-                    if (CFG.core.getCiv(n).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_MOVE && CFG.core.getCiv(n).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_MOVE_OWN_PROVINCE) continue;
+                    if (CFG.core.getCiv(n).getMovemPoints() >= CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)n)) && CFG.core.getCiv(n).getMovemPoints() >= CFG.ideologiesMgr.getCostOfMoveOwnProvince(CFG.core.getCiv((int)n))) continue;
                 }
                 if (arrayList.size() == CFG.core.getCiv(n).getNumOfProvs() || !arrayList3.isEmpty()) {
                     CFG.core.getCiv((int)n).civGD.iRegroupArmyAtPeace_CheckTurnID = GameCalendar.TURNID + 4 + CFG.oR.nextInt(4);
@@ -2460,7 +2460,7 @@ public class AIPlaystyle {
             if (GameValues.gvAiArmy.REGROUP_AT_PEACE_MAX_ONE_MOVE_IF_PERC_OF_ARMY > f4) {
                 n5 = 1;
             } else {
-                n5 = Math.max(1, Math.min((CFG.core.getCiv(n).getMovemPoints() - CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_MOVE) / (CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_MOVE * 2), 1 + CFG.oR.nextInt(3)));
+                n5 = Math.max(1, Math.min((CFG.core.getCiv(n).getMovemPoints() - CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)n))) / (CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)n)) * 2), 1 + CFG.oR.nextInt(3)));
                 n5 = f4 > 0.54f ? Math.min(n5, 4) : (f4 > 0.34f ? Math.min(n5, 3) : (f4 > 0.14f ? Math.min(n5, 2) : Math.min(n5, 1)));
             }
             ArrayList<AI_ProvinceInfo> arrayList4 = new ArrayList<AI_ProvinceInfo>();
@@ -2579,7 +2579,7 @@ public class AIPlaystyle {
             if (!list.isEmpty()) {
                 int n2;
                 int n3;
-                int n4 = CFG.core.getCiv(n).getMovemPoints() / CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_MOVE;
+                int n4 = CFG.core.getCiv(n).getMovemPoints() / CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)n));
                 int n5 = n4 = f > 0.275f ? Math.min(n4, 2) : Math.min(n4, 1);
                 if (CFG.settingsGD.AI_GROUP_UNITS) {
                     n4 = 1;
@@ -2732,7 +2732,7 @@ public class AIPlaystyle {
                             arrayList.remove(n8);
                         }
                         n8 = 1;
-                        int n13 = bl ? Math.max(1, Math.min((CFG.core.getCiv(n).getMovemPoints() - CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_MOVE) / CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_MOVE_OWN_PROVINCE, Math.min(CFG.core.getCiv(n).getNumOfProvs(), 2 + CFG.oR.nextInt(3)))) : (n8 = GameValues.gvAiArmy.REGROUP_AT_PEACE_MAX_ONE_MOVE_IF_PERC_OF_ARMY > f ? 1 : Math.max(1, Math.min((CFG.core.getCiv(n).getMovemPoints() - CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_MOVE) / CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_MOVE_OWN_PROVINCE, Math.min(CFG.core.getCiv(n).getNumOfProvs(), 2 + CFG.oR.nextInt(3)))));
+                        int n13 = bl ? Math.max(1, Math.min((CFG.core.getCiv(n).getMovemPoints() - CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)n))) / CFG.ideologiesMgr.getCostOfMoveOwnProvince(CFG.core.getCiv((int)n)), Math.min(CFG.core.getCiv(n).getNumOfProvs(), 2 + CFG.oR.nextInt(3)))) : (n8 = GameValues.gvAiArmy.REGROUP_AT_PEACE_MAX_ONE_MOVE_IF_PERC_OF_ARMY > f ? 1 : Math.max(1, Math.min((CFG.core.getCiv(n).getMovemPoints() - CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)n))) / CFG.ideologiesMgr.getCostOfMoveOwnProvince(CFG.core.getCiv((int)n)), Math.min(CFG.core.getCiv(n).getNumOfProvs(), 2 + CFG.oR.nextInt(3)))));
                         if (CFG.settingsGD.AI_GROUP_UNITS) {
                             n8 = Math.max(1, Math.min(n8, 2));
                         }
@@ -2764,7 +2764,7 @@ public class AIPlaystyle {
             }
             List<AI_NeighProvinces> list = CFG.oAI.getAllNeighboringProvincesInRange_OnlyOwn_Clear(aI_RegoupArmyData.iProvinceID, n, Math.max(CFG.core.getCiv((int)n).civGD.civPers.REGROUP_AT_PEACE_MAX_PROVINCES, CFG.core.getCiv(n).getNumOfProvs() / 10), false, false, new ArrayList<AI_NeighProvinces>(), new ArrayList<Integer>());
             if (!list.isEmpty()) {
-                int n14 = CFG.core.getCiv(n).getMovemPoints() / CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_MOVE;
+                int n14 = CFG.core.getCiv(n).getMovemPoints() / CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)n));
                 int n15 = f > 0.375f ? Math.min(n14, 4) : (f > 0.25f ? Math.min(n14, 3) : (n14 = f > 0.1f ? Math.min(n14, 2) : Math.min(n14, 1)));
                 if (CFG.settingsGD.AI_GROUP_UNITS) {
                     n14 = 1;
@@ -3041,8 +3041,8 @@ public class AIPlaystyle {
             if (CFG.core.getProv((Integer)arrayList.get(n3)).getArmyCivID1(n) < (Long)arrayList2.get(n3)) {
                 long n4 = (Long)arrayList2.get(n3) - CFG.core.getProv((Integer)arrayList.get(n3)).getArmyCivID1(n);
                 n4 = (long)Math.ceil((float)n4 * (GameValues.gvAiArmy.DEFEND_FROM_SEA_INVASION_REQUIRED_ARMY_MODIFIER + (float)CFG.oR.nextInt(GameValues.gvAiArmy.DEFEND_FROM_SEA_INVASION_REQUIRED_ARMY_MODIFIER_RANDOM_1000) / 1000.0f));
-                if (CFG.core.getCiv(n).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_RECRUIT) {
-                    if (CFG.core.getCiv(n).getGold() < (long)(GameValues.gvArmyRecruit.COST_OF_RECRUIT_ARMY_GOLD_PER_UNIT * n4) && CFG.core.getCiv(n).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_RECRUIT + GameValues.gvLoan.COST_TAKE_LOAN) {
+                if (CFG.core.getCiv(n).getMovemPoints() >= CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)n))) {
+                    if (CFG.core.getCiv(n).getGold() < (long)(GameValues.gvArmyRecruit.COST_OF_RECRUIT_ARMY_GOLD_PER_UNIT * n4) && CFG.core.getCiv(n).getMovemPoints() >= CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)n)) + GameValues.gvLoan.COST_TAKE_LOAN) {
                         long n5 = (long)GameValues.gvArmyRecruit.COST_OF_RECRUIT_ARMY_GOLD_PER_UNIT * n4 - CFG.core.getCiv(n).getGold();
                         if (CFG.core.getCiv(n).getGold() + n5 > (long)GameValues.gvArmyRecruit.COST_OF_RECRUIT_ARMY_GOLD_PER_UNIT) {
                             Loans.takeLoan(n, n5, GameValues.gvLoan.LOAN_MIN_DURATION);
@@ -3055,7 +3055,7 @@ public class AIPlaystyle {
             }
             arrayList.remove(n3);
             arrayList2.remove(n3);
-            if (CFG.core.getCiv(n).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_MOVE) continue;
+            if (CFG.core.getCiv(n).getMovemPoints() >= CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)n))) continue;
         }
     }
 
@@ -3086,7 +3086,7 @@ public class AIPlaystyle {
     private void moveAtWar_StageSeaOnlyInvasion(int n) {
         try {
             Civilization civ = CFG.core.getCiv(n);
-            if (civ.getMovemPoints() < CFG.ideologiesMgr.getIdeologyID((int)civ.getIdeology()).COST_OF_MOVE) return;
+            if (civ.getMovemPoints() < CFG.ideologiesMgr.getCostOfMove(civ)) return;
             boolean seaOnlyEnemy = false;
             for (int e = civ.isAtWarWithCivs.size() - 1; e >= 0; --e) {
                 int enemy = civ.isAtWarWithCivs.get(e);
@@ -3313,7 +3313,7 @@ public class AIPlaystyle {
                         }
                         civilization.civGD.moveAtWar_ArmyFullyRecruitedLastTurn = false;
                     }
-                    if ((n4 = civilization.getMovemPoints() / CFG.ideologiesMgr.getIdeologyID((int)civilization.getIdeology()).COST_OF_MOVE) > 0) {
+                    if ((n4 = civilization.getMovemPoints() / CFG.ideologiesMgr.getCostOfMove(civilization)) > 0) {
                         arrayList3 = new ArrayList();
                         float f7 = 1.0f;
                         f = 1.0f;
@@ -3387,14 +3387,14 @@ public class AIPlaystyle {
                                 GameManager.genocideAllMinorities(n, arrayList.get((int)arrayList2.get((int)((Integer)arrayList5.get((int)n5)).intValue()).intValue()).iProvinceID);
                             }
                             if (arrayList6.isEmpty()) continue;
-                            if (!CFG.settingsGD.AI_GROUP_UNITS && arrayList6.size() > 1 && civilization.getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)civilization.getIdeology()).COST_OF_MOVE * 2) {
+                            if (!CFG.settingsGD.AI_GROUP_UNITS && arrayList6.size() > 1 && civilization.getMovemPoints() >= CFG.ideologiesMgr.getCostOfMove(civilization) * 2) {
                                 int n23;
                                 int n24;
                                 int n25;
                                 int n26;
                                 int n27 = (int)this.getRegroupArmy_NumOfUnits(n, arrayList.get((int)arrayList2.get((int)((Integer)arrayList5.get((int)n5)).intValue()).intValue()).iProvinceID);
                                 if (n27 <= 0) continue;
-                                n21 = civilization.getMovemPoints() / CFG.ideologiesMgr.getIdeologyID((int)civilization.getIdeology()).COST_OF_MOVE;
+                                n21 = civilization.getMovemPoints() / CFG.ideologiesMgr.getCostOfMove(civilization);
                                 object = new ArrayList();
                                 ArrayList<Integer> arrayList7 = new ArrayList<Integer>();
                                 for (n26 = arrayList3.size() - 1; n26 >= 0; --n26) {
@@ -3437,13 +3437,13 @@ public class AIPlaystyle {
                                     arrayList8.add(true);
                                     if (!CFG.gameAction.moveArmyAction(arrayList.get((int)arrayList2.get((int)((Integer)arrayList5.get((int)n5)).intValue()).intValue()).iProvinceID, (Integer)arrayList6.get((Integer)((ArrayList)object).get(n25)), n28, n, true, false)) break;
                                 }
-                                if (CFG.ideologiesMgr.getIdeologyID((int)civilization.getIdeology()).COST_OF_MOVE_SAME_PROVINCE > civilization.getMovemPoints()) continue;
+                                if (CFG.ideologiesMgr.getCostOfMoveSameProvince(civilization) > civilization.getMovemPoints()) continue;
                                 for (n25 = 0; n25 < arrayList8.size(); ++n25) {
                                     if (!((Boolean)arrayList8.get(n25)).booleanValue()) continue;
                                     for (n24 = 0; n24 < n21; ++n24) {
                                         Province province;
                                         Province province2 = CFG.core.getProv((Integer)arrayList6.get((Integer)((ArrayList)object).get(n24)));
-                                        for (n23 = 0; n23 < province2.getNeighProvincesSize() && ((province = CFG.core.getProv(province2.getNeighProvinces(n23))).getArmyCivID1(n) <= 0 || province.getCivId() == n && this.moveAtWar_NumOfNotCoveredNeighEnemyProvinces(n, province2.getNeighProvinces(n23)) > 1 || CFG.gameAction.moveArmyAction(province2.getNeighProvinces(n23), (Integer)arrayList6.get((Integer)((ArrayList)object).get(n24)), province.getArmyCivID1(n), n, true, false) || civilization.getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)civilization.getIdeology()).COST_OF_MOVE_SAME_PROVINCE); ++n23) {
+                                        for (n23 = 0; n23 < province2.getNeighProvincesSize() && ((province = CFG.core.getProv(province2.getNeighProvinces(n23))).getArmyCivID1(n) <= 0 || province.getCivId() == n && this.moveAtWar_NumOfNotCoveredNeighEnemyProvinces(n, province2.getNeighProvinces(n23)) > 1 || CFG.gameAction.moveArmyAction(province2.getNeighProvinces(n23), (Integer)arrayList6.get((Integer)((ArrayList)object).get(n24)), province.getArmyCivID1(n), n, true, false) || civilization.getMovemPoints() >= CFG.ideologiesMgr.getCostOfMoveSameProvince(civilization)); ++n23) {
                                         }
                                     }
                                 }
@@ -3476,11 +3476,11 @@ public class AIPlaystyle {
                             if (CFG.gameAction.moveArmyAction(arrayList.get((int)arrayList2.get((int)((Integer)arrayList5.get((int)n5)).intValue()).intValue()).iProvinceID, (Integer)arrayList6.get(n30), lArmyCount, n, true, false)) {
                                 Province province;
                                 Province province3 = CFG.core.getProv((Integer)arrayList6.get(n30));
-                                for (int i = 0; i < province3.getNeighProvincesSize() && ((province = CFG.core.getProv(province3.getNeighProvinces(i))).getArmyCivID1(n) <= 0 || province.getCivId() == n && this.moveAtWar_NumOfNotCoveredNeighEnemyProvinces(n, province3.getNeighProvinces(i)) > 1 || CFG.gameAction.moveArmyAction(province3.getNeighProvinces(i), (Integer)arrayList6.get(n30), province.getArmyCivID1(n), n, true, false) || civilization.getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)civilization.getIdeology()).COST_OF_MOVE); ++i) {
+                                for (int i = 0; i < province3.getNeighProvincesSize() && ((province = CFG.core.getProv(province3.getNeighProvinces(i))).getArmyCivID1(n) <= 0 || province.getCivId() == n && this.moveAtWar_NumOfNotCoveredNeighEnemyProvinces(n, province3.getNeighProvinces(i)) > 1 || CFG.gameAction.moveArmyAction(province3.getNeighProvinces(i), (Integer)arrayList6.get(n30), province.getArmyCivID1(n), n, true, false) || civilization.getMovemPoints() >= CFG.ideologiesMgr.getCostOfMove(civilization)); ++i) {
                                 }
                                 continue;
                             }
-                            if (civilization.getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)civilization.getIdeology()).COST_OF_MOVE) {
+                            if (civilization.getMovemPoints() >= CFG.ideologiesMgr.getCostOfMove(civilization)) {
                                 continue;
                             }
                             break block100;
@@ -3556,11 +3556,11 @@ public class AIPlaystyle {
 
     private void moveAtWar_AtSeaBorderRetry(int nCivID) {
         Civilization civ = CFG.core.getCiv(nCivID);
-        if (civ.getMovemPoints() < CFG.ideologiesMgr.getIdeologyID((int)civ.getIdeology()).COST_OF_MOVE) return;
-        for (int i = civ.armiesPositionSize - 1; i >= 0 && civ.getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)civ.getIdeology()).COST_OF_MOVE; --i) {
+        if (civ.getMovemPoints() < CFG.ideologiesMgr.getCostOfMove(civ)) return;
+        for (int i = civ.armiesPositionSize - 1; i >= 0 && civ.getMovemPoints() >= CFG.ideologiesMgr.getCostOfMove(civ); --i) {
             this.moveAtWar_AtSeaBorderRetryFrom(nCivID, civ.armiesPosition.get(i));
         }
-        for (int i = civ.getArmyInAnotherProvinceSize() - 1; i >= 0 && civ.getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)civ.getIdeology()).COST_OF_MOVE; --i) {
+        for (int i = civ.getArmyInAnotherProvinceSize() - 1; i >= 0 && civ.getMovemPoints() >= CFG.ideologiesMgr.getCostOfMove(civ); --i) {
             this.moveAtWar_AtSeaBorderRetryFrom(nCivID, civ.getArmyInAnotherProviP(i));
         }
     }
@@ -3591,8 +3591,8 @@ public class AIPlaystyle {
 
     private void moveAtWar_EnemyProvinceFallback(int nCivID) {
         Civilization civ = CFG.core.getCiv(nCivID);
-        if (civ.getMovemPoints() < CFG.ideologiesMgr.getIdeologyID((int)civ.getIdeology()).COST_OF_MOVE) return;
-        for (int i = civ.armiesPositionSize - 1; i >= 0 && civ.getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)civ.getIdeology()).COST_OF_MOVE; --i) {
+        if (civ.getMovemPoints() < CFG.ideologiesMgr.getCostOfMove(civ)) return;
+        for (int i = civ.armiesPositionSize - 1; i >= 0 && civ.getMovemPoints() >= CFG.ideologiesMgr.getCostOfMove(civ); --i) {
             int fromProvinceID = civ.armiesPosition.get(i);
             if (fromProvinceID < 0 || fromProvinceID >= CFG.core.getProvinSize()) continue;
             Province fromProvince = CFG.core.getProv(fromProvinceID);
@@ -3623,7 +3623,7 @@ public class AIPlaystyle {
         }
         if (CFG.core.getProv(n2).isOccupied() && !CFG.core.getProv(n2).getCores().getHaveACore(n) && CFG.core.getProv(n2).getCivId() != n && CFG.core.getProv(n2).getTrueOwnerOfProv() != n && (float)CFG.core.getProv(n2).getArmyCivID1(n) < (float)CFG.core.getCiv(n).getNumberOfUnits() * 0.235f && CFG.core.getCiv((int)n).civGD.iPlunder_LastTurnID <= GameCalendar.TURNID) {
             int n4 = (int)this.getRegroupArmy_NumOfUnits(n, n2);
-            if ((float)n4 / Plunder.plunderEfficiency_RequiredMAX(n, n2) > 0.45f && CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_PLUNDER <= CFG.core.getCiv(n).getMovemPoints()) {
+            if ((float)n4 / Plunder.plunderEfficiency_RequiredMAX(n, n2) > 0.45f && CFG.ideologiesMgr.getCostOfPlunder(CFG.core.getCiv((int)n)) <= CFG.core.getCiv(n).getMovemPoints()) {
                 if ((float)CFG.oAI.getAIStyle((int)CFG.core.getCiv((int)n).getAIStyleID()).PERSONALITY_PLUNDER_MIN + (float)CFG.oR.nextInt(CFG.oAI.getAIStyle((int)CFG.core.getCiv((int)n).getAIStyleID()).PERSONALITY_PLUNDER_RANDOM) / 1000.0f > (float)CFG.oR.nextInt(1000) / 1000.0f) {
                     CFG.core.getCiv((int)n).civGD.iPlunder_LastTurnID = GameCalendar.TURNID - 1;
                     return true;
@@ -3696,7 +3696,7 @@ public class AIPlaystyle {
                 int n4;
                 int n5;
                 int n6;
-                if (civilization.getMovemPoints() < CFG.ideologiesMgr.getIdeologyID((int)civilization.getIdeology()).COST_OF_MOVE) break block29;
+                if (civilization.getMovemPoints() < CFG.ideologiesMgr.getCostOfMove(civilization)) break block29;
                 int n7 = this.moveAtWar_AtSea_RunMissions(n);
                 // No cap or cooldown on naval invasions: sea-only wars must keep
                 // landing on every reachable island until the war is decided.
@@ -3922,7 +3922,7 @@ public class AIPlaystyle {
 
     public final void moveAtWar_AtSea(int n) {
         Civilization civilization = CFG.core.getCiv(n);
-        if (civilization.getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)civilization.getIdeology()).COST_OF_MOVE) {
+        if (civilization.getMovemPoints() >= CFG.ideologiesMgr.getCostOfMove(civilization)) {
             int n2 = this.moveAtWar_AtSea_RunMissions(n);
             if (GameCalendar.TURNID <= civilization.civGD.iNextPossibleNavalInvasionTurnID) {
                 return;
@@ -4172,7 +4172,7 @@ public class AIPlaystyle {
                             }
                         }
                     }
-                    if (CFG.core.getCiv(n).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_MOVE && CFG.core.getCiv(n).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_MOVE_OWN_PROVINCE) continue;
+                    if (CFG.core.getCiv(n).getMovemPoints() >= CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)n)) && CFG.core.getCiv(n).getMovemPoints() >= CFG.ideologiesMgr.getCostOfMoveOwnProvince(CFG.core.getCiv((int)n))) continue;
                     return;
                 }
                 CFG.core.getCiv((int)n).civGD.iRegroupArmyAtPeace_CheckTurnID = 0;
@@ -4254,7 +4254,7 @@ public class AIPlaystyle {
                             }
                         }
                     }
-                    if (CFG.core.getCiv(n).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_MOVE && CFG.core.getCiv(n).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_MOVE_OWN_PROVINCE) continue;
+                    if (CFG.core.getCiv(n).getMovemPoints() >= CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)n)) && CFG.core.getCiv(n).getMovemPoints() >= CFG.ideologiesMgr.getCostOfMoveOwnProvince(CFG.core.getCiv((int)n))) continue;
                     return;
                 }
                 while (!arrayList.isEmpty() || !arrayList2.isEmpty()) {
@@ -4286,7 +4286,7 @@ public class AIPlaystyle {
                             }
                         }
                     }
-                    if (CFG.core.getCiv(n).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_MOVE && CFG.core.getCiv(n).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_MOVE_OWN_PROVINCE) continue;
+                    if (CFG.core.getCiv(n).getMovemPoints() >= CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)n)) && CFG.core.getCiv(n).getMovemPoints() >= CFG.ideologiesMgr.getCostOfMoveOwnProvince(CFG.core.getCiv((int)n))) continue;
                     return;
                 }
                 CFG.core.getCiv((int)n).civGD.iRegroupArmyAtPeace_CheckTurnID = 0;
@@ -4358,7 +4358,7 @@ public class AIPlaystyle {
             if (GameValues.gvAiArmy.REGROUP_AT_PEACE_MAX_ONE_MOVE_IF_PERC_OF_ARMY > f4) {
                 n6 = 1;
             } else {
-                n6 = Math.max(1, Math.min((CFG.core.getCiv(n).getMovemPoints() - CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_MOVE) / (CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_MOVE * 2), 1 + CFG.oR.nextInt(3)));
+                n6 = Math.max(1, Math.min((CFG.core.getCiv(n).getMovemPoints() - CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)n))) / (CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)n)) * 2), 1 + CFG.oR.nextInt(3)));
                 n6 = f4 > 0.34f ? Math.min(n6, 4) : (f4 > 0.24f ? Math.min(n6, 3) : (f4 > 0.1f ? Math.min(n6, 2) : Math.min(n6, 1)));
             }
             ArrayList<AI_ProvinceInfo> arrayList4 = new ArrayList<AI_ProvinceInfo>();
@@ -4539,7 +4539,7 @@ public class AIPlaystyle {
                         if (GameValues.gvAiArmy.REGROUP_AT_PEACE_MAX_ONE_MOVE_IF_PERC_OF_ARMY > f) {
                             n8 = 1;
                         } else {
-                            n8 = Math.max(1, Math.min((CFG.core.getCiv(n).getMovemPoints() - CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_MOVE) / CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_MOVE_OWN_PROVINCE, Math.min(CFG.core.getCiv(n).getNumOfProvs(), 2 + CFG.oR.nextInt(3))));
+                            n8 = Math.max(1, Math.min((CFG.core.getCiv(n).getMovemPoints() - CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)n))) / CFG.ideologiesMgr.getCostOfMoveOwnProvince(CFG.core.getCiv((int)n)), Math.min(CFG.core.getCiv(n).getNumOfProvs(), 2 + CFG.oR.nextInt(3))));
                             n8 = f > 0.4f ? Math.min(n8, 4) : (f > 0.3f ? Math.min(n8, 3) : (f > 0.2f ? Math.min(n8, 2) : Math.min(n8, 1)));
                         }
                         ArrayList<AI_ProvinceInfo> arrayList4 = new ArrayList<AI_ProvinceInfo>();
@@ -4572,7 +4572,7 @@ public class AIPlaystyle {
             }
             List<AI_NeighProvinces> list = this.getAllNeighboringProvincesInRange_RegroupPrepareForWAr(aI_RegoupArmyData.iProvinceID, n, CFG.core.getCiv((int)n).civGD.civPers.REGROUP_AT_PEACE_MAX_PROVINCES + CFG.core.getCiv(n).getNumOfProvs() / 15, new ArrayList<AI_NeighProvinces>(), new ArrayList<Integer>());
             if (list.size() > 0) {
-                int n13 = CFG.core.getCiv(n).getMovemPoints() / CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_MOVE;
+                int n13 = CFG.core.getCiv(n).getMovemPoints() / CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)n));
                 n13 = f > 0.54f ? Math.min(n13, 4) : (f > 0.35f ? Math.min(n13, 3) : (f > 0.25f ? Math.min(n13, 2) : Math.min(n13, 1)));
                 boolean bl = false;
                 for (n4 = list.size() - 1; n4 >= 0; --n4) {
@@ -4705,7 +4705,7 @@ public class AIPlaystyle {
                         if (GameValues.gvAiArmy.REGROUP_AT_PEACE_MAX_ONE_MOVE_IF_PERC_OF_ARMY > f) {
                             n6 = 1;
                         } else {
-                            n6 = Math.max(1, Math.min((CFG.core.getCiv(n).getMovemPoints() - CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_MOVE) / CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_MOVE_OWN_PROVINCE, Math.min(CFG.core.getCiv(n).getNumOfProvs(), 2 + CFG.oR.nextInt(3))));
+                            n6 = Math.max(1, Math.min((CFG.core.getCiv(n).getMovemPoints() - CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)n))) / CFG.ideologiesMgr.getCostOfMoveOwnProvince(CFG.core.getCiv((int)n)), Math.min(CFG.core.getCiv(n).getNumOfProvs(), 2 + CFG.oR.nextInt(3))));
                             int n12 = f > 0.34f ? Math.min(n6, 4) : (f > 0.24f ? Math.min(n6, 3) : (n6 = f > 0.1f ? Math.min(n6, 2) : Math.min(n6, 1)));
                         }
                         if (CFG.settingsGD.AI_GROUP_UNITS) {
@@ -4745,7 +4745,7 @@ public class AIPlaystyle {
             }
             List<AI_NeighProvinces> list = this.getAllNeighboringProvincesInRange_RegroupAtWar(aI_RegoupArmyData.iProvinceID, n, CFG.core.getCiv((int)n).civGD.civPers.REGROUP_AT_PEACE_MAX_PROVINCES + CFG.core.getCiv(n).getNumOfProvs() / 15, new ArrayList<AI_NeighProvinces>(), new ArrayList<Integer>());
             if (list.size() > 0) {
-                int n15 = CFG.core.getCiv(n).getMovemPoints() / CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_MOVE;
+                int n15 = CFG.core.getCiv(n).getMovemPoints() / CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)n));
                 int n16 = f > 0.54f ? Math.min(n15, 4) : (f > 0.34f ? Math.min(n15, 3) : (n15 = f > 0.19f ? Math.min(n15, 2) : Math.min(n15, 1)));
                 if (CFG.settingsGD.AI_GROUP_UNITS) {
                     n15 = 1;
@@ -4953,11 +4953,11 @@ public class AIPlaystyle {
             return;
         }
         Civilization civ = CFG.core.getCiv(n);
-        int recruitCost = CFG.ideologiesMgr.getIdeologyID((int)civ.getIdeology()).COST_OF_RECRUIT;
+        int recruitCost = CFG.ideologiesMgr.getCostOfRecruit(civ);
         if (civ.getMovemPoints() < recruitCost) {
             return;
         }
-        if (list2.size() * CFG.ideologiesMgr.getIdeologyID((int)civ.getIdeology()).COST_OF_MOVE > civ.getMovemPoints() && Math.max((float)(civ.getGold() / (long)GameValues.gvArmyRecruit.COST_OF_RECRUIT_ARMY_GOLD_PER_UNIT) / (float)civ.getNumberOfUnits(), 0.001f) < 0.048f && CFG.oR.nextInt(100) < 85) {
+        if (list2.size() * CFG.ideologiesMgr.getCostOfMove(civ) > civ.getMovemPoints() && Math.max((float)(civ.getGold() / (long)GameValues.gvArmyRecruit.COST_OF_RECRUIT_ARMY_GOLD_PER_UNIT) / (float)civ.getNumberOfUnits(), 0.001f) < 0.048f && CFG.oR.nextInt(100) < 85) {
             return;
         }
         if (!bl && civ.getCapitalProvID() >= 0 && CFG.core.getProv(civ.getCapitalProvID()).getCivId() == n && CFG.core.getProv(civ.getCapitalProvID()).getNeighSeaProvincesSize() > 0) {
@@ -5023,11 +5023,11 @@ public class AIPlaystyle {
             return;
         }
         Civilization civ = CFG.core.getCiv(n);
-        int recruitCost = CFG.ideologiesMgr.getIdeologyID((int)civ.getIdeology()).COST_OF_RECRUIT;
+        int recruitCost = CFG.ideologiesMgr.getCostOfRecruit(civ);
         if (civ.getMovemPoints() < recruitCost) {
             return;
         }
-        if (list2.size() * CFG.ideologiesMgr.getIdeologyID((int)civ.getIdeology()).COST_OF_MOVE > civ.getMovemPoints() && Math.max((float)(civ.getGold() / (long)GameValues.gvArmyRecruit.COST_OF_RECRUIT_ARMY_GOLD_PER_UNIT) / (float)civ.getNumberOfUnits(), 0.001f) < 0.048f && CFG.oR.nextInt(100) < 85) {
+        if (list2.size() * CFG.ideologiesMgr.getCostOfMove(civ) > civ.getMovemPoints() && Math.max((float)(civ.getGold() / (long)GameValues.gvArmyRecruit.COST_OF_RECRUIT_ARMY_GOLD_PER_UNIT) / (float)civ.getNumberOfUnits(), 0.001f) < 0.048f && CFG.oR.nextInt(100) < 85) {
             return;
         }
         if (!bl && civ.getCapitalProvID() >= 0 && CFG.core.getProv(civ.getCapitalProvID()).getCivId() == n && CFG.core.getProv(civ.getCapitalProvID()).getNeighSeaProvincesSize() > 0) {
@@ -6971,7 +6971,7 @@ public class AIPlaystyle {
                         }
                         this.prepareForWar_Regroup(n, sortedFrontProvinces, lFrontIDsWithArmies);
                         if (CFG.core.getCiv(n).getGold() <= (long)GameValues.gvArmyRecruit.COST_OF_RECRUIT_ARMY_GOLD_PER_UNIT) break block38;
-                        boolean bl = canRecruitAndMove = (float)lFrontIDsWithArmies.size() * 1.75f * (float)CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_MOVE <= (float)(CFG.core.getCiv(n).getMovemPoints() - CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_RECRUIT);
+                        boolean bl = canRecruitAndMove = (float)lFrontIDsWithArmies.size() * 1.75f * (float)CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)n)) <= (float)(CFG.core.getCiv(n).getMovemPoints() - CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)n)));
                         if (canRecruitAndMove) break block39;
                         float f = CFG.core.getCiv(n).getGold() / (long)GameValues.gvArmyRecruit.COST_OF_RECRUIT_ARMY_GOLD_PER_UNIT;
                         float f2 = CFG.core.getCiv((int)n).civGD.moveAtWar_ProvincesLostAndConquered_LastTurn < 0 ? 0.16f + 0.03f * (float)CFG.core.getCiv((int)n).civGD.moveAtWar_ProvincesLostAndConquered_LastTurn : (CFG.core.getCiv((int)n).civGD.moveAtWar_ArmyFullyRecruitedLastTurn ? 0.6f : 0.75f);
@@ -7150,11 +7150,11 @@ public class AIPlaystyle {
     }
 
     public boolean canMove(int n) {
-        return CFG.core.getCiv(n).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_MOVE;
+        return CFG.core.getCiv(n).getMovemPoints() >= CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)n));
     }
 
     public boolean canMoveAndRecruit(int n) {
-        return CFG.core.getCiv(n).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_MOVE + CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_RECRUIT;
+        return CFG.core.getCiv(n).getMovemPoints() >= CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)n)) + CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)n));
     }
 
     public boolean canMoveArmyToProvinceID(int n, int n2) {
@@ -7170,7 +7170,7 @@ public class AIPlaystyle {
     }
 
     public boolean canRecruit(int n, int n2) {
-        return CFG.core.getCiv(n).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)n).getIdeology()).COST_OF_RECRUIT && CFG.core.getCiv(n).getGold() >= (long)CFG.gCARR(n2);
+        return CFG.core.getCiv(n).getMovemPoints() >= CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)n)) && CFG.core.getCiv(n).getGold() >= (long)CFG.gCARR(n2);
     }
 
     public final long getRecruitableArmy(int n, int n2) {
@@ -7560,7 +7560,7 @@ public class AIPlaystyle {
             }
             return;
         }
-        if (peaceForce || civLog.getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)civLog.getIdeology()).COST_OF_DISBAND) {
+        if (peaceForce || civLog.getMovemPoints() >= CFG.ideologiesMgr.getCostOfDisband(civLog)) {
             boolean atWar = false;
             if ((civLog.isAtWarC() || civLog.civGD.civPlans.isPreparingForTheWar()) && civLog.iBudget > 0 && civLog.getGold() + (long)(civLog.iBudget * 3) > 0L) {
                 atWar = true;
@@ -7616,7 +7616,7 @@ public class AIPlaystyle {
                             tTotalCost += ((AI_ArmyUpkeep)armiesOver.get((int)i4)).iCost;
                         }
                         if (tTotalCost >= budgetForArmyisOver) {
-                            while (CFG.core.getCiv(nCivID).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)nCivID).getIdeology()).COST_OF_DISBAND && armiesOver.size() > 0) {
+                            while (CFG.core.getCiv(nCivID).getMovemPoints() >= CFG.ideologiesMgr.getCostOfDisband(CFG.core.getCiv((int)nCivID)) && armiesOver.size() > 0) {
                                 if (budgetForArmyisOver <= 0) {
                                     return;
                                 }
@@ -7632,7 +7632,7 @@ public class AIPlaystyle {
                             }
                         }
                     }
-                    while (CFG.core.getCiv(nCivID).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)nCivID).getIdeology()).COST_OF_DISBAND && armyUpkeep.size() > 0) {
+                    while (CFG.core.getCiv(nCivID).getMovemPoints() >= CFG.ideologiesMgr.getCostOfDisband(CFG.core.getCiv((int)nCivID)) && armyUpkeep.size() > 0) {
                         if (budgetForArmyisOver <= 0) {
                             return;
                         }
@@ -7651,7 +7651,7 @@ public class AIPlaystyle {
                 CFG.LOG("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " KEEP upkeep=" + civLog.iMilitaryUpkeep_Total + " trigger=" + disbandTrigger + " budget=" + civLog.iBudget + " spendTarget=" + militarySpendTarget + " forced=" + forcedPeace + " movem=" + civLog.getMovemPoints());
             }
         } else if (logDisband) {
-            CFG.LOG("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " NO_MOVEM movem=" + civLog.getMovemPoints() + " cost=" + CFG.ideologiesMgr.getIdeologyID((int)civLog.getIdeology()).COST_OF_DISBAND + " upkeep=" + civLog.iMilitaryUpkeep_Total);
+            CFG.LOG("ARMY", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " NO_MOVEM movem=" + civLog.getMovemPoints() + " cost=" + CFG.ideologiesMgr.getCostOfDisband(civLog) + " upkeep=" + civLog.iMilitaryUpkeep_Total);
         }
     }
 

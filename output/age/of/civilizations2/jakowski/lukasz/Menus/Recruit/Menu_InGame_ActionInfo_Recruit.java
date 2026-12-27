@@ -52,7 +52,7 @@ extends Menu {
                 this.menuElemHover = new ME_Hover_v2(nElements);
             }
         });
-        menuElements.add(new TextActionInfo_MovementCost_Right("-" + (float)CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).getIdeology()).COST_OF_RECRUIT / 10.0f, 0, CFG.GAMEHEIGHT - CFG.map.getMpB().getMinimapHeight() - CFG.PADD - (CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 2) * 2 - CFG.PADD - CFG.BUTTON_H - CFG.PADD * 2){
+        menuElements.add(new TextActionInfo_MovementCost_Right("-" + (float)CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId())) / 10.0f, 0, CFG.GAMEHEIGHT - CFG.map.getMpB().getMinimapHeight() - CFG.PADD - (CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 2) * 2 - CFG.PADD - CFG.BUTTON_H - CFG.PADD * 2){
 
             @Override
             public void buildElemHover() {
@@ -123,7 +123,7 @@ extends Menu {
                 nElements.add(new MEHover_2E(nData));
                 nData.clear();
                 nData.add(new ME_Hover_2Type_Text(CFG.lang.get("Cost") + ": "));
-                nData.add(new ME_Hover_2Type_Text("" + (float)CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).getIdeology()).COST_OF_RECRUIT / 10.0f, CFG.COLOR_MOVEMENT));
+                nData.add(new ME_Hover_2Type_Text("" + (float)CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId())) / 10.0f, CFG.COLOR_MOVEMENT));
                 nData.add(new ME_Hover_2Type_Image(Images.topMovementPoints, CFG.PADD, 0));
                 nElements.add(new MEHover_2E(nData));
                 nData.clear();
@@ -152,7 +152,7 @@ extends Menu {
                 if (CFG.core.getActiveProvID() >= 0) {
                     if (CFG.core.getProv(CFG.core.getActiveProvID()).getTrueOwnerOfProv() == CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId() || CFG.core.getProv(CFG.core.getActiveProvID()).getPop().getPopulationOfCivID(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()) > 1) {
                         CFG.core.setActiveProvID(CFG.core.getActiveProvID());
-                        if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getMovemPoints() < CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).getIdeology()).COST_OF_RECRUIT) {
+                        if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getMovemPoints() < CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()))) {
                             CFG.menus.setVisible_InGame_ActionInfo_NoMovementPoints();
                         } else if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getGold() < (long)CFG.getCostOfRecruitArmyMoney_Instantly(CFG.core.getActiveProvID())) {
                             CFG.menus.setVisible_InGame_ActionInfo_TreasuryIsEmpty();

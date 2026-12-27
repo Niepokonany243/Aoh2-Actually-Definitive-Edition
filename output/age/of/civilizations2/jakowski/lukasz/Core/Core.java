@@ -14529,10 +14529,10 @@ lbl94:
             int RCTC = 0;
             for (int i = 0; i < AMRCT.size(); ++i) {
                 if (CFG.core.getCiv(CFG.core.getProv(Core.AMRCT.get((int)i).OBC).getCivId()).isRAIP(Core.AMRCT.get((int)i).OBC) >= 0) continue;
-                RCTC += CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getProv((int)Core.AMRCT.get((int)i).OBC).getCivId()).getIdeology()).COST_OF_RECRUIT;
+                RCTC += CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)CFG.core.getProv((int)Core.AMRCT.get((int)i).OBC).getCivId()));
             }
             if (CFG.core.getCiv(CFG.core.getProv(EOS).getCivId()).isRAIP(EOS) < 0) {
-                RCTC += CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getProv((int)EOS).getCivId()).getIdeology()).COST_OF_RECRUIT;
+                RCTC += CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)CFG.core.getProv((int)EOS).getCivId()));
             }
             if (AMRCT.isEmpty() || CFG.core.getCiv(CFG.core.getProv(EOS).getCivId()).isRAIP(EOS) >= 0 || CFG.core.getCiv(CFG.core.getProv(EOS).getCivId()).getMovemPoints() >= RCTC) {
                 AMRCT.add(Core.RNDAR(EOS));

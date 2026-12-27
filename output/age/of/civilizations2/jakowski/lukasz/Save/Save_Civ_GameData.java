@@ -40,6 +40,16 @@ implements Serializable {
         in.defaultReadObject();
         if (this.unlockedBuildingTypes == null) this.unlockedBuildingTypes = new int[0];
         if (this.buildingBuildOrders == null) this.buildingBuildOrders = new ArrayList<age.of.civilizations2.jakowski.lukasz.BuildingBuildOrder>();
+        if (this.governmentIntensity < 0 || this.governmentIntensity > 100) this.governmentIntensity = age.of.civilizations2.jakowski.lukasz.IdeologiesManager.INTENSITY_DEFAULT;
+    }
+    /** R14.32: 0-100 government intensity; -1 (old saves) resolves to default 50. */
+    public int governmentIntensity = -1;
+    public int getGovernmentIntensity() {
+        return this.governmentIntensity < 0 || this.governmentIntensity > 100
+                ? age.of.civilizations2.jakowski.lukasz.IdeologiesManager.INTENSITY_DEFAULT : this.governmentIntensity;
+    }
+    public void setGovernmentIntensity(int intensity) {
+        this.governmentIntensity = Math.max(0, Math.min(100, intensity));
     }
     public int iReligionID = 0;
     public int iGroupID = 0;

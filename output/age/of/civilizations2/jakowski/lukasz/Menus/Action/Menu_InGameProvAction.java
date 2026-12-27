@@ -195,7 +195,7 @@ extends Menu {
             public void actionElemPPM() {
                 if (Menu_InGameProvAction.canRecruit() && CFG.core.getActiveProvID() >= 0) {
                     if (CFG.core.getProv(CFG.core.getActiveProvID()).getTrueOwnerOfProv() == CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()) {
-                        if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getMovemPoints() < CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).getIdeology()).COST_OF_RECRUIT) {
+                        if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getMovemPoints() < CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()))) {
                             CFG.menus.setVisible_InGame_ActionInfo_NoMovementPoints();
                         } else if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getGold() < (long)CFG.getCostOfRecruitArmyMoney_Instantly(CFG.core.getActiveProvID())) {
                             CFG.menus.setVisible_InGame_ActionInfo_TreasuryIsEmpty();
@@ -239,9 +239,9 @@ extends Menu {
                     nElements.add(new MEHover_2E(nData));
                     nData.clear();
                 }
-                if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getMovemPoints() < CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).getIdeology()).COST_OF_RECRUIT) {
+                if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getMovemPoints() < CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()))) {
                     nData.add(new ME_Hover_2Type_Text(CFG.lang.get("Cost") + ": "));
-                    nData.add(new ME_Hover_2Type_Text("" + (float)CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).getIdeology()).COST_OF_RECRUIT / 10.0f, CFG.COLOR_NEGATIVE_2));
+                    nData.add(new ME_Hover_2Type_Text("" + (float)CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId())) / 10.0f, CFG.COLOR_NEGATIVE_2));
                     nData.add(new ME_Hover_2Type_Image(Images.topMovementPoints, CFG.PADD, 0));
                     nElements.add(new MEHover_2E(nData));
                     nData.clear();
@@ -786,7 +786,7 @@ extends Menu {
                         nElements.add(new MEHover_2E(nData));
                         nData.clear();
                         nData.add(new ME_Hover_2Type_Text(CFG.lang.get("Cost") + ": "));
-                        nData.add(new ME_Hover_2Type_Text("" + (float)CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).getIdeology()).COST_OF_PLUNDER / 10.0f, CFG.COLOR_MOVEMENT));
+                        nData.add(new ME_Hover_2Type_Text("" + (float)CFG.ideologiesMgr.getCostOfPlunder(CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId())) / 10.0f, CFG.COLOR_MOVEMENT));
                         nData.add(new ME_Hover_2Type_Image(Images.topMovementPoints, CFG.PADD, 0));
                         nElements.add(new MEHover_2E(nData));
                         nData.clear();
@@ -905,7 +905,7 @@ extends Menu {
             CFG.core.chooseProvinceMode();
             CFG.menus.setVisible_InGame_ProvinceAction(false);
             Menu_InGameProvAction.hideMenus();
-        } else if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getMovemPoints() < CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).getIdeology()).COST_OF_MOVE_OWN_PROVINCE) {
+        } else if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getMovemPoints() < CFG.ideologiesMgr.getCostOfMoveOwnProvince(CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()))) {
             CFG.menus.setVisible_InGame_ActionInfo_NoMovementPoints();
         } else if (CFG.gameAction.getControlledArmySizeInProvince(CFG.core.getActiveProvID(), CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()) <= 0L) {
             CFG.menus.setVisible_InGame_ActionInfo_NoUnits();
@@ -935,7 +935,7 @@ extends Menu {
         if (CFG.core.getActiveProvID() >= 0) {
             if (CFG.core.getProv(CFG.core.getActiveProvID()).getTrueOwnerOfProv() == CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId() || CFG.core.getProv(CFG.core.getActiveProvID()).getPop().getPopulationOfCivID(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()) > 0) {
                 if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).isRAIP(CFG.core.getActiveProvID()) < 0) {
-                    if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getMovemPoints() < CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).getIdeology()).COST_OF_RECRUIT) {
+                    if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getMovemPoints() < CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()))) {
                         CFG.menus.setVisible_InGame_ActionInfo_NoMovementPoints();
                     } else if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getGold() < (long)CFG.gCARR(CFG.core.getActiveProvID())) {
                         CFG.menus.setVisible_InGame_ActionInfo_TreasuryIsEmpty();
@@ -974,7 +974,7 @@ extends Menu {
         if (CFG.core.getActiveProvID() >= 0) {
             if (CFG.core.getProv(CFG.core.getActiveProvID()).getTrueOwnerOfProv() == CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()) {
                 if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).isRAIP(CFG.core.getActiveProvID()) < 0) {
-                    if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getMovemPoints() < CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).getIdeology()).COST_OF_RECRUIT) {
+                    if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getMovemPoints() < CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()))) {
                         CFG.menus.setVisible_InGame_ActionInfo_NoMovementPoints();
                     } else if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getGold() < (long)CFG.gCARR(CFG.core.getActiveProvID())) {
                         CFG.menus.setVisible_InGame_ActionInfo_TreasuryIsEmpty();
@@ -1050,7 +1050,7 @@ extends Menu {
     }
 
     public static final void clickDisband() {
-        if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getMovemPoints() < CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).getIdeology()).COST_OF_DISBAND) {
+        if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getMovemPoints() < CFG.ideologiesMgr.getCostOfDisband(CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()))) {
             CFG.menus.setVisible_InGame_ActionInfo_NoMovementPoints();
         } else {
             CFG.core.resetChooseProvinceData();
@@ -1076,7 +1076,7 @@ extends Menu {
             CFG.toastM.addM("Cannot move army while plundering!", CFG.COLOR_NEGATIVE_2);
             return;
         }
-        if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getMovemPoints() < CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).getIdeology()).COST_OF_MOVE_OWN_PROVINCE) {
+        if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getMovemPoints() < CFG.ideologiesMgr.getCostOfMoveOwnProvince(CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()))) {
             CFG.menus.setVisible_InGame_ActionInfo_NoMovementPoints();
         } else if (CFG.gameAction.getControlledArmySizeInProvince(CFG.core.getActiveProvID(), CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()) <= 0L) {
             CFG.menus.setVisible_InGame_ActionInfo_NoUnits();
@@ -1116,7 +1116,7 @@ extends Menu {
                 break;
             }
             case 5: {
-                if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getMovemPoints() < CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).getIdeology()).COST_OF_MOVE) {
+                if (CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getMovemPoints() < CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()))) {
                     CFG.menus.setVisible_InGame_ActionInfo_NoMovementPoints();
                     break;
                 }

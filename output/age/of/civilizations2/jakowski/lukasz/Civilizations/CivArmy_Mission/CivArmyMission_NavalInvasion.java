@@ -52,7 +52,7 @@ extends CivArmyMission {
         long moved = 0L;
         try {
             age.of.civilizations2.jakowski.lukasz.Civilization civ = CFG.core.getCiv(nCivID);
-            if (civ.getMovemPoints() < CFG.ideologiesMgr.getIdeologyID((int)civ.getIdeology()).COST_OF_MOVE) return 0L;
+            if (civ.getMovemPoints() < CFG.ideologiesMgr.getCostOfMove(civ)) return 0L;
             List<AI_NeighProvinces> list = CFG.oAI.getAllNeighboringProvincesInRange_Regroup_ForNavalInvasion(
                     this.iProvinceID, nCivID, Math.max(24, this.iObsolete),
                     new ArrayList<AI_NeighProvinces>(), new ArrayList<Integer>());
@@ -113,7 +113,7 @@ extends CivArmyMission {
             this.iObsolete = 0;
             return true;
         }
-        if (CFG.core.getCiv(nCivID).getMovemPoints() < CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)nCivID).getIdeology()).COST_OF_MOVE) {
+        if (CFG.core.getCiv(nCivID).getMovemPoints() < CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)nCivID))) {
             return false;
         }
         if (CFG.core.getProv(this.iProvinceID).getLvlOfPort() <= 0 || this.action_BuildPort(this.iProvinceID, this.toProvinceID)) {
@@ -177,8 +177,8 @@ extends CivArmyMission {
                 }
             }
             this.action_RecruitArmy(nCivID);
-            if (CFG.core.getCiv(nCivID).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)nCivID).getIdeology()).COST_OF_RECRUIT + CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)nCivID).getIdeology()).COST_OF_MOVE_OWN_PROVINCE && this.iObsolete > 1 && !(listOfPossibleProvinces = CFG.oAI.getAllNeighboringProvincesInRange_Regroup_ForNavalInvasion(this.iProvinceID, nCivID, this.iObsolete, new ArrayList<AI_NeighProvinces>(), new ArrayList<Integer>())).isEmpty()) {
-                while (CFG.core.getCiv(nCivID).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)nCivID).getIdeology()).COST_OF_RECRUIT + CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)nCivID).getIdeology()).COST_OF_MOVE_OWN_PROVINCE && listOfPossibleProvinces.size() > 0) {
+            if (CFG.core.getCiv(nCivID).getMovemPoints() >= CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)nCivID)) + CFG.ideologiesMgr.getCostOfMoveOwnProvince(CFG.core.getCiv((int)nCivID)) && this.iObsolete > 1 && !(listOfPossibleProvinces = CFG.oAI.getAllNeighboringProvincesInRange_Regroup_ForNavalInvasion(this.iProvinceID, nCivID, this.iObsolete, new ArrayList<AI_NeighProvinces>(), new ArrayList<Integer>())).isEmpty()) {
+                while (CFG.core.getCiv(nCivID).getMovemPoints() >= CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)nCivID)) + CFG.ideologiesMgr.getCostOfMoveOwnProvince(CFG.core.getCiv((int)nCivID)) && listOfPossibleProvinces.size() > 0) {
                     RegroupArmy tryRegroupArmy;
                     int iBestID = 0;
                     for (int i = listOfPossibleProvinces.size() - 1; i > 0; --i) {
@@ -226,7 +226,7 @@ extends CivArmyMission {
             this.iObsolete = 0;
             return true;
         }
-        if ((float)CFG.core.getCiv(nCivID).getMovemPoints() < (float)CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)nCivID).getIdeology()).COST_OF_MOVE * 2.5f) {
+        if ((float)CFG.core.getCiv(nCivID).getMovemPoints() < (float)CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)nCivID)) * 2.5f) {
             return false;
         }
         if (CFG.core.getProv(this.iProvinceID).getLvlOfPort() <= 0 || this.action_BuildPort(this.iProvinceID, this.toProvinceID)) {
@@ -246,7 +246,7 @@ extends CivArmyMission {
                     this.iObsolete = 0;
                     return true;
                 }
-                boolean canRecruit = CFG.core.getCiv(nCivID).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)nCivID).getIdeology()).COST_OF_RECRUIT
+                boolean canRecruit = CFG.core.getCiv(nCivID).getMovemPoints() >= CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)nCivID))
                         && CFG.core.getCiv(nCivID).getGold() >= Math.max(1L, (long)CFG.gCARR(this.iProvinceID, nCivID));
                 if ((float)enemyArmy * 0.825f > (float)CFG.core.getCiv(nCivID).getNumberOfUnits()) {
                     this.moveArmyInNextXTurns = Math.max(this.moveArmyInNextXTurns, 3);
@@ -312,8 +312,8 @@ extends CivArmyMission {
                 }
             }
             this.action_RecruitArmy(nCivID);
-            if (CFG.core.getCiv(nCivID).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)nCivID).getIdeology()).COST_OF_RECRUIT + CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)nCivID).getIdeology()).COST_OF_MOVE_OWN_PROVINCE && this.iObsolete > 1 && (listOfPossibleProvinces = CFG.oAI.getAllNeighboringProvincesInRange_Regroup_ForNavalInvasion(this.iProvinceID, nCivID, this.iObsolete, new ArrayList<AI_NeighProvinces>(), new ArrayList<Integer>())).size() > 0) {
-                while (CFG.core.getCiv(nCivID).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)nCivID).getIdeology()).COST_OF_RECRUIT + CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)nCivID).getIdeology()).COST_OF_MOVE_OWN_PROVINCE && listOfPossibleProvinces.size() > 0) {
+            if (CFG.core.getCiv(nCivID).getMovemPoints() >= CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)nCivID)) + CFG.ideologiesMgr.getCostOfMoveOwnProvince(CFG.core.getCiv((int)nCivID)) && this.iObsolete > 1 && (listOfPossibleProvinces = CFG.oAI.getAllNeighboringProvincesInRange_Regroup_ForNavalInvasion(this.iProvinceID, nCivID, this.iObsolete, new ArrayList<AI_NeighProvinces>(), new ArrayList<Integer>())).size() > 0) {
+                while (CFG.core.getCiv(nCivID).getMovemPoints() >= CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)nCivID)) + CFG.ideologiesMgr.getCostOfMoveOwnProvince(CFG.core.getCiv((int)nCivID)) && listOfPossibleProvinces.size() > 0) {
                     RegroupArmy tryRegroupArmy;
                     int iBestID = 0;
                     for (int i = listOfPossibleProvinces.size() - 1; i > 0; --i) {
@@ -343,7 +343,7 @@ extends CivArmyMission {
 
     public final boolean action_RecruitArmy(int nCivID) {
         age.of.civilizations2.jakowski.lukasz.Civilization civ = CFG.core.getCiv(this.iCivID);
-        if (CFG.ideologiesMgr.getIdeologyID((int)civ.getIdeology()).COST_OF_RECRUIT <= civ.getMovemPoints()) {
+        if (CFG.ideologiesMgr.getCostOfRecruit(civ) <= civ.getMovemPoints()) {
             ArrayList<AI_ProvinceInfo_War> nProvinces = new ArrayList<AI_ProvinceInfo_War>();
             nProvinces.add(new AI_ProvinceInfo_War(this.iProvinceID, 100, true));
             CFG.oAI.getAIStyle(civ.getAIStyleID()).moveAtWar_Recruit(nCivID, nProvinces, new ArrayList<Integer>(), true);

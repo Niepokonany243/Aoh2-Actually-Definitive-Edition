@@ -19,6 +19,37 @@ import time
 from pathlib import Path
 
 
+def snapshot_files(root, rel_paths):
+    """R14.32 test isolation: capture exact bytes of mutable user settings files."""
+    snap = {}
+    for rel in rel_paths:
+        fp = Path(root) / rel
+        snap[rel] = fp.read_bytes() if fp.exists() else None
+    return snap
+
+
+def restore_files(root, snap):
+    """Restore snapshot files; returns True when every guarded file matches its snapshot."""
+    ok = True
+    for rel, data in (snap or {}).items():
+        fp = Path(root) / rel
+        try:
+            if data is None:
+                if fp.exists():
+                    fp.unlink()
+                current = None
+            else:
+                current = fp.read_bytes() if fp.exists() else None
+                if current != data:
+                    fp.write_bytes(data)
+                    current = fp.read_bytes()
+            if current != data:
+                ok = False
+        except Exception:
+            ok = False
+    return ok
+
+
 def send_one(conn, payload):
     conn.sendall((json.dumps(payload, ensure_ascii=False) + "\n").encode("utf-8"))
     buf = b""

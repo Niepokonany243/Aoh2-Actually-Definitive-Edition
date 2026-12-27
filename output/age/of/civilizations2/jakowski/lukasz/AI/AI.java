@@ -933,7 +933,7 @@ public class AI {
             try {
                 if (CFG.core.getCiv(nCivID).getBordersWithEnemy() != 0) break block56;
                 this.expandToNeutralProvinces_Run(nCivID);
-                if (CFG.core.getCiv(nCivID).getMovemPoints() < CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)nCivID).getIdeology()).COST_OF_MOVE) {
+                if (CFG.core.getCiv(nCivID).getMovemPoints() < CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)nCivID))) {
                     return false;
                 }
                 if (!(CFG.core.getCiv((int)nCivID).bordersWithNeutralProvcsID.isEmpty() || this.iNeutralProvincesWithSeaAccessSize > 0 && maybeGoToTheSea && CFG.oR.nextInt(100) < 5 && CFG.core.getCiv(nCivID).getGold() > (long)BuildingsManager.getPort_BuildCost(1, CFG.core.getCiv(nCivID).getProvID(0)))) {

@@ -6326,8 +6326,6 @@ public class MenuManager {
                 int tPosX = this.menus.get(this.INGAME_AC).get(1).getPosX();
                 int tPosY = this.menus.get(this.INGAME_AC).get(1).getPosY();
                 this.menus.get(this.INGAME_AC).set(1, new Menu_InGame_AddCiv_ChangeGovernment(0));
-                this.menus.get(this.INGAME_AC).get(1).setPosX(tPosX);
-                this.menus.get(this.INGAME_AC).get(1).setPosY(tPosY);
                 this.menus.get(this.INGAME_AC).get(1).setVisibleM(visible);
                 this.setOrderOfMenuID(1);
                 this.menus.get(this.INGAME_AC).get(1).updateMenuElements_IsInView();
@@ -6721,8 +6719,6 @@ public class MenuManager {
                 int tPosX = this.menus.get(this.CREATE_NEWGAME).get(this.CREATE_NEW_GAME_ADD_CIV_GOV).getPosX();
                 int tPosY = this.menus.get(this.CREATE_NEWGAME).get(this.CREATE_NEW_GAME_ADD_CIV_GOV).getPosY();
                 this.menus.get(this.CREATE_NEWGAME).set(this.CREATE_NEW_GAME_ADD_CIV_GOV, new Menu_CreateNewGame_AddCiv_ChangeGovernment(0));
-                this.menus.get(this.CREATE_NEWGAME).get(this.CREATE_NEW_GAME_ADD_CIV_GOV).setPosX(tPosX);
-                this.menus.get(this.CREATE_NEWGAME).get(this.CREATE_NEW_GAME_ADD_CIV_GOV).setPosY(tPosY);
                 this.menus.get(this.CREATE_NEWGAME).get(this.CREATE_NEW_GAME_ADD_CIV_GOV).setVisibleM(visible);
                 this.setOrderOfMenuID(this.CREATE_NEW_GAME_ADD_CIV_GOV);
                 this.menus.get(this.CREATE_NEWGAME).get(this.CREATE_NEW_GAME_ADD_CIV_GOV).updateMenuElements_IsInView();
@@ -13230,22 +13226,15 @@ public class MenuManager {
     }
 
     public final void rebuildInGame_ChangeGovernment() {
+        // R14.32: the government picker is a modal dialog; close overlapping in-game panels first.
+        try { if (this.getVisible_InGame_Budget()) this.setVisible_InGame_Budget(false); } catch (Throwable ignore) {}
+        try { this.setVisible_InGame_ProvinceMore(false, false); } catch (Throwable ignore) {}
+        try { if (this.getVisible_InGame_FlagAction()) this.setVisible_InGame_FlagAction(false); } catch (Throwable ignore) {}
         this.menus.get(this.IN_GAME_MENU).get(this.INGAME_SEND_MESSAGE).setVisibleM(false);
-        int tPosX = this.menus.get(this.IN_GAME_MENU).get(this.INGAME_SEND_MESSAGE).getPosX();
-        int tPosY = this.menus.get(this.IN_GAME_MENU).get(this.INGAME_SEND_MESSAGE).getPosY();
-        int tWidth = this.menus.get(this.IN_GAME_MENU).get(this.INGAME_SEND_MESSAGE).getWidthM();
-        int tHeight = this.menus.get(this.IN_GAME_MENU).get(this.INGAME_SEND_MESSAGE).getHeightM();
         this.menus.get(this.IN_GAME_MENU).set(this.INGAME_SEND_MESSAGE, new Menu_InGame_ChangeGovernment(0));
-        if (tHeight > this.menus.get(this.IN_GAME_MENU).get(this.INGAME_SEND_MESSAGE).getMenuElem(this.menus.get(this.IN_GAME_MENU).get(this.INGAME_SEND_MESSAGE).getMenuElemsSize() - 1).getPosY() + this.menus.get(this.IN_GAME_MENU).get(this.INGAME_SEND_MESSAGE).getMenuElem(this.menus.get(this.IN_GAME_MENU).get(this.INGAME_SEND_MESSAGE).getMenuElemsSize() - 1).getHeightE() + CFG.PADD) {
-            tHeight = this.menus.get(this.IN_GAME_MENU).get(this.INGAME_SEND_MESSAGE).getMenuElem(this.menus.get(this.IN_GAME_MENU).get(this.INGAME_SEND_MESSAGE).getMenuElemsSize() - 1).getPosY() + this.menus.get(this.IN_GAME_MENU).get(this.INGAME_SEND_MESSAGE).getMenuElem(this.menus.get(this.IN_GAME_MENU).get(this.INGAME_SEND_MESSAGE).getMenuElemsSize() - 1).getHeightE() + CFG.PADD;
-        } else if (tHeight < this.menus.get(this.IN_GAME_MENU).get(this.INGAME_SEND_MESSAGE).getMenuElem(this.menus.get(this.IN_GAME_MENU).get(this.INGAME_SEND_MESSAGE).getMenuElemsSize() - 1).getPosY() + this.menus.get(this.IN_GAME_MENU).get(this.INGAME_SEND_MESSAGE).getMenuElem(this.menus.get(this.IN_GAME_MENU).get(this.INGAME_SEND_MESSAGE).getMenuElemsSize() - 1).getHeightE() + CFG.PADD) {
-            tHeight = this.menus.get(this.IN_GAME_MENU).get(this.INGAME_SEND_MESSAGE).getMenuElem(this.menus.get(this.IN_GAME_MENU).get(this.INGAME_SEND_MESSAGE).getMenuElemsSize() - 1).getPosY() + this.menus.get(this.IN_GAME_MENU).get(this.INGAME_SEND_MESSAGE).getMenuElem(this.menus.get(this.IN_GAME_MENU).get(this.INGAME_SEND_MESSAGE).getMenuElemsSize() - 1).getHeightE() + CFG.PADD;
-        }
-        this.menus.get(this.IN_GAME_MENU).get(this.INGAME_SEND_MESSAGE).setPosX(tPosX);
-        this.menus.get(this.IN_GAME_MENU).get(this.INGAME_SEND_MESSAGE).setPosY(tPosY);
-        this.menus.get(this.IN_GAME_MENU).get(this.INGAME_SEND_MESSAGE).setWidth(tWidth);
-        this.menus.get(this.IN_GAME_MENU).get(this.INGAME_SEND_MESSAGE).setHeight(tHeight);
         this.menus.get(this.IN_GAME_MENU).get(this.INGAME_SEND_MESSAGE).setVisibleM(true);
+        this.setOrderOfMenuID(this.INGAME_SEND_MESSAGE);
+        this.menus.get(this.IN_GAME_MENU).get(this.INGAME_SEND_MESSAGE).updateMenuElements_IsInView();
     }
 
     public final void rebuildInGame_Strategy() {
@@ -13983,7 +13972,7 @@ public class MenuManager {
             for (int i = 0; i < Core.AMRCT.size(); ++i) {
                 totalCost += (long)(Core.AMRCT.get((int)i).SPR * CFG.gCARR(Core.AMRCT.get((int)i).OBC));
                 if (CFG.core.getCiv(CFG.core.getProv(Core.AMRCT.get((int)i).OBC).getCivId()).isRAIP(Core.AMRCT.get((int)i).OBC) >= 0) continue;
-                totalCostMovement += CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getProv((int)Core.AMRCT.get((int)i).OBC).getCivId()).getIdeology()).COST_OF_RECRUIT;
+                totalCostMovement += CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)CFG.core.getProv((int)Core.AMRCT.get((int)i).OBC).getCivId()));
             }
             this.menus.get(this.IN_GAME_MENU).get(this.INGAME_ACTION_INFO_CHOOSE_PROVINCE).getMenuElem(1).setTextE("-" + (float)totalCostMovement / 10.0f);
             this.menus.get(this.IN_GAME_MENU).get(this.INGAME_ACTION_INFO_CHOOSE_PROVINCE).getMenuElem(2).setWidthE(1);

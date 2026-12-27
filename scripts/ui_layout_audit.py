@@ -136,8 +136,10 @@ def main():
     args = ap.parse_args()
     proc = None
     conn = None
+    settings_guard = None
     try:
         if not args.attach:
+            settings_guard = lc.snapshot_files(ROOT, ["settings/settingsAoH2DE.txt", "settings/settingsAoH2DE", "game/RankingSettings.properties"])
             java = bt.pick_java(ROOT)
             log = open(ROOT / "logs" / "layout_audit_game.log", "wb")
             cmd = [java, "-Xms1G", "-Xmx4G", "-Dfile.encoding=UTF-8",
@@ -179,6 +181,8 @@ def main():
             except Exception: pass
         if proc:
             bt.kill_tree(proc)
+        if settings_guard is not None:
+            lc.restore_files(ROOT, settings_guard)
 
 
 if __name__ == "__main__":

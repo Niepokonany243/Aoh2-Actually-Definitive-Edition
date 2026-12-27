@@ -2673,6 +2673,11 @@ public final class TurnBench {
             int oldButton = CFG.settingsGD.UI_MOD_BUTTON;
             int oldSlider = CFG.settingsGD.UI_MOD_SLIDER;
             int oldText = CFG.settingsGD.UI_MOD_TEXT;
+            // R14.32: snapshot the player's real settings files before any studio/preset action can save them.
+            final byte[] userSettingsTxt = java.nio.file.Files.exists(java.nio.file.Paths.get(CFG.FILE_SETTINGSJ))
+                    ? java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(CFG.FILE_SETTINGSJ)) : null;
+            final byte[] userSettingsBin = java.nio.file.Files.exists(java.nio.file.Paths.get(CFG.FILE_SETTINGS))
+                    ? java.nio.file.Files.readAllBytes(java.nio.file.Paths.get(CFG.FILE_SETTINGS)) : null;
             emit("{\"ev\":\"header\",\"selftest\":\"ui_design\"}", true);
 
             // A) 6 genuinely different full presets.
@@ -2787,7 +2792,10 @@ public final class TurnBench {
             CFG.settingsGD.UI_MOD_SLIDER = oldSlider;
             CFG.settingsGD.UI_MOD_TEXT = oldText;
             CFG.applyUITheme();
-            CFG.saveSettings();
+            try {
+                if (userSettingsTxt != null) java.nio.file.Files.write(java.nio.file.Paths.get(CFG.FILE_SETTINGSJ), userSettingsTxt);
+                if (userSettingsBin != null) java.nio.file.Files.write(java.nio.file.Paths.get(CFG.FILE_SETTINGS), userSettingsBin);
+            } catch (Throwable ignore) {}
             String done = "{\"ev\":\"done\",\"selftest\":\"ui_design\",\"passed\":" + (total - failed) + ",\"failed\":" + failed + "}";
             CFG.LOG("BENCHJSON", done);
             emit(done, false);

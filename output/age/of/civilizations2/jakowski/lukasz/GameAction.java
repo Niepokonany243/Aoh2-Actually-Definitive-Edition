@@ -1932,6 +1932,8 @@ public class GameAction {
         fBest += this.getAttackersBonusFromTechnology(nCivID) / 100.0f;
         // R14.31: Attack effect from Barracks/Tank Factory/Air Base etc.
         fBest += age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getCivEffect(nCivID, age.of.civilizations2.jakowski.lukasz.BuildingCatalog.EFFECT_ATTACK);
+        // R14.32: government intensity attack bonus.
+        fBest += (float)CFG.ideologiesMgr.getAttackBonusPercent(nCivID) / 100.0f;
         if (CFG.core.getProv(CFG.core.getCiv(nCivID).getCapitalProvID()).getCivId() == nCivID) {
              fBest += (float)GameValues.gvCapital.BONUS_CAPITAL_ATTACK_FROM_CAPITAL / 100.0f;
         }
@@ -1939,7 +1941,7 @@ public class GameAction {
     }
 
     public final float getCivDefensiveBonus(int nCivID, int toProvinceID) {
-        float fOffensiveArmyModifiers = (float)CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv(nCivID).getIdeology()).DEFENSE_BONUS / 100.0f;
+        float fOffensiveArmyModifiers = (float)CFG.ideologiesMgr.getDefenseBonusPercent(CFG.core.getCiv(nCivID)) / 100.0f;
         if (CFG.core.getProv(toProvinceID).isCapital()) {
             fOffensiveArmyModifiers += (float)GameValues.gvCapital.BONUS_CAPITAL_DEFENSE / 100.0f;
         }
@@ -3258,7 +3260,7 @@ public class GameAction {
             if (provinceFrom.getCivId() == provinceTo.getCivId() || provinceFrom.getCivId() == CFG.core.getCiv(provinceTo.getCivId()).getPuppetOfCiv() || CFG.core.getCiv(provinceFrom.getCivId()).getPuppetOfCiv() == provinceTo.getCivId() || CFG.core.getMilitaryAccess(provinceFrom.getCivId(), provinceTo.getCivId()) > 0 || CFG.core.getCiv(provinceFrom.getCivId()).getAlliance() > 0 && CFG.core.getCiv(provinceFrom.getCivId()).getAlliance() == CFG.core.getCiv(provinceTo.getCivId()).getAlliance()) {
                 return 0;
             }
-            float fOut = (float)CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)provinceTo.getCivId()).getIdeology()).DEFENSE_BONUS / 100.0f;
+            float fOut = (float)CFG.ideologiesMgr.getDefenseBonusPercent(CFG.core.getCiv((int)provinceTo.getCivId())) / 100.0f;
             fOut += this.getDefenseBonusFromTechnology(provinceTo.getCivId()) / 100.0f;
             if (provinceTo.isCapital()) {
                 fOut += (float)GameValues.gvCapital.BONUS_CAPITAL_DEFENSE / 100.0f;
@@ -3286,7 +3288,7 @@ public class GameAction {
             if (CFG.core.getProv(fromProvinceID).getCivId() != CFG.core.getProv(toProvinceID).getCivId() && CFG.core.getProv(fromProvinceID).getCivId() != CFG.core.getCiv(CFG.core.getProv(toProvinceID).getCivId()).getPuppetOfCiv() && CFG.core.getCiv(CFG.core.getProv(fromProvinceID).getCivId()).getPuppetOfCiv() != CFG.core.getProv(toProvinceID).getCivId() && CFG.core.getMilitaryAccess(CFG.core.getProv(fromProvinceID).getCivId(), CFG.core.getProv(toProvinceID).getCivId()) <= 0 && (CFG.core.getCiv(CFG.core.getProv(fromProvinceID).getCivId()).getAlliance() <= 0 || CFG.core.getCiv(CFG.core.getProv(fromProvinceID).getCivId()).getAlliance() != CFG.core.getCiv(CFG.core.getProv(toProvinceID).getCivId()).getAlliance())) {
                 int fTech;
                 nData.add(new ME_Hover_2Type_Text(CFG.lang.get("BaseValue") + ": "));
-                nData.add(new ME_Hover_2Type_Text("+" + CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getProv((int)toProvinceID).getCivId()).getIdeology()).DEFENSE_BONUS + "%", CFG.COLOR_POSITIVE));
+                nData.add(new ME_Hover_2Type_Text("+" + CFG.ideologiesMgr.getDefenseBonusPercent(CFG.core.getCiv((int)CFG.core.getProv((int)toProvinceID).getCivId())) + "%", CFG.COLOR_POSITIVE));
                 nElements.add(new MEHover_2E(nData));
                 nData.clear();
                 if (CFG.core.getProv(toProvinceID).isCapital()) {
@@ -3410,7 +3412,7 @@ public class GameAction {
     }
 
     public final float turnMoves_MoveCurrentArmy_Attack_OffensiveModifiers(int toProvinceID) {
-        float fOffensiveArmyModifiers = (float)CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getProv((int)toProvinceID).getCivId()).getIdeology()).DEFENSE_BONUS / 100.0f;
+        float fOffensiveArmyModifiers = (float)CFG.ideologiesMgr.getDefenseBonusPercent(CFG.core.getCiv((int)CFG.core.getProv((int)toProvinceID).getCivId())) / 100.0f;
         if (CFG.core.getProv(toProvinceID).isCapital()) {
             fOffensiveArmyModifiers += (float)GameValues.gvCapital.BONUS_CAPITAL_DEFENSE / 100.0f;
         }
@@ -3433,6 +3435,7 @@ public class GameAction {
         float fBest = CFG.core.getCiv(nCivID).getModifier_AttackBonus();
         fBest += this.getAttackersBonusFromTechnology(nCivID) / 100.0f;
         fBest += age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getCivEffect(nCivID, age.of.civilizations2.jakowski.lukasz.BuildingCatalog.EFFECT_ATTACK);
+        fBest += (float)CFG.ideologiesMgr.getAttackBonusPercent(nCivID) / 100.0f;
         if (CFG.core.getProv(CFG.core.getCiv(nCivID).getCapitalProvID()).getCivId() == nCivID) {
              fBest += (float)GameValues.gvCapital.BONUS_CAPITAL_ATTACK_FROM_CAPITAL / 100.0f;
         }
@@ -3463,6 +3466,12 @@ public class GameAction {
             for (i = 0; i < this.currentMoveUnits.getMoveUnitsSize(); ++i) {
                 if (!(this.getAttackersBonusFromTechnology(this.currentMoveUnits.getCivID(i)) / 100.0f > fBest)) continue;
                 fBest = this.getAttackersBonusFromTechnology(this.currentMoveUnits.getCivID(i)) / 100.0f;
+            }
+            fDefensiveArmyModifiers += fBest;
+            fBest = 0.0f;
+            for (i = 0; i < this.currentMoveUnits.getMoveUnitsSize(); ++i) {
+                float govAtk = (float)CFG.ideologiesMgr.getAttackBonusPercent(this.currentMoveUnits.getCivID(i)) / 100.0f;
+                if (govAtk > fBest) fBest = govAtk;
             }
             fDefensiveArmyModifiers += fBest;
         }
@@ -3841,7 +3850,7 @@ public class GameAction {
     }
 
     public final boolean canMigrate_MovementPoints(int iCivID) {
-        return CFG.core.getCiv(iCivID).getMovemPoints() >= CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)iCivID).getIdeology()).COST_OF_MOVE;
+        return CFG.core.getCiv(iCivID).getMovemPoints() >= CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)iCivID));
     }
 
     public final boolean migrateToProvince(int fromProvinceID, int toProvinceID, int iCivID, boolean buildLine) {
@@ -3855,7 +3864,7 @@ public class GameAction {
             return false;
         }
         CFG.core.getCiv(iCivID).newMigrate(fromProvinceID, toProvinceID, buildLine);
-        CFG.core.getCiv(iCivID).setMovementPoints(CFG.core.getCiv(iCivID).getMovemPoints() - CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)iCivID).getIdeology()).COST_OF_MOVE);
+        CFG.core.getCiv(iCivID).setMovementPoints(CFG.core.getCiv(iCivID).getMovemPoints() - CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)iCivID)));
         return true;
     }
 
@@ -3930,23 +3939,23 @@ public class GameAction {
     public final int costOfMoveArmy(int fromProvinceID, int toProvinceID, int nCivID) {
         try {
             if (CFG.core.getProv(fromProvinceID).getCivId() > 0 && CFG.core.getProv(toProvinceID).getCivId() > 0 && CFG.core.getProv(fromProvinceID).getCivId() == CFG.core.getProv(toProvinceID).getCivId() && CFG.core.getProv(fromProvinceID).getCivId() == nCivID) {
-                return CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)nCivID).getIdeology()).COST_OF_MOVE_OWN_PROVINCE;
+                return CFG.ideologiesMgr.getCostOfMoveOwnProvince(CFG.core.getCiv((int)nCivID));
             }
             if (CFG.core.getProv(fromProvinceID).getSeaProv()) {
                 if (CFG.core.getProv(toProvinceID).getSeaProv()) {
-                    return (int)((float)CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)nCivID).getIdeology()).COST_OF_MOVE * GameValues.gvMove.COST_OF_MOVE_MOVEMENTS_POINTS_LAND_TO_SEA_MODIFIER);
+                    return (int)((float)CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)nCivID)) * GameValues.gvMove.COST_OF_MOVE_MOVEMENTS_POINTS_LAND_TO_SEA_MODIFIER);
                 }
-                return (int)((float)CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)nCivID).getIdeology()).COST_OF_MOVE * GameValues.gvMove.COST_OF_MOVE_MOVEMENTS_POINTS_SEA_TO_SEA_MODIFIER);
+                return (int)((float)CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)nCivID)) * GameValues.gvMove.COST_OF_MOVE_MOVEMENTS_POINTS_SEA_TO_SEA_MODIFIER);
             }
             for (int i = 0; i < CFG.core.getCiv(nCivID).moveUnitsSize(); ++i) {
                 if (CFG.core.getCiv(nCivID).getMoveUnits(i).getToProvID() != toProvinceID) continue;
-                return CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)nCivID).getIdeology()).COST_OF_MOVE_SAME_PROVINCE;
+                return CFG.ideologiesMgr.getCostOfMoveSameProvince(CFG.core.getCiv((int)nCivID));
             }
-            return CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)nCivID).getIdeology()).COST_OF_MOVE;
+            return CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)nCivID));
         }
         catch (Exception ex) {
             CFG.exceptionStack(ex);
-            return CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)nCivID).getIdeology()).COST_OF_MOVE;
+            return CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)nCivID));
         }
     }
 
@@ -4024,7 +4033,7 @@ public class GameAction {
     }
 
     public final void recruitArmyInstantly(int nProvinceID, long nNumOfUnits, int nCivID) {
-        if (CFG.core.getCiv(CFG.core.getProv(nProvinceID).getCivId()).getMovemPoints() < CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)nCivID).getIdeology()).COST_OF_RECRUIT) {
+        if (CFG.core.getCiv(CFG.core.getProv(nProvinceID).getCivId()).getMovemPoints() < CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)nCivID))) {
             return;
         }
         if (nNumOfUnits >= CFG.core.getCiv(nCivID).getGold() / (long)CFG.getCostOfRecruitArmyMoney_Instantly(nProvinceID, nCivID)) {
@@ -4034,7 +4043,7 @@ public class GameAction {
             nNumOfUnits = this.gMARY(nProvinceID);
         }
         if (nNumOfUnits > 0) {
-            CFG.core.getCiv(nCivID).setMovementPoints(CFG.core.getCiv(nCivID).getMovemPoints() - CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)nCivID).getIdeology()).COST_OF_RECRUIT);
+            CFG.core.getCiv(nCivID).setMovementPoints(CFG.core.getCiv(nCivID).getMovemPoints() - CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)nCivID)));
             CFG.core.getCiv(nCivID).setGold(CFG.core.getCiv(nCivID).getGold() - (long)(nNumOfUnits * CFG.getCostOfRecruitArmyMoney_Instantly(nProvinceID, nCivID)));
             this.recruitArmy(nProvinceID, nNumOfUnits, nCivID);
         }
@@ -4236,10 +4245,10 @@ public class GameAction {
             int i;
             Civilization civ = CFG.core.getCiv(nCivID);
             if (!ignoreMovementCost) {
-                if (civ.getMovemPoints() < CFG.ideologiesMgr.getIdeologyID((int)civ.getIdeology()).COST_OF_DISBAND) {
+                if (civ.getMovemPoints() < CFG.ideologiesMgr.getCostOfDisband(civ)) {
                     return;
                 }
-                civ.setMovementPoints(civ.getMovemPoints() - CFG.ideologiesMgr.getIdeologyID((int)civ.getIdeology()).COST_OF_DISBAND);
+                civ.setMovementPoints(civ.getMovemPoints() - CFG.ideologiesMgr.getCostOfDisband(civ));
             }
             nNumOfUnits = Math.min(province.getArmyCivID1(nCivID), nNumOfUnits);
 

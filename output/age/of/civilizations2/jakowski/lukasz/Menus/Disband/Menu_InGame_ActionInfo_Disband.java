@@ -28,14 +28,14 @@ extends Menu {
                 return isActive ? CFG.COLOR_NEGATIVE_1 : (this.getIsHovered() ? CFG.COLOR_NEGATIVE_1 : CFG.COLOR_NEGATIVE_2);
             }
         });
-        menuElements.add(new TextActionInfo_MovementCost_Right("-" + (float)CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).getIdeology()).COST_OF_DISBAND / 10.0f, 0, CFG.GAMEHEIGHT - CFG.map.getMpB().getMinimapHeight() - CFG.PADD - (CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 2) - CFG.BUTTON_H - CFG.PADD * 2){
+        menuElements.add(new TextActionInfo_MovementCost_Right("-" + (float)CFG.ideologiesMgr.getCostOfDisband(CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId())) / 10.0f, 0, CFG.GAMEHEIGHT - CFG.map.getMpB().getMinimapHeight() - CFG.PADD - (CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 2) - CFG.BUTTON_H - CFG.PADD * 2){
 
             @Override
             public void buildElemHover() {
                 ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
                 ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
                 nData.add(new ME_Hover_2Type_Text(CFG.lang.get("Cost") + ": "));
-                nData.add(new ME_Hover_2Type_Text("" + (float)CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).getIdeology()).COST_OF_DISBAND / 10.0f, CFG.COLOR_MOVEMENT));
+                nData.add(new ME_Hover_2Type_Text("" + (float)CFG.ideologiesMgr.getCostOfDisband(CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId())) / 10.0f, CFG.COLOR_MOVEMENT));
                 nData.add(new ME_Hover_2Type_Image(Images.topMovementPoints, CFG.PADD, 0));
                 nElements.add(new MEHover_2E(nData));
                 nData.clear();

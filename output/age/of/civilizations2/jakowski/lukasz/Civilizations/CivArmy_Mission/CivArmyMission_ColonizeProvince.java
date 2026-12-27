@@ -216,7 +216,7 @@ extends CivArmyMission {
                 this.generateColonizeData();
                 return false;
             }
-            if (CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)this.iCivID).getIdeology()).COST_OF_RECRUIT <= CFG.core.getCiv(this.iCivID).getMovemPoints() && CFG.core.getCiv(this.iCivID).recruitArmy_AI(this.iProvinceID, this.iArmy)) {
+            if (CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)this.iCivID)) <= CFG.core.getCiv(this.iCivID).getMovemPoints() && CFG.core.getCiv(this.iCivID).recruitArmy_AI(this.iProvinceID, this.iArmy)) {
                 return false;
             }
             return false;

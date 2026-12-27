@@ -27,6 +27,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bench_turns as bt
+import local_command as lc
 
 ROOT = Path(__file__).resolve().parent.parent
 SCENARIO_TAG = bt.MAPS["Earth14K"]
@@ -221,6 +222,7 @@ def main(argv=None):
     deadline = time.time() + args.timeout_sec
     timed_out = False
     with open(game_log, "wb") as fh:
+        settings_guard = lc.snapshot_files(ROOT, ["settings/settingsAoH2DE.txt", "settings/settingsAoH2DE", "game/RankingSettings.properties"])
         proc = subprocess.Popen(cmd, cwd=str(ROOT), stdout=fh, stderr=subprocess.STDOUT)
         try:
             while time.time() < deadline:
@@ -235,6 +237,7 @@ def main(argv=None):
                 timed_out = True
         finally:
             bt.kill_tree(proc)
+            lc.restore_files(ROOT, settings_guard)
 
     records = []
     if jsonl.is_file():

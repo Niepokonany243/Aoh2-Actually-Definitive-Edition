@@ -3736,9 +3736,25 @@ public class GameManager {
     }
 
     public static boolean changeGovernmentType(int nCivID, int toGovType) {
+        return changeGovernmentType(nCivID, toGovType, CFG.core.getCiv(nCivID).getGovernmentIntensity());
+    }
+
+    /** R14.32: change government and set its intensity (0-100). */
+    public static boolean changeGovernmentType(int nCivID, int toGovType, int newIntensity) {
         int i;
-        if (CFG.core.getCiv(nCivID).getIdeology() == toGovType) {
+        if (CFG.core.getCiv(nCivID).getIdeology() == toGovType
+                && CFG.core.getCiv(nCivID).getGovernmentIntensity() == Math.max(0, Math.min(100, newIntensity))) {
             return false;
+        }
+        if (CFG.core.getCiv(nCivID).getGold() < (long)IdeologiesManager.getChangeGovernmentCost(nCivID)) {
+            return false;
+        }
+        if (CFG.core.getCiv(nCivID).getMovemPoints() < GameValues.gvGovernment.CHANGE_GOV_MOVEMENT_COST) {
+            return false;
+        }
+        if (CFG.core.getCiv(nCivID).getIdeology() == toGovType) {
+            CFG.core.getCiv(nCivID).setGovernmentIntensity(newIntensity);
+            return true;
         }
         if (CFG.core.getCiv(nCivID).getGold() < (long)IdeologiesManager.getChangeGovernmentCost(nCivID)) {
             return false;
@@ -3749,6 +3765,7 @@ public class GameManager {
         CFG.core.getCiv(nCivID).setGold(CFG.core.getCiv(nCivID).getGold() - (long)IdeologiesManager.getChangeGovernmentCost(nCivID));
         CFG.core.getCiv(nCivID).setMovementPoints(CFG.core.getCiv(nCivID).getMovemPoints() - GameValues.gvGovernment.CHANGE_GOV_MOVEMENT_COST);
         CFG.core.updateCivilizationIdeology(nCivID, CFG.ideologiesMgr.getRealTag(CFG.core.getCiv(nCivID).getCivTag()) + CFG.ideologiesMgr.getIdeologyID(toGovType).getExtraTag());
+        CFG.core.getCiv(nCivID).setGovernmentIntensity(newIntensity);
         for (i = 0; i < CFG.core.getCiv(nCivID).getCivRegionsSize(); ++i) {
             CFG.core.getCiv(nCivID).getCivRegion(i).buildScaleOfText();
         }

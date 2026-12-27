@@ -1,251 +1,175 @@
-
 package age.of.civilizations2.jakowski.lukasz.Menus.Change;
 
-import age.of.civilizations2.jakowski.lukasz.*;
-import age.of.civilizations2.jakowski.lukasz.Button.*;
-import age.of.civilizations2.jakowski.lukasz.Button.Flag.*;
-import age.of.civilizations2.jakowski.lukasz.Button.Game.*;
-import age.of.civilizations2.jakowski.lukasz.Button2.*;
-import age.of.civilizations2.jakowski.lukasz.Files.FileManager;
+import age.of.civilizations2.jakowski.lukasz.BetterUI_Manager;
+import age.of.civilizations2.jakowski.lukasz.Button.MenuElemUI;
+import age.of.civilizations2.jakowski.lukasz.CFG;
+import age.of.civilizations2.jakowski.lukasz.Civilization;
+import age.of.civilizations2.jakowski.lukasz.GameCalendar;
+import age.of.civilizations2.jakowski.lukasz.GameManager;
 import age.of.civilizations2.jakowski.lukasz.GameValues.GameValues;
-import age.of.civilizations2.jakowski.lukasz.MenuE_HoverP.*;
-import age.of.civilizations2.jakowski.lukasz.TextB.Texts.TextBuildTitle;
-import age.of.civilizations2.jakowski.lukasz.TextB.Texts.TextScale;
-import age.of.civilizations2.jakowski.lukasz.Title.*;
-import com.badlogic.gdx.Gdx;
+import age.of.civilizations2.jakowski.lukasz.GovernmentPickerUI;
+import age.of.civilizations2.jakowski.lukasz.IdeologiesManager;
+import age.of.civilizations2.jakowski.lukasz.IMGManager;
+import age.of.civilizations2.jakowski.lukasz.Images;
+import age.of.civilizations2.jakowski.lukasz.Menu;
+import age.of.civilizations2.jakowski.lukasz.Menus.ProvinceM.More.Menu_InGame_Province_More;
+import age.of.civilizations2.jakowski.lukasz.Title.TitleM;
 import com.badlogic.gdx.graphics.Color;
-import com.badlogic.gdx.graphics.Texture;
 import com.badlogic.gdx.graphics.g2d.SpriteBatch;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * R14.32 modern government picker: card list + live effects panel + 0-100
+ * intensity slider. Confirm changes ideology and intensity together.
+ */
 public class Menu_InGame_ChangeGovernment extends Menu {
+    private int civID = -1;
     private int selectedGovID = -1;
-    private Image previewFlag = null;
-    private int previewFlagCivID = -1;
-    private int previewFlagIdeologyID = -1;
+    private int selectedIntensity = IdeologiesManager.INTENSITY_DEFAULT;
+    private boolean[] available = new boolean[0];
+    private boolean[] canChange = new boolean[0];
+    private GovernmentPickerUI.Picker picker;
+    private int modalX = 0;
+    private int modalY = 0;
+
+    private final GovernmentPickerUI.Listener listener = new GovernmentPickerUI.Listener() {
+        @Override
+        public void onSelectGovernment(int govID) {
+            selectedGovID = govID;
+            rebuildMenu();
+        }
+        @Override
+        public void onIntensityChanged(int intensity) {
+            selectedIntensity = intensity;
+            if (picker != null) picker.refreshLive(intensity);
+        }
+        @Override
+        public void onConfirm(int govID, int intensity) {
+            confirmGovernment(govID, intensity);
+        }
+        @Override
+        public void onCancel() {
+            Menu_InGame_ChangeGovernment.this.setVisibleM(false);
+        }
+        @Override
+        public boolean canConfirm(int govID, int intensity) {
+            return canConfirmState(govID, intensity);
+        }
+    };
 
     public Menu_InGame_ChangeGovernment(int nID) {
         this();
     }
 
     public Menu_InGame_ChangeGovernment() {
-        ArrayList<MenuElemUI> menuElements = new ArrayList<MenuElemUI>();
-        int fixedWidth = (int)((float)CFG.CIV_INFO_MENU_WIDTH * 1.5f);
-        int tempWidth = Math.min(CFG.GAMEWIDTH - CFG.PADD * 4, fixedWidth);
-        int tY = CFG.PADD;
-        final int civID = CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId();
-        final Civilization civ = CFG.core.getCiv(civID);
+        Civilization civ = CFG.core == null || CFG.core.getPlayersSize() <= 0 ? null
+                : CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
         if (civ == null || civ.civGD == null) {
-            this.initMenu(null, 0, 0, 0, 0, menuElements, false, false);
+            this.initMenu(null, 0, 0, 0, 0, new ArrayList<MenuElemUI>(), false, false);
             return;
         }
-        final int currentIdeology = civ.getIdeology();
-        selectedGovID = -1;
-        previewFlag = null;
-        previewFlagCivID = -1;
-        previewFlagIdeologyID = -1;
-
-        List<Boolean> canChangeTo = CFG.ideologiesMgr.canChangeToIdeology(civID);
-        int govButtonH = Math.max(CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 2, CFG.BUTTON_H * 3 / 5);
-
-        final int[] groupIDs = new int[]{0, 1, 2, 3};
-        final String[] groupLabels = new String[]{"Democratic", "Communist", CFG.lang.get("Authoritarian"), CFG.lang.get("Uncivilized")};
-
-        int itemCount = 0;
-        for (int g = 0; g < groupIDs.length; g++) {
-            final int targetGroup = groupIDs[g];
-
-            boolean hasItems = false;
-            for (int i = 1; i < CFG.ideologiesMgr.getIdeologiesSize(); i++) {
-                if (CFG.ideologiesMgr.getIdeologyID(i).REVOLUTIONARY) continue;
-                if (CFG.ideologiesMgr.getIdeologyID(i).GOV_GROUP_ID != targetGroup) continue;
-                if (CFG.ideologiesMgr.getIdeologyID(i).CAN_BECOME_CIVILIZED >= 0) continue;
-                hasItems = true;
-                break;
-            }
-            if (!hasItems) continue;
-
-            menuElements.add(new TextBuildTitle(groupLabels[g], -1, CFG.PADD, tY, tempWidth - CFG.PADD * 2, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 2){
-                @Override
-                public Color getColor(boolean isActive) {
-                    return CFG.COLOR_HOVER_TITLE;
-                }
-            });
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setClickable(false);
-            tY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE() + CFG.PADD / 2;
-
-            for (int i = 1; i < CFG.ideologiesMgr.getIdeologiesSize(); i++) {
-                if (CFG.ideologiesMgr.getIdeologyID(i).REVOLUTIONARY) continue;
-                if (CFG.ideologiesMgr.getIdeologyID(i).GOV_GROUP_ID != targetGroup) continue;
-                if (CFG.ideologiesMgr.getIdeologyID(i).CAN_BECOME_CIVILIZED >= 0) continue;
-                final int govID = i;
-                final Ideology govIdeology = CFG.ideologiesMgr.getIdeologyID(i);
-                final boolean isCurrent = (i == currentIdeology);
-                final boolean available = canChangeTo.get(i);
-
-                menuElements.add(new Button_Game(govIdeology.getName(), -1, CFG.PADD + CFG.PADD, tY, tempWidth - CFG.PADD * 4, govButtonH, available && !isCurrent){
-                    @Override
-                    public void actionElem(int iID) {
-                        if (!available || isCurrent) return;
-                        selectedGovID = govID;
-                        previewFlagCivID = -1;
-                    }
-                    @Override
-                    public Color getColorE(boolean isActive) {
-                        if (isCurrent) return CFG.COLOR_TEXT_GREEN;
-                        if (!available) return new Color(0.5f, 0.5f, 0.5f, 0.6f);
-                        if (selectedGovID == govID) return CFG.COLOR_TEXT_GREEN;
-                        return super.getColorE(isActive);
-                    }
-                    @Override
-                    public void drawTextE(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive) {
-                        int crownW = govIdeology.getCrownImageScaled().getWidth();
-                        int crownH = govIdeology.getCrownImageScaled().getHeight();
-                        govIdeology.getCrownImageScaled().drawO(oSB,
-                            this.getPosXE() + CFG.PADD + iTranslateX,
-                            this.getPosY() + this.getHeightE() / 2 - crownH / 2 + iTranslateY);
-                        int textX = this.getPosXE() + CFG.PADD * 3 + crownW + iTranslateX;
-                        Renderer.drawTextWithShadow(oSB, this.fontID, this.getTextToDrawElem(), textX,
-                            this.getPosY() + this.getHeightE() / 2 - this.iTextHeight / 2 + iTranslateY, this.getColorE(isActive));
-                        if (isCurrent) {
-                            String label = "[" + CFG.lang.get("Current") + "]";
-                            CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), label);
-                            int labelW = (int)CFG.glyphLay.width;
-                            int labelH = (int)CFG.glyphLay.height;
-                            Renderer.drawTextWithShadow(oSB, CFG.FONT_REGULAR_SMALL, label,
-                                this.getPosXE() + this.getWidthE() - CFG.PADD - labelW + iTranslateX,
-                                this.getPosY() + this.getHeightE() / 2 - labelH / 2 + iTranslateY, CFG.COLOR_TEXT_GREEN);
-                        } else if (selectedGovID == govID) {
-                            String label = "[" + CFG.lang.get("Selected") + "]";
-                            CFG.setGlyphLayText(CFG.fontMain.get(CFG.FONT_REGULAR_SMALL), label);
-                            int labelW = (int)CFG.glyphLay.width;
-                            int labelH = (int)CFG.glyphLay.height;
-                            Renderer.drawTextWithShadow(oSB, CFG.FONT_REGULAR_SMALL, label,
-                                this.getPosXE() + this.getWidthE() - CFG.PADD - labelW + iTranslateX,
-                                this.getPosY() + this.getHeightE() / 2 - labelH / 2 + iTranslateY, CFG.COLOR_TEXT_GREEN);
-                        }
-                    }
-                    @Override
-                    public int getTextWidthU() {
-                        return super.getTextWidthU() + CFG.PADD * 3 + IdeologiesManager.MAX_CROWN_WIDTH;
-                    }
-                    @Override
-                    public void buildElemHover() {
-                        this.menuElemHover = CFG.ideologiesMgr.getIdeologyHover_Just(govID);
-                    }
-                });
-                ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(itemCount % 2);
-                tY += govButtonH + CFG.PADD / 2;
-                itemCount++;
-            }
-            tY += CFG.PADD / 2;
-        }
-
-        tY += CFG.PADD;
-        final long govCost = currentIdeology >= 0 ? IdeologiesManager.getChangeGovernmentCost(civID) : 0;
-        final String costStr = CFG.lang.get("Cost") + ": " + govCost + " " + CFG.lang.get("Gold") + ", "
-            + GameValues.gvGovernment.CHANGE_GOV_MOVEMENT_COST + " " + CFG.lang.get("MovementPoints") + " | "
-            + CFG.lang.get("Technology") + ": " + (int)(GameValues.gvGovernment.CHANGE_GOV_REQUIRED_TECH * 100.0f) + "%";
-        menuElements.add(new TextScale(costStr, -1, 2, tY, tempWidth - 4, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 2, 0.65f));
-        ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setClickable(false);
-        tY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE() + CFG.PADD;
-
-        int btnW = (tempWidth - CFG.PADD * 3) / 2;
-        menuElements.add(new Button_Game(CFG.lang.get("Cancel"), -1, CFG.PADD, tY, btnW, true){
-            @Override
-            public void actionElem(int iID) { Menu_InGame_ChangeGovernment.this.setVisibleM(false); }
-        });
-        menuElements.add(new Button_Game(CFG.lang.get("Confirm"), -1, CFG.PADD + btnW + CFG.PADD, tY, btnW, true){
-            @Override
-            public boolean getIsClickable() {
-                if (selectedGovID < 0 || selectedGovID == currentIdeology) return false;
-                if (civ.getMovemPoints() < GameValues.gvGovernment.CHANGE_GOV_MOVEMENT_COST) return false;
-                if (civ.getGold() < (long)IdeologiesManager.getChangeGovernmentCost(civID)) return false;
-                if (civ.getTechLevel() < GameValues.gvGovernment.CHANGE_GOV_REQUIRED_TECH) return false;
-                return true;
-            }
-            @Override
-            public void actionElem(int iID) {
-                if (selectedGovID < 0 || selectedGovID == currentIdeology) return;
-                if (GameManager.changeGovernmentType(civID, selectedGovID)) {
-                    ArrayList<String> tMess = new ArrayList<String>();
-                    ArrayList<Color> tColor = new ArrayList<Color>();
-                    tMess.add(civ.getCivName());
-                    tColor.add(CFG.ideologiesMgr.getIdeologyID(civ.getIdeology()).getColor());
-                    tMess.add(CFG.ideologiesMgr.getIdeologyID(civ.getIdeology()).getName());
-                    tColor.add(CFG.COLOR_HOVER_TITLE);
-                    CFG.toastM.addM(tMess, tColor);
-                    CFG.menus.rebuildMenu_InGame_Infobox(civ.getCivName() + ": " + CFG.ideologiesMgr.getIdeologyID(civ.getIdeology()).getName(), GameCalendar.getCurrDate(), Images.infoDiplomacy);
-                }
-                CFG.core.getPlayer(CFG.PLAYER_TURN_ID).loadPlayersFlag();
-                CFG.setActiveCivInfoId(CFG.getActiveCivInfoId());
-                CFG.updateActiveCivilizationInfoInGame();
-                CFG.menus.updateInGameTopAll(civID);
-                CFG.mapModesManager.disableAllViews();
-                for (int i = 0; i < civ.getNumOfProvs(); i++) {
-                    CFG.core.getProv(civ.getProvID(i)).setFromCivID(0);
-                }
-                Menu_InGame_ChangeGovernment.this.setVisibleM(false);
-            }
-        });
-        tY += CFG.BUTTON_H + CFG.PADD;
-
-        int tempMenuPosY = IMGManager.getIMG(Images.topBar).getHeight() + CFG.PADD * 2;
-        this.initMenu(new TitleM(CFG.lang.get("ChangeGovernment"), CFG.BUTTON_H * 4 / 5, true, true),
-            CFG.GAMEWIDTH / 2 - tempWidth / 2, tempMenuPosY, tempWidth, tY, menuElements, true, true);
+        this.civID = civ.getCivId();
+        this.selectedGovID = civ.getIdeology();
+        this.selectedIntensity = civ.getGovernmentIntensity();
+        this.modalY = IMGManager.getIMG(Images.topBar).getHeight() + CFG.PADD * 2;
+        rebuildMenu();
     }
 
-    private void loadPreviewFlag(int civID, int ideologyID) {
-        if (previewFlagCivID == civID && previewFlagIdeologyID == ideologyID && previewFlag != null) return;
-        previewFlagCivID = civID;
-        previewFlagIdeologyID = ideologyID;
-        if (previewFlag != null) {
-            previewFlag = null;
+    private void rebuildMenu() {
+        if (civID < 0 || CFG.core == null || civID >= CFG.core.getCivsSize()) return;
+        Civilization civ = CFG.core.getCiv(civID);
+        if (civ == null || civ.civGD == null) return;
+        int currentIdeology = civ.getIdeology();
+        List<Boolean> canChangeTo = CFG.ideologiesMgr.canChangeToIdeology(civID);
+        int n = CFG.ideologiesMgr.getIdeologiesSize();
+        canChange = new boolean[n];
+        available = new boolean[n];
+        for (int i = 0; i < n; ++i) {
+            boolean ok = i < canChangeTo.size() && canChangeTo.get(i);
+            canChange[i] = ok;
+            available[i] = i == currentIdeology || ok;
         }
-        try {
-            String civTag = CFG.core.getCiv(civID).getCivTag();
-            String extraTag = CFG.ideologiesMgr.getIdeologyID(ideologyID).getExtraTag();
-            String flagPath = "game/flags/" + civTag + extraTag + ".png";
-            try {
-                previewFlag = new Image(new Texture(FileManager.loadFile(flagPath),
-                    com.badlogic.gdx.graphics.Pixmap.Format.RGBA8888, true),
-                    Texture.TextureFilter.Linear);
-            } catch (Exception ex) {
-                previewFlag = null;
+        long govCost = IdeologiesManager.getChangeGovernmentCost(civID);
+        String footer;
+        if (selectedGovID == currentIdeology) {
+            footer = selectedIntensity != civ.getGovernmentIntensity()
+                    ? "Intensity adjustment only: free (no gold / movement cost)."
+                    : "Select another government or change the intensity.";
+        } else {
+            footer = "Cost: " + govCost + " " + CFG.lang.get("Gold") + " + "
+                    + GameValues.gvGovernment.CHANGE_GOV_MOVEMENT_COST + " " + CFG.lang.get("MovementPoints");
+        }
+        picker = GovernmentPickerUI.build(currentIdeology, selectedGovID, selectedIntensity,
+                available, false, CFG.lang.get("ChangeGovernment"), footer, listener);
+        int titleH = CFG.BUTTON_H / 2;
+        modalX = CFG.GAMEWIDTH / 2 - picker.width / 2;
+        this.initMenu(new TitleM(CFG.lang.get("ChangeGovernment"), titleH, true, true),
+                modalX, modalY, picker.width, picker.height, picker.elements, true, true);
+    }
+
+    private boolean canConfirmState(int govID, int intensity) {
+        if (civID < 0 || govID < 0 || govID >= CFG.core.getCivsSize()) return false;
+        Civilization civ = CFG.core.getCiv(civID);
+        if (civ == null) return false;
+        int currentIdeology = civ.getIdeology();
+        if (govID == currentIdeology) {
+            return intensity != civ.getGovernmentIntensity();
+        }
+        if (govID >= canChange.length || !canChange[govID]) return false;
+        if (civ.getMovemPoints() < GameValues.gvGovernment.CHANGE_GOV_MOVEMENT_COST) return false;
+        if (civ.getGold() < (long)IdeologiesManager.getChangeGovernmentCost(civID)) return false;
+        if (civ.getTechLevel() < GameValues.gvGovernment.CHANGE_GOV_REQUIRED_TECH) return false;
+        return true;
+    }
+
+    private void confirmGovernment(int govID, int intensity) {
+        if (!canConfirmState(govID, intensity)) return;
+        if (GameManager.changeGovernmentType(civID, govID, intensity)) {
+            Civilization civ = CFG.core.getCiv(civID);
+            ArrayList<String> tMess = new ArrayList<String>();
+            ArrayList<Color> tColor = new ArrayList<Color>();
+            tMess.add(civ.getCivName());
+            tColor.add(CFG.ideologiesMgr.getIdeologyID(civ.getIdeology()).getColor());
+            tMess.add(CFG.ideologiesMgr.getIdeologyID(civ.getIdeology()).getName()
+                    + " (" + IdeologiesManager.getIntensityTier(intensity) + ")");
+            tColor.add(CFG.COLOR_HOVER_TITLE);
+            CFG.toastM.addM(tMess, tColor);
+            CFG.menus.rebuildMenu_InGame_Infobox(civ.getCivName() + ": "
+                    + CFG.ideologiesMgr.getIdeologyID(civ.getIdeology()).getName()
+                    + " [" + IdeologiesManager.getIntensityTier(intensity) + "]",
+                    GameCalendar.getCurrDate(), Images.infoDiplomacy);
+            CFG.core.getPlayer(CFG.PLAYER_TURN_ID).loadPlayersFlag();
+            CFG.setActiveCivInfoId(CFG.getActiveCivInfoId());
+            CFG.updateActiveCivilizationInfoInGame();
+            CFG.menus.updateInGameTopAll(civID);
+            CFG.mapModesManager.disableAllViews();
+            for (int i = 0; i < civ.getNumOfProvs(); i++) {
+                CFG.core.getProv(civ.getProvID(i)).setFromCivID(0);
             }
-        } catch (Exception e) {
-            previewFlag = null;
+            if (civ.getCapitalProvID() >= 0 && CFG.core.isAlive(civID)) {
+                CFG.gameAction.updateInGame_ProvinceInfo();
+            }
         }
+        this.setVisibleM(false);
     }
 
     @Override
     public void draw(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean sliderMenuIsActive) {
-        // Draw background
-        oSB.setColor(new Color(0.0f, 0.0f, 0.0f, 0.75f));
-        IMGManager.getIMG(Images.pix255).drawO(oSB, this.getPosX() + iTranslateX, this.getPosY() - this.getHeightM() + iTranslateY, this.getWidthM(), this.getHeightM());
-        oSB.setColor(Color.WHITE);
-        // Draw border
-        CFG.drawRectInfoBox_Left_Title(oSB, this.getPosX() + iTranslateX, this.getPosY() - this.getHeightM() + iTranslateY, this.getWidthM(), this.getHeightM());
-        this.beginClipM(oSB, iTranslateX, iTranslateY, sliderMenuIsActive);
-        this.drawMenuM(oSB, iTranslateX, iTranslateY, sliderMenuIsActive);
-        // Draw selected gov flag on right side
-        if (selectedGovID >= 0) {
-            try {
-                int civID = CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId();
-                if (civID > 0) {
-                    loadPreviewFlag(civID, selectedGovID);
-                    if (previewFlag != null) {
-                        int flagX = this.getPosX() + this.getWidthM() - CFG.PADD * 2 - CFG.CIV_FLAG_WIDTH + iTranslateX;
-                        int flagY = this.getPosY() - this.getHeightM() + CFG.PADD * 2 + iTranslateY;
-                        previewFlag.drawO(oSB, flagX, flagY, CFG.CIV_FLAG_WIDTH, CFG.CIV_FLAG_HEIGHT);
-                        IMGManager.getIMG(Images.flagRectSmall).drawO(oSB, flagX, flagY, CFG.CIV_FLAG_WIDTH, CFG.CIV_FLAG_HEIGHT);
-                    }
-                }
-            } catch (Exception e) {
-            }
+        if (CFG.settingsGD.BETTER_UI) {
+            oSB.setColor(0.0f, 0.0f, 0.0f, 0.45f);
+            Images.pix.draw(oSB, 0, 0, CFG.GAMEWIDTH, CFG.GAMEHEIGHT);
+            oSB.setColor(Color.WHITE);
+            BetterUI_Manager.drawBetterMenuBG(oSB, iTranslateX + this.getPosX(), iTranslateY + this.getPosY(),
+                    this.getWidthM(), this.getHeightM());
+        } else {
+            CFG.drawRectInfoBox_Left_Title(oSB, this.getPosX() + iTranslateX, this.getPosY() + iTranslateY,
+                    this.getWidthM(), this.getHeightM());
         }
-        this.endClipM(oSB, iTranslateX, iTranslateY, sliderMenuIsActive);
+        super.beginClipM(oSB, iTranslateX, iTranslateY, sliderMenuIsActive);
+        this.drawMenuM(oSB, iTranslateX, iTranslateY, sliderMenuIsActive);
+        super.endClipM(oSB, iTranslateX, iTranslateY, sliderMenuIsActive);
+        oSB.setColor(Color.WHITE);
     }
 
     @Override
@@ -255,10 +179,6 @@ public class Menu_InGame_ChangeGovernment extends Menu {
     public void setVisibleM(boolean visible) {
         super.setVisibleM(visible);
         if (!visible) {
-            selectedGovID = -1;
-            previewFlag = null;
-            previewFlagCivID = -1;
-            previewFlagIdeologyID = -1;
             for (int i = 0; i < this.getMenuElemsSize(); i++) {
                 this.getMenuElem(i).setVisibleE(false);
             }

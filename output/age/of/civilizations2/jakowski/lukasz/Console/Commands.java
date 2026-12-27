@@ -1120,16 +1120,16 @@ public class Commands {
                     return;
                 }
                 if (tempCommand[0].equals("movement")) {
-                    CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).setMovementPoints(CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getMovemPoints() + CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).getIdeology()).COST_OF_MOVE * 10);
-                    Commands.addMessage(Commands.cheatMess() + CFG.lang.get("MovementPoints") + ": +" + CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).getIdeology()).COST_OF_MOVE * 10);
+                    CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).setMovementPoints(CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getMovemPoints() + CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId())) * 10);
+                    Commands.addMessage(Commands.cheatMess() + CFG.lang.get("MovementPoints") + ": +" + CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId())) * 10);
                     Commands.addMessage("");
                     CFG.toastM.addM(Commands.cheatMess() + CFG.lang.get("movement"));
                     CFG.menus.updateInGameTopAll(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
                     return;
                 }
                 if (tempCommand[0].equals("diplomacy")) {
-                    CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).setDiploPoints(CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getDiploPoints() + CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).getIdeology()).COST_OF_MOVE * 3 / 4);
-                    Commands.addMessage(Commands.cheatMess() + CFG.lang.get("DiplomacyPoints") + ": +" + (float)(CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).getIdeology()).COST_OF_MOVE * 3 / 4) / 10.0f);
+                    CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).setDiploPoints(CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getDiploPoints() + CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId())) * 3 / 4);
+                    Commands.addMessage(Commands.cheatMess() + CFG.lang.get("DiplomacyPoints") + ": +" + (float)(CFG.ideologiesMgr.getCostOfMove(CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId())) * 3 / 4) / 10.0f);
                     Commands.addMessage("");
                     CFG.toastM.addM(Commands.cheatMess() + CFG.lang.get("diplomacy"));
                     CFG.menus.updateInGameTopAll(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());

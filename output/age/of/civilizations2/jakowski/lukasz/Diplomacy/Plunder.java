@@ -46,7 +46,7 @@ public class Plunder {
     }
 
     public static final void plunderProvince(int iCivID, int nProvinceID, long nArmy) {
-        if (CFG.core.getCiv(iCivID).getMovemPoints() < CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)iCivID).getIdeology()).COST_OF_PLUNDER) {
+        if (CFG.core.getCiv(iCivID).getMovemPoints() < CFG.ideologiesMgr.getCostOfPlunder(CFG.core.getCiv((int)iCivID))) {
             return;
         }
         if (nProvinceID < 0 || !CFG.core.getProv(nProvinceID).isOccupied() || CFG.core.getProv(nProvinceID).getSeaProv()) {
@@ -63,7 +63,7 @@ public class Plunder {
             CFG.core.getCiv(iCivID).removePlunder(i);
             CFG.core.getProv(nProvinceID).updateArmy4(iCivID, CFG.core.getProv(nProvinceID).getArmyCivID1((int)iCivID) + currPlunderArmy);
             if (currPlunderArmy > 0) {
-                CFG.core.getCiv(iCivID).setMovementPoints(CFG.core.getCiv(iCivID).getMovemPoints() + CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)iCivID).getIdeology()).COST_OF_PLUNDER);
+                CFG.core.getCiv(iCivID).setMovementPoints(CFG.core.getCiv(iCivID).getMovemPoints() + CFG.ideologiesMgr.getCostOfPlunder(CFG.core.getCiv((int)iCivID)));
             }
             return;
         }
@@ -76,7 +76,7 @@ public class Plunder {
         CFG.core.getCiv(iCivID).newPlunder(nProvinceID, nArmy);
         CFG.core.getProv(nProvinceID).updateArmy4(iCivID, CFG.core.getProv(nProvinceID).getArmyCivID1((int)iCivID) + currPlunderArmy - nArmy);
         if (currPlunderArmy == 0) {
-            CFG.core.getCiv(iCivID).setMovementPoints(CFG.core.getCiv(iCivID).getMovemPoints() - CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)iCivID).getIdeology()).COST_OF_PLUNDER);
+            CFG.core.getCiv(iCivID).setMovementPoints(CFG.core.getCiv(iCivID).getMovemPoints() - CFG.ideologiesMgr.getCostOfPlunder(CFG.core.getCiv((int)iCivID)));
         }
     }
 

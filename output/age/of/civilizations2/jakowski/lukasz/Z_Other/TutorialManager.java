@@ -1448,7 +1448,7 @@ public class TutorialManager {
                 nElements2.add(new MEHover_2E(nData2));
                 nData2.clear();
                 tempText.clear();
-                tempText = this.getTextSplited(CFG.lang.get("RequiredMovementPoints") + ": " + (float)CFG.ideologiesMgr.getIdeologyID((int)CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId()).getIdeology()).COST_OF_RECRUIT / 10.0f);
+                tempText = this.getTextSplited(CFG.lang.get("RequiredMovementPoints") + ": " + (float)CFG.ideologiesMgr.getCostOfRecruit(CFG.core.getCiv((int)CFG.core.getPlayer((int)CFG.PLAYER_TURN_ID).getCivId())) / 10.0f);
                 nData2.add(new ME_Hover_2Type_Text("4. ", CFG.COLOR_TEXT_NUM_OF_PROVINCES));
                 for (i = 0; i < tempText.size(); ++i) {
                     nData2.add(new ME_Hover_2Type_Text(tempText.get(i), COLOR_TITLE));

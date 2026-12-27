@@ -107,3 +107,38 @@ across provinces with persistent retrying orders.
   turn-based construction (60% available gold cap, ?4 starts/turn).
 - Preview: `docs/previews/r14_31_ai_buildings_icons_effects.svg`.
 
+## R14.32: realistic tech gates, funded research, port gating, settings safety, intensity governments
+- **Building tech scale:** `BuildingCatalog.techRequirement` is now linear from each type's
+  first-level gate to a reachable per-type cap: legacy Port 0.95, Watchtower 0.85, Fort 0.95,
+  Farm 1.05, Library 1.15, Armoury 0.95, Workshop 1.10, Supply Camp 0.95, Market 1.05,
+  Air Defense 1.15; 40 new types gate 0.10?0.46 and cap 0.55?1.07. Max catalog requirement is
+  **1.15** against a megapower ceiling ~1.20 (previously interpolated to 3.00; Castle Lv1 was
+  1.50/1.80). Scenario 74: Castle Lv1 0.38, Lv12 0.95; blocked at tech 0.30, builds at 0.40.
+- **Build All port/inaccessible gating:** `BuildingCatalog.isBuildableInProvince` +
+  `BuildingBrush` guards require Ports to be land provinces with `lvlOfPort >= 0` and a sea
+  neighbour; sea/wasteland/occupied provinces are skipped by Build All, Build All Buildings,
+  brush queue, and construction start. Scenario 76: inland ports built 0 / constructing 0,
+  coastal ports built.
+- **Research freedom fix:** `TechManager.provinceResearchGain`/`applyResearchForCiv` make
+  library/building research effort-gated (`spendingResearchB > 0`) and capped at 30% of the
+  next tech per turn at ?10% budget effort ? research speed; library level lookup is clamped
+  so Library Lv6?20 never divide by zero (no Infinity/free big-pop progress). Scenario 75:
+  Library Lv20 with 0 research spending ? gain 0; 10% share ? bounded finite gain.
+- **Settings test isolation:** fixtures never call `saveSettings`; `buildings_reset` keeps
+  infinite MP; every game-launching harness snapshots/restores `settings/settingsAoH2DE.txt`,
+  `settings/settingsAoH2DE`, `game/RankingSettings.properties`; TurnBench ui_design snapshots
+  user settings bytes at start and restores at end. Full-suite guard hashes unchanged.
+- **Intensity governments:** all 20 `Governments.json` entries gain `ATTACK_BONUS`,
+  `STABILITY_BONUS`, `RESEARCH_SPEED`, `BUILDING_COST`, `CONSTRUCTION_SPEED`; every existing
+  government field is intensity-scaled per civ (`civGD.governmentIntensity`, 0?100, default
+  50; factor 0.4x?1.6x). Wired hooks: tax/production/research cost+speed/upkeep/admin,
+  defense/attack, stability, construction speed, building cost, recruit/move/disband/plunder
+  costs, caps. Fascism 20?100: ATK 8?19, DEF 9?22, stability 0.05?0.13, research 0.90?0.74x,
+  building cost 0.97?0.94x.
+- **Modern picker UI:** shared `GovernmentPickerUI` + `Button_GovCard`, `Button_GovPanel`,
+  `Text_GovLabel`, `Slider_GovIntensity`; two-column card list + live effect grid + intensity
+  slider (Mild/Moderate/Balanced/Hardline/Extreme) + Confirm/Cancel, used by in-game change
+  government and both add-civ editors. Scenarios 79?81 cover layout/no-overlap, real drag +
+  confirm, cancel/intensity-only free adjust, and add-civ picker probes.
+- Preview: `docs/previews/r14_32_tech_research_govs.svg`.
+
