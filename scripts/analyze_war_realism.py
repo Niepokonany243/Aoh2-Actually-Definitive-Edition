@@ -63,8 +63,8 @@ def main():
     print("OPPORTUNISTIC DECLARATIONS (ledger=%d, counters: oppWars=%s coalition=%s world=%s)" % (
         len(ledger), rec.get("oppWars"), rec.get("oppCoalition"), rec.get("oppWorld")))
     if ledger:
-        print("%-4s %-34s %-34s %6s %-22s %-5s %-5s" % (
-            "turn", "ATTACKER (prov,army,rank)", "TARGET (prov,army,rank)", "rel", "flags", "coal", "world"))
+        print("%-4s %-34s %-34s %6s %-22s %-5s %-5s %-5s" % (
+            "turn", "ATTACKER (prov,army,rank)", "TARGET (prov,army,rank)", "rel", "flags", "coal", "world", "naval"))
         for w in ledger:
             flags = []
             if w.get("targetAtWar"):
@@ -77,11 +77,11 @@ def main():
                 flags.append("rival")
             if w.get("attackerHates"):
                 flags.append("hated")
-            print("%-4s %-34s %-34s %6.1f %-22s %-5s %-5s" % (
+            print("%-4s %-34s %-34s %6.1f %-22s %-5s %-5s %-5s" % (
                 w["turn"],
                 "%s(%dp,%du,r%s)" % (w["attackerName"], w["attackerProvs"], w["attackerUnits"], w["attackerRank"]),
                 "%s(%dp,%du,r%s)" % (w["targetName"], w["targetProvs"], w["targetUnits"], w["targetRank"]),
-                w["relation"], ",".join(flags) or "-", w["coalition"], w["worldWar"]))
+                w["relation"], ",".join(flags) or "-", w["coalition"], w["worldWar"], w.get("naval", False)))
     else:
         print("  (no opportunistic declarations recorded)")
     n = len(ledger)
@@ -103,6 +103,12 @@ def main():
         "self_or_same_civ_wars": sum(1 for w in ledger if w.get("attacker") == w.get("target")),
         "easy_prey_share": share(lambda w: w["attackerProvs"] >= 1.6 * max(1, w["targetProvs"]) and w["attackerUnits"] >= 1.5 * max(1, w["targetUnits"])),
         "attacker_stronger_power_share": share(lambda w: w["attackerProvs"] * w["attackerUnits"] >= w["targetProvs"] * w["targetUnits"]),
+        "attacker_better_ranked": share(lambda w: w.get("targetRank", 0) > w.get("attackerRank", 0)),
+        "attacker_better_ranked_by_5plus": share(lambda w: w.get("targetRank", 0) >= w.get("attackerRank", 0) + 5),
+        "avg_rank_diff_target_minus_attacker": round(sum(w.get("targetRank", 0) - w.get("attackerRank", 0) for w in ledger) / float(n), 2) if n else 0.0,
+        "naval_targets": sum(1 for w in ledger if w.get("naval")),
+        "naval_share": share(lambda w: w.get("naval")),
+        "land_share": share(lambda w: not w.get("naval")),
         "target_1prov_share": share(lambda w: w.get("targetProvs", 0) <= 1),
         "attacker_top10_share": share(lambda w: w["attackerRank"] <= 10),
         "avg_attacker_provs": round(sum(w["attackerProvs"] for w in ledger) / float(n), 2) if n else 0.0,
@@ -118,7 +124,7 @@ def main():
     if n == 0:
         checks.append(("declarations>=1", False, 0))
     if n:
-        checks.append(("attacker_larger_army>=0.6", stats["attacker_larger_army"] >= 0.60, stats["attacker_larger_army"]))
+        checks.append(("attacker_better_ranked>=0.6", stats["attacker_better_ranked"] >= 0.60, stats["attacker_better_ranked"]))
         checks.append(("big_vs_big_both_top10<=0.15", stats["big_vs_big_both_top10"] <= 0.15, stats["big_vs_big_both_top10"]))
         checks.append(("hostile_casus>=0.9", stats["hostile_relation_le_-5_or_rival_or_hated"] >= 0.90, stats["hostile_relation_le_-5_or_rival_or_hated"]))
         checks.append(("no_vulture_pileon_on_2plus_foes<=0.05", stats["target_had_2plus_existing_foes"] <= 0.05, stats["target_had_2plus_existing_foes"]))

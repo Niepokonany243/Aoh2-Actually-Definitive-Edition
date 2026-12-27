@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="540" viewBox="0 0 1080 540" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1080" height="540" fill="#10161d"/>
+  <text x="24" y="34" fill="#e8eef5" font-size="19" font-weight="700">R14.28 — rank-based war targets + naval reach (Option A refined)</text>
+  <text x="24" y="56" fill="#8fa3b8" font-size="12">Same seed/save #0, 60-turn autoplay; ledger from scripts/analyze_war_realism.py.</text>
+  <rect x="24" y="76" width="510" height="436" rx="6" fill="#161f29" stroke="#2c3b4c"/>
+  <text x="40" y="102" fill="#e8eef5" font-size="15" font-weight="700">Ranking-based logic (no province/army counts)</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="40" y="130">• Rank 1 = strongest; higher rank number = weaker.</text>
+    <text x="40" y="154">• Target score: prefer countries ranked worse than you;</text>
+    <text x="54" y="172">penalise attacking a higher-ranked power.</text>
+    <text x="40" y="196">• Casus belli: rivalry / hatred / relation ≤ −5 / target</text>
+    <text x="54" y="214">unstable, unhappy or already at war / better rank than target.</text>
+    <text x="40" y="238">• Budget fallback (new game, no budgets yet) uses rank</text>
+    <text x="54" y="256">strength = civCount − rank.</text>
+    <text x="40" y="280">• Top-10 powers still avoid similar ranks (rank-avoid /3, /2, /1.4).</text>
+    <text x="40" y="304">• No pile-on on targets already fighting ≥2 foes.</text>
+    <text x="40" y="328">• Coalition ≤1 partner (20% of solo-feasible wars, 45% accept).</text>
+    <text x="40" y="352">• Global war: ≥28% of living countries at war → chance +0.05.</text>
+    <text x="40" y="382" fill="#e8eef5" font-weight="700">Naval targets</text>
+    <text x="40" y="404">• Every coastal country: land across its adjacent sea zone</text>
+    <text x="54" y="422">(vanilla 2-hop sea reach).</text>
+    <text x="40" y="444">• Countries with actual ports: one further sea zone (depth 2).</text>
+    <text x="40" y="466">• No global ocean-crossing reach; naval candidates get −0.12</text>
+    <text x="54" y="484">score so land neighbours are slightly preferred.</text>
+  </g>
+  <rect x="552" y="76" width="504" height="436" rx="6" fill="#161f29" stroke="#2c3b4c"/>
+  <text x="568" y="102" fill="#e8eef5" font-size="15" font-weight="700">60-turn autoplay result (final)</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="568" y="130">Declarations / active wars: 15 / 13</text>
+    <text x="568" y="152">Attacker better ranked: 100.0% (avg rank gap +46.4)</text>
+    <text x="568" y="174">Targets ranked 5+ places worse: 86.7%</text>
+    <text x="568" y="196">Big-vs-big both top-10: 0.0%</text>
+    <text x="568" y="218">Naval targets: 4 (26.7%) — land 11 (73.3%)</text>
+    <text x="568" y="240">Target at war (dogpile): 6.7%</text>
+    <text x="568" y="262">1-province microstate targets: 26.7% (was 72% before)</text>
+    <text x="568" y="284">Targets with 2+ existing foes: 0.0%</text>
+    <text x="568" y="306">Coalition wars: 1 (6.7%), world wars: 0</text>
+    <text x="568" y="328">Autoplay exceptions: 0</text>
+    <text x="568" y="360" fill="#8fa3b8">Naval samples: Marshall Islands(1p,r184)→Nauru(1p,r185),</text>
+    <text x="568" y="378" fill="#8fa3b8">Mauritania(46p,r90)→Gambia(3p,r160),</text>
+    <text x="568" y="396" fill="#8fa3b8">Jamaica(3p,r218)→Cayman Islands(1p,r219),</text>
+    <text x="568" y="414" fill="#8fa3b8">Sierra Leone(8p,r126)→Guinea-Bissau(4p,r171).</text>
+    <text x="568" y="442" fill="#8fa3b8">Land samples: Libya→Tunisia, Czechia→Slovakia, Tanzania→Malawi,</text>
+    <text x="568" y="460" fill="#8fa3b8">Benin→Togo, Namibia→Botswana, South Sudan→CAR, Georgia→South Ossetia.</text>
+    <text x="568" y="488" fill="#7fb3ff">Realism verdict MATCH; UI 61/61 scenarios, 126 real clicks, 0 exceptions.</text>
+  </g>
+</svg>

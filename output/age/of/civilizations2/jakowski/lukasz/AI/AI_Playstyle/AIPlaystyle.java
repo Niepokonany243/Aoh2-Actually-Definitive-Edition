@@ -8111,13 +8111,15 @@ public class AIPlaystyle {
 
 
     // =====================================================================
-    // R14.26 OPPORTUNISTIC WARS / COALITIONS / WORLD WAR
+    // R14.26-R14.28 OPPORTUNISTIC WARS / COALITIONS / WORLD WAR
     // Realistic-but-lively war initiation independent of the slow legacy
-    // cooldown: small or struggling neighbours (low provinces, low army,
-    // already at war, low stability/happiness/budget) are the preferred
-    // targets, big-vs-big stays rare (rankWarChanceDivisor), and a country
-    // too weak alone bribes the target's enemies into a coalition. When much
-    // of the world is already fighting, the global-war chance rises.
+    // cooldown. R14.28: target desirability and casus belli depend on the
+    // world RANKING (rank 1 = strongest) - NOT province/army counts: a
+    // country prefers targets ranked worse than itself, big-vs-big stays
+    // rare (rankWarChanceDivisor), struggling/already-at-war targets are
+    // attractive, and naval targets (coastal countries reachable through
+    // connected sea zones) are allowed alongside land neighbours. Coalitions
+    // and world tension raise the odds as before.
     // =====================================================================
     public static int opportunisticWarsDeclared = 0;
     public static int opportunisticCoalitionWars = 0;
@@ -8181,8 +8183,8 @@ public class AIPlaystyle {
         return CFG.core.canDeclareWar_TribalColonize_NeedsToBorder(n, t);
     }
 
-    /** R14.27: wars are regional - only land neighbours and 2-hop sea neighbours. */
-    private static int[] opportunisticNeighbourCivs(Civilization attacker) {
+    /** R14.28: land neighbours of the attacker (marks them in landOut). */
+    private static int[] opportunisticLandNeighbours(Civilization attacker, boolean[] landOut) {
         int civs = CFG.core.getCivsSize();
         boolean[] seen = new boolean[civs];
         java.util.ArrayList<Integer> list = new java.util.ArrayList<Integer>();
@@ -8197,17 +8199,66 @@ public class AIPlaystyle {
                 }
             }
         }
+        int[] out = new int[list.size()];
+        for (int i = 0; i < out.length; ++i) {
+            out[i] = list.get(i);
+            if (landOut != null) landOut[out[i]] = true;
+        }
+        return out;
+    }
+
+    /** R14.28: naval targets - coastal civs within short naval reach.
+     *  Every coastal country can reach land across its adjacent sea zone
+     *  (vanilla 2-hop). Countries with real ports can project one sea zone
+     *  further. Global ocean-crossing dogpiles on distant microstates are NOT
+     *  allowed. */
+    private static int[] opportunisticNavalCivs(Civilization attacker, boolean[] landMark) {
+        int civs = CFG.core.getCivsSize();
+        int provs = CFG.core.getProvinSize();
+        boolean[] seenCiv = new boolean[civs];
+        boolean[] seaVisited = new boolean[provs];
+        java.util.ArrayList<Integer> list = new java.util.ArrayList<Integer>();
+        int self = attacker.getCivId();
         try {
+            if (attacker.getSeaAccess_Provinces_Size() <= 0) {
+                return new int[0];
+            }
+            boolean hasPorts = attacker.getSeaAccess_PortProvinces_Size() > 0;
+            int maxDepth = hasPorts ? 2 : 1;
+            java.util.ArrayDeque<int[]> queue = new java.util.ArrayDeque<int[]>();
             for (int s = 0; s < attacker.getSeaAccess_Provinces_Size(); ++s) {
-                Province sp = CFG.core.getProv(attacker.getSeaAccessProvinces().get(s));
+                int coastalID = attacker.getSeaAccessProvinces().get(s);
+                if (coastalID < 0 || coastalID >= provs) continue;
+                Province sp = CFG.core.getProv(coastalID);
                 for (int i = 0; i < sp.getNeighSeaProvincesSize(); ++i) {
-                    Province sea = CFG.core.getProv(sp.getNeighSeaProvinces(i));
-                    for (int j = 0; j < sea.getNeighProvincesSize(); ++j) {
-                        int c = CFG.core.getProv(sea.getNeighProvinces(j)).getCivId();
-                        if (c > 0 && c != self && c < civs && !seen[c]) {
-                            seen[c] = true;
-                            list.add(c);
+                    int seaID = sp.getNeighSeaProvinces(i);
+                    if (seaID >= 0 && seaID < provs && !seaVisited[seaID]) {
+                        seaVisited[seaID] = true;
+                        queue.add(new int[]{seaID, 1});
+                    }
+                }
+            }
+            int visited = 0;
+            while (!queue.isEmpty() && visited < 200) {
+                int[] cur = queue.poll();
+                visited++;
+                Province sea = CFG.core.getProv(cur[0]);
+                for (int j = 0; j < sea.getNeighProvincesSize(); ++j) {
+                    int nid = sea.getNeighProvinces(j);
+                    if (nid < 0 || nid >= provs) continue;
+                    Province nb = CFG.core.getProv(nid);
+                    if (nb.getSeaProv()) {
+                        if (cur[1] < maxDepth && !seaVisited[nid]) {
+                            seaVisited[nid] = true;
+                            queue.add(new int[]{nid, cur[1] + 1});
                         }
+                        continue;
+                    }
+                    int c = nb.getCivId();
+                    if (c > 0 && c != self && c < civs && !seenCiv[c]
+                            && (landMark == null || !landMark[c])) {
+                        seenCiv[c] = true;
+                        list.add(c);
                     }
                 }
             }
@@ -8245,18 +8296,19 @@ public class AIPlaystyle {
         return false;
     }
 
-    private static float opportunisticTargetScore(Civilization attacker, int t) {
+    private static float opportunisticTargetScore(Civilization attacker, int t, boolean naval) {
         Civilization target = CFG.core.getCiv(t);
         int n = attacker.getCivId();
-        float myProv = Math.max(1, attacker.getNumOfProvs());
-        float tProv = Math.max(1, target.getNumOfProvs());
-        float myArmy = Math.max(1L, attacker.getNumberOfUnits());
-        float tArmy = Math.max(1L, target.getNumberOfUnits());
-        // Smaller target: preference for weaker neighbours, but not to the
-        // point of only ever attacking microstates when rivals exist.
-        float sizeScore = Math.max(0.0f, Math.min(1.0f, 1.0f - tProv / (myProv * 1.25f)));
-        float armyScore = Math.max(0.0f, Math.min(1.0f, 1.0f - tArmy / (myArmy * 1.10f)));
-        float score = 0.40f * sizeScore + 0.40f * armyScore;
+        int aRank = attacker.getRankPos();
+        int tRank = target.getRankPos();
+        // R14.28: ranking is the yardstick (rank 1 = strongest, bigger = weaker).
+        // Prefer targets ranked below us; penalise attacking higher-ranked powers.
+        float rankScore = 0.0f;
+        if (aRank > 0 && tRank > 0) {
+            float band = Math.max(10.0f, (float)Math.max(10, CFG.core.getCivsSize()) / 4.0f);
+            rankScore = Math.max(-0.6f, Math.min(1.0f, (float)(tRank - aRank) / band));
+        }
+        float score = 0.35f + 0.85f * rankScore;
         // Struggling targets: unstable/unhappy/poor or already in a war.
         if (target.isAtWarC()) score += 0.30f;
         if (!target.provincesWithLowStability.isEmpty()) score += 0.12f;
@@ -8265,6 +8317,7 @@ public class AIPlaystyle {
         if (CFG.core.getCivRelationOfCivB(n, t) <= -20.0f) score += 0.15f;
         if (attacker.isHatedCiv(t)) score += 0.15f;
         if (opportunisticRivalOf(attacker, t)) score += 0.15f;
+        if (naval) score -= 0.12f; // land neighbours preferred slightly over sea targets
         score += CFG.oR.nextFloat() * 0.15f;
         float rankDiv = rankWarChanceDivisor(n, t);
         if (rankDiv > 1.0f) score /= rankDiv;
@@ -8308,50 +8361,58 @@ public class AIPlaystyle {
                 + (attacker.isAtWarC() ? -0.02f : 0.0f);
         chance *= Math.max(0.05f, GameCalendar.AI_AGGRESSIVENESS);
         if (CFG.oR.nextFloat() >= chance) { oppDbgNoChance++; return; }
-        // Evaluate every bordering valid target, pick the most opportunistic.
+        // R14.28: evaluate land neighbours AND naval-reachable coastal targets.
         int best = -1;
+        boolean bestNaval = false;
         float bestScore = -1.0f;
-        int[] neigh = opportunisticNeighbourCivs(attacker);
-        for (int ni = 0; ni < neigh.length; ++ni) {
-            int t = neigh[ni];
+        boolean[] landMark = new boolean[CFG.core.getCivsSize()];
+        int[] land = opportunisticLandNeighbours(attacker, landMark);
+        int[] naval = opportunisticNavalCivs(attacker, landMark);
+        int[] cands = new int[land.length + naval.length];
+        System.arraycopy(land, 0, cands, 0, land.length);
+        for (int i = 0; i < naval.length; ++i) cands[land.length + i] = -naval[i];
+        int aRank = attacker.getRankPos();
+        for (int ni = 0; ni < cands.length; ++ni) {
+            int t = cands[ni];
+            boolean isNaval = t < 0;
+            if (isNaval) t = -t;
             if (t == nCivID || t <= 0 || t >= CFG.core.getCivsSize()) continue;
             if (!opportunisticTargetAllowed(nCivID, t)) continue;
             float rel = CFG.core.getCivRelationOfCivB(nCivID, t);
             if (rel > 25.0f) continue;
-            // Casus belli: real-life countries do not attack friendly or
-            // neutral peers out of nowhere. War needs a rivalry, hostility, an
-            // already-struggling target (instability/dogpile), or a clear
-            // power advantage (conquest of a much weaker neighbour).
+            // Casus belli (R14.28): rivalry, hostility, a struggling/dogpile
+            // target, OR a better world rank than the target (rank 1 = strongest;
+            // we may press countries ranked worse than us, not stronger ones).
             Civilization cand = CFG.core.getCiv(t);
-            float provRatio = (float)attacker.getNumOfProvs() / (float)Math.max(1, cand.getNumOfProvs());
-            float armyRatio = (float)Math.max(1L, attacker.getNumberOfUnits()) / (float)Math.max(1L, cand.getNumberOfUnits());
-            boolean easyPrey = provRatio >= 1.60f && armyRatio >= 1.50f;
+            int tRank = cand.getRankPos();
+            boolean rankAdvantage = aRank > 0 && tRank > 0 && tRank > aRank;
             boolean struggling = cand.isAtWarC()
                     || !cand.provincesWithLowStability.isEmpty()
                     || !cand.provincesWithLowHappiness.isEmpty();
             if (!(attacker.isHatedCiv(t) || opportunisticRivalOf(attacker, t)
-                    || rel <= -5.0f || struggling || easyPrey)) continue;
+                    || rel <= -5.0f || struggling || rankAdvantage)) continue;
             // No endless vulture pile-on: skip targets already fighting 2+ foes.
             if (opportunisticExistingOpponents(t) >= 2) continue;
             oppDbgTargetsSeen++;
-            float sc = opportunisticTargetScore(attacker, t);
+            float sc = opportunisticTargetScore(attacker, t, isNaval);
             if (sc > bestScore) {
                 bestScore = sc;
                 best = t;
+                bestNaval = isNaval;
             }
         }
         if (best < 0) { oppDbgNoTarget++; return; }
         // Existing foes at pick time (before any coalition invite can join in).
         int existingOpp = opportunisticExistingOpponents(best);
+        int totalCands = cands.length;
         long atkBudget = this.diplomacyActions_DeclareWar_Budgets(nCivID, false);
         long defBudget = this.diplomacyActions_DeclareWar_Budgets(best, true);
         Civilization oppTarget = CFG.core.getCiv(best);
-        // Fall back to army/province strength when budgets are not yet
-        // calculated (new game / brand-new civ).
-        long atkPower = Math.max(0L, atkBudget) + attacker.getNumberOfUnits() * 40L + (long)attacker.getNumOfProvs() * 20L;
-        long defPower = Math.max(0L, defBudget) + oppTarget.getNumberOfUnits() * 40L + (long)oppTarget.getNumOfProvs() * 20L;
+        // Fall back to RANKING-based strength when budgets are not calculated.
+        long atkStrength = Math.max(1L, (long)Math.max(1, CFG.core.getCivsSize()) - Math.max(0, aRank));
+        long defStrength = Math.max(1L, (long)Math.max(1, CFG.core.getCivsSize()) - Math.max(0, oppTarget.getRankPos()));
         float powerRatio = defBudget > 0L ? (float)atkBudget / (float)defBudget
-                : (float)atkPower / (float)Math.max(1L, defPower);
+                : (float)atkStrength / (float)defStrength;
         boolean rankSuppressed = isRankWarSuppressed(nCivID, best, CFG.oR.nextFloat());
         if (rankSuppressed && !worldWar) {
             trySpawnProxyWar(nCivID, best);
@@ -8364,7 +8425,7 @@ public class AIPlaystyle {
         // Countries that hate the target and would join a coalition against it.
         ArrayList<Integer> partners = new ArrayList<Integer>();
         long combined = atkBudget;
-        long combinedPower = atkPower;
+        long combinedStrength = atkStrength;
         for (int p = 1; p < CFG.core.getCivsSize() && partners.size() < 1; ++p) {
             if (p == nCivID || p == best) continue;
             Civilization c = CFG.core.getCiv(p);
@@ -8374,13 +8435,13 @@ public class AIPlaystyle {
                     || CFG.core.getCivRelationOfCivB(p, best) <= -15.0f
                     || (oppTarget.isAtWarC() && CFG.core.getCivRelationOfCivB(p, best) <= 0.0f))) continue;
             if (c.isAtWarC() && CFG.oR.nextInt(100) >= 25) continue;
+            // Partners must be ranked able to matter together (rank fallback).
             partners.add(p);
             combined += this.diplomacyActions_DeclareWar_Budgets(p, false);
-            combinedPower += Math.max(0L, this.diplomacyActions_DeclareWar_Budgets(p, false))
-                    + c.getNumberOfUnits() * 40L + (long)c.getNumOfProvs() * 20L;
+            combinedStrength += Math.max(1L, (long)Math.max(1, CFG.core.getCivsSize()) - Math.max(0, c.getRankPos()));
         }
         float combinedRatio = defBudget > 0L ? (float)combined / (float)defBudget
-                : (float)combinedPower / (float)Math.max(1L, defPower);
+                : (float)combinedStrength / (float)Math.max(1L, defStrength);
         boolean strongAlone = powerRatio > GameValues.gvAiDeclareWar.OPPORTUNISTIC_SOLO_BUDGET_RATIO;
         boolean canCoalition = !partners.isEmpty()
                 && combinedRatio > GameValues.gvAiDeclareWar.OPPORTUNISTIC_COALITION_BUDGET_RATIO;
@@ -8439,7 +8500,9 @@ public class AIPlaystyle {
                     + ",\"relation\":" + String.format(java.util.Locale.US, "%.1f", CFG.core.getCivRelationOfCivB(nCivID, best))
                     + ",\"targetAtWar\":" + oppTarget.isAtWarC()
                     + ",\"targetExistingOpponents\":" + existingOpp
-                    + ",\"neighbours\":" + neigh.length
+                    + ",\"naval\":" + bestNaval
+                    + ",\"rankDiff\":" + (oppTarget.getRankPos() - attacker.getRankPos())
+                    + ",\"candidates\":" + totalCands
                     + ",\"targetLowStability\":" + (!oppTarget.provincesWithLowStability.isEmpty())
                     + ",\"targetLowHappiness\":" + (!oppTarget.provincesWithLowHappiness.isEmpty())
                     + ",\"attackerRival\":" + opportunisticRivalOf(attacker, best)

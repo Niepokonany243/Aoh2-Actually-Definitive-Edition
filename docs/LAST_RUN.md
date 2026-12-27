@@ -530,3 +530,15 @@ Rule R14.25: hover effects, all 50 built types visible in province, Build All fo
 Previews: `docs/previews/r14_26_buildings_integration.svg`, `docs/previews/r14_27_war_realism.svg`.
 Before/after realism logs: `logs/war_realism_before.log` ? `logs/war_realism_final.log` (artifacts in `logs/war_realism_report_before.json` / `logs/war_realism_report.json`).
 
+### Session 45 (R14.28): rank-based war targets + naval reach
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| 61 UI scenarios / real clicks | all pass | 61/61, 126 real clicks, 3 slider drags, 33 turns, 0 exceptions | `verify_buildings_ui.py --no-build` | 0 | MATCH |
+| War realism (60-turn autoplay, save #0) | verdict MATCH, rank-based, naval allowed | 15 decl/13 wars, attacker_better_ranked 100% (avg rank gap +46.4), big-vs-big 0%, naval 4 (26.7%, regional), dogpile 6.7%, pile-ons 0, 0 exceptions | `verify_gui_flows.py --mode autoplay --turns 60` + `analyze_war_realism.py` | 0 | MATCH |
+| Unit x5 / AI / alliance / UI / local | pass | all 0, MATCH | `test_*.py`, `verify_ai_fixes.py`, `verify_alliance_call.py`, `verify_ui_design.py`, `verify_local_server.py` | 0 | MATCH |
+| Save/load + bench | MATCH | saveload #0 MATCH; p50 761.0ms, ratio 1.00 | `verify_gui_flows.py --mode saveload`, `bench_turns.py` | 0 | MATCH |
+
+Preview: `docs/previews/r14_28_rank_naval_wars.svg`.
+
