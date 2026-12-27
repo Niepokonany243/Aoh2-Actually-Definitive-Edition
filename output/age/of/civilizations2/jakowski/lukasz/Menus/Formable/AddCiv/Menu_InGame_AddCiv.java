@@ -53,6 +53,7 @@ extends Menu {
     public static float techLevel = 0.5f;
     public static String civTag = null;
     public static int pendingGovernmentIntensity = IdeologiesManager.INTENSITY_DEFAULT;
+    public static int[] pendingGovernmentCategories = IdeologiesManager.defaultCategoryIntensities(IdeologiesManager.INTENSITY_DEFAULT);
     public static boolean addProvinceMode = true;
 
     public Menu_InGame_AddCiv() {
@@ -549,7 +550,7 @@ extends Menu {
                     break;
                 }
                 CFG.core.getCiv(civID).setTechLevel(techLevel);
-                CFG.core.getCiv(civID).setGovernmentIntensity(pendingGovernmentIntensity);
+                CFG.core.getCiv(civID).setGovernmentIntensityAndCategories(pendingGovernmentIntensity, pendingGovernmentCategories);
                 CFG.core.getCiv(civID).setGold(CFG.core.getGameScenars().getScenario_StartingMoney());
                 CFG.core.getProv(provinceID).removeArmies();
                 for (a = CFG.core.getProv(provinceID).getPop().getNatsSize() - 1; a >= 0; --a) {

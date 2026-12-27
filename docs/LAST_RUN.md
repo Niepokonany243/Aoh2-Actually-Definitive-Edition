@@ -609,3 +609,20 @@ Preview: `docs/previews/r14_31_ai_buildings_icons_effects.svg`.
 
 Preview: `docs/previews/r14_32_tech_research_govs.svg`.
 
+### Session 50 (R14.33): AI builds all 50 building types + per-category government intensity (AI policy)
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| 84 UI scenarios | all pass | 84/84, 143 real clicks, 7 slider drags, 39 turns, 0 exceptions, assets 56/0 missing, settings_files_preserved=true | `verify_buildings_ui.py --no-build` | 0 | MATCH |
+| AI builds every type | all 50 types started | coverage=50, mask=50 ones, starts=720 (legacy+new, coastal Port included) | scenario 82 | 0 | MATCH |
+| Category intensity + AI | independent factors, AI extreme/mild + war bias | [10,20,95,40,70] ? ATK 18/DEF 22/research 0.898; AI 1006 updated, 481 distinct, range 28..100, warMil 92.2 > peaceMil 38.3 | scenario 83 | 0 | MATCH |
+| Category sliders UI | independent drags, same-gov free | Military?97, Research?1, Economy/Civic/Infra ~50; gold unchanged | scenario 84 | 0 | MATCH |
+| Layout audit | MATCH, 0 overlaps | MATCH (comX 0.5, halves 0.5/0.5, overlaps 0, outOfBounds 0) | `ui_layout_audit.py` | 0 | MATCH |
+| Smoke pack | all pass | units ?5 0; AI_FIXES 0; ALLIANCE 0; UI_DESIGN 0; LOCAL_SERVER 0; saveload 0 | `verify_*.py`, `test_*.py` | 0 | MATCH |
+| Bench | p50 within budget | p50 737.0ms, ratio 0.97 | `bench_turns.py` | 0 | MATCH |
+| Autoplay 60 + realism | 0 exceptions, MATCH | 14 wars, 29 warCivs, 230 alive, aiExtraBuildingsStarted=195, aiBuildingTypesCovered=45, aiGovIntensityUpdates=305, oppJoinWars=8, 0 exceptions; realism MATCH (attacker 1.0, big-vs-big 0, casus 1.0, pileon 0, microstate 0.286) | `verify_gui_flows.py --mode autoplay`, `analyze_war_realism.py` | 0 | MATCH |
+| Settings/files clean | byte-identical settings | SETTINGS_FILES_UNCHANGED=True; UI_THEME 0 + infiniteMP true preserved; JAVA_LEFT=0 | final guard | 0 | MATCH |
+
+Preview: `docs/previews/r14_33_ai_all_types_gov_categories.svg`.
+

@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="720" viewBox="0 0 1180 720" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1180" height="720" fill="#0f171f"/>
+  <text x="24" y="34" fill="#e8eef5" font-size="19" font-weight="700">R14.33 — AI builds every building type (all 50) + per-category government intensity (AI too)</text>
+  <text x="24" y="55" fill="#8fa3b8" font-size="12">Unified AI breadth pass over legacy 0..9 + new 10..49; 5 independent government intensity categories (Economy, Research, Military, Civic, Infrastructure).</text>
+
+  <rect x="20" y="72" width="420" height="612" rx="6" fill="#151f29" stroke="#2c3b4c"/>
+  <text x="34" y="96" fill="#e8eef5" font-size="14" font-weight="700">1 · AI constructs all 50 building types</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="34" y="120">Unified loop: id = 0 .. 49 (no legacy/new split).</text>
+    <text x="34" y="140">Ports use the same coastal gate as the player:</text>
+    <text x="46" y="158">land + lvlOfPort ≥ 0 + sea neighbour only.</text>
+    <text x="34" y="178">Level-0 breadth bonus ×1.85 covers every type before upgrades.</text>
+    <text x="34" y="198">Per province ≤6 starts; ≤12 provinces; ≤18 starts/turn;</text>
+    <text x="34" y="216">65% of available gold cap; turn-based BuildingBrush.</text>
+    <text x="34" y="236">Multiple different types may construct in parallel; tickConstruction</text>
+    <text x="34" y="254">now decrements/completes all types (no early-return starvation).</text>
+    <line x1="34" y1="270" x2="426" y2="270" stroke="#2c3b4c"/>
+    <text x="34" y="292" fill="#e8eef5" font-weight="700">Proof (scenario 82)</text>
+    <text x="34" y="314" fill="#69d98a">Unified AI started all 50 types: coverage=50, mask=50 ones,</text>
+    <text x="46" y="332" fill="#69d98a">starts=720 across boosted AI civs (coastal Port included).</text>
+    <text x="34" y="354" fill="#8fa3b8">Autoplay 60 turns: starts 195, types covered 45 (eligibility/</text>
+    <text x="34" y="372" fill="#8fa3b8">tech/gold bounded); all types are iterated when possible.</text>
+    <text x="34" y="402" fill="#e8eef5" font-weight="700">AI decision path</text>
+    <text x="34" y="424">buildBuildings → buildExtraBuildings → all 50 types</text>
+    <text x="34" y="442">aiBuildingScore(value) / cost × lvl0 breadth bonus</text>
+    <text x="34" y="460">eligible: buildableInProvince + techGate + not constructing</text>
+    <text x="34" y="478">+ level &lt; max + affordable within spendCap.</text>
+    <text x="34" y="508" fill="#e8eef5" font-weight="700">Coverage telemetry</text>
+    <text x="34" y="530">status/autoplay: aiExtraBuildingsStarted, aiBuildingTypesCovered,</text>
+    <text x="34" y="548">aiBuildingTypeMask (binary 50 bits); scenario 82 asserts mask.</text>
+    <text x="34" y="576" fill="#7fb3ff">Existing AI legacy choices still run for economy/invest decisions;</text>
+    <text x="34" y="594" fill="#7fb3ff">unified pass guarantees new + legacy building breadth.</text>
+    <text x="34" y="626" fill="#69d98a">Bench p50 737 ms ratio 0.97 · layout MATCH · 84/84 scenarios · 0 exceptions</text>
+    <text x="34" y="650" fill="#8fa3b8">60-turn realism MATCH: 14 wars, 29 warCivs, 230 alive, attacker_better_ranked=1.0,</text>
+    <text x="34" y="668" fill="#8fa3b8">big-vs-big 0.0, casus 1.0, pileon 0.0, microstate 0.286, oppJoinWars=8.</text>
+  </g>
+
+  <rect x="456" y="72" width="704" height="612" rx="6" fill="#151f29" stroke="#2c3b4c"/>
+  <text x="472" y="96" fill="#e8eef5" font-size="14" font-weight="700">2 · Government picker: master intensity + independent category sliders</text>
+  <rect x="480" y="108" width="656" height="548" rx="5" fill="#111a22" stroke="#3a576e"/>
+  <rect x="480" y="108" width="656" height="32" rx="5" fill="#182631"/>
+  <text x="808" y="129" text-anchor="middle" fill="#e8eef5" font-size="14" font-weight="700">Change Government</text>
+
+  <!-- left compact list -->
+  <rect x="490" y="150" width="340" height="494" rx="4" fill="#0f1922" stroke="#263b4d"/>
+  <text x="500" y="168" fill="#4fc3f7" font-size="11" font-weight="700">DEMOCRATIC</text>
+  <g font-size="11" fill="#d7e1ea">
+    <rect x="498" y="174" width="158" height="24" rx="2" fill="#1d3447" stroke="#4fc3f7"/><rect x="498" y="174" width="4" height="24" fill="#ceb561"/><text x="512" y="190" fill="#ffffff">Democracy</text>
+    <rect x="498" y="202" width="158" height="24" rx="2" fill="#16242f"/><text x="512" y="218">Monarchy</text>
+    <rect x="498" y="230" width="158" height="24" rx="2" fill="#16242f"/><text x="512" y="246">Constitutional Monarchy</text>
+    <rect x="498" y="258" width="158" height="24" rx="2" fill="#16242f"/><text x="512" y="274">Republic</text>
+    <rect x="498" y="286" width="158" height="24" rx="2" fill="#16242f"/><text x="512" y="302">Presidential Republic</text>
+    <rect x="498" y="314" width="158" height="24" rx="2" fill="#16242f"/><text x="512" y="330">Merchant Republic</text>
+    <rect x="498" y="342" width="158" height="24" rx="2" fill="#16242f"/><text x="512" y="358">City State</text>
+    <text x="500" y="384" fill="#4fc3f7" font-size="11" font-weight="700">COMMUNIST</text>
+    <rect x="498" y="390" width="158" height="24" rx="2" fill="#16242f"/><text x="512" y="406">Communism</text>
+  </g>
+  <g font-size="11" fill="#d7e1ea">
+    <text x="668" y="168" fill="#4fc3f7" font-size="11" font-weight="700">AUTHORITARIAN</text>
+    <rect x="666" y="174" width="156" height="24" rx="2" fill="#16242f"/><text x="680" y="190">Fascism</text>
+    <rect x="666" y="202" width="156" height="24" rx="2" fill="#16242f"/><text x="680" y="218">National Socialism</text>
+    <rect x="666" y="230" width="156" height="24" rx="2" fill="#16242f"/><text x="680" y="246">Horde</text>
+    <rect x="666" y="258" width="156" height="24" rx="2" fill="#16242f"/><text x="680" y="274">Dictatorship</text>
+    <rect x="666" y="286" width="156" height="24" rx="2" fill="#16242f"/><text x="680" y="302">Banana Republic</text>
+    <text x="668" y="328" fill="#4fc3f7" font-size="11" font-weight="700">UNCIVILIZED</text>
+    <rect x="666" y="334" width="156" height="24" rx="2" fill="#16242f"/><text x="680" y="350">Tribal</text>
+  </g>
+  <text x="500" y="440" fill="#8fa3b8" font-size="11">Modern flat card rows · crown icons · selected highlight</text>
+  <text x="500" y="458" fill="#8fa3b8" font-size="11">No overlaps · both halves carry interactive area</text>
+
+  <!-- right detail with 6 sliders -->
+  <rect x="846" y="150" width="280" height="494" rx="4" fill="#0f1922" stroke="#263b4d"/>
+  <text x="860" y="172" fill="#9dc3e6" font-size="18" font-weight="700">Democracy</text>
+  <text x="860" y="188" fill="#8fa3b8" font-size="10">Selected government  |  Democratic</text>
+  <g font-size="10" fill="#d7e1ea">
+    <rect x="860" y="198" width="252" height="26" rx="3" fill="#1a2b3a" stroke="#3a576e"/><rect x="860" y="198" width="176" height="26" rx="3" fill="#2f6f9f"/><text x="986" y="215" text-anchor="middle" fill="#ffffff" font-weight="700">Intensity: Balanced (50)  x1.00</text>
+    <rect x="860" y="228" width="252" height="22" rx="2" fill="#16242f"/><rect x="860" y="228" width="130" height="22" rx="2" fill="#2f6f9f"/><text x="986" y="243" text-anchor="middle" fill="#e6edf3">Economy: Moderate (20)  x0.64</text>
+    <rect x="860" y="253" width="252" height="22" rx="2" fill="#16242f"/><rect x="860" y="253" width="204" height="22" rx="2" fill="#4a8a5f"/><text x="986" y="268" text-anchor="middle" fill="#e6edf3">Research: Hardline (78)  x1.34</text>
+    <rect x="860" y="278" width="252" height="22" rx="2" fill="#16242f"/><rect x="860" y="278" width="242" height="22" rx="2" fill="#9a4d4d"/><text x="986" y="293" text-anchor="middle" fill="#ffffff">Military: Extreme (95)  x1.54</text>
+    <rect x="860" y="303" width="252" height="22" rx="2" fill="#16242f"/><rect x="860" y="303" width="160" height="22" rx="2" fill="#7a6a3a"/><text x="986" y="318" text-anchor="middle" fill="#e6edf3">Civic: Hardline (62)  x1.14</text>
+    <rect x="860" y="328" width="252" height="22" rx="2" fill="#16242f"/><rect x="860" y="328" width="214" height="22" rx="2" fill="#3f7a8a"/><text x="986" y="343" text-anchor="middle" fill="#e6edf3">Infrastructure: Hardline (82)  x1.38</text>
+  </g>
+  <text x="860" y="368" fill="#7f93a6" font-size="10">Master sets all; each category can go Extreme independently.</text>
+  <g font-size="11">
+    <text x="860" y="390" fill="#69d98a">Tax Income: +4%</text><text x="860" y="408" fill="#69d98a">Production: +6%</text>
+    <text x="860" y="426" fill="#69d98a">Research Speed: +24%</text><text x="860" y="444" fill="#69d98a">Defense: +2%</text>
+    <text x="860" y="462" fill="#69d98a">Attack: -9%</text><text x="860" y="480" fill="#69d98a">Stability: +7%</text>
+    <text x="860" y="498" fill="#69d98a">Construction: -5%</text><text x="860" y="516" fill="#69d98a">Building Cost: -3%</text>
+    <text x="998" y="390" fill="#69d98a">Military Upkeep: -6%</text><text x="998" y="408" fill="#69d98a">Admin Cost: -6%</text>
+    <text x="998" y="426" fill="#ef7a7a">Research Cost: +1%</text><text x="998" y="444" fill="#d7e1ea">Recruit Cost: 1.8 MP</text>
+    <text x="998" y="462" fill="#d7e1ea">Move Cost: 1.8 MP</text><text x="998" y="480" fill="#d7e1ea">Plunder Cost: 1.8 MP</text>
+  </g>
+  <text x="860" y="548" fill="#ffd166" font-size="10">Intensity adjustment only: free (no gold / movement cost).</text>
+  <rect x="860" y="582" width="120" height="32" rx="3" fill="#1a2b3a" stroke="#3a576e"/><text x="920" y="602" text-anchor="middle" fill="#d7e1ea" font-size="12">Cancel</text>
+  <rect x="992" y="582" width="120" height="32" rx="3" fill="#2f6f9f" stroke="#4fc3f7"/><text x="1052" y="602" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="700">Confirm</text>
+
+  <g font-size="11" fill="#cfdae6">
+    <text x="472" y="672" fill="#e8eef5" font-weight="700">Category mapping:</text>
+    <text x="580" y="672">Economy = tax/production/caps · Research = research speed/cost · Military = attack/defense/upkeep/recruit/disband</text>
+    <text x="472" y="688" fill="#e8eef5" font-weight="700">Civic =</text>
+    <text x="514" y="688">stability/admin · Infrastructure = construction speed/building cost/move/plunder. AI auto-tunes all 5: scenario 83 → 481 distinct profiles,</text>
+    <text x="472" y="704">range 28..100, war Military avg 92.2 &gt; peace 38.3 (855 war vs 151 peace AIs); 60-turn autoplay: 305 AI intensity updates.</text>
+  </g>
+</svg>

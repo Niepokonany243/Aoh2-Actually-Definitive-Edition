@@ -3188,6 +3188,23 @@ public class Civilization {
         if (this.civGD != null) this.civGD.setGovernmentIntensity(intensity);
     }
 
+    public final int getGovernmentCategoryIntensity(int category) {
+        return this.civGD == null ? IdeologiesManager.INTENSITY_DEFAULT : this.civGD.getGovernmentCategoryIntensity(category);
+    }
+
+    public final void setGovernmentCategoryIntensity(int category, int intensity) {
+        if (this.civGD != null) this.civGD.setGovernmentCategoryIntensity(category, intensity);
+    }
+
+    public final int[] getGovernmentCategoryIntensities() {
+        return this.civGD == null ? IdeologiesManager.defaultCategoryIntensities(IdeologiesManager.INTENSITY_DEFAULT)
+                : this.civGD.getGovernmentCategoryIntensitiesCopy();
+    }
+
+    public final void setGovernmentIntensityAndCategories(int overall, int[] categories) {
+        if (this.civGD != null) this.civGD.setGovernmentIntensityAndCategories(overall, categories);
+    }
+
     public final int getAIStyleID() {
         return this.civGD.iAIStyleID;
     }

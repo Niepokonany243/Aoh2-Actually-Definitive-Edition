@@ -15,6 +15,7 @@ import java.util.ArrayList;
 public class Menu_CreateNewGame_AddCiv_ChangeGovernment extends Menu {
     private int selectedGovID = 0;
     private int selectedIntensity = IdeologiesManager.INTENSITY_DEFAULT;
+    private int[] selectedCategories = IdeologiesManager.defaultCategoryIntensities(IdeologiesManager.INTENSITY_DEFAULT);
     private GovernmentPickerUI.Picker picker;
     private boolean built = false;
 
@@ -25,17 +26,18 @@ public class Menu_CreateNewGame_AddCiv_ChangeGovernment extends Menu {
             rebuildMenu();
         }
         @Override
-        public void onIntensityChanged(int intensity) {
+        public void onIntensityChanged(int intensity, int[] categories) {
             selectedIntensity = intensity;
-            if (picker != null) picker.refreshLive(intensity);
+            selectedCategories = copyCategories(categories, intensity);
         }
         @Override
-        public void onConfirm(int govID, int intensity) {
+        public void onConfirm(int govID, int intensity, int[] categories) {
             if (Menu_CreateNewGame_AddCiv.civTag != null && !Menu_CreateNewGame_AddCiv.civTag.isEmpty()) {
                 Menu_CreateNewGame_AddCiv.setCivTag(CFG.ideologiesMgr.getRealTag(Menu_CreateNewGame_AddCiv.civTag)
                         + CFG.ideologiesMgr.getIdeologyID(govID).getExtraTag());
             }
             Menu_CreateNewGame_AddCiv.pendingGovernmentIntensity = intensity;
+            Menu_CreateNewGame_AddCiv.pendingGovernmentCategories = copyCategories(categories, intensity);
             CFG.menus.setVisible_CreateNewGame_AddCiv_Gov(false);
         }
         @Override
@@ -43,7 +45,7 @@ public class Menu_CreateNewGame_AddCiv_ChangeGovernment extends Menu {
             CFG.menus.setVisible_CreateNewGame_AddCiv_Gov(false);
         }
         @Override
-        public boolean canConfirm(int govID, int intensity) {
+        public boolean canConfirm(int govID, int intensity, int[] categories) {
             return govID >= 0 && govID < CFG.ideologiesMgr.getIdeologiesSize()
                     && !CFG.ideologiesMgr.getIdeologyID(govID).REVOLUTIONARY;
         }
@@ -57,6 +59,8 @@ public class Menu_CreateNewGame_AddCiv_ChangeGovernment extends Menu {
         this.selectedGovID = resolveSelected();
         this.selectedIntensity = Math.max(IdeologiesManager.INTENSITY_MIN,
                 Math.min(IdeologiesManager.INTENSITY_MAX, Menu_CreateNewGame_AddCiv.pendingGovernmentIntensity));
+        this.selectedCategories = copyCategories(Menu_CreateNewGame_AddCiv.pendingGovernmentCategories,
+                Menu_CreateNewGame_AddCiv.pendingGovernmentIntensity);
         modalY = IMGManager.getIMG(Images.topBar).getHeight() + CFG.PADD * 2;
         rebuildMenu();
         this.built = true;
@@ -78,14 +82,22 @@ public class Menu_CreateNewGame_AddCiv_ChangeGovernment extends Menu {
     }
 
     private void rebuildMenu() {
-        picker = GovernmentPickerUI.build(-1, selectedGovID, selectedIntensity, null, true,
-                "New civilization", "Government and intensity are applied when the civilization is created.", listener);
+        picker = GovernmentPickerUI.build(-1, selectedGovID, selectedIntensity, selectedCategories, null, true,
+                "New civilization", "Government and overall/category intensity are applied when the civilization is created.", listener);
         int titleH = CFG.BUTTON_H * 3 / 5;
         int posX = CFG.GAMEWIDTH / 2 - picker.width / 2;
         if (modalY <= 0) modalY = IMGManager.getIMG(Images.topBar).getHeight() + CFG.PADD * 2;
         this.initMenu(new TitleM(CFG.lang.get("Government"), titleH, true, true),
                 posX, modalY, picker.width, picker.height, picker.elements, true, true);
         this.updateLang();
+    }
+
+    private static int[] copyCategories(int[] src, int fallback) {
+        int[] out = IdeologiesManager.defaultCategoryIntensities(fallback);
+        if (src != null) {
+            for (int i = 0; i < out.length && i < src.length; ++i) out[i] = Math.max(0, Math.min(100, src[i]));
+        }
+        return out;
     }
 
     @Override

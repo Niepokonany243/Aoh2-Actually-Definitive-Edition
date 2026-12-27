@@ -27,6 +27,7 @@ public class Menu_InGame_ChangeGovernment extends Menu {
     private int civID = -1;
     private int selectedGovID = -1;
     private int selectedIntensity = IdeologiesManager.INTENSITY_DEFAULT;
+    private int[] selectedCategories = IdeologiesManager.defaultCategoryIntensities(IdeologiesManager.INTENSITY_DEFAULT);
     private boolean[] available = new boolean[0];
     private boolean[] canChange = new boolean[0];
     private GovernmentPickerUI.Picker picker;
@@ -40,21 +41,21 @@ public class Menu_InGame_ChangeGovernment extends Menu {
             rebuildMenu();
         }
         @Override
-        public void onIntensityChanged(int intensity) {
+        public void onIntensityChanged(int intensity, int[] categories) {
             selectedIntensity = intensity;
-            if (picker != null) picker.refreshLive(intensity);
+            selectedCategories = copyCategories(categories, intensity);
         }
         @Override
-        public void onConfirm(int govID, int intensity) {
-            confirmGovernment(govID, intensity);
+        public void onConfirm(int govID, int intensity, int[] categories) {
+            confirmGovernment(govID, intensity, categories);
         }
         @Override
         public void onCancel() {
             Menu_InGame_ChangeGovernment.this.setVisibleM(false);
         }
         @Override
-        public boolean canConfirm(int govID, int intensity) {
-            return canConfirmState(govID, intensity);
+        public boolean canConfirm(int govID, int intensity, int[] categories) {
+            return canConfirmState(govID, intensity, categories);
         }
     };
 
@@ -72,6 +73,7 @@ public class Menu_InGame_ChangeGovernment extends Menu {
         this.civID = civ.getCivId();
         this.selectedGovID = civ.getIdeology();
         this.selectedIntensity = civ.getGovernmentIntensity();
+        this.selectedCategories = civ.getGovernmentCategoryIntensities();
         this.modalY = IMGManager.getIMG(Images.topBar).getHeight() + CFG.PADD * 2;
         rebuildMenu();
     }
@@ -93,14 +95,14 @@ public class Menu_InGame_ChangeGovernment extends Menu {
         long govCost = IdeologiesManager.getChangeGovernmentCost(civID);
         String footer;
         if (selectedGovID == currentIdeology) {
-            footer = selectedIntensity != civ.getGovernmentIntensity()
+            footer = !sameIntensityConfig(civ, selectedIntensity, selectedCategories)
                     ? "Intensity adjustment only: free (no gold / movement cost)."
-                    : "Select another government or change the intensity.";
+                    : "Select another government or change overall/category intensity.";
         } else {
             footer = "Cost: " + govCost + " " + CFG.lang.get("Gold") + " + "
                     + GameValues.gvGovernment.CHANGE_GOV_MOVEMENT_COST + " " + CFG.lang.get("MovementPoints");
         }
-        picker = GovernmentPickerUI.build(currentIdeology, selectedGovID, selectedIntensity,
+        picker = GovernmentPickerUI.build(currentIdeology, selectedGovID, selectedIntensity, selectedCategories,
                 available, false, CFG.lang.get("ChangeGovernment"), footer, listener);
         int titleH = CFG.BUTTON_H / 2;
         modalX = CFG.GAMEWIDTH / 2 - picker.width / 2;
@@ -108,13 +110,30 @@ public class Menu_InGame_ChangeGovernment extends Menu {
                 modalX, modalY, picker.width, picker.height, picker.elements, true, true);
     }
 
-    private boolean canConfirmState(int govID, int intensity) {
+    private static int[] copyCategories(int[] src, int fallback) {
+        int[] out = IdeologiesManager.defaultCategoryIntensities(fallback);
+        if (src != null) {
+            for (int i = 0; i < out.length && i < src.length; ++i) out[i] = Math.max(0, Math.min(100, src[i]));
+        }
+        return out;
+    }
+
+    private static boolean sameIntensityConfig(Civilization civ, int intensity, int[] categories) {
+        if (civ.getGovernmentIntensity() != intensity) return false;
+        for (int i = 0; i < IdeologiesManager.CATEGORY_COUNT; ++i) {
+            int v = (categories != null && i < categories.length) ? categories[i] : intensity;
+            if (civ.getGovernmentCategoryIntensity(i) != v) return false;
+        }
+        return true;
+    }
+
+    private boolean canConfirmState(int govID, int intensity, int[] categories) {
         if (civID < 0 || govID < 0 || govID >= CFG.core.getCivsSize()) return false;
         Civilization civ = CFG.core.getCiv(civID);
         if (civ == null) return false;
         int currentIdeology = civ.getIdeology();
         if (govID == currentIdeology) {
-            return intensity != civ.getGovernmentIntensity();
+            return !sameIntensityConfig(civ, intensity, categories);
         }
         if (govID >= canChange.length || !canChange[govID]) return false;
         if (civ.getMovemPoints() < GameValues.gvGovernment.CHANGE_GOV_MOVEMENT_COST) return false;
@@ -123,9 +142,9 @@ public class Menu_InGame_ChangeGovernment extends Menu {
         return true;
     }
 
-    private void confirmGovernment(int govID, int intensity) {
-        if (!canConfirmState(govID, intensity)) return;
-        if (GameManager.changeGovernmentType(civID, govID, intensity)) {
+    private void confirmGovernment(int govID, int intensity, int[] categories) {
+        if (!canConfirmState(govID, intensity, categories)) return;
+        if (GameManager.changeGovernmentType(civID, govID, intensity, categories)) {
             Civilization civ = CFG.core.getCiv(civID);
             ArrayList<String> tMess = new ArrayList<String>();
             ArrayList<Color> tColor = new ArrayList<Color>();

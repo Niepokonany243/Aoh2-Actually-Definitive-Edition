@@ -383,16 +383,17 @@ public final class BuildingCatalog {
         if (prov == null || prov.provGD == null) return -1;
         int[] arr = prov.provGD.buildingConstructionTurns;
         if (arr == null) return -1;
+        int firstCompleted = -1;
         for (int id = 0; id < Math.min(TYPE_COUNT, arr.length); ++id) {
             if (arr[id] <= 0) continue;
             arr[id]--;
             if (arr[id] == 0) {
                 setLevel(prov, id, Math.min(TYPES[id].maxLevel, getLevel(prov, id) + 1));
                 ProvinceMesh.markDirty(prov.getProvID());
-                return id;
+                if (firstCompleted < 0) firstCompleted = id;
             }
         }
-        return -1;
+        return firstCompleted;
     }
 
     /** Total building levels in a province (map/UI indicator). */

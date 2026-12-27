@@ -11,18 +11,20 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * R14.32 shared modern government picker: two-column card list (left) + live
- * effects panel with intensity slider and Confirm/Cancel (right).
+ * R14.33 shared modern government picker: two-column card list (left) + live
+ * effects panel with overall + per-category intensity sliders (Economy,
+ * Research, Military, Civic, Infrastructure) and Confirm/Cancel.
  */
 public final class GovernmentPickerUI {
     /** Monotonic counter of real picker interactions (clicks/drags) for harness receipts. */
     public static int interactions = 0;
+
     public interface Listener {
         void onSelectGovernment(int govID);
-        void onIntensityChanged(int intensity);
-        void onConfirm(int govID, int intensity);
+        void onIntensityChanged(int overall, int[] categories);
+        void onConfirm(int govID, int overall, int[] categories);
         void onCancel();
-        boolean canConfirm(int govID, int intensity);
+        boolean canConfirm(int govID, int overall, int[] categories);
     }
 
     public static final class Picker {
@@ -32,41 +34,80 @@ public final class GovernmentPickerUI {
         public final int currentGovID;
         public final int selectedGovID;
         public int selectedIntensity;
+        public final int[] selectedCategories = new int[IdeologiesManager.CATEGORY_COUNT];
         private final Text_GovLabel[] effectLabels;
-        private final Slider_GovIntensity slider;
+        private final Slider_GovIntensity masterSlider;
+        private final Slider_GovIntensity[] categorySliders;
         private final Button_Game confirmButton;
         private final Listener listener;
 
         Picker(List<MenuElemUI> elements, int width, int height, int currentGovID, int selectedGovID,
-               int selectedIntensity, Text_GovLabel[] effectLabels, Slider_GovIntensity slider,
+               int selectedIntensity, int[] categories, Text_GovLabel[] effectLabels,
+               Slider_GovIntensity masterSlider, Slider_GovIntensity[] categorySliders,
                Button_Game confirmButton, Listener listener) {
             this.elements = elements;
             this.width = width;
             this.height = height;
             this.currentGovID = currentGovID;
             this.selectedGovID = selectedGovID;
-            this.selectedIntensity = selectedIntensity;
+            this.selectedIntensity = Math.max(IdeologiesManager.INTENSITY_MIN,
+                    Math.min(IdeologiesManager.INTENSITY_MAX, selectedIntensity));
+            for (int i = 0; i < this.selectedCategories.length; ++i) {
+                this.selectedCategories[i] = (categories != null && i < categories.length)
+                        ? Math.max(IdeologiesManager.INTENSITY_MIN, Math.min(IdeologiesManager.INTENSITY_MAX, categories[i]))
+                        : this.selectedIntensity;
+            }
             this.effectLabels = effectLabels;
-            this.slider = slider;
+            this.masterSlider = masterSlider;
+            this.categorySliders = categorySliders;
             this.confirmButton = confirmButton;
             this.listener = listener;
         }
 
-        /** Live update while dragging the intensity slider (no full rebuild needed). */
-        public void refreshLive(int intensity) {
-            this.selectedIntensity = Math.max(IdeologiesManager.INTENSITY_MIN,
-                    Math.min(IdeologiesManager.INTENSITY_MAX, intensity));
-            List<IdeologiesManager.EffectLine> lines = CFG.ideologiesMgr.describeEffects(this.selectedGovID, this.selectedIntensity);
+        private void applyLabelsAndConfirm() {
+            List<IdeologiesManager.EffectLine> lines = CFG.ideologiesMgr.describeEffects(this.selectedGovID, this.selectedCategories);
             for (int i = 0; i < this.effectLabels.length; ++i) {
                 if (i >= lines.size() || this.effectLabels[i] == null) continue;
                 IdeologiesManager.EffectLine el = lines.get(i);
                 this.effectLabels[i].setTextAndColor(el.label + ": " + el.value, kindColor(el.kind));
             }
-            boolean can = this.listener.canConfirm(this.selectedGovID, this.selectedIntensity);
+            boolean can = this.listener.canConfirm(this.selectedGovID, this.selectedIntensity, this.selectedCategories);
             this.confirmButton.setClickable(can);
-            if (this.slider != null && this.slider.getCurr() != this.selectedIntensity) {
-                this.slider.setCurr(this.selectedIntensity);
+            if (this.masterSlider != null && this.masterSlider.getCurr() != this.selectedIntensity) {
+                this.masterSlider.setCurr(this.selectedIntensity);
             }
+            for (int i = 0; i < this.categorySliders.length; ++i) {
+                if (this.categorySliders[i] != null && this.categorySliders[i].getCurr() != this.selectedCategories[i]) {
+                    this.categorySliders[i].setCurr(this.selectedCategories[i]);
+                }
+            }
+        }
+
+        /** Master intensity sets all 5 categories together. */
+        public void refreshOverall(int overall) {
+            this.selectedIntensity = Math.max(IdeologiesManager.INTENSITY_MIN,
+                    Math.min(IdeologiesManager.INTENSITY_MAX, overall));
+            for (int i = 0; i < this.selectedCategories.length; ++i) this.selectedCategories[i] = this.selectedIntensity;
+            this.applyLabelsAndConfirm();
+        }
+
+        /** One category moves independently (can be pushed to Extreme while others stay mild). */
+        public void refreshCategory(int category, int intensity) {
+            if (category < 0 || category >= this.selectedCategories.length) return;
+            this.selectedCategories[category] = Math.max(IdeologiesManager.INTENSITY_MIN,
+                    Math.min(IdeologiesManager.INTENSITY_MAX, intensity));
+            this.applyLabelsAndConfirm();
+        }
+
+        /** Backward-compatible single-intensity live refresh (sets all categories). */
+        public void refreshLive(int intensity) {
+            this.refreshOverall(intensity);
+        }
+
+        public int[] categoriesCopy() {
+            int[] out = new int[this.selectedCategories.length];
+            System.arraycopy(this.selectedCategories, 0, out, 0, out.length);
+            return out;
         }
     }
 
@@ -104,11 +145,18 @@ public final class GovernmentPickerUI {
     public static Picker build(int currentGovID, int selectedGovID, int selectedIntensity,
                                boolean[] available, boolean includeUncivilized,
                                String statusPrefix, String footerText, final Listener listener) {
+        return build(currentGovID, selectedGovID, selectedIntensity, null, available, includeUncivilized,
+                statusPrefix, footerText, listener);
+    }
+
+    public static Picker build(int currentGovID, int selectedGovID, int selectedIntensity,
+                               int[] selectedCategories, boolean[] available, boolean includeUncivilized,
+                               String statusPrefix, String footerText, final Listener listener) {
         final int outer = 8;
         final int gap = 8;
-        final int width = Math.min(CFG.GAMEWIDTH - outer * 2, 940);
+        final int width = Math.min(CFG.GAMEWIDTH - outer * 2, 960);
         final int innerW = width - outer * 2;
-        final int leftW = (innerW - gap) * 56 / 100;
+        final int leftW = (innerW - gap) * 54 / 100;
         final int rightW = innerW - gap - leftW;
         final int colGap = 6;
         final int leftPad = 8;
@@ -122,7 +170,6 @@ public final class GovernmentPickerUI {
         List<MenuElemUI> rightElems = new ArrayList<MenuElemUI>();
         int ideologyCount = CFG.ideologiesMgr.getIdeologiesSize();
 
-        // Group available governments by GOV_GROUP_ID, keeping stable config order.
         @SuppressWarnings("unchecked")
         List<Integer>[] groupGovs = new List[4];
         for (int g = 0; g < 4; ++g) groupGovs[g] = new ArrayList<Integer>();
@@ -142,6 +189,12 @@ public final class GovernmentPickerUI {
         if (selectedGovID < 0) selectedGovID = 0;
         final int selID = selectedGovID;
         final int intensity = Math.max(IdeologiesManager.INTENSITY_MIN, Math.min(IdeologiesManager.INTENSITY_MAX, selectedIntensity));
+        final int[] cats = new int[IdeologiesManager.CATEGORY_COUNT];
+        for (int c = 0; c < cats.length; ++c) {
+            cats[c] = (selectedCategories != null && c < selectedCategories.length)
+                    ? Math.max(IdeologiesManager.INTENSITY_MIN, Math.min(IdeologiesManager.INTENSITY_MAX, selectedCategories[c]))
+                    : intensity;
+        }
 
         // Balance the four groups into two columns by height.
         int[] colHeight = new int[]{0, 0};
@@ -189,9 +242,8 @@ public final class GovernmentPickerUI {
         final int rightInnerW = rightW - 24;
         int ry = outer + 10;
         Ideology selGov = CFG.ideologiesMgr.getIdeologyID(selID);
-        Text_GovLabel nameLabel = new Text_GovLabel(selGov.getName(), rx, ry, rightInnerW, 30,
-                CFG.FONT_BOLD_SMALL, brighten(selGov.getColor()), false);
-        rightElems.add(nameLabel);
+        rightElems.add(new Text_GovLabel(selGov.getName(), rx, ry, rightInnerW, 30,
+                CFG.FONT_BOLD_SMALL, brighten(selGov.getColor()), false));
         ry += 30;
         rightElems.add(new Text_GovLabel(statusPrefix + "  |  " + groupLabel(selGov.GOV_GROUP_ID),
                 rx, ry, rightInnerW, 18, CFG.FONT_REGULAR_SMALL,
@@ -199,23 +251,48 @@ public final class GovernmentPickerUI {
         ry += 22;
 
         final Picker[] pickerRef = new Picker[1];
-        final Slider_GovIntensity slider = new Slider_GovIntensity("Intensity", rx, ry, rightInnerW, 34, intensity) {
+        final Slider_GovIntensity masterSlider = new Slider_GovIntensity("Intensity", rx, ry, rightInnerW, 30, intensity) {
             @Override
             public void actionElem(int iID) {
                 int v = this.getCurr();
                 GovernmentPickerUI.interactions++;
-                if (pickerRef[0] != null) pickerRef[0].refreshLive(v);
-                if (listener != null) listener.onIntensityChanged(v);
+                if (pickerRef[0] != null) pickerRef[0].refreshOverall(v);
+                if (listener != null) listener.onIntensityChanged(v,
+                        pickerRef[0] == null ? IdeologiesManager.defaultCategoryIntensities(v) : pickerRef[0].categoriesCopy());
             }
         };
-        rightElems.add(slider);
-        ry += 38;
-        rightElems.add(new Text_GovLabel("Mild 0  |  Balanced 50  |  Extreme 100  -  scales every effect",
+        rightElems.add(masterSlider);
+        ry += 34;
+        // Per-category sliders: each category can go Extreme independently.
+        final Slider_GovIntensity[] categorySliders = new Slider_GovIntensity[IdeologiesManager.CATEGORY_COUNT];
+        final int catH = 26;
+        final int catGap = 2;
+        for (int c = 0; c < IdeologiesManager.CATEGORY_COUNT; ++c) {
+            final int categoryIndex = c;
+            Slider_GovIntensity sl = new Slider_GovIntensity(IdeologiesManager.CATEGORY_NAMES[c], rx, ry,
+                    rightInnerW, catH, cats[c]) {
+                @Override
+                public void actionElem(int iID) {
+                    int v = this.getCurr();
+                    GovernmentPickerUI.interactions++;
+                    if (pickerRef[0] != null) pickerRef[0].refreshCategory(categoryIndex, v);
+                    if (listener != null) {
+                        listener.onIntensityChanged(pickerRef[0] == null ? 50 : pickerRef[0].selectedIntensity,
+                                pickerRef[0] == null ? IdeologiesManager.defaultCategoryIntensities(v) : pickerRef[0].categoriesCopy());
+                    }
+                }
+            };
+            categorySliders[c] = sl;
+            rightElems.add(sl);
+            ry += catH + catGap;
+        }
+        ry += 4;
+        rightElems.add(new Text_GovLabel("Mild 0 | Balanced 50 | Extreme 100  -  master sets all, category sliders can diverge",
                 rx, ry, rightInnerW, 18, CFG.FONT_REGULAR_SMALL,
                 new Color(0.62f, 0.69f, 0.76f, 1.0f), false));
-        ry += 24;
+        ry += 22;
 
-        List<IdeologiesManager.EffectLine> lines = CFG.ideologiesMgr.describeEffects(selID, intensity);
+        List<IdeologiesManager.EffectLine> lines = CFG.ideologiesMgr.describeEffects(selID, cats);
         int effCols = 2;
         int rows = (Math.max(18, lines.size()) + effCols - 1) / effCols;
         int effColW = (rightInnerW - 8) / effCols;
@@ -235,7 +312,7 @@ public final class GovernmentPickerUI {
         rightElems.add(new Text_GovLabel(footerText == null ? "" : footerText, rx, ry, rightInnerW, 18,
                 CFG.FONT_REGULAR_SMALL, new Color(0.86f, 0.80f, 0.55f, 1.0f), false));
         ry += 20;
-        rightElems.add(new Text_GovLabel("Higher intensity magnifies bonuses and penalties; 50 = standard.",
+        rightElems.add(new Text_GovLabel("Each category scales its own effects 0.4x (Mild) to 1.6x (Extreme); 50 = standard.",
                 rx, ry, rightInnerW, 18, CFG.FONT_REGULAR_SMALL, new Color(0.62f, 0.69f, 0.76f, 1.0f), false));
         ry += 24;
 
@@ -254,11 +331,12 @@ public final class GovernmentPickerUI {
                 GovernmentPickerUI.interactions++;
                 if (listener != null) {
                     int live = pickerRef[0] == null ? intensity : pickerRef[0].selectedIntensity;
-                    listener.onConfirm(selID, live);
+                    int[] liveCats = pickerRef[0] == null ? cats : pickerRef[0].categoriesCopy();
+                    listener.onConfirm(selID, live, liveCats);
                 }
             }
         };
-        confirmBtn.setClickable(listener.canConfirm(selID, intensity));
+        confirmBtn.setClickable(listener.canConfirm(selID, intensity, cats));
         rightElems.add(confirmBtn);
         int rightBottom = ry + 38;
 
@@ -266,15 +344,14 @@ public final class GovernmentPickerUI {
         int menuHeight = contentBottom + outer;
         int panelY = outer;
         int panelH = Math.max(1, contentBottom - outer + 2);
-        // Menu draws elements in reverse list order: append panels last so they render behind content.
         List<MenuElemUI> elements = new ArrayList<MenuElemUI>();
         elements.addAll(leftElems);
         elements.addAll(rightElems);
         elements.add(new Button_GovPanel(outer, panelY, leftW, panelH));
         elements.add(new Button_GovPanel(outer + leftW + gap, panelY, rightW, panelH));
 
-        Picker picker = new Picker(elements, width, menuHeight, currentGovID, selID, intensity,
-                effectLabels, slider, confirmBtn, listener);
+        Picker picker = new Picker(elements, width, menuHeight, currentGovID, selID, intensity, cats,
+                effectLabels, masterSlider, categorySliders, confirmBtn, listener);
         pickerRef[0] = picker;
         return picker;
     }

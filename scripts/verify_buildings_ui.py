@@ -1303,6 +1303,102 @@ def s81_addciv_government_pickers_probe(d):
         r["newGameElements"], r["newGameWidth"], r["inGameAddElements"], r["inGameAddWidth"])
 
 
+
+
+def s82_ai_builds_every_single_building_type(d):
+    d.setup("aiBoostCoastal=1;clearAllConstruction=1;gold=500000000;mp=1000000;tech=3")
+    d.send("buildings_reset")
+    last = None
+    for i in range(14):
+        last = d.send("buildings_ai_build_round")
+        if last.get("aiBuildingTypesCovered", 0) >= 50:
+            break
+    assert last and last.get("aiBuildingTypesCovered") == 50, last
+    mask = last.get("aiBuildingTypeMask", "")
+    assert len(mask) == 50 and set(mask) == {"1"}, mask
+    st = d.status()
+    assert st["aiBuildingTypesCovered"] == 50, st["aiBuildingTypesCovered"]
+    assert st["aiBuildingTypeMask"] == mask, (st["aiBuildingTypeMask"], mask)
+    assert last["aiExtraBuildingsStarted"] >= 50, last
+    return "AI unified construction started all 50 building types (legacy+new); mask=50 ones; starts=%d" % last["aiExtraBuildingsStarted"]
+
+
+def s83_government_category_intensity_and_ai(d):
+    st0 = d.status()
+    orig_gov = st0["governmentID"]
+    orig_int = st0["governmentIntensity"]
+    orig_cats = st0["governmentCategoryIntensities"]
+    d.setup("setGovernmentCategories=4:50:10,20,95,40,70")
+    st = d.status()
+    assert st["governmentCategoryIntensities"] == [10, 20, 95, 40, 70], st["governmentCategoryIntensities"]
+    factors = st["governmentCategoryFactors"]
+    expect = [0.4 + 1.2 * (v / 100.0) for v in (10, 20, 95, 40, 70)]
+    for a, b in zip(factors, expect):
+        assert abs(a - b) < 0.002, (factors, expect)
+    # MILITARY factor 1.54 scales attack/defense only; RESEARCH 0.64 scales research speed.
+    assert st["attackBonusPercent"] == round(12 * 1.54), st["attackBonusPercent"]
+    assert st["defenseBonusPercent"] == round(14 * 1.54), st["defenseBonusPercent"]
+    assert abs(st["researchSpeed"] - (1.0 + (0.84 - 1.0) * 0.64)) < 0.005, st["researchSpeed"]
+    assert abs(st["stabilityBonus"] - round(8 * (0.4 + 1.2 * 0.40)) * 0.01) < 0.005, st["stabilityBonus"]
+    d.setup("setGovernmentCategories=4:50:100,20,0,40,70")
+    st2 = d.status()
+    assert st2["governmentCategoryIntensities"] == [100, 20, 0, 40, 70], st2["governmentCategoryIntensities"]
+    assert st2["attackBonusPercent"] == round(12 * 0.4), st2["attackBonusPercent"]
+    assert st2["attackBonusPercent"] < st["attackBonusPercent"], (st["attackBonusPercent"], st2["attackBonusPercent"])
+    assert abs(st2["researchSpeed"] - (1.0 + (0.84 - 1.0) * 0.64)) < 0.005, st2["researchSpeed"]
+    # AI chooses its own profile with extremes in some categories and mild in others.
+    r = d.send("ai_government_intensity_round")
+    assert r.get("ok") and r["inRange"] > 50, r
+    assert r["distinct"] >= 2, r
+    assert r["maxCategory"] >= 80 and r["minCategory"] <= 50, r
+    assert r["totalUpdates"] >= 1, r
+    if r["warCivs"] > 0 and r["peaceCivs"] > 0:
+        assert r["warMilAvg"] > r["peaceMilAvg"], r
+    # Force real AI wars and prove AI pushes Military intensity above peaceful AIs.
+    d.setup("tech=2;gold=1000;mp=100;hostileNeighbours=400")
+    wr = d.send("buildings_war_rounds", "4")
+    r2 = d.send("ai_government_intensity_round")
+    assert r2.get("ok") and r2["warCivs"] >= 1 and r2["peaceCivs"] >= 1, (wr, r2)
+    assert r2["warMilAvg"] > r2["peaceMilAvg"], (wr, r2)
+    d.setup("setGovernmentCategories=%d:%d:%s" % (orig_gov, orig_int, ",".join(str(x) for x in orig_cats)))
+    return "categories [10,20,95,40,70] -> atk %d def %d research %.3f; AI updated=%d distinct=%d range %d..%d warMil=%.1f > peaceMil=%.1f (war=%d peace=%d)" % (
+        st["attackBonusPercent"], st["defenseBonusPercent"], st["researchSpeed"],
+        r["updated"], r["distinct"], r["minCategory"], r["maxCategory"], r2["warMilAvg"], r2["peaceMilAvg"],
+        r2["warCivs"], r2["peaceCivs"])
+
+
+def s84_government_category_sliders_independent(d):
+    st_orig = d.status()
+    orig_gov, orig_int, orig_cats = st_orig["governmentID"], st_orig["governmentIntensity"], st_orig["governmentCategoryIntensities"]
+    d.setup("setGovernmentCategories=1:50:50,50,50,50,50;tech=1;gold=5000000;mp=1000")
+    d.send("menu", str(d.eIngame))
+    d.send("government_open")
+    els = d.elements("gov")
+    texts = [e["text"] for e in els["elements"]]
+    for cat in ("Intensity", "Economy", "Research", "Military", "Civic", "Infrastructure"):
+        assert cat in texts, (cat, [t for t in texts if t in ("Intensity", "Economy", "Research", "Military", "Civic", "Infrastructure")])
+    by_text = {e["text"]: e for e in els["elements"] if e["clickable"] and e["text"] in ("Military", "Research")}
+    mil = by_text["Military"]
+    x = mil["x"] + els["menuPosX"]
+    y = mil["y"] + els["menuPosY"] + mil["h"] // 2
+    d.drag(x + 40, y, x + mil["w"] - 10, y)
+    els2 = d.elements("gov")
+    res = [e for e in els2["elements"] if e["clickable"] and e["text"] == "Research"][0]
+    x = res["x"] + els2["menuPosX"]
+    y = res["y"] + els2["menuPosY"] + res["h"] // 2
+    d.drag(x + res["w"] // 2, y, x + 6, y)
+    before_gold = d.status()["gold"]
+    d.click_text("Confirm", menu="gov")
+    st = d.status()
+    cats = st["governmentCategoryIntensities"]
+    assert st["governmentID"] == 1 and st["gold"] == before_gold, (st["governmentID"], before_gold, st["gold"])
+    assert cats[2] >= 85, cats
+    assert cats[1] <= 15, cats
+    assert 43 <= cats[0] <= 57 and 43 <= cats[3] <= 57 and 43 <= cats[4] <= 57, cats
+    d.setup("setGovernmentCategories=%d:%d:%s" % (orig_gov, orig_int, ",".join(str(x) for x in orig_cats)))
+    return "category sliders independent: Military->%d, Research->%d, Economy/Civic/Infra ~50; same-gov change free" % (cats[2], cats[1])
+
+
 SCENARIOS = [
     (1, "topology_vanilla_tech", s01_topology),
     (2, "turn_tech_header", s02_turn_tech_header),
@@ -1385,6 +1481,9 @@ SCENARIOS = [
     (79, "government_picker_modern_ui_confirm", s79_government_picker_modern_ui_confirm),
     (80, "government_picker_cancel_intensity_only", s80_government_picker_cancel_and_intensity_only),
     (81, "addciv_government_pickers_probe", s81_addciv_government_pickers_probe),
+    (82, "ai_builds_every_single_building_type", s82_ai_builds_every_single_building_type),
+    (83, "government_category_intensity_and_ai", s83_government_category_intensity_and_ai),
+    (84, "government_category_sliders_independent", s84_government_category_sliders_independent),
 ]
 
 

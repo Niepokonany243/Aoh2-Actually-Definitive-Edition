@@ -16,8 +16,9 @@ public class Slider_GovIntensity extends Slider {
 
     @Override
     public String getDrawText() {
-        return "Intensity: " + IdeologiesManager.getIntensityTier(this.getCurr())
-                + " (" + this.getCurr() + ")   x" + String.format(java.util.Locale.ROOT, "%.2f", IdeologiesManager.intensityFactor(this.getCurr()));
+        String label = this.getTextE() == null || this.getTextE().isEmpty() ? "Intensity" : this.getTextE();
+        return label + ": " + IdeologiesManager.getIntensityTier(this.getCurr())
+                + " (" + this.getCurr() + ")  x" + String.format(java.util.Locale.ROOT, "%.2f", IdeologiesManager.intensityFactor(this.getCurr()));
     }
 
     @Override

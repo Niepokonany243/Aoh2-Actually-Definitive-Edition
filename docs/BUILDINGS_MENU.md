@@ -142,3 +142,29 @@ across provinces with persistent retrying orders.
   confirm, cancel/intensity-only free adjust, and add-civ picker probes.
 - Preview: `docs/previews/r14_32_tech_research_govs.svg`.
 
+## R14.33: AI builds all 50 types + per-category government intensity (AI too)
+- **Unified AI construction:** `AIPlaystyle.buildExtraBuildings` now covers every catalog type
+  id 0?49 (legacy + new) via `BuildingBrush` turn-based construction: coastal-only Ports,
+  tech gates, level < max, not already constructing, 65% available-gold cap, level-0 breadth
+  bonus ?1.85 so all types are built before upgrades, up to 6 starts per province, 12
+  provinces, 18 starts per AI turn. `BuildingCatalog.tickConstruction` completes all due
+  types instead of returning after the first. Telemetry: `aiBuildingTypesCovered` and
+  `aiBuildingTypeMask` (50-bit binary); scenario 82 boosts a coastal AI and verifies all **50/50**
+  types started (mask 50 ones, starts 720); 60-turn autoplay covers 45/50 with 195 starts.
+- **Per-category government intensity:** 5 independent 0?100 sliders (master + Economy,
+  Research, Military, Civic, Infrastructure) each scaling only its fields at 0.4x?1.6x:
+  Economy = tax/production/tax-goods-investment caps; Research = research speed/cost;
+  Military = attack/defense/upkeep/recruit/disband costs; Civic = stability/admin;
+  Infrastructure = construction speed/building cost/move/plunder costs. Saved per civ
+  (`civGD.governmentCategoryIntensity[5]`, `-1` inherits overall; old saves default 50).
+  Scenario 83 verifies [10,20,95,40,70] ? ATK 18 / DEF 22 / research ?0.898; scenario 84
+  drags Military to 97 and Research to 1 while others stay ~50, same-government free.
+- **AI government policy:** every 12 turns (and after AI government change) each AI picks
+  its own category targets: war pushes Military/Civic (~92), peace pushes Research/Economy/
+  Infrastructure, with aggression/taxation/research personality, ideology group and
+  deterministic per-civ bias. Scenario 83: 1,006 AIs updated, 481 distinct profiles, range
+  28?100, war Military avg **92.2** > peace **38.3** (855 war vs 151 peace AIs); 60-turn
+  autoplay: 305 AI intensity updates. Command `ai_government_intensity_round` + fixtures
+  `setGovernmentCategories`, `aiBoostCoastal`, `clearAllConstruction`.
+- Preview: `docs/previews/r14_33_ai_all_types_gov_categories.svg`.
+

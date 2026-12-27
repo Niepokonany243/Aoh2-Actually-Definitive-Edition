@@ -3736,41 +3736,51 @@ public class GameManager {
     }
 
     public static boolean changeGovernmentType(int nCivID, int toGovType) {
-        return changeGovernmentType(nCivID, toGovType, CFG.core.getCiv(nCivID).getGovernmentIntensity());
+        Civilization c = CFG.core.getCiv(nCivID);
+        return changeGovernmentType(nCivID, toGovType, c.getGovernmentIntensity(), c.getGovernmentCategoryIntensities());
     }
 
-    /** R14.32: change government and set its intensity (0-100). */
     public static boolean changeGovernmentType(int nCivID, int toGovType, int newIntensity) {
+        return changeGovernmentType(nCivID, toGovType, newIntensity, IdeologiesManager.defaultCategoryIntensities(newIntensity));
+    }
+
+    /** R14.33: change government and set overall + per-category intensity (5 categories, 0-100). */
+    public static boolean changeGovernmentType(int nCivID, int toGovType, int newIntensity, int[] newCategories) {
         int i;
-        if (CFG.core.getCiv(nCivID).getIdeology() == toGovType
-                && CFG.core.getCiv(nCivID).getGovernmentIntensity() == Math.max(0, Math.min(100, newIntensity))) {
+        Civilization civ = CFG.core.getCiv(nCivID);
+        int clampedOverall = Math.max(0, Math.min(100, newIntensity));
+        int[] clampedCats = new int[IdeologiesManager.CATEGORY_COUNT];
+        for (i = 0; i < clampedCats.length; ++i) {
+            clampedCats[i] = (newCategories != null && i < newCategories.length)
+                    ? Math.max(0, Math.min(100, newCategories[i])) : clampedOverall;
+        }
+        boolean sameIdeology = civ.getIdeology() == toGovType;
+        if (sameIdeology && civ.getGovernmentIntensity() == clampedOverall) {
+            boolean same = true;
+            for (i = 0; i < clampedCats.length; ++i) {
+                if (civ.getGovernmentCategoryIntensity(i) != clampedCats[i]) { same = false; break; }
+            }
+            if (same) return false;
+        }
+        if (civ.getGold() < (long)IdeologiesManager.getChangeGovernmentCost(nCivID)) {
             return false;
         }
-        if (CFG.core.getCiv(nCivID).getGold() < (long)IdeologiesManager.getChangeGovernmentCost(nCivID)) {
+        if (civ.getMovemPoints() < GameValues.gvGovernment.CHANGE_GOV_MOVEMENT_COST) {
             return false;
         }
-        if (CFG.core.getCiv(nCivID).getMovemPoints() < GameValues.gvGovernment.CHANGE_GOV_MOVEMENT_COST) {
-            return false;
-        }
-        if (CFG.core.getCiv(nCivID).getIdeology() == toGovType) {
-            CFG.core.getCiv(nCivID).setGovernmentIntensity(newIntensity);
+        if (sameIdeology) {
+            civ.setGovernmentIntensityAndCategories(clampedOverall, clampedCats);
             return true;
         }
-        if (CFG.core.getCiv(nCivID).getGold() < (long)IdeologiesManager.getChangeGovernmentCost(nCivID)) {
-            return false;
+        civ.setGold(civ.getGold() - (long)IdeologiesManager.getChangeGovernmentCost(nCivID));
+        civ.setMovementPoints(civ.getMovemPoints() - GameValues.gvGovernment.CHANGE_GOV_MOVEMENT_COST);
+        CFG.core.updateCivilizationIdeology(nCivID, CFG.ideologiesMgr.getRealTag(civ.getCivTag()) + CFG.ideologiesMgr.getIdeologyID(toGovType).getExtraTag());
+        civ.setGovernmentIntensityAndCategories(clampedOverall, clampedCats);
+        for (i = 0; i < civ.getCivRegionsSize(); ++i) {
+            civ.getCivRegion(i).buildScaleOfText();
         }
-        if (CFG.core.getCiv(nCivID).getMovemPoints() < GameValues.gvGovernment.CHANGE_GOV_MOVEMENT_COST) {
-            return false;
-        }
-        CFG.core.getCiv(nCivID).setGold(CFG.core.getCiv(nCivID).getGold() - (long)IdeologiesManager.getChangeGovernmentCost(nCivID));
-        CFG.core.getCiv(nCivID).setMovementPoints(CFG.core.getCiv(nCivID).getMovemPoints() - GameValues.gvGovernment.CHANGE_GOV_MOVEMENT_COST);
-        CFG.core.updateCivilizationIdeology(nCivID, CFG.ideologiesMgr.getRealTag(CFG.core.getCiv(nCivID).getCivTag()) + CFG.ideologiesMgr.getIdeologyID(toGovType).getExtraTag());
-        CFG.core.getCiv(nCivID).setGovernmentIntensity(newIntensity);
-        for (i = 0; i < CFG.core.getCiv(nCivID).getCivRegionsSize(); ++i) {
-            CFG.core.getCiv(nCivID).getCivRegion(i).buildScaleOfText();
-        }
-        for (i = 0; i < CFG.core.getCiv(nCivID).getNumOfProvs(); ++i) {
-            CFG.core.getProv(CFG.core.getCiv(nCivID).getProvID(i)).setHappi(CFG.core.getProv(CFG.core.getCiv(nCivID).getProvID(i)).getHappi() - GameValues.gvGovernment.CHANGE_GOV_DECREASE_HAPPINESS / 100.0f);
+        for (i = 0; i < civ.getNumOfProvs(); ++i) {
+            CFG.core.getProv(civ.getProvID(i)).setHappi(CFG.core.getProv(civ.getProvID(i)).getHappi() - GameValues.gvGovernment.CHANGE_GOV_DECREASE_HAPPINESS / 100.0f);
         }
         return true;
     }

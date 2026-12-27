@@ -36,6 +36,21 @@ public class IdeologiesManager {
     public static final int INTENSITY_MAX = 100;
     public static final int INTENSITY_DEFAULT = 50;
 
+    // R14.33: per-category government intensity (each 0-100, independent extremes).
+    public static final int CATEGORY_ECONOMY = 0;
+    public static final int CATEGORY_RESEARCH = 1;
+    public static final int CATEGORY_MILITARY = 2;
+    public static final int CATEGORY_CIVIC = 3;
+    public static final int CATEGORY_INFRASTRUCTURE = 4;
+    public static final int CATEGORY_COUNT = 5;
+    public static final String[] CATEGORY_NAMES = {"Economy", "Research", "Military", "Civic", "Infrastructure"};
+    public static int[] defaultCategoryIntensities(int intensity) {
+        int v = Math.max(INTENSITY_MIN, Math.min(INTENSITY_MAX, intensity));
+        int[] out = new int[CATEGORY_COUNT];
+        for (int i = 0; i < CATEGORY_COUNT; ++i) out[i] = v;
+        return out;
+    }
+
     /** 0.4x effect at intensity 0, 1.0x at 50, 1.6x at 100. */
     public static float intensityFactor(int intensity) {
         float t = (float)Math.max(INTENSITY_MIN, Math.min(INTENSITY_MAX, intensity)) / 100.0f;
@@ -75,6 +90,33 @@ public class IdeologiesManager {
     public float factorOfCiv(int nCivID) {
         return intensityFactor(this.getIntensityOfCiv(nCivID));
     }
+    public int getCategoryIntensityOfCiv(int nCivID, int category) {
+        try {
+            if (nCivID > 0 && nCivID < CFG.core.getCivsSize() && CFG.core.getCiv(nCivID) != null) {
+                return CFG.core.getCiv(nCivID).getGovernmentCategoryIntensity(category);
+            }
+        } catch (Throwable ignore) {}
+        return INTENSITY_DEFAULT;
+    }
+    public int getCategoryIntensityOfCiv(Civilization civ, int category) {
+        return civ == null ? INTENSITY_DEFAULT : civ.getGovernmentCategoryIntensity(category);
+    }
+    public float factorOfCiv(int nCivID, int category) {
+        return intensityFactor(this.getCategoryIntensityOfCiv(nCivID, category));
+    }
+    public int[] getCategoryIntensitiesOfCiv(int nCivID) {
+        try {
+            if (nCivID > 0 && nCivID < CFG.core.getCivsSize() && CFG.core.getCiv(nCivID) != null) {
+                return CFG.core.getCiv(nCivID).getGovernmentCategoryIntensities();
+            }
+        } catch (Throwable ignore) {}
+        return defaultCategoryIntensities(INTENSITY_DEFAULT);
+    }
+    public void setCategoryIntensityOfCiv(int nCivID, int category, int intensity) {
+        try {
+            if (nCivID > 0 && nCivID < CFG.core.getCivsSize()) CFG.core.getCiv(nCivID).setGovernmentCategoryIntensity(category, intensity);
+        } catch (Throwable ignore) {}
+    }
     public int getGovernmentIntensity(int nCivID) {
         return this.getIntensityOfCiv(nCivID);
     }
@@ -88,92 +130,92 @@ public class IdeologiesManager {
     public int getCostOfMove(int nCivID) {
         int id = this.getIdeologyOfCiv(nCivID);
         if (id < 0) return 8;
-        return scaleCostValue(this.getIdeologyID(id).COST_OF_MOVE, this.factorOfCiv(nCivID));
+        return scaleCostValue(this.getIdeologyID(id).COST_OF_MOVE, this.factorOfCiv(nCivID, CATEGORY_INFRASTRUCTURE));
     }
     public int getCostOfMove(Civilization c) { return this.getCostOfMove(c == null ? 0 : c.getCivId()); }
     public int getCostOfMoveSameProvince(int nCivID) {
         int id = this.getIdeologyOfCiv(nCivID);
         if (id < 0) return 4;
-        return scaleCostValue(this.getIdeologyID(id).COST_OF_MOVE_SAME_PROVINCE, this.factorOfCiv(nCivID));
+        return scaleCostValue(this.getIdeologyID(id).COST_OF_MOVE_SAME_PROVINCE, this.factorOfCiv(nCivID, CATEGORY_INFRASTRUCTURE));
     }
     public int getCostOfMoveSameProvince(Civilization c) { return this.getCostOfMoveSameProvince(c == null ? 0 : c.getCivId()); }
     public int getCostOfMoveOwnProvince(int nCivID) {
         int id = this.getIdeologyOfCiv(nCivID);
         if (id < 0) return 2;
-        return scaleCostValue(this.getIdeologyID(id).COST_OF_MOVE_OWN_PROVINCE, this.factorOfCiv(nCivID));
+        return scaleCostValue(this.getIdeologyID(id).COST_OF_MOVE_OWN_PROVINCE, this.factorOfCiv(nCivID, CATEGORY_INFRASTRUCTURE));
     }
     public int getCostOfMoveOwnProvince(Civilization c) { return this.getCostOfMoveOwnProvince(c == null ? 0 : c.getCivId()); }
     public int getCostOfRecruit(int nCivID) {
         int id = this.getIdeologyOfCiv(nCivID);
         if (id < 0) return 18;
-        return scaleCostValue(this.getIdeologyID(id).COST_OF_RECRUIT, this.factorOfCiv(nCivID));
+        return scaleCostValue(this.getIdeologyID(id).COST_OF_RECRUIT, this.factorOfCiv(nCivID, CATEGORY_MILITARY));
     }
     public int getCostOfRecruit(Civilization c) { return this.getCostOfRecruit(c == null ? 0 : c.getCivId()); }
     public int getCostOfDisband(int nCivID) {
         int id = this.getIdeologyOfCiv(nCivID);
         if (id < 0) return 16;
-        return scaleCostValue(this.getIdeologyID(id).COST_OF_DISBAND, this.factorOfCiv(nCivID));
+        return scaleCostValue(this.getIdeologyID(id).COST_OF_DISBAND, this.factorOfCiv(nCivID, CATEGORY_MILITARY));
     }
     public int getCostOfDisband(Civilization c) { return this.getCostOfDisband(c == null ? 0 : c.getCivId()); }
     public int getCostOfPlunder(int nCivID) {
         int id = this.getIdeologyOfCiv(nCivID);
         if (id < 0) return 8;
-        return scaleCostValue(this.getIdeologyID(id).COST_OF_PLUNDER, this.factorOfCiv(nCivID));
+        return scaleCostValue(this.getIdeologyID(id).COST_OF_PLUNDER, this.factorOfCiv(nCivID, CATEGORY_INFRASTRUCTURE));
     }
     public int getCostOfPlunder(Civilization c) { return this.getCostOfPlunder(c == null ? 0 : c.getCivId()); }
     public float getIncomeTaxationRatio(int nCivID) {
         int id = this.getIdeologyOfCiv(nCivID);
         if (id < 0) return 1.0f;
-        return scaleRatioValue(this.getIdeologyID(id).INCOME_TAXATION, this.factorOfCiv(nCivID));
+        return scaleRatioValue(this.getIdeologyID(id).INCOME_TAXATION, this.factorOfCiv(nCivID, CATEGORY_ECONOMY));
     }
     public float getIncomeTaxationRatio(Civilization c) { return this.getIncomeTaxationRatio(c == null ? 0 : c.getCivId()); }
     public float getAdministrationCostDistanceRatio(int nCivID) {
         int id = this.getIdeologyOfCiv(nCivID);
         if (id < 0) return 1.0f;
-        return scaleRatioValue(this.getIdeologyID(id).ADMINISTRATION_COST_DISTANCE, this.factorOfCiv(nCivID));
+        return scaleRatioValue(this.getIdeologyID(id).ADMINISTRATION_COST_DISTANCE, this.factorOfCiv(nCivID, CATEGORY_CIVIC));
     }
     public float getAdministrationCostDistanceRatio(Civilization c) { return this.getAdministrationCostDistanceRatio(c == null ? 0 : c.getCivId()); }
     public int getDefenseBonusPercent(int nCivID) {
         int id = this.getIdeologyOfCiv(nCivID);
         if (id < 0) return 0;
-        return scaleAddValue(this.getIdeologyID(id).DEFENSE_BONUS, this.factorOfCiv(nCivID));
+        return scaleAddValue(this.getIdeologyID(id).DEFENSE_BONUS, this.factorOfCiv(nCivID, CATEGORY_MILITARY));
     }
     public int getDefenseBonusPercent(Civilization c) { return this.getDefenseBonusPercent(c == null ? 0 : c.getCivId()); }
     public int getAttackBonusPercent(int nCivID) {
         int id = this.getIdeologyOfCiv(nCivID);
         if (id < 0) return 0;
-        return scaleAddValue(this.getIdeologyID(id).ATTACK_BONUS, this.factorOfCiv(nCivID));
+        return scaleAddValue(this.getIdeologyID(id).ATTACK_BONUS, this.factorOfCiv(nCivID, CATEGORY_MILITARY));
     }
     public int getAttackBonusPercent(Civilization c) { return this.getAttackBonusPercent(c == null ? 0 : c.getCivId()); }
     /** Stability delta in stability units (0..1 scale). */
     public float getStabilityBonus(int nCivID) {
         int id = this.getIdeologyOfCiv(nCivID);
         if (id < 0) return 0.0f;
-        return (float)scaleAddValue(this.getIdeologyID(id).STABILITY_BONUS, this.factorOfCiv(nCivID)) * 0.01f;
+        return (float)scaleAddValue(this.getIdeologyID(id).STABILITY_BONUS, this.factorOfCiv(nCivID, CATEGORY_CIVIC)) * 0.01f;
     }
     public float getStabilityBonus(Civilization c) { return this.getStabilityBonus(c == null ? 0 : c.getCivId()); }
     public float getResearchSpeed(int nCivID) {
         int id = this.getIdeologyOfCiv(nCivID);
         if (id < 0) return 1.0f;
-        return scaleRatioValue(this.getIdeologyID(id).RESEARCH_SPEED, this.factorOfCiv(nCivID));
+        return scaleRatioValue(this.getIdeologyID(id).RESEARCH_SPEED, this.factorOfCiv(nCivID, CATEGORY_RESEARCH));
     }
     public float getResearchSpeed(Civilization c) { return this.getResearchSpeed(c == null ? 0 : c.getCivId()); }
     public float getBuildingCost(int nCivID) {
         int id = this.getIdeologyOfCiv(nCivID);
         if (id < 0) return 1.0f;
-        return scaleRatioValue(this.getIdeologyID(id).BUILDING_COST, this.factorOfCiv(nCivID));
+        return scaleRatioValue(this.getIdeologyID(id).BUILDING_COST, this.factorOfCiv(nCivID, CATEGORY_INFRASTRUCTURE));
     }
     public float getBuildingCost(Civilization c) { return this.getBuildingCost(c == null ? 0 : c.getCivId()); }
     public float getConstructionSpeed(int nCivID) {
         int id = this.getIdeologyOfCiv(nCivID);
         if (id < 0) return 1.0f;
-        return scaleRatioValue(this.getIdeologyID(id).CONSTRUCTION_SPEED, this.factorOfCiv(nCivID));
+        return scaleRatioValue(this.getIdeologyID(id).CONSTRUCTION_SPEED, this.factorOfCiv(nCivID, CATEGORY_INFRASTRUCTURE));
     }
     public float getConstructionSpeed(Civilization c) { return this.getConstructionSpeed(c == null ? 0 : c.getCivId()); }
     public float getMinGoodsBaseForCiv(int nCivID) {
         int id = this.getIdeologyOfCiv(nCivID);
         if (id < 0) return 0.15f;
-        return scaleLimitValue(this.getIdeologyID(id).MIN_GOODS, this.factorOfCiv(nCivID));
+        return scaleLimitValue(this.getIdeologyID(id).MIN_GOODS, this.factorOfCiv(nCivID, CATEGORY_ECONOMY));
     }
     private int getIdeologyOfCiv(int nCivID) {
         try {
@@ -204,31 +246,46 @@ public class IdeologiesManager {
         return val + "|" + kind;
     }
 
-    /** Live effect breakdown for a government at a chosen intensity (0-100). */
+    /** Live effect breakdown for a government at a chosen intensity (0-100), applied to every category. */
     public java.util.List<EffectLine> describeEffects(int nIdeologyID, int intensity) {
+        return this.describeEffects(nIdeologyID, defaultCategoryIntensities(intensity));
+    }
+
+    /** Live effect breakdown for a government with independent category intensities (5 categories, 0-100). */
+    public java.util.List<EffectLine> describeEffects(int nIdeologyID, int[] categories) {
         java.util.ArrayList<EffectLine> out = new java.util.ArrayList<EffectLine>();
         if (nIdeologyID < 0 || this.lIdeologies == null || nIdeologyID >= this.lIdeologies.size()) return out;
         Ideology g = this.getIdeologyID(nIdeologyID);
-        float f = intensityFactor(intensity);
+        int[] cats = defaultCategoryIntensities(INTENSITY_DEFAULT);
+        if (categories != null) {
+            for (int i = 0; i < CATEGORY_COUNT; ++i) {
+                if (i < categories.length && categories[i] >= INTENSITY_MIN && categories[i] <= INTENSITY_MAX) cats[i] = categories[i];
+            }
+        }
+        float fEco = intensityFactor(cats[CATEGORY_ECONOMY]);
+        float fRes = intensityFactor(cats[CATEGORY_RESEARCH]);
+        float fMil = intensityFactor(cats[CATEGORY_MILITARY]);
+        float fCiv = intensityFactor(cats[CATEGORY_CIVIC]);
+        float fInf = intensityFactor(cats[CATEGORY_INFRASTRUCTURE]);
         boolean specialUncivilized = g.CAN_BECOME_CIVILIZED >= 0 || g.REVOLUTIONARY;
-        float tax = scaleRatioValue(g.INCOME_TAXATION, f);
-        float prod = scaleRatioValue(g.INCOME_PRODUCTION, f);
-        float resSpeed = scaleRatioValue(g.RESEARCH_SPEED, f);
-        float resCost = specialUncivilized ? g.RESEARCH_COST : scaleRatioValue(g.RESEARCH_COST, f);
-        float upkeep = scaleRatioValue(g.MILITARY_UPKEEP, f);
-        float admin = scaleRatioValue(g.ADMINISTRATION_COST, f);
-        int def = scaleAddValue(g.DEFENSE_BONUS, f);
-        int atk = scaleAddValue(g.ATTACK_BONUS, f);
-        int stab = scaleAddValue(g.STABILITY_BONUS, f);
-        float conSpeed = scaleRatioValue(g.CONSTRUCTION_SPEED, f);
-        float buildCost = scaleRatioValue(g.BUILDING_COST, f);
-        int recruit = scaleCostValue(g.COST_OF_RECRUIT, f);
-        int move = scaleCostValue(g.COST_OF_MOVE, f);
-        int plunder = scaleCostValue(g.COST_OF_PLUNDER, f);
-        int disband = scaleCostValue(g.COST_OF_DISBAND, f);
-        float maxTax = scaleLimitValue(g.ACCEPTABLE_TAXATION, f);
-        float minGoods = scaleLimitValue(g.MIN_GOODS, f);
-        float minInvest = scaleLimitValue(g.MIN_INVESTMENTS, f);
+        float tax = scaleRatioValue(g.INCOME_TAXATION, fEco);
+        float prod = scaleRatioValue(g.INCOME_PRODUCTION, fEco);
+        float resSpeed = scaleRatioValue(g.RESEARCH_SPEED, fRes);
+        float resCost = specialUncivilized ? g.RESEARCH_COST : scaleRatioValue(g.RESEARCH_COST, fRes);
+        float upkeep = scaleRatioValue(g.MILITARY_UPKEEP, fMil);
+        float admin = scaleRatioValue(g.ADMINISTRATION_COST, fCiv);
+        int def = scaleAddValue(g.DEFENSE_BONUS, fMil);
+        int atk = scaleAddValue(g.ATTACK_BONUS, fMil);
+        int stab = scaleAddValue(g.STABILITY_BONUS, fCiv);
+        float conSpeed = scaleRatioValue(g.CONSTRUCTION_SPEED, fInf);
+        float buildCost = scaleRatioValue(g.BUILDING_COST, fInf);
+        int recruit = scaleCostValue(g.COST_OF_RECRUIT, fMil);
+        int move = scaleCostValue(g.COST_OF_MOVE, fInf);
+        int plunder = scaleCostValue(g.COST_OF_PLUNDER, fInf);
+        int disband = scaleCostValue(g.COST_OF_DISBAND, fMil);
+        float maxTax = scaleLimitValue(g.ACCEPTABLE_TAXATION, fEco);
+        float minGoods = scaleLimitValue(g.MIN_GOODS, fEco);
+        float minInvest = scaleLimitValue(g.MIN_INVESTMENTS, fEco);
         out.add(makeEffect("Tax Income", fmtSignedPct(tax - 1.0f, true)));
         out.add(makeEffect("Production Income", fmtSignedPct(prod - 1.0f, true)));
         out.add(makeEffect("Research Speed", fmtSignedPct(resSpeed - 1.0f, true)));
@@ -496,7 +553,7 @@ public class IdeologiesManager {
     }
 
     public float getAcceptableTaxation(int ideologyID, int civID) {
-        float f = this.factorOfCiv(civID);
+        float f = this.factorOfCiv(civID, CATEGORY_ECONOMY);
         return Math.max(0.01f, scaleLimitValue(this.getIdeologyID((int)ideologyID).ACCEPTABLE_TAXATION, f)
                 + scaleLimitValue(CFG.religionManager.getReligion((int)CFG.core.getCiv((int)civID).getReligionID()).ACCEPTABLE_TAXATION, f)
                 + GameValues.gvAdministrationPolicy.POLICY_ACCEPTABLE_TAXATION[CFG.core.getCiv((int)civID).civGD.policyID]
@@ -504,7 +561,7 @@ public class IdeologiesManager {
     }
 
     public float getInvestments(int ideologyID, int civID) {
-        float f = this.factorOfCiv(civID);
+        float f = this.factorOfCiv(civID, CATEGORY_ECONOMY);
         return Math.max(0.01f, scaleLimitValue(this.getIdeologyID((int)ideologyID).MIN_INVESTMENTS, f)
                 + scaleLimitValue(CFG.religionManager.getReligion((int)CFG.core.getCiv((int)civID).getReligionID()).MIN_INVESTMENTS, f)
                 + GameValues.gvAdministrationPolicy.POLICY_MIN_INVESTMENTS[CFG.core.getCiv((int)civID).civGD.policyID]);
@@ -512,25 +569,25 @@ public class IdeologiesManager {
 
     public float getResearch(int ideologyID, int civID) {
         Ideology g = this.getIdeologyID((int)ideologyID);
-        float f = this.factorOfCiv(civID);
+        float f = this.factorOfCiv(civID, CATEGORY_RESEARCH);
         float gov = (g.CAN_BECOME_CIVILIZED >= 0 || g.REVOLUTIONARY) ? g.RESEARCH_COST : scaleRatioValue(g.RESEARCH_COST, f);
         return gov + CFG.religionManager.getReligion((int)CFG.core.getCiv((int)civID).getReligionID()).RESEARCH_COST + GameValues.gvAdministrationPolicy.POLICY_RESEARCH_COST[CFG.core.getCiv((int)civID).civGD.policyID];
     }
 
     public float getAdministration(int ideologyID, int civID) {
-        float f = this.factorOfCiv(civID);
+        float f = this.factorOfCiv(civID, CATEGORY_CIVIC);
         return scaleRatioValue(this.getIdeologyID((int)ideologyID).ADMINISTRATION_COST, f)
                 + GameValues.gvAdministrationPolicy.POLICY_ADMINISTRATION_COST[CFG.core.getCiv((int)civID).civGD.policyID];
     }
 
     public float getIncomeProduction(int ideologyID, int civID) {
-        float f = this.factorOfCiv(civID);
+        float f = this.factorOfCiv(civID, CATEGORY_ECONOMY);
         return scaleRatioValue(this.getIdeologyID((int)ideologyID).INCOME_PRODUCTION, f)
                 + GameValues.gvAdministrationPolicy.POLICY_INCOME_PRODUCTION[CFG.core.getCiv((int)civID).civGD.policyID];
     }
 
     public float getMilitaryUpkeep(int ideologyID, int civID) {
-        float f = this.factorOfCiv(civID);
+        float f = this.factorOfCiv(civID, CATEGORY_MILITARY);
         return scaleRatioValue(this.getIdeologyID((int)ideologyID).MILITARY_UPKEEP, f)
                 + scaleRatioValue(CFG.religionManager.getReligion((int)CFG.core.getCiv((int)civID).getReligionID()).MILITARY_UPKEEP, f)
                 + GameValues.gvAdministrationPolicy.POLICY_MILITARY_UPKEEP[CFG.core.getCiv((int)civID).civGD.policyID];

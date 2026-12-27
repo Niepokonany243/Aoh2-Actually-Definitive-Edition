@@ -191,7 +191,8 @@ public final class LocalCommandServer {
                     || "buildings_war_rounds".equals(cmd) || "buildings_rank_toggle".equals(cmd)
                     || "buildings_ai_build_round".equals(cmd)
                     || "buildings_research_tick".equals(cmd) || "government_open".equals(cmd)
-                    || "government_picker_probe".equals(cmd))) {
+                    || "government_picker_probe".equals(cmd)
+                    || "ai_government_intensity_round".equals(cmd))) {
                 return "{\"ok\":false,\"error\":\"ERR_SERVER_UNKNOWN_CMD\",\"cmd\":" + jsonStr(cmd) + "}";
             }
             String[] commands;
@@ -377,6 +378,8 @@ public final class LocalCommandServer {
                             } catch (Throwable t) {
                                 out = "{\"ok\":false,\"error\":" + jsonStr("ERR_GOV_PICKER_PROBE " + t) + "}";
                             }
+                        } else if ("ai_government_intensity_round".equals(verb)) {
+                            out = aiGovernmentIntensityRound();
                         } else if ("buildings_research_tick".equals(verb)) {
                             int pcId = CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId();
                             Civilization pcr = CFG.core.getCiv(pcId);
@@ -422,6 +425,7 @@ public final class LocalCommandServer {
                             BuildingBrush.clearSelection();
                             age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.resetOpportunisticStats();
                             age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.resetAiBuildingStats();
+                            age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.resetAiGovernmentStats();
                             out = "{\"ok\":true,\"reset\":true,\"year\":1440}";
                         } else if ("buildings_fast_turn".equals(verb)) {
                             GameCalendar.TURNID++;
@@ -558,6 +562,48 @@ public final class LocalCommandServer {
                 }
                 else if ("clearOrders".equals(k)) pc.civGD.buildingBuildOrders.clear();
                 else if ("spendingResearch".equals(k)) pc.setSpendingResearchB(Float.parseFloat(v));
+                else if ("clearAllConstruction".equals(k)) {
+                    for (int p = 0; p < CFG.core.getProvinSize(); ++p) {
+                        Province prov = CFG.core.getProv(p);
+                        if (prov != null && prov.provGD != null && prov.provGD.buildingConstructionTurns != null) {
+                            java.util.Arrays.fill(prov.provGD.buildingConstructionTurns, 0);
+                        }
+                    }
+                }
+                else if ("aiBoostCoastal".equals(k)) {
+                    // R14.33 test fixture: boost N AI civs that own a coastal land province (Port buildable).
+                    int need = Integer.parseInt(v);
+                    for (int c = 1; c < CFG.core.getCivsSize() && need > 0; ++c) {
+                        Civilization ac = CFG.core.getCiv(c);
+                        if (ac == null || ac.getIsPlayer() || ac.getNumOfProvs() <= 0) continue;
+                        boolean coastal = false;
+                        for (int p = 0; p < ac.getNumOfProvs(); ++p) {
+                            Province pv = CFG.core.getProv(ac.getProvID(p));
+                            if (pv != null && !pv.getSeaProv() && !pv.isOccupied() && pv.getWastelandLvl() < 0
+                                    && pv.getLvlOfPort() >= 0 && pv.getNeighSeaProvincesSize() > 0) { coastal = true; break; }
+                        }
+                        if (!coastal) continue;
+                        ac.setGold(ac.getGold() + 2000000000L);
+                        ac.setMovementPoints(1000000);
+                        ac.setTechLevel(3.0f);
+                        need--;
+                    }
+                }
+                else if ("setGovernmentCategories".equals(k)) {
+                    // id:overall:economy,research,military,civic,infrastructure
+                    String[] parts = v.split(":");
+                    String[] cats = parts.length > 2 ? parts[2].split(",") : new String[0];
+                    int[] vals = new int[IdeologiesManager.CATEGORY_COUNT];
+                    int overall = parts.length > 1 ? Integer.parseInt(parts[1].trim()) : 50;
+                    for (int ci = 0; ci < vals.length; ++ci) {
+                        vals[ci] = ci < cats.length ? Integer.parseInt(cats[ci].trim()) : overall;
+                    }
+                    if (parts.length > 0) {
+                        int gid = Integer.parseInt(parts[0].trim());
+                        if (gid >= 0 && gid < CFG.ideologiesMgr.getIdeologiesSize()) pc.setIdeology(gid);
+                    }
+                    pc.setGovernmentIntensityAndCategories(overall, vals);
+                }
                 else if ("setGovernment".equals(k)) {
                     String[] gi = v.split(":");
                     if (gi.length == 2) {
@@ -833,8 +879,22 @@ public final class LocalCommandServer {
                .append(",\"portsBuiltCoastal\":").append(portsBuiltCoastal)
                .append(",\"portsBuiltInland\":").append(portsBuiltInland)
                .append(",\"governmentInteractions\":").append(GovernmentPickerUI.interactions)
+               .append(",\"governmentCategoryIntensities\":[");
+            for (int ci = 0; ci < IdeologiesManager.CATEGORY_COUNT; ++ci) {
+                if (ci > 0) sb.append(',');
+                sb.append(pc.getGovernmentCategoryIntensity(ci));
+            }
+            sb.append(']').append(",\"governmentCategoryFactors\":[");
+            for (int ci = 0; ci < IdeologiesManager.CATEGORY_COUNT; ++ci) {
+                if (ci > 0) sb.append(',');
+                sb.append(String.format(java.util.Locale.ROOT, "%.4f", IdeologiesManager.intensityFactor(pc.getGovernmentCategoryIntensity(ci))));
+            }
+            sb.append(']')
+               .append(",\"aiBuildingTypesCovered\":").append(age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.aiBuildingTypesCovered())
+               .append(",\"aiBuildingTypeMask\":\"").append(Long.toBinaryString(age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.aiBuildingTypeMask)).append("\"")
+               .append(",\"aiGovIntensityUpdates\":").append(age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.aiGovernmentIntensityUpdates)
                .append(",\"governmentEffects\":[");
-            java.util.List<IdeologiesManager.EffectLine> geLines = CFG.ideologiesMgr.describeEffects(pc.getIdeology(), pc.getGovernmentIntensity());
+            java.util.List<IdeologiesManager.EffectLine> geLines = CFG.ideologiesMgr.describeEffects(pc.getIdeology(), pc.getGovernmentCategoryIntensities());
             for (int gi2 = 0; gi2 < geLines.size(); ++gi2) {
                 if (gi2 > 0) sb.append(',');
                 sb.append(jsonStr(geLines.get(gi2).label + ": " + geLines.get(gi2).value));
@@ -993,9 +1053,63 @@ sb.append(",\"orders\":[");
             }
             int after = age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.aiExtraBuildingsStarted;
             return "{\"ok\":true,\"started\":" + (after - before)
-                    + ",\"aiExtraBuildingsStarted\":" + after + "}";
+                    + ",\"aiExtraBuildingsStarted\":" + after
+                    + ",\"aiBuildingTypesCovered\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.aiBuildingTypesCovered()
+                    + ",\"aiBuildingTypeMask\":\"" + Long.toBinaryString(age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.aiBuildingTypeMask) + "\"}";
         } catch (Throwable t) {
             return "{\"ok\":false,\"error\":" + jsonStr("ERR_AI_BUILD_ROUND " + t) + "}";
+        }
+    }
+
+    /** R14.33: force AI per-category government intensity policy and report diversity/war split. */
+    private static String aiGovernmentIntensityRound() {
+        try {
+            int before = age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.aiGovernmentIntensityUpdates;
+            int warCivs = 0, peaceCivs = 0, inRange = 0;
+            double warMil = 0.0, peaceMil = 0.0;
+            int maxVal = 0, minVal = 100;
+            java.util.HashSet<String> distinct = new java.util.HashSet<String>();
+            StringBuilder samples = new StringBuilder();
+            for (int c = 1; c < CFG.core.getCivsSize(); ++c) {
+                Civilization civ = CFG.core.getCiv(c);
+                if (civ == null || civ.getIsPlayer() || civ.getNumOfProvs() <= 0) continue;
+                CFG.oAI.getAIStyle(civ.getAIStyleID()).updateGovernmentIntensity(c, true);
+                int[] cats = civ.getGovernmentCategoryIntensities();
+                boolean ok = true;
+                StringBuilder key = new StringBuilder();
+                for (int i = 0; i < IdeologiesManager.CATEGORY_COUNT; ++i) {
+                    int v = cats[i];
+                    if (v < IdeologiesManager.INTENSITY_MIN || v > IdeologiesManager.INTENSITY_MAX) ok = false;
+                    if (v > maxVal) maxVal = v;
+                    if (v < minVal) minVal = v;
+                    if (i > 0) key.append(',');
+                    key.append(v);
+                }
+                if (ok) inRange++;
+                distinct.add(key.toString());
+                boolean war = age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.isCivInAnyWar(c) || (civ.civGD != null && civ.civGD.civPlans != null && civ.civGD.civPlans.isPreparingForTheWar());
+                if (war) { warCivs++; warMil += cats[IdeologiesManager.CATEGORY_MILITARY]; }
+                else { peaceCivs++; peaceMil += cats[IdeologiesManager.CATEGORY_MILITARY]; }
+                if (samples.length() < 260 && distinct.size() <= 4 && (c == 1 || c % 97 == 0)) {
+                    if (samples.length() > 0) samples.append(';');
+                    samples.append(c).append(':').append(key);
+                }
+            }
+            int after = age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.aiGovernmentIntensityUpdates;
+            java.util.Locale loc = java.util.Locale.ROOT;
+            return "{\"ok\":true,\"updated\":" + (after - before)
+                    + ",\"totalUpdates\":" + after
+                    + ",\"inRange\":" + inRange
+                    + ",\"distinct\":" + distinct.size()
+                    + ",\"maxCategory\":" + maxVal
+                    + ",\"minCategory\":" + minVal
+                    + ",\"warCivs\":" + warCivs
+                    + ",\"peaceCivs\":" + peaceCivs
+                    + ",\"warMilAvg\":" + String.format(loc, "%.2f", warCivs == 0 ? 0.0 : warMil / warCivs)
+                    + ",\"peaceMilAvg\":" + String.format(loc, "%.2f", peaceCivs == 0 ? 0.0 : peaceMil / peaceCivs)
+                    + ",\"samples\":" + jsonStr(samples.toString()) + "}";
+        } catch (Throwable t) {
+            return "{\"ok\":false,\"error\":" + jsonStr("ERR_AI_GOV_INTENSITY " + t) + "}";
         }
     }
 

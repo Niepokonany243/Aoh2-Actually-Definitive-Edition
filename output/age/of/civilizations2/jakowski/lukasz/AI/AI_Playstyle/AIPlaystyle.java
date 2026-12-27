@@ -2,6 +2,9 @@
 package age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle;
 
 import age.of.civilizations2.jakowski.lukasz.DiplomacyCompat;
+import age.of.civilizations2.jakowski.lukasz.Ideology;
+import age.of.civilizations2.jakowski.lukasz.IdeologiesManager;
+import age.of.civilizations2.jakowski.lukasz.CivPersonality;
 import age.of.civilizations2.jakowski.lukasz.AI.AI_ArmyUpkeep;
 import age.of.civilizations2.jakowski.lukasz.AI.AI_Assimilate_Data;
 import age.of.civilizations2.jakowski.lukasz.AI.AI_Build.AI_Build;
@@ -180,6 +183,7 @@ public class AIPlaystyle {
         }
         this.relocateLostCapital(nCivID);
         this.changeTypeOfIdeology(nCivID);
+        this.updateGovernmentIntensity(nCivID, false);
         if (CFG.core.getCiv((int)nCivID).civGD.civPlans.iWarPrepsSize > 0) {
             CFG.core.getCiv((int)nCivID).civGD.civPlans.checkWarPreparations(nCivID);
         }
@@ -5469,17 +5473,36 @@ public class AIPlaystyle {
         return CFG.core.getCiv(n).getGold() - AIPlaystyle.getMoney_MinReserve(n);
     }
 
-    /** R14.31: AI construction support for all 40 new building types. */
+    /**
+     * R14.33: AI construction support for all 50 building types (legacy + new).
+     */
     public static int aiExtraBuildingsStarted = 0;
+    public static long aiBuildingTypeMask = 0L;
+    public static final boolean[] aiBuildingTypeStarted = new boolean[BuildingCatalog.TYPE_COUNT];
+    public static int aiGovernmentIntensityUpdates = 0;
 
     public static void resetAiBuildingStats() {
         aiExtraBuildingsStarted = 0;
+        aiBuildingTypeMask = 0L;
+        for (int i = 0; i < aiBuildingTypeStarted.length; ++i) aiBuildingTypeStarted[i] = false;
+    }
+
+    public static void resetAiGovernmentStats() {
+        aiGovernmentIntensityUpdates = 0;
+    }
+
+    public static int aiBuildingTypesCovered() {
+        int n = 0;
+        for (int i = 0; i < aiBuildingTypeStarted.length; ++i) if (aiBuildingTypeStarted[i]) n++;
+        return n;
     }
 
     /**
-     * AI picks the best value/cost eligible new-type upgrade in each province
-     * (turn-based construction via BuildingBrush) within a bounded share of its
-     * available gold, so the AI actually develops all 40 new types over time.
+     * R14.33: AI builds EVERY possible building type, legacy 0..9 and new 10..49,
+     * via the unified turn-based BuildingBrush path. Ports obey the same coastal
+     * eligibility as players; multiple different types may start per province per
+     * turn within a bounded gold/movement budget. Level-0 breadth bonus makes AI
+     * cover every type before repeatedly upgrading a favourite one.
      */
     public void buildExtraBuildings(int n) {
         try {
@@ -5487,45 +5510,155 @@ public class AIPlaystyle {
             if (civ == null || civ.civGD == null) return;
             long available = this.build_GetMoney(n);
             if (available <= 0L) return;
-            long spendCap = Math.max(0L, available * 60L / 100L);
+            long spendCap = Math.max(0L, available * 65L / 100L);
             int provCount = civ.getNumOfProvs();
             if (provCount <= 0) return;
-            int maxStarts = Math.min(4, provCount);
+            int maxStarts = Math.min(18, Math.max(6, provCount * 2));
+            int perProvCap = 6;
+            int provincesToTry = Math.min(provCount, 12);
             int started = 0;
-            for (int pi = 0; pi < provCount && started < maxStarts; ++pi) {
-                int provID = civ.getProvID((pi + n) % provCount);
+            for (int pi = 0; pi < provincesToTry && started < maxStarts; ++pi) {
+                int provID = civ.getProvID((pi + n + GameCalendar.TURNID) % provCount);
                 Province prov = CFG.core.getProv(provID);
                 if (prov == null || prov.getSeaProv() || prov.isOccupied() || prov.getWastelandLvl() >= 0) continue;
-                int bestId = -1;
-                float bestScore = 0.0f;
-                int bestCost = 0;
-                for (int id = BuildingCatalog.LEGACY_COUNT; id < BuildingCatalog.TYPE_COUNT; ++id) {
-                    BuildingCatalog.BuildingType bt = BuildingCatalog.get(id);
-                    if (bt == null) continue;
-                    int lvl = BuildingCatalog.getLevel(prov, id);
-                    if (lvl >= bt.maxLevel) continue;
-                    if (BuildingCatalog.getConstructionTurns(prov, id) > 0) continue;
-                    if (civ.getTechLevel() + 0.001f < BuildingBrush.techRequirement(id, lvl + 1)) continue;
-                    int cost = BuildingCatalog.getBuildCost(prov, id, lvl);
-                    if (cost <= 0 || cost > spendCap || civ.getGold() < cost) continue;
-                    float val = BuildingCatalog.aiBuildingScore(civ, prov, id);
-                    if (val <= 0.0f) continue;
-                    // small variety jitter so AI is not fully deterministic in tie cases
-                    float score = val / (float)Math.max(1, cost);
-                    if (score > bestScore) {
-                        bestScore = score;
-                        bestId = id;
-                        bestCost = cost;
+                for (int slot = 0; slot < perProvCap && started < maxStarts; ++slot) {
+                    int bestId = -1;
+                    float bestScore = 0.0f;
+                    int bestCost = 0;
+                    for (int id = 0; id < BuildingCatalog.TYPE_COUNT; ++id) {
+                        BuildingCatalog.BuildingType bt = BuildingCatalog.get(id);
+                        if (bt == null) continue;
+                        if (!BuildingCatalog.isBuildableInProvince(prov, id)) continue;
+                        int lvl = BuildingCatalog.getLevel(prov, id);
+                        if (lvl >= bt.maxLevel) continue;
+                        if (BuildingCatalog.getConstructionTurns(prov, id) > 0) continue;
+                        if (civ.getTechLevel() + 0.001f < BuildingBrush.techRequirement(id, lvl + 1)) continue;
+                        int cost = BuildingCatalog.getBuildCost(prov, id, lvl);
+                        if (cost <= 0 || cost > spendCap || civ.getGold() < cost) continue;
+                        float val = BuildingCatalog.aiBuildingScore(civ, prov, id);
+                        if (val <= 0.0f) continue;
+                        float score = val / (float)Math.max(1, cost);
+                        if (lvl == 0) score *= 1.85f;
+                        if (score > bestScore) {
+                            bestScore = score;
+                            bestId = id;
+                            bestCost = cost;
+                        }
                     }
-                }
-                if (bestId >= 0 && BuildingBrush.startConstruction(civ, provID, bestId)) {
-                    spendCap -= bestCost;
-                    started++;
-                    aiExtraBuildingsStarted++;
+                    if (bestId < 0) break;
+                    if (BuildingBrush.startConstruction(civ, provID, bestId)) {
+                        spendCap -= bestCost;
+                        started++;
+                        aiExtraBuildingsStarted++;
+                        if (bestId >= 0 && bestId < BuildingCatalog.TYPE_COUNT) {
+                            aiBuildingTypeStarted[bestId] = true;
+                            aiBuildingTypeMask |= (1L << bestId);
+                        }
+                    } else {
+                        break;
+                    }
                 }
             }
         } catch (Exception ex) {
             CFG.exceptionStack(ex);
+        }
+    }
+
+    /**
+     * R14.33: AI picks its own per-category government intensities. War pushes
+     * Military/Civic, peace pushes Research/Economy/Infrastructure, personality
+     * (aggression, taxation, research share) and ideology group add variety so
+     * different AIs can be Extreme in different areas and Mild in others.
+     */
+    /** R14.33: reliable war membership check (active war objects or cached civ war list). */
+    public static boolean isCivInAnyWar(int nCivID) {
+        try {
+            Civilization civ = CFG.core.getCiv(nCivID);
+            if (civ == null) return false;
+            if (civ.isAtWarC()) return true;
+            for (int i = 0; i < CFG.core.getWarsSize(); ++i) {
+                age.of.civilizations2.jakowski.lukasz.War_GameData w = CFG.core.getWar(i);
+                if (w == null) continue;
+                for (int a = 0; a < w.getAggressorsSize(); ++a) {
+                    if (w.getAggressorID(a).getCivID() == nCivID) return true;
+                }
+                for (int d = 0; d < w.getDefendersSize(); ++d) {
+                    if (w.getDefenderID(d).getCivID() == nCivID) return true;
+                }
+            }
+        } catch (Throwable ignore) {}
+        return false;
+    }
+
+    public static int[] computeAiGovernmentCategoryTargets(int nCivID) {
+        int[] out = new int[IdeologiesManager.CATEGORY_COUNT];
+        try {
+            Civilization civ = CFG.core.getCiv(nCivID);
+            if (civ == null || civ.civGD == null) return IdeologiesManager.defaultCategoryIntensities(IdeologiesManager.INTENSITY_DEFAULT);
+            boolean war = isCivInAnyWar(nCivID) || (civ.civGD.civPlans != null && civ.civGD.civPlans.isPreparingForTheWar());
+            float stability = civ.getStabilityCiv();
+            if (stability <= 0.01f) stability = 0.6f;
+            CivPersonality pers = civ.civGD.civPers;
+            long reserve = 1000L;
+            try { reserve = Math.max(1000L, AIPlaystyle.getMoney_MinReserve(nCivID)); } catch (Throwable ignore) {}
+            boolean poor = civ.getGold() < reserve * 3L;
+            float aggr = pers != null ? pers.AI_CIV_AGGRESSION : 1.0f;
+            float tax = pers != null ? pers.TAXATION_LEVEL : 0.95f;
+            float researchShare = pers != null ? pers.RESEARCH_PERC_OF_BUDGET : 0.2f;
+            Ideology gov = null;
+            try { gov = CFG.ideologiesMgr.getIdeologyID(civ.getIdeology()); } catch (Throwable ignore) {}
+            int group = gov != null ? gov.GOV_GROUP_ID : 0;
+            boolean authoritarian = group == 2;
+            boolean communist = group == 1;
+            boolean democratic = group == 0;
+            int bias = ((nCivID * 37) % 13) - 6;
+            double economy = 45.0 + (poor ? 30.0 : 8.0) + (tax - 0.95f) * 120.0
+                    + (communist ? 12.0 : 0.0) + (war ? 5.0 : 0.0) + bias * 0.5;
+            double research = (war ? 36.0 : 62.0) + (civ.getTechLevel() < 1.1f ? 12.0 : -4.0)
+                    + (researchShare >= 0.22f ? 12.0 : 0.0) + (democratic ? 8.0 : 0.0)
+                    - (authoritarian ? 10.0 : 0.0) - bias * 0.4;
+            double military = (war ? 92.0 : 38.0) + Math.max(0.0, Math.min(25.0, (aggr - 0.7f) * 30.0))
+                    + (authoritarian ? 12.0 : 0.0) + (communist ? 6.0 : 0.0)
+                    + (civ.getNumOfProvs() > 50 ? 4.0 : 0.0) + bias * 0.6;
+            double civic = 48.0 + (stability < 0.75f ? 32.0 : 0.0) + (civ.getNumOfProvs() > 40 ? 10.0 : 0.0)
+                    + (war ? 8.0 : 0.0) + (authoritarian ? 6.0 : 0.0) + (democratic ? 6.0 : 0.0) - bias * 0.3;
+            double infra = (war ? 34.0 : 66.0) + (communist ? 12.0 : 0.0)
+                    + (civ.getTechLevel() < 0.9f ? 6.0 : 0.0) + (poor ? 8.0 : -4.0) - bias * 0.5;
+            out[IdeologiesManager.CATEGORY_ECONOMY] = clampIntensity((int)Math.round(economy));
+            out[IdeologiesManager.CATEGORY_RESEARCH] = clampIntensity((int)Math.round(research));
+            out[IdeologiesManager.CATEGORY_MILITARY] = clampIntensity((int)Math.round(military));
+            out[IdeologiesManager.CATEGORY_CIVIC] = clampIntensity((int)Math.round(civic));
+            out[IdeologiesManager.CATEGORY_INFRASTRUCTURE] = clampIntensity((int)Math.round(infra));
+        } catch (Throwable t) {
+            return IdeologiesManager.defaultCategoryIntensities(IdeologiesManager.INTENSITY_DEFAULT);
+        }
+        return out;
+    }
+
+    private static int clampIntensity(int v) {
+        return Math.max(IdeologiesManager.INTENSITY_MIN, Math.min(IdeologiesManager.INTENSITY_MAX, v));
+    }
+
+    /** Applies AI per-category government targets; returns true when the configuration changed. */
+    public boolean updateGovernmentIntensity(int nCivID, boolean force) {
+        try {
+            if (!force && ((GameCalendar.TURNID + nCivID) % 12) != 0) return false;
+            Civilization civ = CFG.core.getCiv(nCivID);
+            if (civ == null || civ.civGD == null || civ.getNumOfProvs() <= 0) return false;
+            int[] target = computeAiGovernmentCategoryTargets(nCivID);
+            int sum = 0;
+            boolean same = true;
+            for (int i = 0; i < target.length; ++i) {
+                sum += target[i];
+                if (civ.getGovernmentCategoryIntensity(i) != target[i]) same = false;
+            }
+            int overall = Math.round((float)sum / (float)target.length);
+            if (same && civ.getGovernmentIntensity() == overall) return false;
+            civ.setGovernmentIntensityAndCategories(overall, target);
+            aiGovernmentIntensityUpdates++;
+            return true;
+        } catch (Throwable t) {
+            return false;
         }
     }
 
@@ -5710,6 +5843,7 @@ public class AIPlaystyle {
                 CFG.core.getCiv((int)n).civGD.changeTypeOfGovernment = null;
             } else if (CFG.core.getCiv((int)n).civGD.changeTypeOfGovernment.action(n)) {
                 CFG.core.getCiv((int)n).civGD.changeTypeOfGovernment = null;
+                this.updateGovernmentIntensity(n, true);
             }
         }
     }

@@ -41,15 +41,66 @@ implements Serializable {
         if (this.unlockedBuildingTypes == null) this.unlockedBuildingTypes = new int[0];
         if (this.buildingBuildOrders == null) this.buildingBuildOrders = new ArrayList<age.of.civilizations2.jakowski.lukasz.BuildingBuildOrder>();
         if (this.governmentIntensity < 0 || this.governmentIntensity > 100) this.governmentIntensity = age.of.civilizations2.jakowski.lukasz.IdeologiesManager.INTENSITY_DEFAULT;
+        int cats = age.of.civilizations2.jakowski.lukasz.IdeologiesManager.CATEGORY_COUNT;
+        if (this.governmentCategoryIntensity == null || this.governmentCategoryIntensity.length != cats) {
+            int[] next = new int[cats];
+            for (int i = 0; i < cats; ++i) {
+                next[i] = (this.governmentCategoryIntensity != null && i < this.governmentCategoryIntensity.length)
+                        ? this.governmentCategoryIntensity[i] : -1;
+            }
+            this.governmentCategoryIntensity = next;
+        }
+        for (int i = 0; i < cats; ++i) {
+            if (this.governmentCategoryIntensity[i] < 0 || this.governmentCategoryIntensity[i] > 100) this.governmentCategoryIntensity[i] = -1;
+        }
     }
-    /** R14.32: 0-100 government intensity; -1 (old saves) resolves to default 50. */
+    /** R14.32: 0-100 overall government intensity; -1 (old saves) resolves to default 50. */
     public int governmentIntensity = -1;
+    /** R14.33: per-category intensities (Economy, Research, Military, Civic, Infrastructure); -1 = inherit overall. */
+    public int[] governmentCategoryIntensity = new int[]{-1, -1, -1, -1, -1};
     public int getGovernmentIntensity() {
         return this.governmentIntensity < 0 || this.governmentIntensity > 100
                 ? age.of.civilizations2.jakowski.lukasz.IdeologiesManager.INTENSITY_DEFAULT : this.governmentIntensity;
     }
     public void setGovernmentIntensity(int intensity) {
         this.governmentIntensity = Math.max(0, Math.min(100, intensity));
+        // Overall setter resets per-category overrides so all categories follow the overall value.
+        int cats = age.of.civilizations2.jakowski.lukasz.IdeologiesManager.CATEGORY_COUNT;
+        this.governmentCategoryIntensity = new int[cats];
+        for (int i = 0; i < cats; ++i) this.governmentCategoryIntensity[i] = -1;
+    }
+    public int getGovernmentCategoryIntensity(int category) {
+        int cats = age.of.civilizations2.jakowski.lukasz.IdeologiesManager.CATEGORY_COUNT;
+        if (category < 0 || category >= cats) return this.getGovernmentIntensity();
+        int[] a = this.governmentCategoryIntensity;
+        if (a != null && category < a.length && a[category] >= 0 && a[category] <= 100) return a[category];
+        return this.getGovernmentIntensity();
+    }
+    public void setGovernmentCategoryIntensity(int category, int intensity) {
+        int cats = age.of.civilizations2.jakowski.lukasz.IdeologiesManager.CATEGORY_COUNT;
+        if (category < 0 || category >= cats) return;
+        if (this.governmentCategoryIntensity == null || this.governmentCategoryIntensity.length != cats) {
+            int[] next = new int[cats];
+            for (int i = 0; i < cats; ++i) next[i] = -1;
+            this.governmentCategoryIntensity = next;
+        }
+        this.governmentCategoryIntensity[category] = Math.max(0, Math.min(100, intensity));
+    }
+    public void setGovernmentIntensityAndCategories(int overall, int[] categories) {
+        this.governmentIntensity = Math.max(0, Math.min(100, overall));
+        int cats = age.of.civilizations2.jakowski.lukasz.IdeologiesManager.CATEGORY_COUNT;
+        int[] next = new int[cats];
+        for (int i = 0; i < cats; ++i) {
+            next[i] = (categories != null && i < categories.length && categories[i] >= 0 && categories[i] <= 100)
+                    ? categories[i] : this.governmentIntensity;
+        }
+        this.governmentCategoryIntensity = next;
+    }
+    public int[] getGovernmentCategoryIntensitiesCopy() {
+        int cats = age.of.civilizations2.jakowski.lukasz.IdeologiesManager.CATEGORY_COUNT;
+        int[] out = new int[cats];
+        for (int i = 0; i < cats; ++i) out[i] = this.getGovernmentCategoryIntensity(i);
+        return out;
     }
     public int iReligionID = 0;
     public int iGroupID = 0;
