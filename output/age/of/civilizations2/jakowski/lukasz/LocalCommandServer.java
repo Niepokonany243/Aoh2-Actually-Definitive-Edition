@@ -187,7 +187,8 @@ public final class LocalCommandServer {
                     || "real_click".equals(cmd) || "real_click_elem".equals(cmd)
                     || "real_drag".equals(cmd)
                     || "buildings_reset".equals(cmd) || "buildings_open_budget".equals(cmd)
-                    || "buildings_open_settings".equals(cmd) || "ui_debug".equals(cmd))) {
+                    || "buildings_open_settings".equals(cmd) || "ui_debug".equals(cmd)
+                    || "buildings_war_rounds".equals(cmd))) {
                 return "{\"ok\":false,\"error\":\"ERR_SERVER_UNKNOWN_CMD\",\"cmd\":" + jsonStr(cmd) + "}";
             }
             String[] commands;
@@ -273,6 +274,8 @@ public final class LocalCommandServer {
                             out = "{\"ok\":true,\"changed\":" + changed
                                     + ",\"lastAction\":" + jsonStr(
                                             age.of.civilizations2.jakowski.lukasz.BuildingMenuState.lastAction) + "}";
+                        } else if ("buildings_war_rounds".equals(verb)) {
+                            out = buildingsWarRounds(Math.max(1, Integer.parseInt(a.trim())));
                         } else if ("buildings_select_prov".equals(verb)) {
                             boolean added = age.of.civilizations2.jakowski.lukasz.BuildingBrush.onProvinceTouched(Integer.parseInt(a.trim()));
                             out = "{\"ok\":true,\"added\":" + added
@@ -370,6 +373,7 @@ public final class LocalCommandServer {
                             BuildingMenuState.building = 3;
                             BuildingBrush.endSelection();
                             BuildingBrush.clearSelection();
+                            age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.resetOpportunisticStats();
                             out = "{\"ok\":true,\"reset\":true,\"year\":1440}";
                         } else if ("buildings_fast_turn".equals(verb)) {
                             GameCalendar.TURNID++;
@@ -532,6 +536,29 @@ public final class LocalCommandServer {
                     for (int p = 0; p < CFG.core.getProvinSize(); ++p) {
                         BuildingCatalog.setConstructionTurns(CFG.core.getProv(p), Integer.parseInt(v), 0);
                     }
+                } else if ("hostileNeighbours".equals(k)) {
+                    // Test fixture (R14.27): give real land-neighbour AI pairs hostile relations
+                    // so the casus belli precondition exists in the smoke world.
+                    int need = Integer.parseInt(v);
+                    java.util.HashSet<String> seenPairs = new java.util.HashSet<String>();
+                    for (int p = 0; p < CFG.core.getProvinSize() && need > 0; ++p) {
+                        Province prov = CFG.core.getProv(p);
+                        int a = prov.getCivId();
+                        if (a <= 0 || a >= CFG.core.getCivsSize() || CFG.core.getCiv(a).getIsPlayer()
+                                || CFG.core.getCiv(a).getNumOfProvs() <= 0) continue;
+                        for (int k2 = 0; k2 < prov.getNeighProvincesSize() && need > 0; ++k2) {
+                            int b = CFG.core.getProv(prov.getNeighProvinces(k2)).getCivId();
+                            if (b <= 0 || b == a || b >= CFG.core.getCivsSize()
+                                    || CFG.core.getCiv(b).getIsPlayer()
+                                    || CFG.core.getCiv(b).getNumOfProvs() <= 0) continue;
+                            int lo = Math.min(a, b), hi = Math.max(a, b);
+                            String key = lo + ":" + hi;
+                            if (!seenPairs.add(key)) continue;
+                            CFG.core.setCivRelationOfCivB(lo, hi, -80.0f);
+                            CFG.core.setCivRelationOfCivB(hi, lo, -80.0f);
+                            need--;
+                        }
+                    }
                 } else return "{\"ok\":false,\"error\":\"ERR_BUILDINGS_SETUP_KEY\"}";
             }
             if (CFG.menus.getInGame_ProvincemMore_Visible()) CFG.menus.setVisible_InGame_ProvinceMore(true, true);
@@ -657,12 +684,78 @@ sb.append(",\"orders\":[");
               .append(",\"commandsExecuted\":").append(age.of.civilizations2.jakowski.lukasz.BuildingMenuState.commandsExecuted)
               .append(",\"uiTransitionsVerified\":").append(age.of.civilizations2.jakowski.lukasz.BuildingMenuState.uiTransitionsVerified)
               .append(",\"entitiesMutated\":").append(age.of.civilizations2.jakowski.lukasz.BuildingMenuState.entitiesMutated)
-              .append(",\"actionsRegistered\":").append(age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACTION_COUNT)
+              .append(",\"actionsRegistered\":").append(age.of.civilizations2.jakowski.lukasz.BuildingMenuState.ACTION_COUNT);
+            int[] w = worldWarStats();
+            sb.append(",\"activeWars\":").append(CFG.core.getWarsSize())
+              .append(",\"civsAlive\":").append(w[0])
+              .append(",\"civsAtWar\":").append(w[1])
+              .append(",\"opportunisticWars\":").append(age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWarsDeclared)
+              .append(",\"coalitionWars\":").append(age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticCoalitionWars)
+              .append(",\"worldWars\":").append(age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWorldWars)
               .append('}');
             return sb.toString();
         } catch (Throwable t) {
             return "{\"ok\":false,\"error\":" + jsonStr("ERR_BUILDINGS_STATUS " + t) + "}";
         }
+    }
+
+    /** R14.26: runs real opportunistic AI war rounds over every living AI civ. */
+    private static String buildingsWarRounds(int rounds) {
+        try {
+            int wars0 = CFG.core.getWarsSize();
+            int opp0 = age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWarsDeclared;
+            for (int r = 0; r < rounds; ++r) {
+                for (int c = 1; c < CFG.core.getCivsSize(); ++c) {
+                    Civilization civ = CFG.core.getCiv(c);
+                    if (civ == null || civ.getNumOfProvs() <= 0 || civ.getIsPlayer()) continue;
+                    if (civ.civGD == null || civ.civGD.civPlans == null || civ.civGD.civPlans.isPreparingForTheWar()) continue;
+                    age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.forceOpportunisticCheck(c);
+                    CFG.oAI.getAIStyle(civ.getAIStyleID()).diplomacyActions_OpportunisticWars(c);
+                }
+            }
+            int[] w = worldWarStats();
+            return "{\"ok\":true,\"rounds\":" + rounds
+                    + ",\"declaredThisRun\":" + (age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWarsDeclared - opp0)
+                    + ",\"activeWarsBefore\":" + wars0 + ",\"activeWarsAfter\":" + CFG.core.getWarsSize()
+                    + ",\"civsAlive\":" + w[0] + ",\"civsAtWar\":" + w[1]
+                    + ",\"opportunisticWars\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWarsDeclared
+                    + ",\"coalitionWars\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticCoalitionWars
+                    + ",\"worldWars\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWorldWars
+                    + ",\"dbgChecked\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.oppDbgChecked
+                    + ",\"dbgNoChance\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.oppDbgNoChance
+                    + ",\"dbgNoTarget\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.oppDbgNoTarget
+                    + ",\"dbgTargetsSeen\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.oppDbgTargetsSeen
+                    + ",\"dbgBudgetReject\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.oppDbgBudgetReject
+                    + ",\"aggression\":" + GameCalendar.AI_AGGRESSIVENESS + "}";
+        } catch (Throwable t) {
+            return "{\"ok\":false,\"error\":" + jsonStr("ERR_WAR_ROUNDS " + t) + "}";
+        }
+    }
+
+    /** [alive, atWar] over living civs, counted from real war objects. */
+    private static int[] worldWarStats() {
+        boolean[] fighting = new boolean[CFG.core.getCivsSize()];
+        for (int i = 0; i < CFG.core.getWarsSize(); ++i) {
+            War_GameData war = CFG.core.getWar(i);
+            if (war == null) continue;
+            for (int a = 0; a < war.getAggressorsSize(); ++a) {
+                int id = war.getAggressorID(a).getCivID();
+                if (id > 0 && id < fighting.length) fighting[id] = true;
+            }
+            for (int d = 0; d < war.getDefendersSize(); ++d) {
+                int id = war.getDefenderID(d).getCivID();
+                if (id > 0 && id < fighting.length) fighting[id] = true;
+            }
+        }
+        int alive = 0;
+        int atWar = 0;
+        for (int c = 1; c < CFG.core.getCivsSize(); ++c) {
+            Civilization civ = CFG.core.getCiv(c);
+            if (civ == null || civ.getNumOfProvs() <= 0) continue;
+            alive++;
+            if (fighting[c]) atWar++;
+        }
+        return new int[]{alive, atWar};
     }
 
     private static int provinceExtraBuiltTypes(Province prov) {

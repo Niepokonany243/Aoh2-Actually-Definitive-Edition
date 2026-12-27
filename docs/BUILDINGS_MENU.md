@@ -62,3 +62,23 @@ across provinces with persistent retrying orders.
 - **Infinite MP in general settings:** `Menu_Settings_Options` top checkbox
   `Infinite Movement Points (All Countries)` toggles saved `SettingsGD` flag.
 
+## R14.26 vanilla integration
+- **More: All Provinces** is a single unified vanilla list of all 50 types:
+  export order is 5 category headers (`ECONOMY..CIVIC`) ? 10 types sorted by
+  era/minTech; each row is icon stripe + `ButtonN_ActionAll` (name, province
+  count, gold, MP, icon) + `>>` execute button. The separate text-only
+  "BUILD ALL - ..." block was removed. Legacy rows delegate to
+  `BuildingsManager`/`Core.xAllProvinces`, extra rows to `BuildingBrush`.
+- **Build All Buildings:** vanilla `Button_BuildAll` row in the province More
+  menu ("BUILD ALL BUILDINGS - 50 types: All Provinces") and the first row of
+  the unified MoreAll list; action `ACT_BUILD_ALL_TYPES=20` calls
+  `BuildingBrush.buildAllEveryType` (one next upgrade per type per owned
+  province, tech/gold permitting). Registry is now 20/20 actions.
+- **Province info:** ProvInfo, ProvInfoSmall and ProvInfoSmallClassic share one
+  merged `for` loop over all 50 catalog IDs (`BuildingCatalog.iconOf`) and the
+  hover list shows each built extra type's name/level/effect.
+- **Lang gotcha:** `Bundle.properties` values are parsed on first whitespace;
+  do not add spaced keys (they overwrite the first word). Missing keys fall
+  back to their own name.
+- Preview: `docs/previews/r14_26_buildings_integration.svg`.
+

@@ -717,6 +717,7 @@ public class AIPlaystyle {
         if (!CFG.core.getCiv(nCivID).isAtWarC() && !CFG.core.getCiv((int)nCivID).civGD.civPlans.isPreparingForTheWar()) {
             this.diplomacyActions_DeclareWar_Old(nCivID);
         }
+        this.diplomacyActions_OpportunisticWars(nCivID);
         this.diplomacyActions_Ally(nCivID);
     }
 
@@ -8107,26 +8108,349 @@ public class AIPlaystyle {
             this.distance = distance;
         }
     }
+
+
+    // =====================================================================
+    // R14.26 OPPORTUNISTIC WARS / COALITIONS / WORLD WAR
+    // Realistic-but-lively war initiation independent of the slow legacy
+    // cooldown: small or struggling neighbours (low provinces, low army,
+    // already at war, low stability/happiness/budget) are the preferred
+    // targets, big-vs-big stays rare (rankWarChanceDivisor), and a country
+    // too weak alone bribes the target's enemies into a coalition. When much
+    // of the world is already fighting, the global-war chance rises.
+    // =====================================================================
+    public static int opportunisticWarsDeclared = 0;
+    public static int opportunisticCoalitionWars = 0;
+    public static int opportunisticWorldWars = 0;
+    /** R14.27 realism ledger: every opportunistic declaration with both sides' stats. */
+    public static final java.util.List<String> opportunisticWarLedger = new java.util.ArrayList<String>();
+    private static int[] opportunisticNextCheck = new int[0];
+    private static int opportunisticLastTurn = -1;
+
+    private static String ledgerStr(String s) {
+        if (s == null) return "";
+        return s.replace("\\", "\\\\").replace("\"", "\\\"");
+    }
+
+    public static void resetOpportunisticStats() {
+        opportunisticWarsDeclared = 0;
+        opportunisticCoalitionWars = 0;
+        opportunisticWorldWars = 0;
+        opportunisticWarLedger.clear();
+        oppDbgChecked = 0;
+        oppDbgNoChance = 0;
+        oppDbgNoTarget = 0;
+        oppDbgBudgetReject = 0;
+        oppDbgTargetsSeen = 0;
+        opportunisticLastTurn = -1;
+        opportunisticNextCheck = new int[0];
+    }
+
+    private static int opportunisticNext(Civilization civ) {
+        int id = civ.getCivId();
+        if (id < 0) return 0;
+        if (opportunisticNextCheck.length <= id) {
+            int[] next = new int[Math.max(64, id + 16)];
+            System.arraycopy(opportunisticNextCheck, 0, next, 0, opportunisticNextCheck.length);
+            opportunisticNextCheck = next;
+        }
+        if (opportunisticNextCheck[id] <= 0) {
+            opportunisticNextCheck[id] = GameCalendar.TURNID + 2 + CFG.oR.nextInt(8);
+        }
+        return opportunisticNextCheck[id];
+    }
+
+    /** Test/telemetry hook: makes the next opportunistic check due now. */
+    public static void forceOpportunisticCheck(int civID) {
+        if (civID < 0 || civID >= CFG.core.getCivsSize()) return;
+        opportunisticNext(CFG.core.getCiv(civID));
+        opportunisticNextCheck[civID] = GameCalendar.TURNID;
+    }
+
+    private static boolean opportunisticTargetAllowed(int n, int t) {
+        if (t <= 0 || n == t) return false;
+        Civilization target = CFG.core.getCiv(t);
+        if (target == null || target.getNumOfProvs() <= 0) return false;
+        if (CFG.core.getCivsAtWar(n, t)) return false;
+        if (CFG.core.isAlly(n, t)) return false;
+        if (CFG.core.getCivTruce(n, t) > 0) return false;
+        if (CFG.core.getCivNonAggressionPact(n, t) > 0) return false;
+        if (CFG.core.getGuarantee(n, t) > 0 || CFG.core.getGuarantee(t, n) > 0) return false;
+        if (target.getPuppetOfCiv() != t) return false;
+        if (CFG.core.getCiv(n).isFriendlyCiv(t) >= 0) return false;
+        return CFG.core.canDeclareWar_TribalColonize_NeedsToBorder(n, t);
+    }
+
+    /** R14.27: wars are regional - only land neighbours and 2-hop sea neighbours. */
+    private static int[] opportunisticNeighbourCivs(Civilization attacker) {
+        int civs = CFG.core.getCivsSize();
+        boolean[] seen = new boolean[civs];
+        java.util.ArrayList<Integer> list = new java.util.ArrayList<Integer>();
+        int self = attacker.getCivId();
+        for (int i = 0; i < attacker.getNumOfProvs(); ++i) {
+            Province p = CFG.core.getProv(attacker.getProvID(i));
+            for (int k = 0; k < p.getNeighProvincesSize(); ++k) {
+                int c = CFG.core.getProv(p.getNeighProvinces(k)).getCivId();
+                if (c > 0 && c != self && c < civs && !seen[c]) {
+                    seen[c] = true;
+                    list.add(c);
+                }
+            }
+        }
+        try {
+            for (int s = 0; s < attacker.getSeaAccess_Provinces_Size(); ++s) {
+                Province sp = CFG.core.getProv(attacker.getSeaAccessProvinces().get(s));
+                for (int i = 0; i < sp.getNeighSeaProvincesSize(); ++i) {
+                    Province sea = CFG.core.getProv(sp.getNeighSeaProvinces(i));
+                    for (int j = 0; j < sea.getNeighProvincesSize(); ++j) {
+                        int c = CFG.core.getProv(sea.getNeighProvinces(j)).getCivId();
+                        if (c > 0 && c != self && c < civs && !seen[c]) {
+                            seen[c] = true;
+                            list.add(c);
+                        }
+                    }
+                }
+            }
+        } catch (Throwable ignore) {}
+        int[] out = new int[list.size()];
+        for (int i = 0; i < out.length; ++i) out[i] = list.get(i);
+        return out;
+    }
+
+    /** Number of foreign countries currently fighting this civ (for pile-on restraint). */
+    private static int opportunisticExistingOpponents(int civID) {
+        int count = 0;
+        for (int w = 0; w < CFG.core.getWarsSize(); ++w) {
+            age.of.civilizations2.jakowski.lukasz.War_GameData war = CFG.core.getWar(w);
+            if (war == null) continue;
+            boolean onAgg = false;
+            boolean onDef = false;
+            for (int a = 0; a < war.getAggressorsSize(); ++a) {
+                if (war.getAggressorID(a).getCivID() == civID) onAgg = true;
+            }
+            for (int d = 0; d < war.getDefendersSize(); ++d) {
+                if (war.getDefenderID(d).getCivID() == civID) onDef = true;
+            }
+            if (onAgg) count += war.getDefendersSize();
+            else if (onDef) count += war.getAggressorsSize();
+        }
+        return count;
+    }
+
+    private static boolean opportunisticRivalOf(Civilization c, int otherCiv) {
+        if (c == null || c.civGD == null || c.civGD.civRivals == null) return false;
+        for (int r = 0; r < c.civGD.civRivalsSize && r < c.civGD.civRivals.size(); ++r) {
+            if (c.civGD.civRivals.get(r).iCivID == otherCiv) return true;
+        }
+        return false;
+    }
+
+    private static float opportunisticTargetScore(Civilization attacker, int t) {
+        Civilization target = CFG.core.getCiv(t);
+        int n = attacker.getCivId();
+        float myProv = Math.max(1, attacker.getNumOfProvs());
+        float tProv = Math.max(1, target.getNumOfProvs());
+        float myArmy = Math.max(1L, attacker.getNumberOfUnits());
+        float tArmy = Math.max(1L, target.getNumberOfUnits());
+        // Smaller target: preference for weaker neighbours, but not to the
+        // point of only ever attacking microstates when rivals exist.
+        float sizeScore = Math.max(0.0f, Math.min(1.0f, 1.0f - tProv / (myProv * 1.25f)));
+        float armyScore = Math.max(0.0f, Math.min(1.0f, 1.0f - tArmy / (myArmy * 1.10f)));
+        float score = 0.40f * sizeScore + 0.40f * armyScore;
+        // Struggling targets: unstable/unhappy/poor or already in a war.
+        if (target.isAtWarC()) score += 0.30f;
+        if (!target.provincesWithLowStability.isEmpty()) score += 0.12f;
+        if (!target.provincesWithLowHappiness.isEmpty()) score += 0.12f;
+        if (target.iBudget < attacker.iBudget * 0.5f) score += 0.08f;
+        if (CFG.core.getCivRelationOfCivB(n, t) <= -20.0f) score += 0.15f;
+        if (attacker.isHatedCiv(t)) score += 0.15f;
+        if (opportunisticRivalOf(attacker, t)) score += 0.15f;
+        score += CFG.oR.nextFloat() * 0.15f;
+        float rankDiv = rankWarChanceDivisor(n, t);
+        if (rankDiv > 1.0f) score /= rankDiv;
+        return score;
+    }
+
+    public static int oppDbgChecked = 0;
+    public static int oppDbgNoChance = 0;
+    public static int oppDbgNoTarget = 0;
+    public static int oppDbgBudgetReject = 0;
+    public static int oppDbgTargetsSeen = 0;
+
+    public void diplomacyActions_OpportunisticWars(int nCivID) {
+        if (!GameValues.gvAiDeclareWar.OPPORTUNISTIC_WAR_ENABLED) return;
+        if (GameCalendar.AI_AGGRESSIVENESS <= 0.0f) return;
+        if (nCivID <= 0 || nCivID >= CFG.core.getCivsSize()) return;
+        Civilization attacker = CFG.core.getCiv(nCivID);
+        if (attacker == null || attacker.getIsPlayer() || attacker.getNumOfProvs() <= 0) return;
+        if (attacker.civGD == null || attacker.civGD.civPlans == null) return;
+        if (attacker.civGD.civPlans.isPreparingForTheWar()) return;
+        oppDbgChecked++;
+        int next = opportunisticNext(attacker);
+        if (GameCalendar.TURNID < next) return;
+        opportunisticNextCheck[nCivID] = GameCalendar.TURNID
+                + Math.max(2, GameValues.gvAiDeclareWar.OPPORTUNISTIC_CHECK_BASE_TURNS
+                + CFG.oR.nextInt(Math.max(1, GameValues.gvAiDeclareWar.OPPORTUNISTIC_CHECK_RANDOM_TURNS)));
+        // World tension: share of living countries already at war.
+        int alive = 0;
+        int fighting = 0;
+        for (int i = 1; i < CFG.core.getCivsSize(); ++i) {
+            Civilization c = CFG.core.getCiv(i);
+            if (c == null || c.getNumOfProvs() <= 0) continue;
+            alive++;
+            if (c.isAtWarC()) fighting++;
+        }
+        float worldTension = alive > 0 ? (float)fighting / (float)alive : 0.0f;
+        boolean worldWar = worldTension >= GameValues.gvAiDeclareWar.OPPORTUNISTIC_MAX_TROUBLE_RATIO;
+        float chance = GameValues.gvAiDeclareWar.OPPORTUNISTIC_CHANCE
+                + 0.04f * Math.max(0.0f, Math.min(1.0f, attacker.civGD.civPers.AI_CIV_AGGRESSION))
+                + (worldWar ? 0.05f : 0.0f)
+                + (attacker.isAtWarC() ? -0.02f : 0.0f);
+        chance *= Math.max(0.05f, GameCalendar.AI_AGGRESSIVENESS);
+        if (CFG.oR.nextFloat() >= chance) { oppDbgNoChance++; return; }
+        // Evaluate every bordering valid target, pick the most opportunistic.
+        int best = -1;
+        float bestScore = -1.0f;
+        int[] neigh = opportunisticNeighbourCivs(attacker);
+        for (int ni = 0; ni < neigh.length; ++ni) {
+            int t = neigh[ni];
+            if (t == nCivID || t <= 0 || t >= CFG.core.getCivsSize()) continue;
+            if (!opportunisticTargetAllowed(nCivID, t)) continue;
+            float rel = CFG.core.getCivRelationOfCivB(nCivID, t);
+            if (rel > 25.0f) continue;
+            // Casus belli: real-life countries do not attack friendly or
+            // neutral peers out of nowhere. War needs a rivalry, hostility, an
+            // already-struggling target (instability/dogpile), or a clear
+            // power advantage (conquest of a much weaker neighbour).
+            Civilization cand = CFG.core.getCiv(t);
+            float provRatio = (float)attacker.getNumOfProvs() / (float)Math.max(1, cand.getNumOfProvs());
+            float armyRatio = (float)Math.max(1L, attacker.getNumberOfUnits()) / (float)Math.max(1L, cand.getNumberOfUnits());
+            boolean easyPrey = provRatio >= 1.60f && armyRatio >= 1.50f;
+            boolean struggling = cand.isAtWarC()
+                    || !cand.provincesWithLowStability.isEmpty()
+                    || !cand.provincesWithLowHappiness.isEmpty();
+            if (!(attacker.isHatedCiv(t) || opportunisticRivalOf(attacker, t)
+                    || rel <= -5.0f || struggling || easyPrey)) continue;
+            // No endless vulture pile-on: skip targets already fighting 2+ foes.
+            if (opportunisticExistingOpponents(t) >= 2) continue;
+            oppDbgTargetsSeen++;
+            float sc = opportunisticTargetScore(attacker, t);
+            if (sc > bestScore) {
+                bestScore = sc;
+                best = t;
+            }
+        }
+        if (best < 0) { oppDbgNoTarget++; return; }
+        // Existing foes at pick time (before any coalition invite can join in).
+        int existingOpp = opportunisticExistingOpponents(best);
+        long atkBudget = this.diplomacyActions_DeclareWar_Budgets(nCivID, false);
+        long defBudget = this.diplomacyActions_DeclareWar_Budgets(best, true);
+        Civilization oppTarget = CFG.core.getCiv(best);
+        // Fall back to army/province strength when budgets are not yet
+        // calculated (new game / brand-new civ).
+        long atkPower = Math.max(0L, atkBudget) + attacker.getNumberOfUnits() * 40L + (long)attacker.getNumOfProvs() * 20L;
+        long defPower = Math.max(0L, defBudget) + oppTarget.getNumberOfUnits() * 40L + (long)oppTarget.getNumOfProvs() * 20L;
+        float powerRatio = defBudget > 0L ? (float)atkBudget / (float)defBudget
+                : (float)atkPower / (float)Math.max(1L, defPower);
+        boolean rankSuppressed = isRankWarSuppressed(nCivID, best, CFG.oR.nextFloat());
+        if (rankSuppressed && !worldWar) {
+            trySpawnProxyWar(nCivID, best);
+            CFG.aiLog("WAR", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " OPP_RANK_AVOID target=" + best
+                    + " score=" + String.format(java.util.Locale.US, "%.2f", bestScore));
+            return;
+        }
+        boolean coalition = false;
+        boolean global = worldWar; // declared while the world is already ablaze
+        // Countries that hate the target and would join a coalition against it.
+        ArrayList<Integer> partners = new ArrayList<Integer>();
+        long combined = atkBudget;
+        long combinedPower = atkPower;
+        for (int p = 1; p < CFG.core.getCivsSize() && partners.size() < 1; ++p) {
+            if (p == nCivID || p == best) continue;
+            Civilization c = CFG.core.getCiv(p);
+            if (c == null || c.getNumOfProvs() <= 0 || c.getPuppetOfCiv() != p || c.getIsPlayer()) continue;
+            if (CFG.core.getCivsAtWar(p, best) || CFG.core.isAlly(p, best)) continue;
+            if (!(c.isHatedCiv(best) || opportunisticRivalOf(c, best)
+                    || CFG.core.getCivRelationOfCivB(p, best) <= -15.0f
+                    || (oppTarget.isAtWarC() && CFG.core.getCivRelationOfCivB(p, best) <= 0.0f))) continue;
+            if (c.isAtWarC() && CFG.oR.nextInt(100) >= 25) continue;
+            partners.add(p);
+            combined += this.diplomacyActions_DeclareWar_Budgets(p, false);
+            combinedPower += Math.max(0L, this.diplomacyActions_DeclareWar_Budgets(p, false))
+                    + c.getNumberOfUnits() * 40L + (long)c.getNumOfProvs() * 20L;
+        }
+        float combinedRatio = defBudget > 0L ? (float)combined / (float)defBudget
+                : (float)combinedPower / (float)Math.max(1L, defPower);
+        boolean strongAlone = powerRatio > GameValues.gvAiDeclareWar.OPPORTUNISTIC_SOLO_BUDGET_RATIO;
+        boolean canCoalition = !partners.isEmpty()
+                && combinedRatio > GameValues.gvAiDeclareWar.OPPORTUNISTIC_COALITION_BUDGET_RATIO;
+        if (strongAlone && canCoalition && CFG.oR.nextInt(100) < 20) {
+            // Strong enough alone, but sometimes bringing the target's enemies
+            // in spreads the war and makes it a real coalition.
+            coalition = true;
+        }
+        if (coalition || (!strongAlone && canCoalition)) {
+            coalition = true;
+            int invited = 0;
+            for (int k = 0; k < partners.size(); ++k) {
+                int p = partners.get(k);
+                // 45% of the invited haters accept the call; the rest stay out.
+                if (CFG.oR.nextInt(100) >= 45) continue;
+                TradeRequest_GameData tr = new TradeRequest_GameData();
+                tr.iCivLEFT = nCivID;
+                tr.iCivRIGHT = p;
+                tr.listRight.lFormCoalitionAgainst.add(best);
+                tr.listLEFT.iGold = (long)GameValues.gvAiDeclareWar.TRADE_RQ_COALITION_BRIBE_GOLD_MIN
+                        + CFG.oR.nextInt(GameValues.gvAiDeclareWar.TRADE_RQ_COALITION_BRIBE_GOLD_RANDOM);
+                GameManager.sendTradeRequest(p, nCivID, tr);
+                invited++;
+            }
+            if (invited == 0) coalition = false;
+            CFG.aiLog("WAR", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " OPP_COALITION target=" + best
+                    + " partners=" + partners.size() + " invited=" + invited);
+        }
+        if (!strongAlone && !coalition) {
+            if (worldWar && combinedRatio > GameValues.gvAiDeclareWar.OPPORTUNISTIC_GLOBAL_WAR_BUDGET_RATIO) {
+                global = true;
+                CFG.aiLog("WAR", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " OPP_GLOBAL_WAR target=" + best
+                        + " tension=" + String.format(java.util.Locale.US, "%.2f", worldTension));
+            } else {
+                oppDbgBudgetReject++;
+                return;
+            }
+        }
+        CFG.core.declareWar(nCivID, best, false);
+        if (!CFG.core.getCivsAtWar(nCivID, best)) return;
+        opportunisticWarsDeclared++;
+        if (coalition) opportunisticCoalitionWars++;
+        if (global) opportunisticWorldWars++;
+        if (opportunisticWarLedger.size() < 400) {
+            opportunisticWarLedger.add("{\"turn\":" + GameCalendar.TURNID
+                    + ",\"attacker\":" + nCivID
+                    + ",\"attackerName\":\"" + ledgerStr(attacker.getCivName()) + "\""
+                    + ",\"attackerProvs\":" + attacker.getNumOfProvs()
+                    + ",\"attackerUnits\":" + attacker.getNumberOfUnits()
+                    + ",\"attackerRank\":" + attacker.getRankPos()
+                    + ",\"target\":" + best
+                    + ",\"targetName\":\"" + ledgerStr(oppTarget.getCivName()) + "\""
+                    + ",\"targetProvs\":" + oppTarget.getNumOfProvs()
+                    + ",\"targetUnits\":" + oppTarget.getNumberOfUnits()
+                    + ",\"targetRank\":" + oppTarget.getRankPos()
+                    + ",\"relation\":" + String.format(java.util.Locale.US, "%.1f", CFG.core.getCivRelationOfCivB(nCivID, best))
+                    + ",\"targetAtWar\":" + oppTarget.isAtWarC()
+                    + ",\"targetExistingOpponents\":" + existingOpp
+                    + ",\"neighbours\":" + neigh.length
+                    + ",\"targetLowStability\":" + (!oppTarget.provincesWithLowStability.isEmpty())
+                    + ",\"targetLowHappiness\":" + (!oppTarget.provincesWithLowHappiness.isEmpty())
+                    + ",\"attackerRival\":" + opportunisticRivalOf(attacker, best)
+                    + ",\"attackerHates\":" + attacker.isHatedCiv(best)
+                    + ",\"coalition\":" + coalition
+                    + ",\"worldWar\":" + global
+                    + ",\"tension\":" + String.format(java.util.Locale.US, "%.2f", worldTension)
+                    + ",\"score\":" + String.format(java.util.Locale.US, "%.2f", bestScore) + "}");
+        }
+        CFG.aiLog("WAR", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " OPP_DECLARED target=" + best
+                + " score=" + String.format(java.util.Locale.US, "%.2f", bestScore)
+                + " coalition=" + coalition + " global=" + global + " tension=" + String.format(java.util.Locale.US, "%.2f", worldTension));
+    }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

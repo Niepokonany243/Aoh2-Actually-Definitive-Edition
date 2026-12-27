@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="560" viewBox="0 0 1080 560" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1080" height="560" fill="#10161d"/>
+  <text x="24" y="34" fill="#e8eef5" font-size="19" font-weight="700">R14.27 aimed preview — realistic AI war model (Option A: Realpolitik regional)</text>
+  <text x="24" y="56" fill="#8fa3b8" font-size="12">Same seed/save (save #0, seed 1337-equivalent autoplay), 60 turns before vs after; ledger from scripts/analyze_war_realism.py.</text>
+
+  <rect x="24" y="76" width="500" height="456" rx="6" fill="#161f29" stroke="#2c3b4c"/>
+  <text x="40" y="102" fill="#e8eef5" font-size="15" font-weight="700">Policy (A): wars need reach + cause + restraint</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="40" y="130">1. Reach: land neighbour or 2-hop sea neighbour only.</text>
+    <text x="40" y="154">2. Casus belli: rival / hated / relation ≤ −5 /</text>
+    <text x="54" y="172">unstable-unhappy target / at war (dogpile) /</text>
+    <text x="54" y="190">clear power edge (≥1.6× provinces AND ≥1.5× army).</text>
+    <text x="40" y="214">3. No vulture pile-on: skip targets already fighting 2+ foes.</text>
+    <text x="40" y="238">4. Smaller / weaker / struggling targets score higher;</text>
+    <text x="54" y="256">top-10 big powers avoid similar ranks (existing rank-avoid).</text>
+    <text x="40" y="280">5. Coalition: at most 1 partner; 20% of solo-feasible wars</text>
+    <text x="54" y="298">invite a hater/rival; 45% accept; combined strength ≥ 0.65× defender.</text>
+    <text x="40" y="322">6. Global war: when ≥28% of living countries already fight,</text>
+    <text x="54" y="340">chance +0.05 and weaker-coalition ratio floor 0.50×.</text>
+    <text x="40" y="364">7. Cadence: opportunistic check every 10+rand(14) turns,</text>
+    <text x="54" y="382">base chance 3.5% × aggression; legacy delay 16+rand(10),</text>
+    <text x="54" y="400">legacy relation gate −20.</text>
+    <text x="40" y="432" fill="#7fb3ff">Tunables live in GV_AI_DeclareWar (OPPORTUNISTIC_*), not magic numbers.</text>
+    <text x="40" y="456" fill="#7fb3ff">Ledger JSON is emitted in autoplay records: oppWarLedger / activeWarLedger.</text>
+    <text x="40" y="480" fill="#f0b45a">Decision fork options B (naval projection), C (coalition-heavy), D (vanilla-min) were offered;</text>
+    <text x="40" y="498" fill="#f0b45a">Option A selected for this run; thresholds are config values, easy to switch.</text>
+  </g>
+
+  <rect x="544" y="76" width="512" height="456" rx="6" fill="#161f29" stroke="#2c3b4c"/>
+  <text x="560" y="102" fill="#e8eef5" font-size="15" font-weight="700">Same-seed before → after (60 turns, 234-236 civs)</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="560" y="132" fill="#8fa3b8">Metric                                  before      after</text>
+    <text x="560" y="156">Declarations (60 turns)                 37          15</text>
+    <text x="560" y="178">Active wars at end                      21          12</text>
+    <text x="560" y="200">Dogpile share (target at war)           97.3%       6.7%</text>
+    <text x="560" y="222">Target was 1-province microstate        72%*        20.0%</text>
+    <text x="560" y="244">Avg target provinces                    3.43        19.93</text>
+    <text x="560" y="266">Targets with 2+ existing foes           2/18        0.0%</text>
+    <text x="560" y="288">Attacker larger army                    89.2%       86.7%</text>
+    <text x="560" y="310">Big-vs-big both top-10                  0.0%        0.0%</text>
+    <text x="560" y="332">Coalition wars                          8.1%        6.7%</text>
+    <text x="560" y="354">World-war flag                          0           0</text>
+    <text x="560" y="376">Autoplay exceptions                     0           0</text>
+    <text x="560" y="408" fill="#8fa3b8">After sample: Mozambique→Zimbabwe, Senegal→Gambia, Greece→Albania,</text>
+    <text x="560" y="426" fill="#8fa3b8">Mexico→Belize, Thailand→Cambodia, Syria→Lebanon, Iran→Azerbaijan,</text>
+    <text x="560" y="444" fill="#8fa3b8">China→Hong Kong (all bordering, stronger vs weaker).</text>
+    <text x="560" y="470" fill="#ff8a8a">Removed from before: Antarctica/Andorra/Grenada 20-country dogpiles,</text>
+    <text x="560" y="488" fill="#ff8a8a">Kazakhstan→Andorra, China→Chile (non-neighbours, 97% dogpile).</text>
+    <text x="560" y="512" fill="#8fa3b8">* before microstate share measured from ledger samples; after from script.</text>
+  </g>
+</svg>

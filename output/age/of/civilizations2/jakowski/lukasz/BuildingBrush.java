@@ -95,6 +95,54 @@ public final class BuildingBrush {
         return built;
     }
 
+    /** R14.26: dry-run eligibility used by vanilla-style Build All rows (count/cost/MP totals). */
+    public static boolean eligibleForBuildAll(Civilization civ, Province prov, int buildingID) {
+        if (civ == null || prov == null || BuildingCatalog.get(buildingID) == null) return false;
+        if (prov.getCivId() != civ.getCivId() || prov.isOccupied() || prov.getWastelandLvl() >= 0) return false;
+        BuildingCatalog.BuildingType bt = BuildingCatalog.get(buildingID);
+        if (BuildingCatalog.getConstructionTurns(prov, buildingID) > 0) return false;
+        int level = BuildingCatalog.getLevel(prov, buildingID);
+        if (level + 1 > bt.maxLevel) return false;
+        return civ.getTechLevel() + 0.001f >= techRequirement(buildingID, level + 1);
+    }
+
+    public static int buildAllCount(Civilization civ, int buildingID) {
+        if (civ == null) return 0;
+        int n = 0;
+        for (int i = 0; i < civ.getNumOfProvs(); ++i) {
+            if (eligibleForBuildAll(civ, CFG.core.getProv(civ.getProvID(i)), buildingID)) n++;
+        }
+        return n;
+    }
+
+    public static long buildAllCost(Civilization civ, int buildingID) {
+        if (civ == null) return 0L;
+        long sum = 0L;
+        for (int i = 0; i < civ.getNumOfProvs(); ++i) {
+            Province prov = CFG.core.getProv(civ.getProvID(i));
+            if (eligibleForBuildAll(civ, prov, buildingID)) {
+                sum += BuildingCatalog.getBuildCost(prov, buildingID, BuildingCatalog.getLevel(prov, buildingID));
+            }
+        }
+        return sum;
+    }
+
+    public static float buildAllMovement(Civilization civ, int buildingID) {
+        return (float)buildAllCount(civ, buildingID) * (float)movementCost(buildingID);
+    }
+
+    /** R14.26: one click starts the next upgrade of EVERY building type in every owned province (gold permitting). */
+    public static int buildAllEveryType(Civilization civ) {
+        if (civ == null) return 0;
+        int built = 0;
+        for (int id = 0; id < BuildingCatalog.TYPE_COUNT; ++id) built += buildAll(civ, id);
+        if (built > 0) {
+            CFG.toastM.addM("Build All Buildings: " + built, CFG.COLOR_POSITIVE);
+            CFG.gameAction.updateInGame_ProvinceInfo();
+        }
+        return built;
+    }
+
     /** Starts a single turn-based construction step; charges gold & MP only on success. */
     public static boolean startConstruction(Civilization civ, int provinceID, int buildingID) {
         if (civ == null || civ.civGD == null || provinceID < 0 || provinceID >= CFG.core.getProvinSize()) return false;

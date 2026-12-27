@@ -515,3 +515,18 @@ Rule R14.24: vanilla tech scale 0..3, visible 50-building catalog with effects, 
 
 Rule R14.25: hover effects, all 50 built types visible in province, Build All for every type, auto next upgrade level, infinite MP moved to general settings.
 
+### Session 44 (R14.26/R14.27): vanilla-integrated buildings, Build All Buildings, realistic war AI + war ledger
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| AI selftest | 31/31 | 31/31 | `verify_ai_fixes.py --no-build` | 0 | MATCH |
+| 61 UI scenarios / real clicks | all pass | 61/61, 126 real Touch clicks, 3 slider drags, 33 turns, 0 exceptions, 20/20 actions | `verify_buildings_ui.py --no-build` | 0 | MATCH |
+| Layout balance audit | MATCH, 0 overlaps | MATCH (comX 0.5, halves 0.5/0.5, overlaps 0) | `ui_layout_audit.py --port` | 0 | MATCH |
+| War realism (60-turn autoplay, save #0) | realism verdict MATCH | 15 declarations/12 active wars (was 37/21), dogpile 6.7% (was 97.3%), avg target provs 19.93 (was 3.43), pile-ons 0, coalition 6.7%, world 0, exceptions 0 | `verify_gui_flows.py --mode autoplay --turns 60` + `analyze_war_realism.py` | 0 | MATCH |
+| Unit x5 + alliance + UI + local | pass | all unit 0, alliance MATCH, ui_design MATCH, local MATCH | `test_*.py`, `verify_alliance_call.py`, `verify_ui_design.py`, `verify_local_server.py` | 0 | MATCH |
+| Save/load + bench | MATCH | saveload #0 MATCH; p50 701.0ms, ratio 0.92 | `verify_gui_flows.py --mode saveload`, `bench_turns.py` | 0 | MATCH |
+
+Previews: `docs/previews/r14_26_buildings_integration.svg`, `docs/previews/r14_27_war_realism.svg`.
+Before/after realism logs: `logs/war_realism_before.log` ? `logs/war_realism_final.log` (artifacts in `logs/war_realism_report_before.json` / `logs/war_realism_report.json`).
+

@@ -29,7 +29,8 @@ public final class BuildingMenuState {
     public static final int ACT_SELECT_BRUSH_CATEGORY = 17;
     public static final int ACT_SELECT_BRUSH_BUILDING = 18;
     public static final int ACT_SELECT_LIST_BUILDING = 19;
-    public static final int ACTION_COUNT = 19;
+    public static final int ACT_BUILD_ALL_TYPES = 20;
+    public static final int ACTION_COUNT = 20;
 
     public static int category = 0;
     public static int building = 3;
@@ -206,6 +207,13 @@ public final class BuildingMenuState {
                 }
                 break;
             }
+            case ACT_BUILD_ALL_TYPES: {
+                if (civ != null) {
+                    changed = BuildingBrush.buildAllEveryType(civ);
+                    if (changed > 0) entitiesMutated += changed;
+                }
+                break;
+            }
             case ACT_SELECT_BRUSH_CATEGORY: {
                 if (arg >= 0 && arg < BuildingCatalog.CATEGORY_COUNT) {
                     BuildingBrush.brushCategory = arg;
@@ -260,6 +268,7 @@ public final class BuildingMenuState {
             case ACT_CANCEL_ORDER: return "CANCEL_ORDER";
             case ACT_UPGRADE: return "UPGRADE";
             case ACT_BUILD_ALL: return "BUILD_ALL";
+            case ACT_BUILD_ALL_TYPES: return "BUILD_ALL_TYPES";
             case ACT_BRUSH_DROPDOWN_CATEGORY: return "BRUSH_DROPDOWN_CATEGORY";
             case ACT_BRUSH_DROPDOWN_BUILDING: return "BRUSH_DROPDOWN_BUILDING";
             case ACT_SELECT_BRUSH_CATEGORY: return "SELECT_BRUSH_CATEGORY";

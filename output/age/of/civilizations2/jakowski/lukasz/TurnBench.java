@@ -337,6 +337,11 @@ public final class TurnBench {
                     + "," + capitulationDiagnosticsJson()
                     + "," + relationsDiagnosticsJson()
                     + "," + buildingsDiagnosticsJson()
+                    + ",\"oppWars\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWarsDeclared
+                    + ",\"oppCoalition\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticCoalitionWars
+                    + ",\"oppWorld\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWorldWars
+                    + ",\"oppWarLedger\":[" + String.join(",", age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWarLedger) + "]"
+                    + ",\"activeWarLedger\":" + activeWarLedgerJson()
                     + ",\"techSum\":" + safeTechSum()
                     + ",\"researchSpendSum\":" + Math.round(safeResearchSpendingSum() * 100.0f) / 100.0f
                     + "," + warDiagnosticsJson(playerCiv) + "}");
@@ -931,6 +936,40 @@ public final class TurnBench {
         return "\"mobilizedCivs\":" + mobilized + ",\"totalMobilizationCivs\":" + totalMobilized
                 + ",\"maxMobilization\":" + maxLevel + ",\"threatEscalatedCivs\":" + threatEscalated
                 + ",\"maxAllianceSize\":" + maxAllianceSize;
+    }
+
+    /** R14.27: who is fighting whom at the end of an autoplay run (for realism audit). */
+    private static String activeWarLedgerJson() {
+        StringBuilder sb = new StringBuilder("[");
+        try {
+            for (int w = 0; w < CFG.core.getWarsSize(); ++w) {
+                War_GameData war = CFG.core.getWar(w);
+                if (war == null) continue;
+                if (sb.length() > 1) sb.append(',');
+                sb.append("{\"aggressors\":[");
+                for (int a = 0; a < war.getAggressorsSize(); ++a) {
+                    if (a > 0) sb.append(',');
+                    appendCivBrief(sb, war.getAggressorID(a).getCivID());
+                }
+                sb.append("],\"defenders\":[");
+                for (int d = 0; d < war.getDefendersSize(); ++d) {
+                    if (d > 0) sb.append(',');
+                    appendCivBrief(sb, war.getDefenderID(d).getCivID());
+                }
+                sb.append("]}");
+            }
+        } catch (Throwable ignore) {}
+        return sb.append(']').toString();
+    }
+
+    private static void appendCivBrief(StringBuilder sb, int id) {
+        if (id <= 0 || id >= CFG.core.getCivsSize()) { sb.append("null"); return; }
+        Civilization c = CFG.core.getCiv(id);
+        String nm = c.getCivName() == null ? "" : c.getCivName().replace("\\", "\\\\").replace("\"", "\\\"");
+        sb.append("{\"id\":").append(id).append(",\"name\":\"").append(nm).append('"')
+          .append(",\"provs\":").append(c.getNumOfProvs())
+          .append(",\"units\":").append(c.getNumberOfUnits())
+          .append(",\"rank\":").append(c.getRankPos()).append('}');
     }
 
     private static String warDiagnosticsJson(int playerCiv) {

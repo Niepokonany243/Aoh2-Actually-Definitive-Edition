@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="760" viewBox="0 0 1180 760" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1180" height="760" fill="#10161d"/>
+  <text x="24" y="34" fill="#e8eef5" font-size="20" font-weight="700">R14.26 aimed preview — buildings integrated into vanilla widgets (WIP, pending user confirmation)</text>
+  <text x="24" y="56" fill="#8fa3b8" font-size="12">Zero-screenshot wireframe: every row below is the real native widget class shown in the element dump.</text>
+
+  <!-- Panel 1: Province -> More (Buildings) -->
+  <rect x="24" y="76" width="540" height="660" rx="6" fill="#161f29" stroke="#2c3b4c"/>
+  <text x="40" y="102" fill="#e8eef5" font-size="15" font-weight="700">Province → More (Buildings)</text>
+  <g font-size="12" fill="#cfdae6">
+    <rect x="40" y="114" width="508" height="30" fill="#1e2c3a"/><text x="52" y="134">More: All Provinces</text><text x="440" y="134" fill="#7fb3ff">Button_BuildAll</text>
+    <rect x="40" y="148" width="508" height="34" fill="#22384d"/><text x="52" y="170">Farm [READY]  Lv 1 → cost / MP</text><text x="428" y="170" fill="#7fb3ff">Button_Build_Level</text>
+    <rect x="40" y="186" width="508" height="22" fill="none"/><text x="52" y="202" fill="#8fa3b8">Effect: Growth +3%/Lv | Lv 1 → +3%</text>
+    <rect x="40" y="212" width="508" height="28" fill="#1b2a38"/><text x="52" y="231">BUILD | Farm Lv 2</text><text x="428" y="231" fill="#7fb3ff">Button_Build_Text</text>
+    <rect x="40" y="244" width="508" height="28" fill="#1e2c3a"/><text x="64" y="263">BUILD ALL - Farm: All Provinces</text><text x="380" y="263" fill="#7fb3ff">Button_BuildAll</text>
+    <rect x="40" y="276" width="508" height="28" fill="#2a3d52"/><text x="64" y="295">BUILD ALL BUILDINGS - 50 types: All Provinces</text><text x="380" y="295" fill="#7fb3ff">Button_BuildAll (NEW)</text>
+    <rect x="40" y="310" width="508" height="26" fill="#1b2a38"/><text x="52" y="328">Category: ECONOMY ▾</text><text x="428" y="328" fill="#7fb3ff">BuildingDropdown</text>
+    <rect x="40" y="340" width="508" height="26" fill="#1b2a38"/><text x="52" y="358">Building: Farm ▾</text><text x="428" y="358" fill="#7fb3ff">BuildingDropdown</text>
+    <rect x="40" y="370" width="508" height="28" fill="#1e2c3a"/><text x="52" y="389">BRUSH - Select Provinces</text>
+    <rect x="40" y="402" width="508" height="28" fill="#1e2c3a"/><text x="52" y="421">BUILD QUEUE (0) [-]</text>
+    <text x="40" y="452" fill="#8fa3b8">All Buildings (ECONOMY) | Effects</text>
+    <rect x="40" y="460" width="508" height="26" fill="#22384d"/><text x="52" y="478">Port  [Production +3%/Lv]  Lv 0   cost / MP   TurnsX</text>
+    <rect x="40" y="488" width="508" height="26" fill="#1b2a38"/><text x="52" y="506">Farm  [Growth +3%/Lv]  Lv 1   [READY]</text>
+    <rect x="40" y="516" width="508" height="26" fill="#22384d"/><text x="52" y="534">Granary  [Growth +3%/Lv]  Lv 0  (extra type, same widget/row)</text>
+    <rect x="40" y="544" width="508" height="26" fill="#1b2a38"/><text x="52" y="562">Bank  [Tax +3%/Lv]  Lv 0  (extra type, same widget/row)</text>
+    <rect x="40" y="572" width="508" height="26" fill="#22384d"/><text x="52" y="590">Plantation  [Production +3%/Lv]  Lv 0</text>
+    <text x="40" y="618" fill="#8fa3b8">… 10 rows per category × 5 categories = all 50 types, interleaved by era/minTech.</text>
+    <text x="40" y="646" fill="#9fb4c9">Province info row: single loop over BuildingCatalog.iconOf(id) for every built id 0..49.</text>
+    <text x="40" y="668" fill="#9fb4c9">Hover list: one entry per built type with name, icon, level, effect (+X% now).</text>
+  </g>
+
+  <!-- Panel 2: More: All Provinces -->
+  <rect x="596" y="76" width="560" height="660" rx="6" fill="#161f29" stroke="#2c3b4c"/>
+  <text x="612" y="102" fill="#e8eef5" font-size="15" font-weight="700">More: All Provinces — one unified vanilla list (50 types)</text>
+  <g font-size="12" fill="#cfdae6">
+    <rect x="612" y="114" width="528" height="30" fill="#1e2c3a"/><text x="624" y="134">More: Back</text><text x="956" y="134" fill="#7fb3ff">Button_BuildAll</text>
+    <rect x="612" y="148" width="28" height="28" fill="#22384d"/><text x="621" y="167" fill="#7fb3ff">ico</text>
+    <rect x="640" y="148" width="438" height="28" fill="#22384d"/><text x="650" y="167">Build All Buildings: All Provinces   Prov: N   gold   MP</text>
+    <rect x="1078" y="148" width="62" height="28" fill="#2a3d52"/><text x="1101" y="167">&gt;&gt;</text>
+    <rect x="612" y="184" width="528" height="22" fill="none"/><text x="624" y="200" fill="#8fa3b8">ECONOMY</text>
+    <rect x="612" y="210" width="28" height="28" fill="#1b2a38"/>
+    <rect x="640" y="210" width="438" height="28" fill="#1b2a38"/><text x="650" y="229">Port: All Provinces    Prov: N   gold   MP</text>
+    <rect x="1078" y="210" width="62" height="28" fill="#1b2a38"/><text x="1101" y="229">&gt;&gt;</text>
+    <rect x="612" y="242" width="28" height="28" fill="#22384d"/>
+    <rect x="640" y="242" width="438" height="28" fill="#22384d"/><text x="650" y="261">Farm: All Provinces    Prov: N   gold   MP</text>
+    <rect x="1078" y="242" width="62" height="28" fill="#22384d"/><text x="1101" y="261">&gt;&gt;</text>
+    <rect x="612" y="274" width="28" height="28" fill="#1b2a38"/>
+    <rect x="640" y="274" width="438" height="28" fill="#1b2a38"/><text x="650" y="293">Granary: All Provinces    Prov: N   gold   MP</text>
+    <rect x="1078" y="274" width="62" height="28" fill="#1b2a38"/><text x="1101" y="293">&gt;&gt;</text>
+    <rect x="612" y="306" width="28" height="28" fill="#22384d"/>
+    <rect x="640" y="306" width="438" height="28" fill="#22384d"/><text x="650" y="325">Bank: All Provinces    Prov: N   gold   MP</text>
+    <rect x="1078" y="306" width="62" height="28" fill="#22384d"/><text x="1101" y="325">&gt;&gt;</text>
+    <text x="612" y="362" fill="#8fa3b8">… 50 rows: Port, Farm, Granary, Bank, … (same widget, same zebra striping,</text>
+    <text x="612" y="382" fill="#8fa3b8">same cost/MP/icon/&gt;&gt; layout as the original 10 vanilla rows).</text>
+    <rect x="612" y="398" width="528" height="22" fill="none"/><text x="624" y="414" fill="#8fa3b8">MILITARY</text>
+    <rect x="612" y="424" width="28" height="28" fill="#1b2a38"/>
+    <rect x="640" y="424" width="438" height="28" fill="#1b2a38"/><text x="650" y="443">Watchtower: All Provinces    Prov: N   gold   MP</text>
+    <rect x="1078" y="424" width="62" height="28" fill="#1b2a38"/><text x="1101" y="443">&gt;&gt;</text>
+    <rect x="612" y="456" width="28" height="28" fill="#22384d"/>
+    <rect x="640" y="456" width="438" height="28" fill="#22384d"/><text x="650" y="475">Fort / Castle / Bastion / Tank Factory / Air Base: All Provinces</text>
+    <rect x="1078" y="456" width="62" height="28" fill="#22384d"/><text x="1101" y="475">&gt;&gt;</text>
+    <text x="612" y="512" fill="#9fb4c9">Interleaved order: 5 categories × 10 types, sorted era → minTech.</text>
+    <text x="612" y="536" fill="#9fb4c9">Row action: left = vanilla confirm dialog (legacy) / Build All (extra);</text>
+    <text x="612" y="558" fill="#9fb4c9">right-click or &gt;&gt; = execute immediately. Hover = effect, Tech, All Provinces.</text>
+    <text x="612" y="596" fill="#e8eef5" font-weight="700">Balance / invariants</text>
+    <text x="612" y="618" fill="#9fb4c9">• full-width rows, 0 overlap (layout audit MATCH), 5 category headers.</text>
+    <text x="612" y="640" fill="#9fb4c9">• 51 ButtonN_ActionAll rows (50 types + Build All Buildings), 50 "&gt;&gt;".</text>
+    <text x="612" y="662" fill="#9fb4c9">• single Action Registry: 20 actions (added BUILD_ALL_TYPES=20).</text>
+    <text x="612" y="684" fill="#f0b45a">• WIP note: uncommitted; final look/intent confirmation pending.</text>
+    <text x="612" y="706" fill="#f0b45a">• War-realism policy forks also pending user choice (see chat).</text>
+  </g>
+</svg>

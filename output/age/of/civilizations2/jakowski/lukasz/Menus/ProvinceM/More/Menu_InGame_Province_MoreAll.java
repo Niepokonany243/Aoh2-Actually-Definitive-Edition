@@ -57,6 +57,99 @@ extends Menu {
         return CFG.BUTTON_W * 3 / 4;
     }
 
+    // R14.26: legacy adapters so all 50 types share one vanilla row template.
+    public static String legacyBuildingName(int id) {
+        switch (id) {
+            case 0: return BuildingsManager.getPort_Name(1);
+            case 1: return BuildingsManager.getTower_Name(1);
+            case 2: return BuildingsManager.getFort_Name(1);
+            case 3: return BuildingsManager.getFarm_Name(1);
+            case 4: return BuildingsManager.getLibrary_Name(1);
+            case 5: return BuildingsManager.getArmoury_Name(1);
+            case 6: return BuildingsManager.getWorkshop_Name(1);
+            case 7: return BuildingsManager.getSupply_Name(1);
+            case 8: return BuildingsManager.getMarket_Name(1);
+            default: return BuildingsManager.getAirDefense_Name(1);
+        }
+    }
+
+    public static DialogType legacyDialogType(int id) {
+        switch (id) {
+            case 0: return DialogType.ALL_PORT;
+            case 1: return DialogType.ALL_TOWER;
+            case 2: return DialogType.ALL_FORT;
+            case 3: return DialogType.ALL_FARM;
+            case 4: return DialogType.ALL_LIBRARY;
+            case 5: return DialogType.ALL_ARMOURY;
+            case 6: return DialogType.ALL_WORKSHOP;
+            case 7: return DialogType.ALL_SUPPLIES;
+            case 8: return DialogType.ALL_MARKET;
+            case 9: return DialogType.ALL_AIR_DEFENSE;
+            default: return null;
+        }
+    }
+
+    public static int legacyBuildAllCount(int id, int civID) {
+        switch (id) {
+            case 0: return CFG.core.portAllProvinces_Number(civID);
+            case 1: return CFG.core.towerAllProvinces_Number(civID);
+            case 2: return CFG.core.fortAllProvinces_Number(civID);
+            case 3: return CFG.core.farmAllProvinces_Number(civID);
+            case 4: return CFG.core.libraryAllProvinces_Number(civID);
+            case 5: return CFG.core.armouryAllProvinces_Number(civID);
+            case 6: return CFG.core.workshopAllProvinces_Number(civID);
+            case 7: return CFG.core.suppliesAllProvinces_Number(civID);
+            case 8: return CFG.core.marketAllProvinces_Number(civID);
+            default: return CFG.core.airDefenseAllProvinces_Number(civID);
+        }
+    }
+
+    public static long legacyBuildAllCost(int id, int civID) {
+        switch (id) {
+            case 0: return CFG.core.portAllProvinces_Cost(civID);
+            case 1: return CFG.core.towerAllProvinces_Cost(civID);
+            case 2: return CFG.core.fortAllProvinces_Cost(civID);
+            case 3: return CFG.core.farmAllProvinces_Cost(civID);
+            case 4: return CFG.core.libraryAllProvinces_Cost(civID);
+            case 5: return CFG.core.armouryAllProvinces_Cost(civID);
+            case 6: return CFG.core.workshopAllProvinces_Cost(civID);
+            case 7: return CFG.core.suppliesAllProvinces_Cost(civID);
+            case 8: return CFG.core.marketAllProvinces_Cost(civID);
+            default: return CFG.core.airDefenseAllProvinces_Cost(civID);
+        }
+    }
+
+    public static float legacyBuildAllMovement(int id, int civID) {
+        switch (id) {
+            case 0: return CFG.core.portAllProvinces_CostMovement(civID);
+            case 1: return CFG.core.towerAllProvinces_CostMovement(civID);
+            case 2: return CFG.core.fortAllProvinces_CostMovement(civID);
+            case 3: return CFG.core.farmAllProvinces_CostMovement(civID);
+            case 4: return CFG.core.libraryAllProvinces_CostMovement(civID);
+            case 5: return CFG.core.armouryAllProvinces_CostMovement(civID);
+            case 6: return CFG.core.workshopAllProvinces_CostMovement(civID);
+            case 7: return CFG.core.suppliesAllProvinces_CostMovement(civID);
+            case 8: return CFG.core.marketAllProvinces_CostMovement(civID);
+            default: return CFG.core.airDefenseAllProvinces_CostMovement(civID);
+        }
+    }
+
+    public static void executeBuildAll(int id, int civID) {
+        switch (id) {
+            case 0: age.of.civilizations2.jakowski.lukasz.BuildingBrush.buildAll(CFG.core.getCiv(civID), 0); break;
+            case 1: CFG.core.towerAllProvinces(civID); break;
+            case 2: CFG.core.fortAllProvinces(civID); break;
+            case 3: CFG.core.farmAllProvinces(civID); break;
+            case 4: CFG.core.libraryAllProvinces(civID); break;
+            case 5: CFG.core.armouryAllProvinces(civID); break;
+            case 6: CFG.core.workshopAllProvinces(civID); break;
+            case 7: CFG.core.suppliesAllProvinces(civID); break;
+            case 8: CFG.core.marketAllProvinces(civID); break;
+            case 9: CFG.core.airDefenseAllProvinces(civID); break;
+            default: age.of.civilizations2.jakowski.lukasz.BuildingBrush.buildAll(CFG.core.getCiv(civID), id); break;
+        }
+    }
+
     public Menu_InGame_Province_MoreAll() {
         int extraW = Menu_InGame_Province_MoreAll.getExtraW();
         int tempW = CFG.CIV_INFO_MENU_WIDTH + Menu_InGame_Province_MoreAll.getExtraW();
@@ -91,47 +184,6 @@ extends Menu {
             ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
             ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(1);
             tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
-        // R14.25: Build All for every one of the 40 additional building types.
-        menuElements.add(new TextBuildTitle("Build All - All Building Types  |  Effects", -1, 0,
-                tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE() + CFG.PADD,
-                tempW, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4){});
-        tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
-        for (int eb = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.LEGACY_COUNT;
-                eb < age.of.civilizations2.jakowski.lukasz.BuildingCatalog.TYPE_COUNT; ++eb) {
-            final int bid = eb;
-            final int rowY = tPosY;
-            final age.of.civilizations2.jakowski.lukasz.BuildingCatalog.BuildingType bt =
-                    age.of.civilizations2.jakowski.lukasz.BuildingCatalog.get(bid);
-            menuElements.add(new age.of.civilizations2.jakowski.lukasz.Button.Build.Button_Build_Text(
-                    "BUILD ALL - " + bt.name + "  [" + age.of.civilizations2.jakowski.lukasz.BuildingCatalog.effectLabel(bid) + "]",
-                    0, rowY, tempW, true, -1){
-                @Override
-                public void actionElem(int iID) {
-                    age.of.civilizations2.jakowski.lukasz.BuildingBrush.buildAll(
-                            CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()), bid);
-                    CFG.menus.setVisible_InGame_MoreAll(true, true);
-                }
-
-                @Override
-                public void buildElemHover() {
-                    ArrayList<MEHover_2E> nE = new ArrayList<MEHover_2E>();
-                    ArrayList<ME_Hover_2Type> nD = new ArrayList<ME_Hover_2Type>();
-                    nD.add(new ME_Hover_2Type_Text_Big("Build All - " + bt.name, CFG.COLOR_TEXT_NUM_OF_PROVINCES));
-                    nD.add(new ME_Hover_2Type_Image(age.of.civilizations2.jakowski.lukasz.BuildingCatalog.iconOf(bid), CFG.PADD, 0));
-                    nE.add(new MEHover_2E(nD));
-                    nD.clear();
-                    nD.add(new ME_Hover_2Type_Text(age.of.civilizations2.jakowski.lukasz.BuildingCatalog.effectLabel(bid), CFG.COLOR_POSITIVE));
-                    nE.add(new MEHover_2E(nD));
-                    nD.clear();
-                    nD.add(new ME_Hover_2Type_TextDesc("Tech " + String.format(java.util.Locale.ROOT, "%.2f", bt.minTech)
-                            + " | Starts one turn-based construction in every owned province.", CFG.COLOR_HOVER_TITLE));
-                    nE.add(new MEHover_2E(nD));
-                    this.menuElemHover = new ME_Hover_v2(nE);
-                }
-            });
-            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
-            tPosY += buttonH;
-        }
         } else if (GameValues.gvInGame.MORE_ALL_ARMY_BUTTONS) {
             menuElements.add(new TextBuildTitle(CFG.lang.get("Army"), -1, 0, tPosY, tempW, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4){
 
@@ -854,856 +906,202 @@ extends Menu {
             nX += nW;
             tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
         }
-        menuElements.add(new Button_Transparent_WithHoverEnabled(0, tPosY, ButtonDiplomacy.iDiploWidth, tempElemH, true){
-
-            @Override
-            public void drawButtonBGE(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive) {
-                super.drawButtonBGE(oSB, iTranslateX, iTranslateY, isActive);
-                if (this.getIsHovered()) {
-                    oSB.setColor(new Color(0.0f, 0.0f, 0.0f, 0.45f));
-                    IMGManager.getIMG(Images.gradientXY).draw(oSB, this.getPosXE() + iTranslateX, this.getPosY() + iTranslateY, this.getWidthE(), CFG.PADD * 2, false, true);
-                    IMGManager.getIMG(Images.gradientXY).draw(oSB, this.getPosXE() + iTranslateX, this.getPosY() + this.getHeightE() - CFG.PADD * 2 + iTranslateY, this.getWidthE(), CFG.PADD * 2);
-                    oSB.setColor(Color.WHITE);
-                }
-            }
-
-            @Override
-            public void actionElem(int iID) {
-                CFG.mapModesManager.setActiveMapModeID(MapModesManager.VIEW_LEVEL_OF_FORTIFICATIONS_MODE, false);
-            }
-
-            @Override
-            public void buildElemHover() {
-                ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
-                ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
-                nData.add(new ME_Hover_2Type_Text_Big(CFG.lang.get("MapMode") + ": "));
-                nData.add(new ME_Hover_2Type_Text_Big(CFG.lang.get("Fort"), CFG.COLOR_TEXT_NUM_OF_PROVINCES));
-                nData.add(new ME_Hover_2Type_Image_Big(Images.bFort, CFG.PADD, 0));
-                nElements.add(new MEHover_2E(nData));
-                nData.clear();
-                this.menuElemHover = new ME_Hover_v2(nElements);
-            }
-        });
-        menuElements.add(new ButtonN_ActionAll(Colors.COLOR_TEXT_MODIFIER_POSITIVE, CFG.lang.get(BuildingsManager.getFort_Name(1)) + ": " + CFG.lang.get("AllProvinces"), CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), CFG.lang.get("Provinces") + ": ", CFG.getNumberWthSpaces("" + CFG.core.fortAllProvinces_Number(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId())), CFG.getNumber_SHORT(CFG.core.fortAllProvinces_Cost(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId())), CFG.getPrecision2(CFG.core.fortAllProvinces_CostMovement(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()), 10), Images.topMovementPoints, CFG.COLOR_MOVEMENT, Images.bFort, CFG.COLOR_TEXT_NUM_OF_PROVINCES, 0, tPosY, tempW - extraW - 2, tempElemH){
-
-            @Override
-            public void actionElem(int iID) {
-                CFG.setDialogType(DialogType.ALL_FORT);
-            }
-
-            @Override
-            public void actionElemPPM() {
-                CFG.core.fortAllProvinces(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
-                CFG.menus.setVisible_InGame_MoreAll(true, true);
-            }
-        });
-        menuElements.add(new Button_Build_Text(">>", tempW - 2 - extraW, tPosY, extraW + 2, tempElemH, true, BuildingsManager.iBuildInProvinceID){
-
-            @Override
-            public void drawTextE(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive) {
-                if (this.getIsHovered()) {
-                    IMGManager.getIMG(Images.bFort).draw(oSB, this.getPosXE() + this.getWidthE() / 2 - IMGManager.getIMG(Images.bFort).getWidth() / 2 + iTranslateX, this.getPosY() + this.getHeightE() / 2 - IMGManager.getIMG(Images.bFort).getHeight() / 2 + iTranslateY);
+        // R14.26: ONE unified vanilla-style Build All list for all 50 types.
+        // Legacy and additional types share the identical 3-widget row
+        // (icon stripe + ButtonN_ActionAll + ">>"), interleaved by
+        // category/era -- no separate block for the additional types.
+        {
+            final int pcivID = CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId();
+            final age.of.civilizations2.jakowski.lukasz.Civilization pciv = CFG.core.getCiv(pcivID);
+            final int[] allCount = new int[age.of.civilizations2.jakowski.lukasz.BuildingCatalog.TYPE_COUNT];
+            final long[] allCost = new long[age.of.civilizations2.jakowski.lukasz.BuildingCatalog.TYPE_COUNT];
+            final float[] allMove = new float[age.of.civilizations2.jakowski.lukasz.BuildingCatalog.TYPE_COUNT];
+            final String[] allName = new String[age.of.civilizations2.jakowski.lukasz.BuildingCatalog.TYPE_COUNT];
+            long totCount = 0L;
+            long totCost = 0L;
+            float totMove = 0.0f;
+            for (int id = 0; id < age.of.civilizations2.jakowski.lukasz.BuildingCatalog.TYPE_COUNT; ++id) {
+                if (id < age.of.civilizations2.jakowski.lukasz.BuildingCatalog.LEGACY_COUNT) {
+                    allName[id] = CFG.lang.get(Menu_InGame_Province_MoreAll.legacyBuildingName(id));
+                    allCount[id] = Menu_InGame_Province_MoreAll.legacyBuildAllCount(id, pcivID);
+                    allCost[id] = Menu_InGame_Province_MoreAll.legacyBuildAllCost(id, pcivID);
+                    allMove[id] = Menu_InGame_Province_MoreAll.legacyBuildAllMovement(id, pcivID);
                 } else {
-                    super.drawTextE(oSB, iTranslateX, iTranslateY, isActive);
+                    allName[id] = CFG.lang.get(age.of.civilizations2.jakowski.lukasz.BuildingCatalog.get(id).name);
+                    allCount[id] = age.of.civilizations2.jakowski.lukasz.BuildingBrush.buildAllCount(pciv, id);
+                    allCost[id] = age.of.civilizations2.jakowski.lukasz.BuildingBrush.buildAllCost(pciv, id);
+                    allMove[id] = age.of.civilizations2.jakowski.lukasz.BuildingBrush.buildAllMovement(pciv, id);
                 }
+                totCount += allCount[id];
+                totCost += allCost[id];
+                totMove += allMove[id];
             }
-
-            @Override
-            public void buildElemHover() {
-                try {
+            final long fTotCount = totCount;
+            final long fTotCost = totCost;
+            final float fTotMove = totMove;
+            int curY = tPosY;
+            // First row: build EVERY type everywhere, same vanilla row design.
+            menuElements.add(new Button_Transparent_WithHoverEnabled(0, curY, ButtonDiplomacy.iDiploWidth, tempElemH, true){
+                @Override
+                public void actionElem(int iID) {
+                    CFG.menus.setVisible_InGame_MoreAll(false, false);
+                    CFG.menus.setVisible_InGame_ProvinceMore(true, true);
+                }
+                @Override
+                public void buildElemHover() {
                     ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
                     ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
-                    nData.add(new ME_Hover_2Type_Flag_Big(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), 0, CFG.PADD));
-                    nData.add(new ME_Hover_2Type_Text_Big(CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getCivName(), CFG.COLOR_TEXT_NUM_OF_PROVINCES));
-                    nData.add(new ME_Hover_2Type_Image_Big(Images.bFort, CFG.PADD, 0));
+                    nData.add(new ME_Hover_2Type_Text_Big("Buildings", CFG.COLOR_TEXT_NUM_OF_PROVINCES));
+                    nData.add(new ME_Hover_2Type_Image_Big(Images.buildAll, CFG.PADD, 0));
                     nElements.add(new MEHover_2E(nData));
                     nData.clear();
-                    nData.add(new ME_Hover_2Type_Text(CFG.lang.get(BuildingsManager.getFort_Name(1)) + ": "));
-                    nData.add(new ME_Hover_2Type_Text(CFG.lang.get("AllProvinces"), CFG.COLOR_HOVER_TITLE));
-                    nData.add(new ME_Hover_2Type_Image(Images.provinces, CFG.PADD, 0));
+                    nData.add(new ME_Hover_2Type_TextDesc("Starts the next upgrade of all 50 building types in every owned province.", CFG.COLOR_HOVER_TITLE));
                     nElements.add(new MEHover_2E(nData));
-                    nData.clear();
                     this.menuElemHover = new ME_Hover_v2(nElements);
                 }
-                catch (Exception e) {
-                    this.menuElemHover = null;
+            });
+            menuElements.add(new ButtonN_ActionAll(Colors.COLOR_TEXT_MODIFIER_POSITIVE, "Build All Buildings" + ": " + CFG.lang.get("AllProvinces"), pcivID, CFG.lang.get("Provinces") + ": ", CFG.getNumberWthSpaces("" + fTotCount), CFG.getNumber_SHORT(fTotCost), CFG.getPrecision2(fTotMove, 10), Images.topMovementPoints, CFG.COLOR_MOVEMENT, Images.buildAll, CFG.COLOR_TEXT_NUM_OF_PROVINCES, 0, curY, tempW - extraW - 2, tempElemH){
+                @Override
+                public void actionElem(int iID) {
+                    age.of.civilizations2.jakowski.lukasz.BuildingBrush.buildAllEveryType(pciv);
+                    CFG.menus.setVisible_InGame_MoreAll(true, true);
+                }
+                @Override
+                public void actionElemPPM() {
+                    age.of.civilizations2.jakowski.lukasz.BuildingBrush.buildAllEveryType(pciv);
+                    CFG.menus.setVisible_InGame_MoreAll(true, true);
+                }
+            });
+            menuElements.add(new Button_Build_Text(">>", tempW - 2 - extraW, curY, extraW + 2, tempElemH, true, BuildingsManager.iBuildInProvinceID){
+                @Override
+                public void drawTextE(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive) {
+                    if (this.getIsHovered()) {
+                        IMGManager.getIMG(Images.buildAll).draw(oSB, this.getPosXE() + this.getWidthE() / 2 - IMGManager.getIMG(Images.buildAll).getWidth() / 2 + iTranslateX, this.getPosY() + this.getHeightE() / 2 - IMGManager.getIMG(Images.buildAll).getHeight() / 2 + iTranslateY);
+                    } else {
+                        super.drawTextE(oSB, iTranslateX, iTranslateY, isActive);
+                    }
+                }
+                @Override
+                public void actionElem(int iID) {
+                    age.of.civilizations2.jakowski.lukasz.BuildingBrush.buildAllEveryType(pciv);
+                    CFG.menus.setVisible_InGame_MoreAll(true, true);
+                }
+            });
+            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(row % 2);
+            ((MenuElemUI)menuElements.get(menuElements.size() - 2)).setCurr(row % 2);
+            ++row;
+            curY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
+            for (int cat = 0; cat < age.of.civilizations2.jakowski.lukasz.BuildingCatalog.CATEGORY_COUNT; ++cat) {
+                menuElements.add(new TextBuildTitle(age.of.civilizations2.jakowski.lukasz.BuildingCatalog.CATEGORY_NAMES[cat], -1, 0, curY, tempW, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4){});
+                curY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
+                for (int bi = 0; bi < 10; ++bi) {
+                    final int bid = age.of.civilizations2.jakowski.lukasz.BuildingMenuState.sortedBuilding(cat, bi);
+                    final int img = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.iconOf(bid);
+                    final String bname = allName[bid];
+                    final age.of.civilizations2.jakowski.lukasz.BuildingCatalog.BuildingType bt =
+                            age.of.civilizations2.jakowski.lukasz.BuildingCatalog.get(bid);
+                    menuElements.add(new Button_Transparent_WithHoverEnabled(0, curY, ButtonDiplomacy.iDiploWidth, tempElemH, true){
+                        @Override
+                        public void drawButtonBGE(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive) {
+                            super.drawButtonBGE(oSB, iTranslateX, iTranslateY, isActive);
+                            if (this.getIsHovered()) {
+                                oSB.setColor(new Color(0.0f, 0.0f, 0.0f, 0.45f));
+                                IMGManager.getIMG(Images.gradientXY).draw(oSB, this.getPosXE() + iTranslateX, this.getPosY() + iTranslateY, this.getWidthE(), CFG.PADD * 2, false, true);
+                                IMGManager.getIMG(Images.gradientXY).draw(oSB, this.getPosXE() + iTranslateX, this.getPosY() + this.getHeightE() - CFG.PADD * 2 + iTranslateY, this.getWidthE(), CFG.PADD * 2);
+                                oSB.setColor(Color.WHITE);
+                            }
+                        }
+                        @Override
+                        public void actionElem(int iID) {
+                            age.of.civilizations2.jakowski.lukasz.BuildingMenuState.building = bid;
+                            age.of.civilizations2.jakowski.lukasz.BuildingMenuState.category = bt.category;
+                            CFG.menus.setVisible_InGame_MoreAll(false, false);
+                            CFG.menus.setVisible_InGame_ProvinceMore(true, true);
+                        }
+                        @Override
+                        public void buildElemHover() {
+                            ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
+                            ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
+                            nData.add(new ME_Hover_2Type_Text_Big(bname, CFG.COLOR_TEXT_NUM_OF_PROVINCES));
+                            nData.add(new ME_Hover_2Type_Image_Big(img, CFG.PADD, 0));
+                            nElements.add(new MEHover_2E(nData));
+                            nData.clear();
+                            nData.add(new ME_Hover_2Type_Text(age.of.civilizations2.jakowski.lukasz.BuildingCatalog.effectLabel(bid), CFG.COLOR_POSITIVE));
+                            nElements.add(new MEHover_2E(nData));
+                            nData.clear();
+                            nData.add(new ME_Hover_2Type_TextDesc("Tech " + String.format(java.util.Locale.ROOT, "%.2f", bt.minTech) + " | " + CFG.lang.get("AllProvinces"), CFG.COLOR_HOVER_TITLE));
+                            nElements.add(new MEHover_2E(nData));
+                            this.menuElemHover = new ME_Hover_v2(nElements);
+                        }
+                    });
+                    menuElements.add(new ButtonN_ActionAll(Colors.COLOR_TEXT_MODIFIER_POSITIVE, bname + ": " + CFG.lang.get("AllProvinces"), pcivID, CFG.lang.get("Provinces") + ": ", CFG.getNumberWthSpaces("" + allCount[bid]), CFG.getNumber_SHORT(allCost[bid]), CFG.getPrecision2(allMove[bid], 10), Images.topMovementPoints, CFG.COLOR_MOVEMENT, img, CFG.COLOR_TEXT_NUM_OF_PROVINCES, 0, curY, tempW - extraW - 2, tempElemH){
+                        @Override
+                        public void actionElem(int iID) {
+                            DialogType dt = Menu_InGame_Province_MoreAll.legacyDialogType(bid);
+                            if (dt != null) {
+                                CFG.setDialogType(dt);
+                            } else {
+                                age.of.civilizations2.jakowski.lukasz.BuildingBrush.buildAll(pciv, bid);
+                                CFG.menus.setVisible_InGame_MoreAll(true, true);
+                            }
+                        }
+                        @Override
+                        public void actionElemPPM() {
+                            Menu_InGame_Province_MoreAll.executeBuildAll(bid, pcivID);
+                            CFG.menus.setVisible_InGame_MoreAll(true, true);
+                        }
+                        @Override
+                        public void buildElemHover() {
+                            ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
+                            ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
+                            nData.add(new ME_Hover_2Type_Text(bname + ": "));
+                            nData.add(new ME_Hover_2Type_Text(CFG.lang.get("AllProvinces"), CFG.COLOR_HOVER_TITLE));
+                            nData.add(new ME_Hover_2Type_Image(Images.provinces, CFG.PADD, 0));
+                            nElements.add(new MEHover_2E(nData));
+                            nData.clear();
+                            nData.add(new ME_Hover_2Type_Image(img, 0, CFG.PADD));
+                            nData.add(new ME_Hover_2Type_Text(age.of.civilizations2.jakowski.lukasz.BuildingCatalog.effectLabel(bid), CFG.COLOR_POSITIVE));
+                            nData.add(new ME_Hover_2Type_Text("Tech " + String.format(java.util.Locale.ROOT, "%.2f", bt.minTech), CFG.COLOR_HOVER_TITLE));
+                            nElements.add(new MEHover_2E(nData));
+                            this.menuElemHover = new ME_Hover_v2(nElements);
+                        }
+                    });
+                    menuElements.add(new Button_Build_Text(">>", tempW - 2 - extraW, curY, extraW + 2, tempElemH, true, BuildingsManager.iBuildInProvinceID){
+                        @Override
+                        public void drawTextE(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive) {
+                            if (this.getIsHovered()) {
+                                IMGManager.getIMG(img).draw(oSB, this.getPosXE() + this.getWidthE() / 2 - IMGManager.getIMG(img).getWidth() / 2 + iTranslateX, this.getPosY() + this.getHeightE() / 2 - IMGManager.getIMG(img).getHeight() / 2 + iTranslateY);
+                            } else {
+                                super.drawTextE(oSB, iTranslateX, iTranslateY, isActive);
+                            }
+                        }
+                        @Override
+                        public void buildElemHover() {
+                            ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
+                            ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
+                            nData.add(new ME_Hover_2Type_Text_Big(bname, CFG.COLOR_TEXT_NUM_OF_PROVINCES));
+                            nData.add(new ME_Hover_2Type_Image_Big(img, CFG.PADD, 0));
+                            nElements.add(new MEHover_2E(nData));
+                            nData.clear();
+                            nData.add(new ME_Hover_2Type_Text(age.of.civilizations2.jakowski.lukasz.BuildingCatalog.effectLabel(bid), CFG.COLOR_POSITIVE));
+                            nElements.add(new MEHover_2E(nData));
+                            this.menuElemHover = new ME_Hover_v2(nElements);
+                        }
+                        @Override
+                        public void actionElem(int iID) {
+                            Menu_InGame_Province_MoreAll.executeBuildAll(bid, pcivID);
+                            CFG.menus.setVisible_InGame_MoreAll(true, true);
+                        }
+                    });
+                    ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(row % 2);
+                    ((MenuElemUI)menuElements.get(menuElements.size() - 2)).setCurr(row % 2);
+                    ++row;
+                    curY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
                 }
             }
+            tPosY = curY - ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
+        }
 
-            @Override
-            public void actionElem(int iID) {
-                CFG.core.fortAllProvinces(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
-                CFG.menus.setVisible_InGame_MoreAll(true, true);
-            }
-        });
-        ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(row % 2);
-        ((MenuElemUI)menuElements.get(menuElements.size() - 2)).setCurr(row % 2);
-        ++row;
-        menuElements.add(new Button_Transparent_WithHoverEnabled(0, tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE(), ButtonDiplomacy.iDiploWidth, tempElemH, true){
-
-            @Override
-            public void drawButtonBGE(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive) {
-                super.drawButtonBGE(oSB, iTranslateX, iTranslateY, isActive);
-                if (this.getIsHovered()) {
-                    oSB.setColor(new Color(0.0f, 0.0f, 0.0f, 0.45f));
-                    IMGManager.getIMG(Images.gradientXY).draw(oSB, this.getPosXE() + iTranslateX, this.getPosY() + iTranslateY, this.getWidthE(), CFG.PADD * 2, false, true);
-                    IMGManager.getIMG(Images.gradientXY).draw(oSB, this.getPosXE() + iTranslateX, this.getPosY() + this.getHeightE() - CFG.PADD * 2 + iTranslateY, this.getWidthE(), CFG.PADD * 2);
-                    oSB.setColor(Color.WHITE);
-                }
-            }
-
-            @Override
-            public void actionElem(int iID) {
-                CFG.mapModesManager.setActiveMapModeID(MapModesManager.VIEW_LEVEL_OF_WATCH_TOWER_MODE, false);
-            }
-
-            @Override
-            public void buildElemHover() {
-                ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
-                ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
-                nData.add(new ME_Hover_2Type_Text_Big(CFG.lang.get("MapMode") + ": "));
-                nData.add(new ME_Hover_2Type_Text_Big(CFG.lang.get("WatchTower"), CFG.COLOR_TEXT_NUM_OF_PROVINCES));
-                nData.add(new ME_Hover_2Type_Image_Big(Images.bTower, CFG.PADD, 0));
-                nElements.add(new MEHover_2E(nData));
-                nData.clear();
-                this.menuElemHover = new ME_Hover_v2(nElements);
-            }
-        });
-        menuElements.add(new ButtonN_ActionAll(Colors.COLOR_TEXT_MODIFIER_POSITIVE, CFG.lang.get(BuildingsManager.getTower_Name(1)) + ": " + CFG.lang.get("AllProvinces"), CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), CFG.lang.get("Provinces") + ": ", CFG.getNumberWthSpaces("" + CFG.core.towerAllProvinces_Number(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId())), CFG.getNumber_SHORT(CFG.core.towerAllProvinces_Cost(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId())), CFG.getPrecision2(CFG.core.towerAllProvinces_CostMovement(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()), 10), Images.topMovementPoints, CFG.COLOR_MOVEMENT, Images.bTower, CFG.COLOR_TEXT_NUM_OF_PROVINCES, 0, tPosY, tempW - extraW - 2, tempElemH){
-
-            @Override
-            public void actionElem(int iID) {
-                CFG.setDialogType(DialogType.ALL_TOWER);
-            }
-
-            @Override
-            public void actionElemPPM() {
-                CFG.core.towerAllProvinces(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
-                CFG.menus.setVisible_InGame_MoreAll(true, true);
-            }
-        });
-        menuElements.add(new Button_Build_Text(">>", tempW - 2 - extraW, tPosY, extraW + 2, tempElemH, true, BuildingsManager.iBuildInProvinceID){
-
-            @Override
-            public void drawTextE(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive) {
-                if (this.getIsHovered()) {
-                    IMGManager.getIMG(Images.bTower).draw(oSB, this.getPosXE() + this.getWidthE() / 2 - IMGManager.getIMG(Images.bTower).getWidth() / 2 + iTranslateX, this.getPosY() + this.getHeightE() / 2 - IMGManager.getIMG(Images.bTower).getHeight() / 2 + iTranslateY);
-                } else {
-                    super.drawTextE(oSB, iTranslateX, iTranslateY, isActive);
-                }
-            }
-
-            @Override
-            public void buildElemHover() {
-                try {
-                    ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
-                    ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
-                    nData.add(new ME_Hover_2Type_Flag_Big(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), 0, CFG.PADD));
-                    nData.add(new ME_Hover_2Type_Text_Big(CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getCivName(), CFG.COLOR_TEXT_NUM_OF_PROVINCES));
-                    nData.add(new ME_Hover_2Type_Image_Big(Images.bTower, CFG.PADD, 0));
-                    nElements.add(new MEHover_2E(nData));
-                    nData.clear();
-                    nData.add(new ME_Hover_2Type_Text(CFG.lang.get(BuildingsManager.getTower_Name(1)) + ": "));
-                    nData.add(new ME_Hover_2Type_Text(CFG.lang.get("AllProvinces"), CFG.COLOR_HOVER_TITLE));
-                    nData.add(new ME_Hover_2Type_Image(Images.provinces, CFG.PADD, 0));
-                    nElements.add(new MEHover_2E(nData));
-                    nData.clear();
-                    this.menuElemHover = new ME_Hover_v2(nElements);
-                }
-                catch (Exception e) {
-                    this.menuElemHover = null;
-                }
-            }
-
-            @Override
-            public void actionElem(int iID) {
-                CFG.core.towerAllProvinces(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
-                CFG.menus.setVisible_InGame_MoreAll(true, true);
-            }
-        });
-        ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(row % 2);
-        ((MenuElemUI)menuElements.get(menuElements.size() - 2)).setCurr(row % 2);
-        ++row;
-        menuElements.add(new Button_Transparent_WithHoverEnabled(0, tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE(), ButtonDiplomacy.iDiploWidth, tempElemH, true){
-
-            @Override
-            public void drawButtonBGE(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive) {
-                super.drawButtonBGE(oSB, iTranslateX, iTranslateY, isActive);
-                if (this.getIsHovered()) {
-                    oSB.setColor(new Color(0.0f, 0.0f, 0.0f, 0.45f));
-                    IMGManager.getIMG(Images.gradientXY).draw(oSB, this.getPosXE() + iTranslateX, this.getPosY() + iTranslateY, this.getWidthE(), CFG.PADD * 2, false, true);
-                    IMGManager.getIMG(Images.gradientXY).draw(oSB, this.getPosXE() + iTranslateX, this.getPosY() + this.getHeightE() - CFG.PADD * 2 + iTranslateY, this.getWidthE(), CFG.PADD * 2);
-                    oSB.setColor(Color.WHITE);
-                }
-            }
-
-            @Override
-            public void actionElem(int iID) {
-                CFG.mapModesManager.setActiveMapModeID(MapModesManager.VIEW_LEVEL_OF_PORT_MODE, false);
-            }
-
-            @Override
-            public void buildElemHover() {
-                ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
-                ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
-                nData.add(new ME_Hover_2Type_Text_Big(CFG.lang.get("MapMode") + ": "));
-                nData.add(new ME_Hover_2Type_Text_Big(CFG.lang.get("Port"), CFG.COLOR_TEXT_NUM_OF_PROVINCES));
-                nData.add(new ME_Hover_2Type_Image_Big(Images.bPort, CFG.PADD, 0));
-                nElements.add(new MEHover_2E(nData));
-                nData.clear();
-                this.menuElemHover = new ME_Hover_v2(nElements);
-            }
-        });
-        menuElements.add(new ButtonN_ActionAll(Colors.COLOR_TEXT_MODIFIER_POSITIVE, CFG.lang.get(BuildingsManager.getPort_Name(1)) + ": " + CFG.lang.get("AllProvinces"), CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), CFG.lang.get("Provinces") + ": ", CFG.getNumberWthSpaces("" + CFG.core.portAllProvinces_Number(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId())), CFG.getNumber_SHORT(CFG.core.portAllProvinces_Cost(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId())), CFG.getPrecision2(CFG.core.portAllProvinces_CostMovement(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()), 10), Images.topMovementPoints, CFG.COLOR_MOVEMENT, Images.bPort, CFG.COLOR_TEXT_NUM_OF_PROVINCES, 0, tPosY, tempW - extraW - 2, tempElemH){
-
-            @Override
-            public void actionElem(int iID) {
-                CFG.setDialogType(DialogType.ALL_PORT);
-            }
-
-            @Override
-            public void actionElemPPM() {
-                CFG.core.pALPR(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
-                CFG.menus.setVisible_InGame_MoreAll(true, true);
-            }
-        });
-        menuElements.add(new Button_Build_Text(">>", tempW - 2 - extraW, tPosY, extraW + 2, tempElemH, true, BuildingsManager.iBuildInProvinceID){
-
-            @Override
-            public void drawTextE(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive) {
-                if (this.getIsHovered()) {
-                    IMGManager.getIMG(Images.bPort).draw(oSB, this.getPosXE() + this.getWidthE() / 2 - IMGManager.getIMG(Images.bPort).getWidth() / 2 + iTranslateX, this.getPosY() + this.getHeightE() / 2 - IMGManager.getIMG(Images.bPort).getHeight() / 2 + iTranslateY);
-                } else {
-                    super.drawTextE(oSB, iTranslateX, iTranslateY, isActive);
-                }
-            }
-
-            @Override
-            public void buildElemHover() {
-                try {
-                    ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
-                    ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
-                    nData.add(new ME_Hover_2Type_Flag_Big(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), 0, CFG.PADD));
-                    nData.add(new ME_Hover_2Type_Text_Big(CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getCivName(), CFG.COLOR_TEXT_NUM_OF_PROVINCES));
-                    nData.add(new ME_Hover_2Type_Image_Big(Images.bPort, CFG.PADD, 0));
-                    nElements.add(new MEHover_2E(nData));
-                    nData.clear();
-                    nData.add(new ME_Hover_2Type_Text(CFG.lang.get(BuildingsManager.getPort_Name(1)) + ": "));
-                    nData.add(new ME_Hover_2Type_Text(CFG.lang.get("AllProvinces"), CFG.COLOR_HOVER_TITLE));
-                    nData.add(new ME_Hover_2Type_Image(Images.provinces, CFG.PADD, 0));
-                    nElements.add(new MEHover_2E(nData));
-                    nData.clear();
-                    this.menuElemHover = new ME_Hover_v2(nElements);
-                }
-                catch (Exception e) {
-                    this.menuElemHover = null;
-                }
-            }
-
-            @Override
-            public void actionElem(int iID) {
-                CFG.core.pALPR(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
-                CFG.menus.setVisible_InGame_MoreAll(true, true);
-            }
-        });
-        ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(row % 2);
-        ((MenuElemUI)menuElements.get(menuElements.size() - 2)).setCurr(row % 2);
-        ++row;
-        menuElements.add(new Button_Transparent_WithHoverEnabled(0, tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE(), ButtonDiplomacy.iDiploWidth, tempElemH, true){
-
-            @Override
-            public void drawButtonBGE(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive) {
-                super.drawButtonBGE(oSB, iTranslateX, iTranslateY, isActive);
-                if (this.getIsHovered()) {
-                    oSB.setColor(new Color(0.0f, 0.0f, 0.0f, 0.45f));
-                    IMGManager.getIMG(Images.gradientXY).draw(oSB, this.getPosXE() + iTranslateX, this.getPosY() + iTranslateY, this.getWidthE(), CFG.PADD * 2, false, true);
-                    IMGManager.getIMG(Images.gradientXY).draw(oSB, this.getPosXE() + iTranslateX, this.getPosY() + this.getHeightE() - CFG.PADD * 2 + iTranslateY, this.getWidthE(), CFG.PADD * 2);
-                    oSB.setColor(Color.WHITE);
-                }
-            }
-
-            @Override
-            public void actionElem(int iID) {
-                CFG.mapModesManager.setActiveMapModeID(MapModesManager.VIEW_LEVEL_OF_FARM_MODE, false);
-            }
-
-            @Override
-            public void buildElemHover() {
-                ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
-                ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
-                nData.add(new ME_Hover_2Type_Text_Big(CFG.lang.get("MapMode") + ": "));
-                nData.add(new ME_Hover_2Type_Text_Big(CFG.lang.get("Farm"), CFG.COLOR_TEXT_NUM_OF_PROVINCES));
-                nData.add(new ME_Hover_2Type_Image_Big(Images.bFarm, CFG.PADD, 0));
-                nElements.add(new MEHover_2E(nData));
-                nData.clear();
-                this.menuElemHover = new ME_Hover_v2(nElements);
-            }
-        });
-        menuElements.add(new ButtonN_ActionAll(Colors.COLOR_TEXT_MODIFIER_POSITIVE, CFG.lang.get(BuildingsManager.getFarm_Name(1)) + ": " + CFG.lang.get("AllProvinces"), CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), CFG.lang.get("Provinces") + ": ", CFG.getNumberWthSpaces("" + CFG.core.farmAllProvinces_Number(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId())), CFG.getNumber_SHORT(CFG.core.farmAllProvinces_Cost(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId())), CFG.getPrecision2(CFG.core.farmAllProvinces_CostMovement(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()), 10), Images.topMovementPoints, CFG.COLOR_MOVEMENT, Images.bFarm, CFG.COLOR_TEXT_NUM_OF_PROVINCES, 0, tPosY, tempW - extraW - 2, tempElemH){
-
-            @Override
-            public void actionElem(int iID) {
-                CFG.setDialogType(DialogType.ALL_FARM);
-            }
-
-            @Override
-            public void actionElemPPM() {
-                CFG.core.farmAllProvinces(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
-                CFG.menus.setVisible_InGame_MoreAll(true, true);
-            }
-        });
-        menuElements.add(new Button_Build_Text(">>", tempW - 2 - extraW, tPosY, extraW + 2, tempElemH, true, BuildingsManager.iBuildInProvinceID){
-
-            @Override
-            public void drawTextE(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive) {
-                if (this.getIsHovered()) {
-                    IMGManager.getIMG(Images.bFarm).draw(oSB, this.getPosXE() + this.getWidthE() / 2 - IMGManager.getIMG(Images.bFarm).getWidth() / 2 + iTranslateX, this.getPosY() + this.getHeightE() / 2 - IMGManager.getIMG(Images.bFarm).getHeight() / 2 + iTranslateY);
-                } else {
-                    super.drawTextE(oSB, iTranslateX, iTranslateY, isActive);
-                }
-            }
-
-            @Override
-            public void buildElemHover() {
-                try {
-                    ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
-                    ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
-                    nData.add(new ME_Hover_2Type_Flag_Big(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), 0, CFG.PADD));
-                    nData.add(new ME_Hover_2Type_Text_Big(CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getCivName(), CFG.COLOR_TEXT_NUM_OF_PROVINCES));
-                    nData.add(new ME_Hover_2Type_Image_Big(Images.bFarm, CFG.PADD, 0));
-                    nElements.add(new MEHover_2E(nData));
-                    nData.clear();
-                    nData.add(new ME_Hover_2Type_Text(CFG.lang.get(BuildingsManager.getFarm_Name(1)) + ": "));
-                    nData.add(new ME_Hover_2Type_Text(CFG.lang.get("AllProvinces"), CFG.COLOR_HOVER_TITLE));
-                    nData.add(new ME_Hover_2Type_Image(Images.provinces, CFG.PADD, 0));
-                    nElements.add(new MEHover_2E(nData));
-                    nData.clear();
-                    this.menuElemHover = new ME_Hover_v2(nElements);
-                }
-                catch (Exception e) {
-                    this.menuElemHover = null;
-                }
-            }
-
-            @Override
-            public void actionElem(int iID) {
-                CFG.core.farmAllProvinces(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
-                CFG.menus.setVisible_InGame_MoreAll(true, true);
-            }
-        });
-        ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(row % 2);
-        ((MenuElemUI)menuElements.get(menuElements.size() - 2)).setCurr(row % 2);
-        ++row;
-        menuElements.add(new Button_Transparent_WithHoverEnabled(0, tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE(), ButtonDiplomacy.iDiploWidth, tempElemH, true){
-
-            @Override
-            public void drawButtonBGE(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive) {
-                super.drawButtonBGE(oSB, iTranslateX, iTranslateY, isActive);
-                if (this.getIsHovered()) {
-                    oSB.setColor(new Color(0.0f, 0.0f, 0.0f, 0.45f));
-                    IMGManager.getIMG(Images.gradientXY).draw(oSB, this.getPosXE() + iTranslateX, this.getPosY() + iTranslateY, this.getWidthE(), CFG.PADD * 2, false, true);
-                    IMGManager.getIMG(Images.gradientXY).draw(oSB, this.getPosXE() + iTranslateX, this.getPosY() + this.getHeightE() - CFG.PADD * 2 + iTranslateY, this.getWidthE(), CFG.PADD * 2);
-                    oSB.setColor(Color.WHITE);
-                }
-            }
-
-            @Override
-            public void actionElem(int iID) {
-                CFG.mapModesManager.setActiveMapModeID(MapModesManager.VIEW_LEVEL_OF_WORKSHOP_MODE, false);
-            }
-
-            @Override
-            public void buildElemHover() {
-                ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
-                ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
-                nData.add(new ME_Hover_2Type_Text_Big(CFG.lang.get("MapMode") + ": "));
-                nData.add(new ME_Hover_2Type_Text_Big(CFG.lang.get("Workshop"), CFG.COLOR_TEXT_NUM_OF_PROVINCES));
-                nData.add(new ME_Hover_2Type_Image_Big(Images.bWorkshop, CFG.PADD, 0));
-                nElements.add(new MEHover_2E(nData));
-                nData.clear();
-                this.menuElemHover = new ME_Hover_v2(nElements);
-            }
-        });
-        menuElements.add(new ButtonN_ActionAll(Colors.COLOR_TEXT_MODIFIER_POSITIVE, CFG.lang.get(BuildingsManager.getWorkshop_Name(1)) + ": " + CFG.lang.get("AllProvinces"), CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), CFG.lang.get("Provinces") + ": ", CFG.getNumberWthSpaces("" + CFG.core.workshopAllProvinces_Number(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId())), CFG.getNumber_SHORT(CFG.core.workshopAllProvinces_Cost(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId())), CFG.getPrecision2(CFG.core.workshopAllProvinces_CostMovement(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()), 10), Images.topMovementPoints, CFG.COLOR_MOVEMENT, Images.bWorkshop, CFG.COLOR_TEXT_NUM_OF_PROVINCES, 0, tPosY, tempW - extraW - 2, tempElemH){
-
-            @Override
-            public void actionElem(int iID) {
-                CFG.setDialogType(DialogType.ALL_WORKSHOP);
-            }
-
-            @Override
-            public void actionElemPPM() {
-                CFG.core.workshopAllProvinces(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
-                CFG.menus.setVisible_InGame_MoreAll(true, true);
-            }
-        });
-        menuElements.add(new Button_Build_Text(">>", tempW - 2 - extraW, tPosY, extraW + 2, tempElemH, true, BuildingsManager.iBuildInProvinceID){
-
-            @Override
-            public void drawTextE(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive) {
-                if (this.getIsHovered()) {
-                    IMGManager.getIMG(Images.bWorkshop).draw(oSB, this.getPosXE() + this.getWidthE() / 2 - IMGManager.getIMG(Images.bWorkshop).getWidth() / 2 + iTranslateX, this.getPosY() + this.getHeightE() / 2 - IMGManager.getIMG(Images.bWorkshop).getHeight() / 2 + iTranslateY);
-                } else {
-                    super.drawTextE(oSB, iTranslateX, iTranslateY, isActive);
-                }
-            }
-
-            @Override
-            public void buildElemHover() {
-                try {
-                    ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
-                    ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
-                    nData.add(new ME_Hover_2Type_Flag_Big(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), 0, CFG.PADD));
-                    nData.add(new ME_Hover_2Type_Text_Big(CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getCivName(), CFG.COLOR_TEXT_NUM_OF_PROVINCES));
-                    nData.add(new ME_Hover_2Type_Image_Big(Images.bWorkshop, CFG.PADD, 0));
-                    nElements.add(new MEHover_2E(nData));
-                    nData.clear();
-                    nData.add(new ME_Hover_2Type_Text(CFG.lang.get(BuildingsManager.getWorkshop_Name(1)) + ": "));
-                    nData.add(new ME_Hover_2Type_Text(CFG.lang.get("AllProvinces"), CFG.COLOR_HOVER_TITLE));
-                    nData.add(new ME_Hover_2Type_Image(Images.provinces, CFG.PADD, 0));
-                    nElements.add(new MEHover_2E(nData));
-                    nData.clear();
-                    this.menuElemHover = new ME_Hover_v2(nElements);
-                }
-                catch (Exception e) {
-                    this.menuElemHover = null;
-                }
-            }
-
-            @Override
-            public void actionElem(int iID) {
-                CFG.core.workshopAllProvinces(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
-                CFG.menus.setVisible_InGame_MoreAll(true, true);
-            }
-        });
-        ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(row % 2);
-        ((MenuElemUI)menuElements.get(menuElements.size() - 2)).setCurr(row % 2);
-        ++row;
-        menuElements.add(new Button_Transparent_WithHoverEnabled(0, tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE(), ButtonDiplomacy.iDiploWidth, tempElemH, true){
-
-            @Override
-            public void drawButtonBGE(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive) {
-                super.drawButtonBGE(oSB, iTranslateX, iTranslateY, isActive);
-                if (this.getIsHovered()) {
-                    oSB.setColor(new Color(0.0f, 0.0f, 0.0f, 0.45f));
-                    IMGManager.getIMG(Images.gradientXY).draw(oSB, this.getPosXE() + iTranslateX, this.getPosY() + iTranslateY, this.getWidthE(), CFG.PADD * 2, false, true);
-                    IMGManager.getIMG(Images.gradientXY).draw(oSB, this.getPosXE() + iTranslateX, this.getPosY() + this.getHeightE() - CFG.PADD * 2 + iTranslateY, this.getWidthE(), CFG.PADD * 2);
-                    oSB.setColor(Color.WHITE);
-                }
-            }
-
-            @Override
-            public void actionElem(int iID) {
-                CFG.mapModesManager.setActiveMapModeID(MapModesManager.VIEW_LEVEL_OF_MARKET_MODE, false);
-            }
-
-            @Override
-            public void buildElemHover() {
-                ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
-                ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
-                nData.add(new ME_Hover_2Type_Text_Big(CFG.lang.get("MapMode") + ": "));
-                nData.add(new ME_Hover_2Type_Text_Big(CFG.lang.get("Market"), CFG.COLOR_TEXT_NUM_OF_PROVINCES));
-                nData.add(new ME_Hover_2Type_Image_Big(Images.bMarket, CFG.PADD, 0));
-                nElements.add(new MEHover_2E(nData));
-                nData.clear();
-                this.menuElemHover = new ME_Hover_v2(nElements);
-            }
-        });
-        menuElements.add(new ButtonN_ActionAll(Colors.COLOR_TEXT_MODIFIER_POSITIVE, CFG.lang.get(BuildingsManager.getMarket_Name(1)) + ": " + CFG.lang.get("AllProvinces"), CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), CFG.lang.get("Provinces") + ": ", CFG.getNumberWthSpaces("" + CFG.core.marketAllProvinces_Number(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId())), CFG.getNumber_SHORT(CFG.core.marketAllProvinces_Cost(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId())), CFG.getPrecision2(CFG.core.marketAllProvinces_CostMovement(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()), 10), Images.topMovementPoints, CFG.COLOR_MOVEMENT, Images.bMarket, CFG.COLOR_TEXT_NUM_OF_PROVINCES, 0, tPosY, tempW - extraW - 2, tempElemH){
-
-            @Override
-            public void actionElem(int iID) {
-                CFG.setDialogType(DialogType.ALL_MARKET);
-            }
-
-            @Override
-            public void actionElemPPM() {
-                CFG.core.marketAllProvinces(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
-                CFG.menus.setVisible_InGame_MoreAll(true, true);
-            }
-        });
-        menuElements.add(new Button_Build_Text(">>", tempW - 2 - extraW, tPosY, extraW + 2, tempElemH, true, BuildingsManager.iBuildInProvinceID){
-
-            @Override
-            public void drawTextE(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive) {
-                if (this.getIsHovered()) {
-                    IMGManager.getIMG(Images.bMarket).draw(oSB, this.getPosXE() + this.getWidthE() / 2 - IMGManager.getIMG(Images.bMarket).getWidth() / 2 + iTranslateX, this.getPosY() + this.getHeightE() / 2 - IMGManager.getIMG(Images.bMarket).getHeight() / 2 + iTranslateY);
-                } else {
-                    super.drawTextE(oSB, iTranslateX, iTranslateY, isActive);
-                }
-            }
-
-            @Override
-            public void buildElemHover() {
-                try {
-                    ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
-                    ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
-                    nData.add(new ME_Hover_2Type_Flag_Big(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), 0, CFG.PADD));
-                    nData.add(new ME_Hover_2Type_Text_Big(CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getCivName(), CFG.COLOR_TEXT_NUM_OF_PROVINCES));
-                    nData.add(new ME_Hover_2Type_Image_Big(Images.bMarket, CFG.PADD, 0));
-                    nElements.add(new MEHover_2E(nData));
-                    nData.clear();
-                    nData.add(new ME_Hover_2Type_Text(CFG.lang.get(BuildingsManager.getMarket_Name(1)) + ": "));
-                    nData.add(new ME_Hover_2Type_Text(CFG.lang.get("AllProvinces"), CFG.COLOR_HOVER_TITLE));
-                    nData.add(new ME_Hover_2Type_Image(Images.provinces, CFG.PADD, 0));
-                    nElements.add(new MEHover_2E(nData));
-                    nData.clear();
-                    this.menuElemHover = new ME_Hover_v2(nElements);
-                }
-                catch (Exception e) {
-                    this.menuElemHover = null;
-                }
-            }
-
-            @Override
-            public void actionElem(int iID) {
-                CFG.core.marketAllProvinces(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
-                CFG.menus.setVisible_InGame_MoreAll(true, true);
-            }
-        });
-        ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(row % 2);
-        ((MenuElemUI)menuElements.get(menuElements.size() - 2)).setCurr(row % 2);
-        ++row;
-        menuElements.add(new Button_Transparent_WithHoverEnabled(0, tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE(), ButtonDiplomacy.iDiploWidth, tempElemH, true){
-
-            @Override
-            public void drawButtonBGE(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive) {
-                super.drawButtonBGE(oSB, iTranslateX, iTranslateY, isActive);
-                if (this.getIsHovered()) {
-                    oSB.setColor(new Color(0.0f, 0.0f, 0.0f, 0.45f));
-                    IMGManager.getIMG(Images.gradientXY).draw(oSB, this.getPosXE() + iTranslateX, this.getPosY() + iTranslateY, this.getWidthE(), CFG.PADD * 2, false, true);
-                    IMGManager.getIMG(Images.gradientXY).draw(oSB, this.getPosXE() + iTranslateX, this.getPosY() + this.getHeightE() - CFG.PADD * 2 + iTranslateY, this.getWidthE(), CFG.PADD * 2);
-                    oSB.setColor(Color.WHITE);
-                }
-            }
-
-            @Override
-            public void actionElem(int iID) {
-                CFG.mapModesManager.setActiveMapModeID(MapModesManager.VIEW_LEVEL_OF_LIBRARY_MODE, false);
-            }
-
-            @Override
-            public void buildElemHover() {
-                ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
-                ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
-                nData.add(new ME_Hover_2Type_Text_Big(CFG.lang.get("MapMode") + ": "));
-                nData.add(new ME_Hover_2Type_Text_Big(CFG.lang.get("Library"), CFG.COLOR_TEXT_NUM_OF_PROVINCES));
-                nData.add(new ME_Hover_2Type_Image_Big(Images.bLibrary, CFG.PADD, 0));
-                nElements.add(new MEHover_2E(nData));
-                nData.clear();
-                this.menuElemHover = new ME_Hover_v2(nElements);
-            }
-        });
-        menuElements.add(new ButtonN_ActionAll(Colors.COLOR_TEXT_MODIFIER_POSITIVE, CFG.lang.get(BuildingsManager.getLibrary_Name(1)) + ": " + CFG.lang.get("AllProvinces"), CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), CFG.lang.get("Provinces") + ": ", CFG.getNumberWthSpaces("" + CFG.core.libraryAllProvinces_Number(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId())), CFG.getNumber_SHORT(CFG.core.libraryAllProvinces_Cost(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId())), CFG.getPrecision2(CFG.core.libraryAllProvinces_CostMovement(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()), 10), Images.topMovementPoints, CFG.COLOR_MOVEMENT, Images.bLibrary, CFG.COLOR_TEXT_NUM_OF_PROVINCES, 0, tPosY, tempW - extraW - 2, tempElemH){
-
-            @Override
-            public void actionElem(int iID) {
-                CFG.setDialogType(DialogType.ALL_LIBRARY);
-            }
-
-            @Override
-            public void actionElemPPM() {
-                CFG.core.libraryAllProvinces(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
-                CFG.menus.setVisible_InGame_MoreAll(true, true);
-            }
-        });
-        menuElements.add(new Button_Build_Text(">>", tempW - 2 - extraW, tPosY, extraW + 2, tempElemH, true, BuildingsManager.iBuildInProvinceID){
-
-            @Override
-            public void drawTextE(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive) {
-                if (this.getIsHovered()) {
-                    IMGManager.getIMG(Images.bLibrary).draw(oSB, this.getPosXE() + this.getWidthE() / 2 - IMGManager.getIMG(Images.bLibrary).getWidth() / 2 + iTranslateX, this.getPosY() + this.getHeightE() / 2 - IMGManager.getIMG(Images.bLibrary).getHeight() / 2 + iTranslateY);
-                } else {
-                    super.drawTextE(oSB, iTranslateX, iTranslateY, isActive);
-                }
-            }
-
-            @Override
-            public void buildElemHover() {
-                try {
-                    ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
-                    ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
-                    nData.add(new ME_Hover_2Type_Flag_Big(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), 0, CFG.PADD));
-                    nData.add(new ME_Hover_2Type_Text_Big(CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getCivName(), CFG.COLOR_TEXT_NUM_OF_PROVINCES));
-                    nData.add(new ME_Hover_2Type_Image_Big(Images.bLibrary, CFG.PADD, 0));
-                    nElements.add(new MEHover_2E(nData));
-                    nData.clear();
-                    nData.add(new ME_Hover_2Type_Text(CFG.lang.get(BuildingsManager.getLibrary_Name(1)) + ": "));
-                    nData.add(new ME_Hover_2Type_Text(CFG.lang.get("AllProvinces"), CFG.COLOR_HOVER_TITLE));
-                    nData.add(new ME_Hover_2Type_Image(Images.provinces, CFG.PADD, 0));
-                    nElements.add(new MEHover_2E(nData));
-                    nData.clear();
-                    this.menuElemHover = new ME_Hover_v2(nElements);
-                }
-                catch (Exception e) {
-                    this.menuElemHover = null;
-                }
-            }
-
-            @Override
-            public void actionElem(int iID) {
-                CFG.core.libraryAllProvinces(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
-                CFG.menus.setVisible_InGame_MoreAll(true, true);
-            }
-        });
-        ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(row % 2);
-        ((MenuElemUI)menuElements.get(menuElements.size() - 2)).setCurr(row % 2);
-        ++row;
-        menuElements.add(new Button_Transparent_WithHoverEnabled(0, tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE(), ButtonDiplomacy.iDiploWidth, tempElemH, true){
-
-            @Override
-            public void drawButtonBGE(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive) {
-                super.drawButtonBGE(oSB, iTranslateX, iTranslateY, isActive);
-                if (this.getIsHovered()) {
-                    oSB.setColor(new Color(0.0f, 0.0f, 0.0f, 0.45f));
-                    IMGManager.getIMG(Images.gradientXY).draw(oSB, this.getPosXE() + iTranslateX, this.getPosY() + iTranslateY, this.getWidthE(), CFG.PADD * 2, false, true);
-                    IMGManager.getIMG(Images.gradientXY).draw(oSB, this.getPosXE() + iTranslateX, this.getPosY() + this.getHeightE() - CFG.PADD * 2 + iTranslateY, this.getWidthE(), CFG.PADD * 2);
-                    oSB.setColor(Color.WHITE);
-                }
-            }
-
-            @Override
-            public void actionElem(int iID) {
-                CFG.mapModesManager.setActiveMapModeID(MapModesManager.VIEW_LEVEL_OF_ARMOURY_MODE, false);
-            }
-
-            @Override
-            public void buildElemHover() {
-                ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
-                ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
-                nData.add(new ME_Hover_2Type_Text_Big(CFG.lang.get("MapMode") + ": "));
-                nData.add(new ME_Hover_2Type_Text_Big(CFG.lang.get("Armoury"), CFG.COLOR_TEXT_NUM_OF_PROVINCES));
-                nData.add(new ME_Hover_2Type_Image_Big(Images.bArmoury, CFG.PADD, 0));
-                nElements.add(new MEHover_2E(nData));
-                nData.clear();
-                this.menuElemHover = new ME_Hover_v2(nElements);
-            }
-        });
-        menuElements.add(new ButtonN_ActionAll(Colors.COLOR_TEXT_MODIFIER_POSITIVE, CFG.lang.get(BuildingsManager.getArmoury_Name(1)) + ": " + CFG.lang.get("AllProvinces"), CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), CFG.lang.get("Provinces") + ": ", CFG.getNumberWthSpaces("" + CFG.core.armouryAllProvinces_Number(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId())), CFG.getNumber_SHORT(CFG.core.armouryAllProvinces_Cost(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId())), CFG.getPrecision2(CFG.core.armouryAllProvinces_CostMovement(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()), 10), Images.topMovementPoints, CFG.COLOR_MOVEMENT, Images.bArmoury, CFG.COLOR_TEXT_NUM_OF_PROVINCES, 0, tPosY, tempW - extraW - 2, tempElemH){
-
-            @Override
-            public void actionElem(int iID) {
-                CFG.setDialogType(DialogType.ALL_ARMOURY);
-            }
-
-            @Override
-            public void actionElemPPM() {
-                CFG.core.armouryAllProvinces(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
-                CFG.menus.setVisible_InGame_MoreAll(true, true);
-            }
-        });
-        menuElements.add(new Button_Build_Text(">>", tempW - 2 - extraW, tPosY, extraW + 2, tempElemH, true, BuildingsManager.iBuildInProvinceID){
-
-            @Override
-            public void drawTextE(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive) {
-                if (this.getIsHovered()) {
-                    IMGManager.getIMG(Images.bArmoury).draw(oSB, this.getPosXE() + this.getWidthE() / 2 - IMGManager.getIMG(Images.bArmoury).getWidth() / 2 + iTranslateX, this.getPosY() + this.getHeightE() / 2 - IMGManager.getIMG(Images.bArmoury).getHeight() / 2 + iTranslateY);
-                } else {
-                    super.drawTextE(oSB, iTranslateX, iTranslateY, isActive);
-                }
-            }
-
-            @Override
-            public void buildElemHover() {
-                try {
-                    ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
-                    ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
-                    nData.add(new ME_Hover_2Type_Flag_Big(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), 0, CFG.PADD));
-                    nData.add(new ME_Hover_2Type_Text_Big(CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getCivName(), CFG.COLOR_TEXT_NUM_OF_PROVINCES));
-                    nData.add(new ME_Hover_2Type_Image_Big(Images.bArmoury, CFG.PADD, 0));
-                    nElements.add(new MEHover_2E(nData));
-                    nData.clear();
-                    nData.add(new ME_Hover_2Type_Text(CFG.lang.get(BuildingsManager.getArmoury_Name(1)) + ": "));
-                    nData.add(new ME_Hover_2Type_Text(CFG.lang.get("AllProvinces"), CFG.COLOR_HOVER_TITLE));
-                    nData.add(new ME_Hover_2Type_Image(Images.provinces, CFG.PADD, 0));
-                    nElements.add(new MEHover_2E(nData));
-                    nData.clear();
-                    this.menuElemHover = new ME_Hover_v2(nElements);
-                }
-                catch (Exception e) {
-                    this.menuElemHover = null;
-                }
-            }
-
-            @Override
-            public void actionElem(int iID) {
-                CFG.core.armouryAllProvinces(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
-                CFG.menus.setVisible_InGame_MoreAll(true, true);
-            }
-        });
-        ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(row % 2);
-        ((MenuElemUI)menuElements.get(menuElements.size() - 2)).setCurr(row % 2);
-        ++row;
-        menuElements.add(new Button_Transparent_WithHoverEnabled(0, tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE(), ButtonDiplomacy.iDiploWidth, tempElemH, true){
-
-            @Override
-            public void drawButtonBGE(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive) {
-                super.drawButtonBGE(oSB, iTranslateX, iTranslateY, isActive);
-                if (this.getIsHovered()) {
-                    oSB.setColor(new Color(0.0f, 0.0f, 0.0f, 0.45f));
-                    IMGManager.getIMG(Images.gradientXY).draw(oSB, this.getPosXE() + iTranslateX, this.getPosY() + iTranslateY, this.getWidthE(), CFG.PADD * 2, false, true);
-                    IMGManager.getIMG(Images.gradientXY).draw(oSB, this.getPosXE() + iTranslateX, this.getPosY() + this.getHeightE() - CFG.PADD * 2 + iTranslateY, this.getWidthE(), CFG.PADD * 2);
-                    oSB.setColor(Color.WHITE);
-                }
-            }
-
-            @Override
-            public void actionElem(int iID) {
-                CFG.mapModesManager.setActiveMapModeID(MapModesManager.VIEW_LEVEL_OF_SUPPLY_MODE, false);
-            }
-
-            @Override
-            public void buildElemHover() {
-                ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
-                ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
-                nData.add(new ME_Hover_2Type_Text_Big(CFG.lang.get("MapMode") + ": "));
-                nData.add(new ME_Hover_2Type_Text_Big(CFG.lang.get("SupplyCamp"), CFG.COLOR_TEXT_NUM_OF_PROVINCES));
-                nData.add(new ME_Hover_2Type_Image_Big(Images.bSupply, CFG.PADD, 0));
-                nElements.add(new MEHover_2E(nData));
-                nData.clear();
-                this.menuElemHover = new ME_Hover_v2(nElements);
-            }
-        });
-        menuElements.add(new ButtonN_ActionAll(Colors.COLOR_TEXT_MODIFIER_POSITIVE, CFG.lang.get(BuildingsManager.getSupply_Name(1)) + ": " + CFG.lang.get("AllProvinces"), CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), CFG.lang.get("Provinces") + ": ", CFG.getNumberWthSpaces("" + CFG.core.suppliesAllProvinces_Number(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId())), CFG.getNumber_SHORT(CFG.core.suppliesAllProvinces_Cost(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId())), CFG.getPrecision2(CFG.core.suppliesAllProvinces_CostMovement(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()), 10), Images.topMovementPoints, CFG.COLOR_MOVEMENT, Images.bSupply, CFG.COLOR_TEXT_NUM_OF_PROVINCES, 0, tPosY, tempW - extraW - 2, tempElemH){
-
-            @Override
-            public void actionElem(int iID) {
-                CFG.setDialogType(DialogType.ALL_SUPPLIES);
-            }
-
-            @Override
-            public void actionElemPPM() {
-                CFG.core.suppliesAllProvinces(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
-                CFG.menus.setVisible_InGame_MoreAll(true, true);
-            }
-        });
-        menuElements.add(new Button_Build_Text(">>", tempW - 2 - extraW, tPosY, extraW + 2, tempElemH, true, BuildingsManager.iBuildInProvinceID){
-
-            @Override
-            public void drawTextE(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive) {
-                if (this.getIsHovered()) {
-                    IMGManager.getIMG(Images.bSupply).draw(oSB, this.getPosXE() + this.getWidthE() / 2 - IMGManager.getIMG(Images.bSupply).getWidth() / 2 + iTranslateX, this.getPosY() + this.getHeightE() / 2 - IMGManager.getIMG(Images.bSupply).getHeight() / 2 + iTranslateY);
-                } else {
-                    super.drawTextE(oSB, iTranslateX, iTranslateY, isActive);
-                }
-            }
-
-            @Override
-            public void buildElemHover() {
-                try {
-                    ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
-                    ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
-                    nData.add(new ME_Hover_2Type_Flag_Big(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), 0, CFG.PADD));
-                    nData.add(new ME_Hover_2Type_Text_Big(CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getCivName(), CFG.COLOR_TEXT_NUM_OF_PROVINCES));
-                    nData.add(new ME_Hover_2Type_Image_Big(Images.bSupply, CFG.PADD, 0));
-                    nElements.add(new MEHover_2E(nData));
-                    nData.clear();
-                    nData.add(new ME_Hover_2Type_Text(CFG.lang.get(BuildingsManager.getSupply_Name(1)) + ": "));
-                    nData.add(new ME_Hover_2Type_Text(CFG.lang.get("AllProvinces"), CFG.COLOR_HOVER_TITLE));
-                    nData.add(new ME_Hover_2Type_Image(Images.provinces, CFG.PADD, 0));
-                    nElements.add(new MEHover_2E(nData));
-                    nData.clear();
-                    this.menuElemHover = new ME_Hover_v2(nElements);
-                }
-                catch (Exception e) {
-                    this.menuElemHover = null;
-                }
-            }
-
-            @Override
-            public void actionElem(int iID) {
-                CFG.core.suppliesAllProvinces(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
-                CFG.menus.setVisible_InGame_MoreAll(true, true);
-            }
-        });
-        ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(row % 2);
-        ((MenuElemUI)menuElements.get(menuElements.size() - 2)).setCurr(row % 2);
-        ++row;
-        menuElements.add(new Button_Transparent_WithHoverEnabled(0, tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE(), ButtonDiplomacy.iDiploWidth, tempElemH, true){
-
-            @Override
-            public void drawButtonBGE(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive) {
-                super.drawButtonBGE(oSB, iTranslateX, iTranslateY, isActive);
-                if (this.getIsHovered()) {
-                    oSB.setColor(new Color(0.0f, 0.0f, 0.0f, 0.45f));
-                    IMGManager.getIMG(Images.gradientXY).draw(oSB, this.getPosXE() + iTranslateX, this.getPosY() + iTranslateY, this.getWidthE(), CFG.PADD * 2, false, true);
-                    IMGManager.getIMG(Images.gradientXY).draw(oSB, this.getPosXE() + iTranslateX, this.getPosY() + this.getHeightE() - CFG.PADD * 2 + iTranslateY, this.getWidthE(), CFG.PADD * 2);
-                    oSB.setColor(Color.WHITE);
-                }
-            }
-
-            @Override
-            public void actionElem(int iID) {
-                CFG.toastM.addM(CFG.lang.get("AirDefense"), CFG.COLOR_TEXT_NUM_OF_PROVINCES);
-                CFG.toastM.setTimeInView(2500);
-            }
-
-            @Override
-            public void buildElemHover() {
-                ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
-                ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
-                nData.add(new ME_Hover_2Type_Text_Big(CFG.lang.get("AirDefense"), CFG.COLOR_TEXT_NUM_OF_PROVINCES));
-                nData.add(new ME_Hover_2Type_Image_Big(Images.bSupply, CFG.PADD, 0));
-                nElements.add(new MEHover_2E(nData));
-                nData.clear();
-                this.menuElemHover = new ME_Hover_v2(nElements);
-            }
-        });
-        menuElements.add(new ButtonN_ActionAll(Colors.COLOR_TEXT_MODIFIER_POSITIVE, CFG.lang.get(BuildingsManager.getAirDefense_Name(1)) + ": " + CFG.lang.get("AllProvinces"), CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), CFG.lang.get("Provinces") + ": ", CFG.getNumberWthSpaces("" + CFG.core.airDefenseAllProvinces_Number(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId())), CFG.getNumber_SHORT(CFG.core.airDefenseAllProvinces_Cost(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId())), CFG.getPrecision2(CFG.core.airDefenseAllProvinces_CostMovement(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()), 10), Images.topMovementPoints, CFG.COLOR_MOVEMENT, Images.bSupply, CFG.COLOR_TEXT_NUM_OF_PROVINCES, 0, tPosY, tempW - extraW - 2, tempElemH){
-
-            @Override
-            public void actionElem(int iID) {
-                CFG.setDialogType(DialogType.ALL_AIR_DEFENSE);
-            }
-
-            @Override
-            public void actionElemPPM() {
-                CFG.core.airDefenseAllProvinces(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
-                CFG.menus.setVisible_InGame_MoreAll(true, true);
-            }
-        });
-        menuElements.add(new Button_Build_Text(">>", tempW - 2 - extraW, tPosY, extraW + 2, tempElemH, true, BuildingsManager.iBuildInProvinceID){
-
-            @Override
-            public void drawTextE(SpriteBatch oSB, int iTranslateX, int iTranslateY, boolean isActive) {
-                if (this.getIsHovered()) {
-                    IMGManager.getIMG(Images.bSupply).draw(oSB, this.getPosXE() + this.getWidthE() / 2 - IMGManager.getIMG(Images.bSupply).getWidth() / 2 + iTranslateX, this.getPosY() + this.getHeightE() / 2 - IMGManager.getIMG(Images.bSupply).getHeight() / 2 + iTranslateY);
-                } else {
-                    super.drawTextE(oSB, iTranslateX, iTranslateY, isActive);
-                }
-            }
-
-            @Override
-            public void buildElemHover() {
-                try {
-                    ArrayList<MEHover_2E> nElements = new ArrayList<MEHover_2E>();
-                    ArrayList<ME_Hover_2Type> nData = new ArrayList<ME_Hover_2Type>();
-                    nData.add(new ME_Hover_2Type_Flag_Big(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(), 0, CFG.PADD));
-                    nData.add(new ME_Hover_2Type_Text_Big(CFG.core.getCiv(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId()).getCivName(), CFG.COLOR_TEXT_NUM_OF_PROVINCES));
-                    nData.add(new ME_Hover_2Type_Image_Big(Images.bSupply, CFG.PADD, 0));
-                    nElements.add(new MEHover_2E(nData));
-                    nData.clear();
-                    nData.add(new ME_Hover_2Type_Text(CFG.lang.get(BuildingsManager.getAirDefense_Name(1)) + ": "));
-                    nData.add(new ME_Hover_2Type_Text(CFG.lang.get("AllProvinces"), CFG.COLOR_HOVER_TITLE));
-                    nData.add(new ME_Hover_2Type_Image(Images.provinces, CFG.PADD, 0));
-                    nElements.add(new MEHover_2E(nData));
-                    nData.clear();
-                    this.menuElemHover = new ME_Hover_v2(nElements);
-                }
-                catch (Exception e) {
-                    this.menuElemHover = null;
-                }
-            }
-
-            @Override
-            public void actionElem(int iID) {
-                CFG.core.airDefenseAllProvinces(CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId());
-                CFG.menus.setVisible_InGame_MoreAll(true, true);
-            }
-        });
-        ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(row % 2);
-        ((MenuElemUI)menuElements.get(menuElements.size() - 2)).setCurr(row % 2);
-        ++row;
         menuElements.add(new TextBuildTitle(CFG.lang.get("Wonders"), -1, 0, tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE(), tempW, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4){
 
             @Override

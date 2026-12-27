@@ -30,17 +30,17 @@ public class GV_AI_DeclareWar {
     public int AI_DECLARE_WAR_ONLY_IF_GOLD_OVER = 50;
     public float AI_DECLARE_WAR_ONLY_IF_STABILITY_OVER = 0.5f;
     public float AI_DECLARE_WAR_ONLY_IF_HAPPINESS_OVER = 45.0f;
-    public int BASE_WAR_CHECK_DELAY_TURNS = 38;
+    public int BASE_WAR_CHECK_DELAY_TURNS = 16;
     public int SOFT_WAR_CHECK_DELAY_TURNS = 4;
     public int SOFT_WAR_CHECK_DELAY_RANDOM_TURNS = 6;
-    public int WAR_CHECK_DELAY_RANDOM_TURNS = 22;
+    public int WAR_CHECK_DELAY_RANDOM_TURNS = 10;
     public int WAR_CHECK_DELAY_RANDOM_TURNS_AFTER_PREPARATION = 25;
     public int WAR_CHECK_DELAY_RANDOM_TURNS_TRIBAL = 35;
     public float WAR_CHECK_CIV_COUNT_RANDOM_DIVISOR = 30.0f;
     public float WAR_CHECK_CIV_COUNT_RANDOM_DIVISOR_2 = 25.0f;
     public int NAVAL_EXPANSION_RANDOM_CHANCE_100 = 3;
     public int MIN_PROVINCES_FOR_NAVAL_ACTIONS = 4;
-    public int DECLARE_WAR_TARGET_RELATION = -50;
+    public int DECLARE_WAR_TARGET_RELATION = -20;
     public float RELATION_MODIFIER_BASE = 1.275f;
     public int RELATION_MODIFIER_RANDOM_1000 = 975;
     public float BUDGET_MODIFIER_BASE = 0.125f;
@@ -82,5 +82,17 @@ public class GV_AI_DeclareWar {
     public float PROXY_WAR_GOLD_PER_ENEMY_UNIT = 1.0f;
     public float PROXY_WAR_GOLD_PER_ENEMY_PROVINCE = 3.0f;
     public float PROXY_WAR_GOLD_INCOME_MULTIPLIER = 2.0f;
+
+    // R14.26 opportunistic wars: smaller/struggling/already-busy targets are
+    // favoured; big-vs-big stays rare via RANK_AVOID above; coalitions form
+    // when the attacker is too weak alone; world tension raises the odds.
+    public boolean OPPORTUNISTIC_WAR_ENABLED = true;
+    public int OPPORTUNISTIC_CHECK_BASE_TURNS = 10;
+    public int OPPORTUNISTIC_CHECK_RANDOM_TURNS = 14;
+    public float OPPORTUNISTIC_CHANCE = 0.035f;
+    public float OPPORTUNISTIC_SOLO_BUDGET_RATIO = 0.70f;
+    public float OPPORTUNISTIC_COALITION_BUDGET_RATIO = 0.65f;
+    public float OPPORTUNISTIC_GLOBAL_WAR_BUDGET_RATIO = 0.50f;
+    public float OPPORTUNISTIC_MAX_TROUBLE_RATIO = 0.28f;
 }
 

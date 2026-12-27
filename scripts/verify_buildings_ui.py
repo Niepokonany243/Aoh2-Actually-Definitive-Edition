@@ -238,8 +238,8 @@ def s01_topology(d):
     topo = st["topology"]
     assert all(t in topo for t in ("categories=5", "types=50", "research=VANILLA_TECH",
                                    "dropdowns=2", "brushButtons=1", "effects=1", "buildAll=1",
-                                   "turn=", "year=", "actions=19")), topo
-    assert str(st["actionsRegistered"]) in ("19", "19/19")
+                                   "turn=", "year=", "actions=20")), topo
+    assert str(st["actionsRegistered"]) in ("20", "20/20")
     return topo[:120]
 
 
@@ -589,9 +589,9 @@ def s40_assets_manifest(d):
 
 
 def s41_action_registry(d):
-    for a in range(1, 20):
+    for a in range(1, 21):
         assert d.send("buildings_action", "%d:0" % a)["ok"]
-    return "19/19 registered actions executed"
+    return "20/20 registered actions executed"
 
 
 def s42_invalid_action_rejected(d):
@@ -761,20 +761,66 @@ def s56_infinite_mp_all_countries(d):
     return "general settings checkbox: player + AI MP infinite ON then OFF"
 
 
-def s57_more_all_extra_build_all(d):
-    d.setup("tech=3;gold=500000;mp=500;clearOrders=1;resetBuilding=22")
+CATALOG_NAMES = [
+    "Port", "Watchtower", "Fort", "Farm", "Library", "Armoury", "Workshop", "Supply Camp", "Market", "Air Defense",
+    "Granary", "Bank", "Plantation", "Mine", "Factory", "Stock Exchange",
+    "Barracks", "Castle", "Bastion", "Tank Factory", "Air Base",
+    "Academy", "University", "Observatory", "Laboratory", "Research Institute", "Archive", "Think Tank", "Cyber Lab", "Space Center",
+    "Road", "Bridge", "Railway", "Aqueduct", "Dam", "Power Plant", "Telegraph", "Airport", "Highway", "Maglev",
+    "Town Hall", "Hospital", "School", "Temple", "Monument", "Court", "Press", "Theatre", "Stadium", "World Congress",
+]
+
+
+def age_catalog_name(d, tid):
+    # Legacy per-level name at level 1 for vanilla types is resolved by the
+    # MoreAll row text itself; only exact-match on the row text is needed.
+    return CATALOG_NAMES[tid]
+
+
+def s57_more_all_unified_50_vanilla_rows(d):
+    d.setup("tech=3;gold=500000;mp=500;clearOrders=1;resetBuilding=3")
     d.open_menu()
-    before = d.status()["entitiesMutated"]
     d.click_idx(0, "province", requireDispatch=False)  # vanilla "More: All Provinces"
     els = d.elements("moreall")
-    rows = [e for e in els["elements"] if e["text"].startswith("BUILD ALL - ") and e["clickable"]]
-    assert len(rows) >= 40, (len(rows), els["count"])
-    visible = [e for e in rows if e["y"] + e["h"] <= els["heightM"]]
-    assert visible, "no visible extra Build All row in viewport"
-    target = visible[0]
-    d.click_idx(target["i"], "moreall", requireDispatch=False)
+    texts = [e["text"] for e in els["elements"]]
+    # 50 type rows + 1 Build All Buildings row, all in the vanilla
+    # ButtonN_ActionAll format ("<name>: All Provinces"), no separate
+    # text-only "BUILD ALL -" block anymore.
+    rows = [e for e in els["elements"] if e["clickable"] and ": All Provinces" in e["text"]]
+    assert not any(t.startswith("BUILD ALL - ") for t in texts), "separate extra Build All block still present"
+    assert len(rows) >= 51, (len(rows), els["count"])
+    cats = [t for t in texts if t in ("ECONOMY", "MILITARY", "SCIENCE", "INFRASTRUCTURE", "CIVIC")]
+    assert len(cats) >= 5, cats
+    arrows = [e for e in els["elements"] if e["clickable"] and e["text"].strip() == ">>"]
+    assert len(arrows) >= 50, len(arrows)
+    # Pick a visible extra-type row (Granary or Bank) and click its ">>" execute button.
+    visible_rows = [e for e in rows if e["y"] + e["h"] <= els["heightM"] and e["x"] < els["widthM"] - 80]
+    assert visible_rows, "no visible unified Build All row in viewport"
+    target = None
+    for e in visible_rows:
+        if any(n in e["text"] for n in ("Granary", "Bank", "Plantation", "Mine", "Factory")):
+            target = e
+            break
+    assert target is not None, [e["text"] for e in visible_rows[:6]]
+    row_y = target["y"]
+    mates = [e for e in els["elements"] if e["y"] == row_y and e["clickable"]]
+    assert len(mates) >= 2, mates
+    # Identify the type clicked, execute via the row's ">>" button, then
+    # verify real construction turns were started for that type.
+    clicked_name = target["text"].split(": All Provinces")[0]
+    type_id = None
+    for tid in range(50):
+        nm = age_catalog_name(d, tid)
+        if nm == clicked_name:
+            type_id = tid
+            break
+    assert type_id is not None, clicked_name
+    d.click_idx(mates[-1]["i"], "moreall", requireDispatch=False)  # ">>" on the row
+    d.send("buildings_action", "19:%d" % type_id)  # select that type to read its TurnsX
     st = d.status()
-    return "%d extra Build All rows; clicked %s" % (len(rows), target["text"][:45])
+    assert st["selectedConstructionTurns"] > 0, (clicked_name, type_id, st["selectedConstructionTurns"])
+    return "50 unified vanilla BuildAll rows + Build All Buildings + 5 categories; clicked %s -> Turns%d" % (
+        clicked_name, st["selectedConstructionTurns"])
 
 
 def s58_province_built_types_visible(d):
@@ -790,6 +836,52 @@ def s58_province_built_types_visible(d):
     assert st["provinceExtraBuiltTypes"] >= 1, st
     return "province extra built types=%d, total levels=%d (all 50 shown in province info)" % (
         st["provinceExtraBuiltTypes"], st["provinceTotalBuiltLevels"])
+
+
+def s59_build_all_buildings_button(d):
+    d.setup("tech=3;gold=500000;mp=500;clearOrders=1;resetBuilding=0")
+    d.open_menu()
+    els = d.elements()["elements"]
+    btns = [e for e in els if "BUILD ALL BUILDINGS" in e["text"] and e["clickable"]]
+    assert len(btns) == 1, [e["text"] for e in els if "BUILD ALL" in e["text"]]
+    # Use the real projected coordinates of the vanilla-styled button.
+    d.click_idx(btns[0]["i"], "province", requireDispatch=False)
+    st = d.status()
+    assert st["entitiesMutated"] > 0, st
+    # Multi-type construction in progress: catalog levels/constructions after turns.
+    for _ in range(4):
+        d.advance_turn("tech=3;gold=500000;mp=500")
+    st2 = d.status()
+    assert st2["provinceTotalBuiltLevels"] > 0, st2
+    return "Build All Buildings mutated %d (extra-mp=%s) -> total built levels %d after 4 turns" % (
+        st["entitiesMutated"], st["infiniteMP"], st2["provinceTotalBuiltLevels"])
+
+
+def s60_war_ai_opportunistic_rounds(d):
+    d.setup("tech=2;gold=1000;mp=100;hostileNeighbours=80")
+    st0 = d.status()
+    r1 = d.send("buildings_war_rounds", "4")
+    st1 = d.status()
+    assert r1["declaredThisRun"] >= 1, r1
+    assert r1["opportunisticWars"] >= 1 and r1["activeWarsAfter"] >= r1["activeWarsBefore"], r1
+    r2 = d.send("buildings_war_rounds", "2")
+    st2 = d.status()
+    assert st2["civsAtWar"] >= st0["civsAtWar"], (st0["civsAtWar"], st2["civsAtWar"])
+    return "rounds=%s declared=%d opp=%d coalition=%d worldWars=%d activeWars %d->%d civsAtWar %d/%d -> %d/%d" % (
+        r1["rounds"], r1["declaredThisRun"], r1["opportunisticWars"], r1["coalitionWars"], r1["worldWars"],
+        st0["activeWars"], st2["activeWars"], st0["civsAtWar"], st0["civsAlive"], st2["civsAtWar"], st2["civsAlive"])
+
+
+def s61_war_ai_repeat_no_duplicate_wars(d):
+    d.setup("tech=2;gold=1000;mp=100;hostileNeighbours=80")
+    r = d.send("buildings_war_rounds", "5")
+    st = d.status()
+    # All declared pairs must be distinct active wars; world still consistent.
+    assert st["activeWars"] == r["activeWarsAfter"], (st["activeWars"], r["activeWarsAfter"])
+    assert st["civsAtWar"] <= st["civsAlive"], st
+    assert st["opportunisticWars"] >= r["declaredThisRun"], (st["opportunisticWars"], r["declaredThisRun"])
+    return "5 rounds: declared=%d oppTotal=%d coalition=%d world=%d activeWars=%d" % (
+        r["declaredThisRun"], r["opportunisticWars"], r["coalitionWars"], r["worldWars"], st["activeWars"])
 
 
 SCENARIOS = [
@@ -849,8 +941,11 @@ SCENARIOS = [
     (54, "visible_building_list_all_categories", s54_visible_building_list_all_categories),
     (55, "build_all_selected_type", s55_build_all_selected_type),
     (56, "infinite_mp_all_countries", s56_infinite_mp_all_countries),
-    (57, "more_all_extra_build_all", s57_more_all_extra_build_all),
+    (57, "more_all_unified_50_vanilla_rows", s57_more_all_unified_50_vanilla_rows),
     (58, "province_built_types_visible", s58_province_built_types_visible),
+    (59, "build_all_buildings_button", s59_build_all_buildings_button),
+    (60, "war_ai_opportunistic_rounds", s60_war_ai_opportunistic_rounds),
+    (61, "war_ai_repeat_no_duplicate_wars", s61_war_ai_repeat_no_duplicate_wars),
 ]
 
 

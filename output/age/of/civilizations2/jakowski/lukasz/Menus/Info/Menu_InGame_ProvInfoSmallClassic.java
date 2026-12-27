@@ -882,39 +882,14 @@ extends Menu {
 
     public static final void updateBuildingsList(int nProvinceID) {
         lBuildingsImages.clear();
-        if (CFG.core.getProv(nProvinceID).getLvlOfFort() > 0) {
-            lBuildingsImages.add(Images.bFort);
-        }
-        if (CFG.core.getProv(nProvinceID).getLvlOfWatchTower() > 0) {
-            lBuildingsImages.add(Images.bTower);
-        }
-        if (CFG.core.getProv(nProvinceID).getLvlOfPort() > 0) {
-            lBuildingsImages.add(Images.bPort);
-        }
-        if (CFG.core.getProv(nProvinceID).getLvlOfLibrary() > 0) {
-            lBuildingsImages.add(Images.bLibrary);
-        }
-        if (CFG.core.getProv(nProvinceID).getLvlOfFarm() > 0) {
-            lBuildingsImages.add(Images.bFarm);
-        }
-        if (CFG.core.getProv(nProvinceID).getLvlOfWorkshop() > 0) {
-            lBuildingsImages.add(Images.bWorkshop);
-        }
-        if (CFG.core.getProv(nProvinceID).getLvlOfMarket() > 0) {
-            lBuildingsImages.add(Images.bMarket);
-        }
-        if (CFG.core.getProv(nProvinceID).getLvlOfArmoury() > 0) {
-            lBuildingsImages.add(Images.bArmoury);
-        }
-        if (CFG.core.getProv(nProvinceID).getLvlOfSupply() > 0) {
-            lBuildingsImages.add(Images.bSupply);
-        }
-
-        // R14.25: show all 40 additional building types once built in this province.
-        for (int eb = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.LEGACY_COUNT;
-                eb < age.of.civilizations2.jakowski.lukasz.BuildingCatalog.TYPE_COUNT; ++eb) {
-            if (age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getLevel(CFG.core.getProv(nProvinceID), eb) > 0) {
-                lBuildingsImages.add(age.of.civilizations2.jakowski.lukasz.BuildingCatalog.iconOf(eb));
+        // R14.26: one unified loop over all 50 types (category/era order);
+        // legacy and additional types are indistinguishable in this row.
+        for (int cat = 0; cat < age.of.civilizations2.jakowski.lukasz.BuildingCatalog.CATEGORY_COUNT; ++cat) {
+            for (int bi = 0; bi < 10; ++bi) {
+                int eb = age.of.civilizations2.jakowski.lukasz.BuildingMenuState.sortedBuilding(cat, bi);
+                if (eb >= 0 && age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getLevel(CFG.core.getProv(nProvinceID), eb) > 0) {
+                    lBuildingsImages.add(age.of.civilizations2.jakowski.lukasz.BuildingCatalog.iconOf(eb));
+                }
             }
         }
         iBuildingsWidth = 0;

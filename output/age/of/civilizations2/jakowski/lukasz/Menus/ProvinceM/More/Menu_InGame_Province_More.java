@@ -220,10 +220,39 @@ extends Menu {
             tRow = (tRow + 1) % 2;
             tPosY += buttonH;
 
-            menuElements.add(new Button_Build_Text("BUILD ALL - " + labelOf(selBid), 0, tPosY, fullW, true, buildProvID){
+            menuElements.add(new Button_BuildAll("BUILD ALL - " + labelOf(selBid) + ": " + CFG.lang.get("AllProvinces"), iconOf(selBid), 0, tPosY, fullW){
                 @Override
                 public void actionElem(int iID) {
                     BuildingMenuState.dispatch(BuildingMenuState.ACT_BUILD_ALL, 0);
+                }
+
+                @Override
+                public void buildElemHover() {
+                    this.menuElemHover = buildingsHover(selBid, buildProvID, pCiv);
+                }
+            });
+            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
+            ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setCurr(tRow);
+            tRow = (tRow + 1) % 2;
+            tPosY += buttonH;
+
+            menuElements.add(new Button_BuildAll("BUILD ALL BUILDINGS - " + BuildingCatalog.TYPE_COUNT + " types: " + CFG.lang.get("AllProvinces"), Images.buildAll, 0, tPosY, fullW){
+                @Override
+                public void actionElem(int iID) {
+                    BuildingMenuState.dispatch(BuildingMenuState.ACT_BUILD_ALL_TYPES, 0);
+                }
+
+                @Override
+                public void buildElemHover() {
+                    ArrayList<MEHover_2E> nE = new ArrayList<MEHover_2E>();
+                    ArrayList<ME_Hover_2Type> nD = new ArrayList<ME_Hover_2Type>();
+                    nD.add(new ME_Hover_2Type_Text_Big("Build All Buildings", CFG.COLOR_TEXT_NUM_OF_PROVINCES));
+                    nD.add(new ME_Hover_2Type_Image_Big(Images.buildAll, CFG.PADD, 0));
+                    nE.add(new MEHover_2E(nD));
+                    nD.clear();
+                    nD.add(new ME_Hover_2Type_TextDesc("Starts the next upgrade of all " + BuildingCatalog.TYPE_COUNT + " building types in every owned province (tech and gold permitting).", CFG.COLOR_HOVER_TITLE));
+                    nE.add(new MEHover_2E(nD));
+                    this.menuElemHover = new ME_Hover_v2(nE);
                 }
             });
             ((MenuElemUI)menuElements.get(menuElements.size() - 1)).setHeightE(buttonH);
