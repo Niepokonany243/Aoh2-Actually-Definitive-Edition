@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="470" viewBox="0 0 1080 470" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1080" height="470" fill="#10161d"/>
+  <text x="24" y="34" fill="#e8eef5" font-size="19" font-weight="700">R14.30 — PrepareForWar trade-request default 10 turns + small/weak countries can join losing wars</text>
+  <text x="24" y="56" fill="#8fa3b8" font-size="12">Ledger/telemetry from 68-scenario harness + 60-turn autoplay (save #0, seeded).</text>
+  <rect x="24" y="76" width="510" height="372" rx="6" fill="#161f29" stroke="#2c3b4c"/>
+  <text x="40" y="102" fill="#e8eef5" font-size="15" font-weight="700">PrepareForWar trade request default</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="40" y="132">• TradeRequest_List.DEFAULT_PREPARE_FOR_WAR_TURNS = 10.</text>
+    <text x="40" y="154">• TradeRequest_List.iPrepareForWarTurns default was 6 → now 10.</text>
+    <text x="40" y="176">• CFG trade-request target selection (left/right) used to force</text>
+    <text x="40" y="194">25 turns → now uses the 10-turn default.</text>
+    <text x="40" y="216">• Menu_InGame_SelectProvinces prepare-for-war selection used 25 → 10.</text>
+    <text x="40" y="238">• Slider range unchanged (1..250): user can still change turns.</text>
+    <text x="40" y="270" fill="#7fb3ff">Scenario 67: tradePrepareForWarDefault = 10.</text>
+    <text x="40" y="304" fill="#e8eef5" font-weight="700">Join losing wars (R14.30)</text>
+    <text x="40" y="326">• New independent join pass before declare-war roll.</text>
+    <text x="40" y="346">• Target must be in a war it is clearly losing: enemy side strength</text>
+    <text x="40" y="364">≥ 1.20× target side strength (budget, else rank power).</text>
+    <text x="40" y="384">• No strength/rank requirement for the joiner: any country with</text>
+    <text x="40" y="402">land or naval reach may join the winning side via Core.joinWar.</text>
+    <text x="40" y="422">• Cap: ≤ 4 existing opponents; own join chance 0.12 × aggression.</text>
+  </g>
+  <rect x="552" y="76" width="504" height="372" rx="6" fill="#161f29" stroke="#2c3b4c"/>
+  <text x="568" y="102" fill="#e8eef5" font-size="15" font-weight="700">60-turn autoplay (real turns)</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="568" y="130">• 21 ledger entries: 18 initiated + 3 join wars (14.3%).</text>
+    <text x="568" y="152">• Initiated: attacker_better_ranked 100%, big-vs-big 0%,</text>
+    <text x="568" y="170">dogpile 16.7%, pile-ons 0%, naval 38.9%, avg rank gap +82.8.</text>
+    <text x="568" y="192">• Active wars at end: 8; exceptions: 0; realism verdict MATCH.</text>
+    <text x="568" y="222" fill="#7fb3ff">Join samples:</text>
+    <text x="568" y="244">t8 Kosovo(4p,28k,r164) JOINED vs Serbia(35p,r110)</text>
+    <text x="568" y="262">t39 São Tomé and Príncipe(2p,1.5k,r177) JOINED vs</text>
+    <text x="580" y="280">Equatorial Guinea(4p,26k,r141)</text>
+    <text x="568" y="298">t45 Croatia(35p,28k,r96) JOINED vs Slovenia(12p,r130)</text>
+    <text x="568" y="326">• joiners worse ranked than target: 66.7% (smaller/weaker</text>
+    <text x="580" y="344">countries joining the winning side, not required to be stronger).</text>
+    <text x="568" y="376">Harness: 68/68 scenarios, 126 real clicks, 38 turns, 0 exceptions;</text>
+    <text x="568" y="394">scenario 68 joinWars=1377 in the forced-check hostile fixture.</text>
+    <text x="568" y="422" fill="#7fb3ff">Bench p50 848ms ratio 1.12; saveload/AI/alliance/UI/local/layout MATCH.</text>
+  </g>
+</svg>

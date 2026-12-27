@@ -6958,7 +6958,7 @@ public class CFG {
                             CFG.tradeRequest.listLEFT.lPrepareForWarCivID.remove((Integer)selectedCivID);
                         } else {
                             CFG.tradeRequest.listLEFT.lPrepareForWarCivID.add(selectedCivID);
-                            CFG.tradeRequest.listLEFT.iPrepareForWarTurns = 25;
+                            CFG.tradeRequest.listLEFT.iPrepareForWarTurns = TradeRequest_List.DEFAULT_PREPARE_FOR_WAR_TURNS;
                         }
                     }
                     else if (Menu_InGame_TradeRequest_SelectCiv.typeOfAction == Menu_InGame_SelectProvinces.TypeOfAction.TRADE_RIGHT_PREPAREFORWAR) {
@@ -6966,7 +6966,7 @@ public class CFG {
                             CFG.tradeRequest.listRight.lPrepareForWarCivID.remove((Integer)selectedCivID);
                         } else {
                             CFG.tradeRequest.listRight.lPrepareForWarCivID.add(selectedCivID);
-                            CFG.tradeRequest.listRight.iPrepareForWarTurns = 25;
+                            CFG.tradeRequest.listRight.iPrepareForWarTurns = TradeRequest_List.DEFAULT_PREPARE_FOR_WAR_TURNS;
                         }
                     }
                     else if (Menu_InGame_TradeRequest_SelectCiv.typeOfAction == Menu_InGame_SelectProvinces.TypeOfAction.TRADE_LEFT_SANCTION) {

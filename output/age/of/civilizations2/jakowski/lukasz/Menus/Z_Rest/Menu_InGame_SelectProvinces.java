@@ -246,9 +246,9 @@ extends Menu {
         }
         if (isPrepareWarSelection(typeOfAction)) {
             if (isLeftWarSelection(typeOfAction)) {
-                CFG.tradeRequest.listLEFT.iPrepareForWarTurns = 25;
+                CFG.tradeRequest.listLEFT.iPrepareForWarTurns = age.of.civilizations2.jakowski.lukasz.TradeRequest_List.DEFAULT_PREPARE_FOR_WAR_TURNS;
             } else {
-                CFG.tradeRequest.listRight.iPrepareForWarTurns = 25;
+                CFG.tradeRequest.listRight.iPrepareForWarTurns = age.of.civilizations2.jakowski.lukasz.TradeRequest_List.DEFAULT_PREPARE_FOR_WAR_TURNS;
             }
         }
     }

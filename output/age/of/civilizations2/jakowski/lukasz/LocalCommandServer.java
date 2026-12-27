@@ -694,7 +694,9 @@ sb.append(",\"orders\":[");
               .append(",\"civsAtWar\":").append(w[1])
               .append(",\"opportunisticWars\":").append(age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWarsDeclared)
               .append(",\"coalitionWars\":").append(age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticCoalitionWars)
-              .append(",\"worldWars\":").append(age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWorldWars);
+              .append(",\"worldWars\":").append(age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWorldWars)
+              .append(",\"opportunisticJoinWars\":").append(age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticJoinWars)
+              .append(",\"tradePrepareForWarDefault\":").append(TradeRequest_List.DEFAULT_PREPARE_FOR_WAR_TURNS);
             appendRankStatus(sb, playerCiv);
             sb.append('}');
             return sb.toString();
@@ -725,6 +727,7 @@ sb.append(",\"orders\":[");
                     + ",\"opportunisticWars\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWarsDeclared
                     + ",\"coalitionWars\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticCoalitionWars
                     + ",\"worldWars\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWorldWars
+                    + ",\"joinWars\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticJoinWars
                     + ",\"dbgChecked\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.oppDbgChecked
                     + ",\"dbgNoChance\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.oppDbgNoChance
                     + ",\"dbgNoTarget\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.oppDbgNoTarget

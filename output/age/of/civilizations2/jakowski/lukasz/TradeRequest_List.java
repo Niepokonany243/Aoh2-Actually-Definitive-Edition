@@ -12,7 +12,8 @@ implements Serializable {
     public List<Integer> lProvinces = new ArrayList<Integer>();
     public List<Integer> lDeclareWarOnCivID = new ArrayList<Integer>();
     public List<Integer> lPrepareForWarCivID = new ArrayList<Integer>();
-    public int iPrepareForWarTurns = 6;
+    public static final int DEFAULT_PREPARE_FOR_WAR_TURNS = 10;
+    public int iPrepareForWarTurns = DEFAULT_PREPARE_FOR_WAR_TURNS;
     public List<Integer> lFormCoalitionAgainst = new ArrayList<Integer>();
     public boolean fightCoalitionAllNeighbors = false;
     public boolean defensivePact = false;

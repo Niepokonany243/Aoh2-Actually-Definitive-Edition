@@ -558,3 +558,17 @@ Preview: `docs/previews/r14_28_rank_naval_wars.svg`.
 
 Preview: `docs/previews/r14_29_rank_admin_fix.svg`.
 
+### Session 47 (R14.30): PrepareForWar trade default 10; small/weak countries join losing wars
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| 68 UI scenarios / real clicks | all pass | 68/68, 126 real clicks, 3 slider drags, 38 turns, 0 exceptions | `verify_buildings_ui.py --no-build` | 0 | MATCH |
+| Scenario 67 PrepareForWar default | 10 turns | tradePrepareForWarDefault = 10 | scenario 67 | 0 | MATCH |
+| Scenario 68 weak-country joins | join wars occur | joinWars = 1377 in forced hostile fixture | scenario 68 | 0 | MATCH |
+| 60-turn autoplay + realism | 0 exceptions, realism MATCH, joins present | 18 initiated + 3 join wars (Kosovo r164?Serbia r110, S?o Tom? r177?Eq. Guinea r141, Croatia?Slovenia); active wars 8; verdict MATCH | `verify_gui_flows.py --mode autoplay --turns 60`, `analyze_war_realism.py` | 0 | MATCH |
+| Smoke pack | pass | unit x5 0, AI 31/31 MATCH, alliance/UI/local MATCH, saveload #0 MATCH, layout MATCH | `test_*.py`, `verify_*.py`, `ui_layout_audit.py` | 0 | MATCH |
+| Bench | p50 within budget | p50 848.0ms, ratio 1.12 | `bench_turns.py` | 0 | MATCH |
+
+Preview: `docs/previews/r14_30_join_wars_prep10.svg`.
+

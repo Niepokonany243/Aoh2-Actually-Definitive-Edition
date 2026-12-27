@@ -94,5 +94,10 @@ public class GV_AI_DeclareWar {
     public float OPPORTUNISTIC_COALITION_BUDGET_RATIO = 0.65f;
     public float OPPORTUNISTIC_GLOBAL_WAR_BUDGET_RATIO = 0.50f;
     public float OPPORTUNISTIC_MAX_TROUBLE_RATIO = 0.28f;
+    // R14.30: small/weak countries may join an ongoing war against a clearly
+    // losing side even when they are not stronger or better ranked.
+    public float OPPORTUNISTIC_JOIN_CHANCE = 0.12f;
+    public float OPPORTUNISTIC_JOIN_LOSING_RATIO = 1.20f;
+    public int OPPORTUNISTIC_MAX_JOIN_OPPONENTS = 4;
 }
 

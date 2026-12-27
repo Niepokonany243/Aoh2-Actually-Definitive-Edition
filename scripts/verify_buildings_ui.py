@@ -972,6 +972,26 @@ def s66_rank_totals_valid_and_ordered(d):
         st["playerRank"], st["rankedCivs"], st["playerRankScore"], st["rankTopScore"])
 
 
+def s67_prepare_for_war_default_turns(d):
+    st = d.status()
+    assert st["tradePrepareForWarDefault"] == 10, st
+    return "trade request PrepareForWar default turns = %d" % st["tradePrepareForWarDefault"]
+
+
+def s68_weak_countries_join_losing_wars(d):
+    d.setup("tech=2;gold=1000;mp=100")
+    d.setup("hostileNeighbours=80")
+    before = d.status()["opportunisticJoinWars"]
+    total_join = 0
+    for _ in range(6):
+        r = d.send("buildings_war_rounds", "4")
+        total_join += r.get("joinWars", 0)
+    st = d.status()
+    assert total_join >= 1, st
+    assert st["opportunisticJoinWars"] >= before + 1, (before, st["opportunisticJoinWars"])
+    return "small/weak countries joined losing wars: joinWars=%d (no strength/rank requirement)" % total_join
+
+
 SCENARIOS = [
     (1, "topology_vanilla_tech", s01_topology),
     (2, "turn_tech_header", s02_turn_tech_header),
@@ -1039,6 +1059,8 @@ SCENARIOS = [
     (64, "ranking_settings_component_toggle", s64_ranking_settings_component_toggle),
     (65, "ranking_settings_last_component_guard", s65_ranking_settings_last_component_guard),
     (66, "rank_totals_valid_and_ordered", s66_rank_totals_valid_and_ordered),
+    (67, "prepare_for_war_default_turns", s67_prepare_for_war_default_turns),
+    (68, "weak_countries_join_losing_wars", s68_weak_countries_join_losing_wars),
 ]
 
 

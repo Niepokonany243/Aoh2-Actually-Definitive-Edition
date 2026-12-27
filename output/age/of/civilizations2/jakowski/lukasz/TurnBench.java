@@ -340,6 +340,7 @@ public final class TurnBench {
                     + ",\"oppWars\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWarsDeclared
                     + ",\"oppCoalition\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticCoalitionWars
                     + ",\"oppWorld\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWorldWars
+                    + ",\"oppJoinWars\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticJoinWars
                     + ",\"oppWarLedger\":[" + String.join(",", age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWarLedger) + "]"
                     + ",\"activeWarLedger\":" + activeWarLedgerJson()
                     + ",\"techSum\":" + safeTechSum()

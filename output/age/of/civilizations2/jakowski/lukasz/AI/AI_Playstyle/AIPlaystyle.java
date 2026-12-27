@@ -8124,6 +8124,7 @@ public class AIPlaystyle {
     public static int opportunisticWarsDeclared = 0;
     public static int opportunisticCoalitionWars = 0;
     public static int opportunisticWorldWars = 0;
+    public static int opportunisticJoinWars = 0;
     /** R14.27 realism ledger: every opportunistic declaration with both sides' stats. */
     public static final java.util.List<String> opportunisticWarLedger = new java.util.ArrayList<String>();
     private static int[] opportunisticNextCheck = new int[0];
@@ -8138,6 +8139,7 @@ public class AIPlaystyle {
         opportunisticWarsDeclared = 0;
         opportunisticCoalitionWars = 0;
         opportunisticWorldWars = 0;
+        opportunisticJoinWars = 0;
         opportunisticWarLedger.clear();
         oppDbgChecked = 0;
         oppDbgNoChance = 0;
@@ -8288,6 +8290,54 @@ public class AIPlaystyle {
         return count;
     }
 
+    /** R14.30: strength proxy for losing-side detection (budget, else rank power). */
+    private static long opportunisticCivStrength(int civID) {
+        if (civID <= 0 || civID >= CFG.core.getCivsSize()) return 0L;
+        Civilization c = CFG.core.getCiv(civID);
+        if (c == null || c.getNumOfProvs() <= 0) return 0L;
+        long budget = Math.max(0L, c.iBudget);
+        if (budget > 0L) return budget;
+        return Math.max(1L, (long)Math.max(1, CFG.core.getCivsSize()) - Math.max(0, c.getRankPos()));
+    }
+
+    /** R14.30: warID when targetCivID is on the clearly losing side of an ongoing war, else -1. */
+    private static int opportunisticLosingWarAgainst(int targetCivID) {
+        int bestWar = -1;
+        float worstRatio = 1.0f;
+        float need = GameValues.gvAiDeclareWar.OPPORTUNISTIC_JOIN_LOSING_RATIO;
+        for (int w = 0; w < CFG.core.getWarsSize(); ++w) {
+            age.of.civilizations2.jakowski.lukasz.War_GameData war = CFG.core.getWar(w);
+            if (war == null) continue;
+            boolean onAgg = false;
+            boolean onDef = false;
+            for (int a = 0; a < war.getAggressorsSize(); ++a) {
+                if (war.getAggressorID(a).getCivID() == targetCivID) onAgg = true;
+            }
+            for (int d = 0; d < war.getDefendersSize(); ++d) {
+                if (war.getDefenderID(d).getCivID() == targetCivID) onDef = true;
+            }
+            if (!onAgg && !onDef) continue;
+            long side = 0L;
+            long enemy = 0L;
+            for (int a = 0; a < war.getAggressorsSize(); ++a) {
+                long st = opportunisticCivStrength(war.getAggressorID(a).getCivID());
+                if (onAgg) side += st; else enemy += st;
+            }
+            for (int d = 0; d < war.getDefendersSize(); ++d) {
+                long st = opportunisticCivStrength(war.getDefenderID(d).getCivID());
+                if (onDef) side += st; else enemy += st;
+            }
+            if (enemy <= 0L) continue;
+            float ratio = side > 0L ? (float)enemy / (float)side : 99.0f;
+            if (side > 0L && enemy < (long)(side * need)) continue;
+            if (ratio > worstRatio) {
+                worstRatio = ratio;
+                bestWar = w;
+            }
+        }
+        return bestWar;
+    }
+
     private static boolean opportunisticRivalOf(Civilization c, int otherCiv) {
         if (c == null || c.civGD == null || c.civGD.civRivals == null) return false;
         for (int r = 0; r < c.civGD.civRivalsSize && r < c.civGD.civRivals.size(); ++r) {
@@ -8355,22 +8405,101 @@ public class AIPlaystyle {
         }
         float worldTension = alive > 0 ? (float)fighting / (float)alive : 0.0f;
         boolean worldWar = worldTension >= GameValues.gvAiDeclareWar.OPPORTUNISTIC_MAX_TROUBLE_RATIO;
-        float chance = GameValues.gvAiDeclareWar.OPPORTUNISTIC_CHANCE
-                + 0.04f * Math.max(0.0f, Math.min(1.0f, attacker.civGD.civPers.AI_CIV_AGGRESSION))
-                + (worldWar ? 0.05f : 0.0f)
-                + (attacker.isAtWarC() ? -0.02f : 0.0f);
-        chance *= Math.max(0.05f, GameCalendar.AI_AGGRESSIVENESS);
-        if (CFG.oR.nextFloat() >= chance) { oppDbgNoChance++; return; }
-        // R14.28: evaluate land neighbours AND naval-reachable coastal targets.
-        int best = -1;
-        boolean bestNaval = false;
-        float bestScore = -1.0f;
+        // R14.28: candidate reach = land neighbours + naval-reachable coastal targets.
         boolean[] landMark = new boolean[CFG.core.getCivsSize()];
         int[] land = opportunisticLandNeighbours(attacker, landMark);
         int[] naval = opportunisticNavalCivs(attacker, landMark);
         int[] cands = new int[land.length + naval.length];
         System.arraycopy(land, 0, cands, 0, land.length);
         for (int i = 0; i < naval.length; ++i) cands[land.length + i] = -naval[i];
+
+        // R14.30 JOIN-EXISTING-WAR PASS: small/weak countries (any rank, any
+        // size) may join the winning side against a clearly losing war
+        // participant. No strength advantage or better rank is required.
+        float joinChance = GameValues.gvAiDeclareWar.OPPORTUNISTIC_JOIN_CHANCE
+                + (worldWar ? 0.04f : 0.0f);
+        joinChance *= Math.max(0.05f, GameCalendar.AI_AGGRESSIVENESS);
+        if (CFG.oR.nextFloat() < joinChance) {
+            int joinBest = -1;
+            int joinWarID = -1;
+            boolean joinNaval = false;
+            float joinBestScore = Float.NEGATIVE_INFINITY;
+            int joinExistingOpp = 0;
+            for (int ni = 0; ni < cands.length; ++ni) {
+                int t = cands[ni];
+                boolean isNaval = t < 0;
+                if (isNaval) t = -t;
+                if (t == nCivID || t <= 0 || t >= CFG.core.getCivsSize()) continue;
+                if (!opportunisticTargetAllowed(nCivID, t)) continue;
+                Civilization jc = CFG.core.getCiv(t);
+                if (jc == null) continue;
+                // War-object check only (does not depend on the per-turn cached flag).
+                int warID = opportunisticLosingWarAgainst(t);
+                if (warID < 0) continue;
+                int opp = opportunisticExistingOpponents(t);
+                if (opp >= GameValues.gvAiDeclareWar.OPPORTUNISTIC_MAX_JOIN_OPPONENTS) continue;
+                float rel = CFG.core.getCivRelationOfCivB(nCivID, t);
+                float js = Math.min(0.5f, Math.max(0.0f, -rel * 0.01f)) + CFG.oR.nextFloat() * 0.30f;
+                if (attacker.isHatedCiv(t)) js += 0.25f;
+                if (opportunisticRivalOf(attacker, t)) js += 0.20f;
+                if (isNaval) js -= 0.10f;
+                if (js > joinBestScore) {
+                    joinBestScore = js;
+                    joinBest = t;
+                    joinWarID = warID;
+                    joinNaval = isNaval;
+                    joinExistingOpp = opp;
+                }
+            }
+            if (joinBest > 0 && joinWarID >= 0) {
+                Civilization jt = CFG.core.getCiv(joinBest);
+                CFG.core.joinWar(nCivID, joinBest, joinWarID);
+                if (CFG.core.getCivsAtWar(nCivID, joinBest)) {
+                    opportunisticWarsDeclared++;
+                    opportunisticJoinWars++;
+                    if (opportunisticWarLedger.size() < 400) {
+                        opportunisticWarLedger.add("{\"turn\":" + GameCalendar.TURNID
+                                + ",\"attacker\":" + nCivID
+                                + ",\"attackerName\":\"" + ledgerStr(attacker.getCivName()) + "\""
+                                + ",\"attackerProvs\":" + attacker.getNumOfProvs()
+                                + ",\"attackerUnits\":" + attacker.getNumberOfUnits()
+                                + ",\"attackerRank\":" + attacker.getRankPos()
+                                + ",\"target\":" + joinBest
+                                + ",\"targetName\":\"" + ledgerStr(jt.getCivName()) + "\""
+                                + ",\"targetProvs\":" + jt.getNumOfProvs()
+                                + ",\"targetUnits\":" + jt.getNumberOfUnits()
+                                + ",\"targetRank\":" + jt.getRankPos()
+                                + ",\"relation\":" + String.format(java.util.Locale.US, "%.1f", CFG.core.getCivRelationOfCivB(nCivID, joinBest))
+                                + ",\"targetAtWar\":true"
+                                + ",\"targetExistingOpponents\":" + joinExistingOpp
+                                + ",\"naval\":" + joinNaval
+                                + ",\"rankDiff\":" + (jt.getRankPos() - attacker.getRankPos())
+                                + ",\"candidates\":" + cands.length
+                                + ",\"targetLowStability\":" + (!jt.provincesWithLowStability.isEmpty())
+                                + ",\"targetLowHappiness\":" + (!jt.provincesWithLowHappiness.isEmpty())
+                                + ",\"attackerRival\":" + opportunisticRivalOf(attacker, joinBest)
+                                + ",\"attackerHates\":" + attacker.isHatedCiv(joinBest)
+                                + ",\"coalition\":false"
+                                + ",\"worldWar\":" + worldWar
+                                + ",\"tension\":" + String.format(java.util.Locale.US, "%.2f", worldTension)
+                                + ",\"score\":" + String.format(java.util.Locale.US, "%.2f", joinBestScore)
+                                + ",\"joinWar\":true,\"warID\":" + joinWarID + "}");
+                    }
+                    CFG.aiLog("WAR", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " OPP_JOINED target=" + joinBest
+                            + " warID=" + joinWarID + " naval=" + joinNaval);
+                }
+                return;
+            }
+        }
+        float chance = GameValues.gvAiDeclareWar.OPPORTUNISTIC_CHANCE
+                + 0.04f * Math.max(0.0f, Math.min(1.0f, attacker.civGD.civPers.AI_CIV_AGGRESSION))
+                + (worldWar ? 0.05f : 0.0f)
+                + (attacker.isAtWarC() ? -0.02f : 0.0f);
+        chance *= Math.max(0.05f, GameCalendar.AI_AGGRESSIVENESS);
+        if (CFG.oR.nextFloat() >= chance) { oppDbgNoChance++; return; }
+        int best = -1;
+        boolean bestNaval = false;
+        float bestScore = -1.0f;
         int aRank = attacker.getRankPos();
         for (int ni = 0; ni < cands.length; ++ni) {
             int t = cands[ni];

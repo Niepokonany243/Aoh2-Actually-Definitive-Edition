@@ -56,12 +56,15 @@ def main():
         print("ERR_NO_AUTOPLAY_RECORD", run_dir)
         return 1
     ledger = rec.get("oppWarLedger") or []
+    joined = [w for w in ledger if w.get("joinWar")]
+    initiated = [w for w in ledger if not w.get("joinWar")]
     active = rec.get("activeWarLedger") or []
     print("RUN %s turns=%s wars=%s warCivs=%s civsAlive=%s exceptions=%s" % (
         os.path.basename(run_dir), rec.get("turns"), rec.get("wars"), rec.get("warCivs"),
         rec.get("civsAlive"), rec.get("exceptions")))
-    print("OPPORTUNISTIC DECLARATIONS (ledger=%d, counters: oppWars=%s coalition=%s world=%s)" % (
-        len(ledger), rec.get("oppWars"), rec.get("oppCoalition"), rec.get("oppWorld")))
+    print("OPPORTUNISTIC DECLARATIONS (ledger=%d, initiated=%d, joined=%d; counters: oppWars=%s coalition=%s world=%s join=%s)" % (
+        len(ledger), len(initiated), len(joined), rec.get("oppWars"), rec.get("oppCoalition"),
+        rec.get("oppWorld"), rec.get("oppJoinWars")))
     if ledger:
         print("%-4s %-34s %-34s %6s %-22s %-5s %-5s %-5s" % (
             "turn", "ATTACKER (prov,army,rank)", "TARGET (prov,army,rank)", "rel", "flags", "coal", "world", "naval"))
@@ -77,6 +80,8 @@ def main():
                 flags.append("rival")
             if w.get("attackerHates"):
                 flags.append("hated")
+            if w.get("joinWar"):
+                flags.append("JOIN")
             print("%-4s %-34s %-34s %6.1f %-22s %-5s %-5s %-5s" % (
                 w["turn"],
                 "%s(%dp,%du,r%s)" % (w["attackerName"], w["attackerProvs"], w["attackerUnits"], w["attackerRank"]),
@@ -84,11 +89,18 @@ def main():
                 w["relation"], ",".join(flags) or "-", w["coalition"], w["worldWar"], w.get("naval", False)))
     else:
         print("  (no opportunistic declarations recorded)")
-    n = len(ledger)
-    def share(pred):
-        return round(sum(1 for w in ledger if pred(w)) / float(n), 3) if n else 0.0
+    n = len(initiated)
+    nj = len(joined)
+    def share(pred, rows=None):
+        rows = initiated if rows is None else rows
+        return round(sum(1 for w in rows if pred(w)) / float(len(rows)), 3) if rows else 0.0
     stats = {
         "declarations": n,
+        "declarations_total": len(ledger),
+        "initiated_wars": n,
+        "join_wars": nj,
+        "join_share": round(nj / float(len(ledger)), 3) if ledger else 0.0,
+        "joiners_worse_ranked_than_target": share(lambda w: w.get("targetRank", 0) < w.get("attackerRank", 0), joined),
         "attacker_larger_provs": share(lambda w: w["attackerProvs"] > w["targetProvs"]),
         "attacker_larger_army": share(lambda w: w["attackerUnits"] > w["targetUnits"]),
         "target_smaller_or_equal_provs": share(lambda w: w["targetProvs"] <= w["attackerProvs"]),
@@ -105,15 +117,15 @@ def main():
         "attacker_stronger_power_share": share(lambda w: w["attackerProvs"] * w["attackerUnits"] >= w["targetProvs"] * w["targetUnits"]),
         "attacker_better_ranked": share(lambda w: w.get("targetRank", 0) > w.get("attackerRank", 0)),
         "attacker_better_ranked_by_5plus": share(lambda w: w.get("targetRank", 0) >= w.get("attackerRank", 0) + 5),
-        "avg_rank_diff_target_minus_attacker": round(sum(w.get("targetRank", 0) - w.get("attackerRank", 0) for w in ledger) / float(n), 2) if n else 0.0,
-        "naval_targets": sum(1 for w in ledger if w.get("naval")),
+        "avg_rank_diff_target_minus_attacker": round(sum(w.get("targetRank", 0) - w.get("attackerRank", 0) for w in initiated) / float(n), 2) if n else 0.0,
+        "naval_targets": sum(1 for w in initiated if w.get("naval")),
         "naval_share": share(lambda w: w.get("naval")),
         "land_share": share(lambda w: not w.get("naval")),
         "target_1prov_share": share(lambda w: w.get("targetProvs", 0) <= 1),
         "attacker_top10_share": share(lambda w: w["attackerRank"] <= 10),
-        "avg_attacker_provs": round(sum(w["attackerProvs"] for w in ledger) / float(n), 2) if n else 0.0,
-        "avg_target_provs": round(sum(w["targetProvs"] for w in ledger) / float(n), 2) if n else 0.0,
-        "avg_relation": round(sum(w["relation"] for w in ledger) / float(n), 2) if n else 0.0,
+        "avg_attacker_provs": round(sum(w["attackerProvs"] for w in initiated) / float(n), 2) if n else 0.0,
+        "avg_target_provs": round(sum(w["targetProvs"] for w in initiated) / float(n), 2) if n else 0.0,
+        "avg_relation": round(sum(w["relation"] for w in initiated) / float(n), 2) if n else 0.0,
     }
     print("DECLARATION REALISM STATS:", json.dumps(stats, indent=2))
     print("ACTIVE WARS AT END (%d)" % len(active))
@@ -122,7 +134,7 @@ def main():
     # Realism verdict gate (historical-plausibility heuristics, not hard sim rules).
     checks = []
     if n == 0:
-        checks.append(("declarations>=1", False, 0))
+        checks.append(("initiated_wars>=1", False, 0))
     if n:
         checks.append(("attacker_better_ranked>=0.6", stats["attacker_better_ranked"] >= 0.60, stats["attacker_better_ranked"]))
         checks.append(("big_vs_big_both_top10<=0.15", stats["big_vs_big_both_top10"] <= 0.15, stats["big_vs_big_both_top10"]))
@@ -136,7 +148,7 @@ def main():
     for name, ok, val in checks:
         print("  %-36s %-5s value=%s" % (name, "MATCH" if ok else "DRIFT", val))
     report = {"run": run_dir, "verdict": verdict, "stats": stats, "activeWars": len(active),
-              "declarations": ledger, "activeWarLedger": active,
+              "declarations": initiated, "joinWars": joined, "activeWarLedger": active,
               "pwd": str(Path(__file__).resolve().parent.parent)}
     with open(args.json_out, "w", encoding="utf-8") as fh:
         json.dump(report, fh, indent=2)
