@@ -26,9 +26,11 @@ public class Menu_RankingSettings extends Menu {
         menuElements.add(new Button_Opt_NS_MapModes_R2(RankingSettings.RANKING_MILITARY ? 1 : 0, "Military Component", CFG.PADD, CFG.GAMEWIDTH / 2 - tempWidth / 2 + CFG.PADD, 0, tempWidth - CFG.PADD * 2, buttonH, true, RankingSettings.RANKING_MILITARY, 0){
             @Override
             public void actionElem(int iID) {
-                RankingSettings.RANKING_MILITARY = !RankingSettings.RANKING_MILITARY;
-                RankingSettings.save();
-                CFG.gameAction.buildRank_Positions();
+                if (RankingSettings.toggleComponent(0)) {
+                    CFG.gameAction.buildRank_Score();
+                } else {
+                    CFG.toastM.addM("At least one ranking component must stay enabled", CFG.COLOR_NEGATIVE_2);
+                }
             }
             @Override
             public boolean getCheckboxSt() {
@@ -39,9 +41,11 @@ public class Menu_RankingSettings extends Menu {
         menuElements.add(new Button_Opt_NS_MapModes_R2(RankingSettings.RANKING_PRESTIGE ? 1 : 0, "Prestige Component", CFG.PADD, CFG.GAMEWIDTH / 2 - tempWidth / 2 + CFG.PADD, 0, tempWidth - CFG.PADD * 2, buttonH, true, RankingSettings.RANKING_PRESTIGE, 0){
             @Override
             public void actionElem(int iID) {
-                RankingSettings.RANKING_PRESTIGE = !RankingSettings.RANKING_PRESTIGE;
-                RankingSettings.save();
-                CFG.gameAction.buildRank_Positions();
+                if (RankingSettings.toggleComponent(1)) {
+                    CFG.gameAction.buildRank_Score();
+                } else {
+                    CFG.toastM.addM("At least one ranking component must stay enabled", CFG.COLOR_NEGATIVE_2);
+                }
             }
             @Override
             public boolean getCheckboxSt() {
@@ -52,9 +56,11 @@ public class Menu_RankingSettings extends Menu {
         menuElements.add(new Button_Opt_NS_MapModes_R2(RankingSettings.RANKING_POPULATION ? 1 : 0, "Population Component", CFG.PADD, CFG.GAMEWIDTH / 2 - tempWidth / 2 + CFG.PADD, 0, tempWidth - CFG.PADD * 2, buttonH, true, RankingSettings.RANKING_POPULATION, 0){
             @Override
             public void actionElem(int iID) {
-                RankingSettings.RANKING_POPULATION = !RankingSettings.RANKING_POPULATION;
-                RankingSettings.save();
-                CFG.gameAction.buildRank_Positions();
+                if (RankingSettings.toggleComponent(2)) {
+                    CFG.gameAction.buildRank_Score();
+                } else {
+                    CFG.toastM.addM("At least one ranking component must stay enabled", CFG.COLOR_NEGATIVE_2);
+                }
             }
             @Override
             public boolean getCheckboxSt() {
@@ -65,9 +71,11 @@ public class Menu_RankingSettings extends Menu {
         menuElements.add(new Button_Opt_NS_MapModes_R2(RankingSettings.RANKING_ECONOMY ? 1 : 0, "Economy Component", CFG.PADD, CFG.GAMEWIDTH / 2 - tempWidth / 2 + CFG.PADD, 0, tempWidth - CFG.PADD * 2, buttonH, true, RankingSettings.RANKING_ECONOMY, 0){
             @Override
             public void actionElem(int iID) {
-                RankingSettings.RANKING_ECONOMY = !RankingSettings.RANKING_ECONOMY;
-                RankingSettings.save();
-                CFG.gameAction.buildRank_Positions();
+                if (RankingSettings.toggleComponent(3)) {
+                    CFG.gameAction.buildRank_Score();
+                } else {
+                    CFG.toastM.addM("At least one ranking component must stay enabled", CFG.COLOR_NEGATIVE_2);
+                }
             }
             @Override
             public boolean getCheckboxSt() {
@@ -78,9 +86,11 @@ public class Menu_RankingSettings extends Menu {
         menuElements.add(new Button_Opt_NS_MapModes_R2(RankingSettings.RANKING_HAPPINESS ? 1 : 0, "Happiness Component", CFG.PADD, CFG.GAMEWIDTH / 2 - tempWidth / 2 + CFG.PADD, 0, tempWidth - CFG.PADD * 2, buttonH, true, RankingSettings.RANKING_HAPPINESS, 0){
             @Override
             public void actionElem(int iID) {
-                RankingSettings.RANKING_HAPPINESS = !RankingSettings.RANKING_HAPPINESS;
-                RankingSettings.save();
-                CFG.gameAction.buildRank_Positions();
+                if (RankingSettings.toggleComponent(4)) {
+                    CFG.gameAction.buildRank_Score();
+                } else {
+                    CFG.toastM.addM("At least one ranking component must stay enabled", CFG.COLOR_NEGATIVE_2);
+                }
             }
             @Override
             public boolean getCheckboxSt() {

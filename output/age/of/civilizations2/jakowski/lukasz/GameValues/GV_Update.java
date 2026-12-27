@@ -15,6 +15,6 @@ public class GV_Update {
     public int UPDATE_PROVINCE_STABILITY = 3;
     public boolean USE_OLD_CIV_HAPPINESS_UPDATE = false;
     public int UPDATE_CIV_HAPPINESS = 4;
-    public int REBUILD_CIV_RANK_SCORES_EVERY_X_TURNS = 9;
+    public int REBUILD_CIV_RANK_SCORES_EVERY_X_TURNS = 1;
 }
 

@@ -542,3 +542,19 @@ Before/after realism logs: `logs/war_realism_before.log` ? `logs/war_realism_fin
 
 Preview: `docs/previews/r14_28_rank_naval_wars.svg`.
 
+### Session 46 (R14.29): admin removed from attack/defense; ranking every turn + lossless + settings-driven
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| 66 UI scenarios / real clicks | all pass | 66/66, 126 real clicks, 3 slider drags, 38 turns, 0 exceptions | `verify_buildings_ui.py --no-build` | 0 | MATCH |
+| Rank rebuilt every turn | score changes next turn, alive-only compact ranks | tech 0?3: score 0?18 on next turn, ranked 1007/1007, positions contiguous | scenario 62 | 0 | MATCH |
+| Admin excluded from bonuses | adminInAttackBonus=false, adminInDefenseBonus=false | adminEff 0.542/1.000, bonuses equal no-admin formula | scenario 63 | 0 | MATCH |
+| Ranking settings work | component toggle changes score; last component guarded | Population ON 6?7, OFF?6; last component refused | scenarios 64?65 | 0 | MATCH |
+| Rank totals valid | no overflow/negative, ordering correct | rank #2/1007 score 18, top 27 | scenario 66 | 0 | MATCH |
+| Smoke pack | pass | unit x5 0, AI 31/31 MATCH, alliance/UI/local MATCH, saveload #0 MATCH | `test_*.py`, `verify_*.py` | 0 | MATCH |
+| Autoplay 60 + realism | 0 exceptions, realism MATCH | 24 wars, 45 warCivs, 0 exceptions, verdict MATCH | `verify_gui_flows.py --mode autoplay`, `analyze_war_realism.py` | 0 | MATCH |
+| Bench | p50 within budget | p50 673.0ms, ratio 0.89 | `bench_turns.py` | 0 | MATCH |
+
+Preview: `docs/previews/r14_29_rank_admin_fix.svg`.
+

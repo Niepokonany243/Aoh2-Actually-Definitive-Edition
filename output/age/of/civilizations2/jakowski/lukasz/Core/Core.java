@@ -14855,7 +14855,7 @@ lbl94:
             nElements.add(new MEHover_2E(nData));
             nData.clear();
             nData.add(new ME_Hover_2Type_Text(CFG.lang.get("CivRank") + ": "));
-            nData.add(new ME_Hover_2Type_Text("" + CFG.core.getCiv(nCivID).getRankPos() + "/" + CFG.core.getCivsSize(), CFG.COLOR_HOVER_TITLE));
+            nData.add(new ME_Hover_2Type_Text("" + CFG.core.getCiv(nCivID).getRankPos() + "/" + (GameAction.RANKED_CIVS_COUNT > 0 ? GameAction.RANKED_CIVS_COUNT : CFG.core.getCivsSize()), CFG.COLOR_HOVER_TITLE));
             if (nCivID > 0) {
                 nData.add(new ME_Hover_2Type_Image(CFG.getCivilizationRanking_IMG_STAR_CIVID(nCivID), CFG.PADD, 0));
             } else {

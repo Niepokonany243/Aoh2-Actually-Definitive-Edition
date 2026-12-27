@@ -884,6 +884,94 @@ def s61_war_ai_repeat_no_duplicate_wars(d):
         r["declaredThisRun"], r["opportunisticWars"], r["coalitionWars"], r["worldWars"], st["activeWars"])
 
 
+def s62_rank_rebuilt_every_turn(d):
+    d.setup("tech=0;gold=1000;mp=100")
+    d.advance_turn("tech=0;gold=1000;mp=100")
+    st0 = d.status()
+    assert st0["rankPositionsOk"] and st0["rankedCivs"] == st0["rankAliveCivs"] > 0, st0
+    assert st0["rankScoresValid"], st0
+    s0 = st0["playerRankScore"]
+    d.setup("tech=3;gold=1000;mp=100")
+    stA = d.status()
+    assert stA["playerRankScore"] == s0, ("rank rebuilt without a turn", s0, stA["playerRankScore"])
+    d.advance_turn("tech=3;gold=1000;mp=100")
+    stB = d.status()
+    assert stB["playerRankScore"] > s0, (s0, stB["playerRankScore"])
+    assert stB["rankPositionsOk"] and stB["rankScoresValid"], stB
+    return "rank rebuilt on the very next turn: score %d->%d, ranked=%d/%d alive, contiguous ranks" % (
+        s0, stB["playerRankScore"], stB["rankedCivs"], stB["rankAliveCivs"])
+
+
+def s63_admin_not_in_attack_defense_bonus(d):
+    d.setup("tech=3;gold=1000;mp=100")
+    d.advance_turn("tech=3;gold=1000;mp=100")
+    st = d.status()
+    assert st["adminInAttackBonus"] is False, st
+    assert st["adminInDefenseBonus"] is False, st
+    assert abs(st["playerAttackBonus"] - st["attackBonusNoAdmin"]) < 0.01, st
+    assert abs(st["playerDefenseBonus"] - st["defenseBonusNoAdmin"]) < 0.01, st
+    return "adminEff=%.3f excluded from bonuses: attack=%.2f%% (no-admin formula=%.2f%%), defense=%.2f%% (no-admin formula=%.2f%%)" % (
+        st["playerAdminEff"], st["playerAttackBonus"], st["attackBonusNoAdmin"],
+        st["playerDefenseBonus"], st["defenseBonusNoAdmin"])
+
+
+def s64_ranking_settings_component_toggle(d):
+    d.setup("tech=1;gold=1000;mp=100")
+    d.advance_turn("tech=1;gold=1000;mp=100")
+    st = d.status()
+    if st["rankSettings"]["population"]:
+        d.send("buildings_rank_toggle", "2")
+    if not st["rankSettings"]["military"]:
+        d.send("buildings_rank_toggle", "0")
+    if not st["rankSettings"]["prestige"]:
+        d.send("buildings_rank_toggle", "1")
+    for idx, key in ((3, "economy"), (4, "happiness")):
+        if d.status()["rankSettings"][key]:
+            d.send("buildings_rank_toggle", str(idx))
+    s0 = d.status()["playerRankScore"]
+    r = d.send("buildings_rank_toggle", "2")  # Population ON
+    assert r["changed"] is True and r["enabled"] == 3, r
+    st1 = d.status()
+    assert st1["rankSettings"]["population"] is True, st1["rankSettings"]
+    assert st1["playerRankScore"] > s0, (s0, st1["playerRankScore"])
+    r2 = d.send("buildings_rank_toggle", "2")  # Population OFF
+    assert r2["changed"] is True and r2["enabled"] == 2, r2
+    st2 = d.status()
+    assert st2["playerRankScore"] == s0 and st2["rankSettings"]["population"] is False
+    return "Population component ON changed score %d->%d; OFF restored %d" % (
+        s0, st1["playerRankScore"], st2["playerRankScore"])
+
+
+def s65_ranking_settings_last_component_guard(d):
+    st = d.status()
+    for idx, key in ((2, "population"), (3, "economy"), (4, "happiness")):
+        if d.status()["rankSettings"][key]:
+            d.send("buildings_rank_toggle", str(idx))
+    if not d.status()["rankSettings"]["military"]:
+        d.send("buildings_rank_toggle", "0")
+    if not d.status()["rankSettings"]["prestige"]:
+        d.send("buildings_rank_toggle", "1")
+    r = d.send("buildings_rank_toggle", "1")  # turn Prestige OFF -> only Military left
+    assert r["changed"] is True and r["enabled"] == 1, r
+    r2 = d.send("buildings_rank_toggle", "0")  # refuse disabling last one
+    assert r2["changed"] is False and r2["enabled"] == 1, r2
+    assert d.status()["rankSettings"]["military"] is True
+    r3 = d.send("buildings_rank_toggle", "1")  # restore Prestige
+    assert r3["changed"] is True and r3["enabled"] == 2, r3
+    return "last enabled component cannot be disabled; state restored (military+prestige)"
+
+
+def s66_rank_totals_valid_and_ordered(d):
+    d.setup("tech=3;gold=1000;mp=100")
+    d.advance_turn("tech=3;gold=1000;mp=100")
+    st = d.status()
+    assert st["rankScoresValid"] and st["rankPositionsOk"], st
+    assert st["rankTopScore"] >= st["playerRankScore"] >= 0, st
+    assert st["rankedCivs"] == st["rankAliveCivs"], st
+    return "rank #%d/%d score=%d, top score=%d, contiguous alive-only ranks, no overflow/negative" % (
+        st["playerRank"], st["rankedCivs"], st["playerRankScore"], st["rankTopScore"])
+
+
 SCENARIOS = [
     (1, "topology_vanilla_tech", s01_topology),
     (2, "turn_tech_header", s02_turn_tech_header),
@@ -946,6 +1034,11 @@ SCENARIOS = [
     (59, "build_all_buildings_button", s59_build_all_buildings_button),
     (60, "war_ai_opportunistic_rounds", s60_war_ai_opportunistic_rounds),
     (61, "war_ai_repeat_no_duplicate_wars", s61_war_ai_repeat_no_duplicate_wars),
+    (62, "rank_rebuilt_every_turn", s62_rank_rebuilt_every_turn),
+    (63, "admin_not_in_attack_defense_bonus", s63_admin_not_in_attack_defense_bonus),
+    (64, "ranking_settings_component_toggle", s64_ranking_settings_component_toggle),
+    (65, "ranking_settings_last_component_guard", s65_ranking_settings_last_component_guard),
+    (66, "rank_totals_valid_and_ordered", s66_rank_totals_valid_and_ordered),
 ]
 
 

@@ -498,9 +498,8 @@ public class NewTurn {
             CFG.gameAction.updateIsSupplied();
             CFG.eventsManager.runEvents();
             ++GameCalendar.TURNS_SINCE_LAST_WAR;
-            if (GameCalendar.TURNID % GameValues.gvUpdate.REBUILD_CIV_RANK_SCORES_EVERY_X_TURNS == 0) {
-                CFG.gameAction.buildRank_Score();
-            }
+            // R14.29: world ranking is rebuilt EVERY turn (never stale across turns).
+            CFG.gameAction.buildRank_Score();
             CFG.historyManager.addNewTurn();
             CFG.timelapseManager.newTurn();
             CitiesManager.updateCities();

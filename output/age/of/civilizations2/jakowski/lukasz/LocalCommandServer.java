@@ -188,7 +188,7 @@ public final class LocalCommandServer {
                     || "real_drag".equals(cmd)
                     || "buildings_reset".equals(cmd) || "buildings_open_budget".equals(cmd)
                     || "buildings_open_settings".equals(cmd) || "ui_debug".equals(cmd)
-                    || "buildings_war_rounds".equals(cmd))) {
+                    || "buildings_war_rounds".equals(cmd) || "buildings_rank_toggle".equals(cmd))) {
                 return "{\"ok\":false,\"error\":\"ERR_SERVER_UNKNOWN_CMD\",\"cmd\":" + jsonStr(cmd) + "}";
             }
             String[] commands;
@@ -276,6 +276,8 @@ public final class LocalCommandServer {
                                             age.of.civilizations2.jakowski.lukasz.BuildingMenuState.lastAction) + "}";
                         } else if ("buildings_war_rounds".equals(verb)) {
                             out = buildingsWarRounds(Math.max(1, Integer.parseInt(a.trim())));
+                        } else if ("buildings_rank_toggle".equals(verb)) {
+                            out = buildingsRankToggle(Integer.parseInt(a.trim()));
                         } else if ("buildings_select_prov".equals(verb)) {
                             boolean added = age.of.civilizations2.jakowski.lukasz.BuildingBrush.onProvinceTouched(Integer.parseInt(a.trim()));
                             out = "{\"ok\":true,\"added\":" + added
@@ -378,6 +380,7 @@ public final class LocalCommandServer {
                         } else if ("buildings_fast_turn".equals(verb)) {
                             GameCalendar.TURNID++;
                             GameCalendar.updateDateNextTurn();
+                            CFG.gameAction.buildRank_Score();
                             BuildingBrush.tickAllConstruction();
                             for (int bi = 1; bi < CFG.core.getCivsSize(); ++bi) {
                                 if (CFG.core.isAlive(bi)) BuildingBrush.processOrders(CFG.core.getCiv(bi));
@@ -691,8 +694,9 @@ sb.append(",\"orders\":[");
               .append(",\"civsAtWar\":").append(w[1])
               .append(",\"opportunisticWars\":").append(age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWarsDeclared)
               .append(",\"coalitionWars\":").append(age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticCoalitionWars)
-              .append(",\"worldWars\":").append(age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWorldWars)
-              .append('}');
+              .append(",\"worldWars\":").append(age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWorldWars);
+            appendRankStatus(sb, playerCiv);
+            sb.append('}');
             return sb.toString();
         } catch (Throwable t) {
             return "{\"ok\":false,\"error\":" + jsonStr("ERR_BUILDINGS_STATUS " + t) + "}";
@@ -756,6 +760,89 @@ sb.append(",\"orders\":[");
             if (fighting[c]) atWar++;
         }
         return new int[]{alive, atWar};
+    }
+
+    /** R14.29: real ranking + administration-independence telemetry. */
+    private static void appendRankStatus(StringBuilder sb, int playerCiv) {
+        try {
+            Civilization pc = CFG.core.getCiv(playerCiv);
+            int alive = 0;
+            int ranked = 0;
+            int top = 0;
+            long topScore = Long.MIN_VALUE;
+            boolean scoresValid = true;
+            boolean[] used = new boolean[Math.max(2, CFG.core.getCivsSize() + 2)];
+            boolean positionsOk = true;
+            // Pass 1: find rank #1 score.
+            for (int i = 1; i < CFG.core.getCivsSize(); ++i) {
+                Civilization c = CFG.core.getCiv(i);
+                if (c == null || c.getNumOfProvs() <= 0) continue;
+                if (c.getRankPos() == 1) { top = i; topScore = c.getRankScore(); }
+            }
+            // Pass 2: validate compact alive-only ranks and score ordering.
+            for (int i = 1; i < CFG.core.getCivsSize(); ++i) {
+                Civilization c = CFG.core.getCiv(i);
+                if (c == null || c.getNumOfProvs() <= 0) continue;
+                alive++;
+                int rp = c.getRankPos();
+                if (rp < 1 || rp >= used.length || used[rp]) positionsOk = false;
+                else used[rp] = true;
+                ranked++;
+                if (c.getRankScore() < 0L) scoresValid = false;
+                if (rp > 1 && top != 0 && c.getRankScore() > topScore) scoresValid = false;
+            }
+            if (top == 0) positionsOk = false;
+            float techA = pc.getTechLevel();
+            float atkNoAdmin = Math.max(0.0f, Math.min(techA * (float)CFG.TECHNOLOGY_LEVEL_BONUS_ARMY_ATTACK, (float)age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvBattle.TECHNOLOGY_LEVEL_BONUS_ARMY_ATTACK_LIMIT)
+                    + CFG.gameAction.getAttackBonusFromMilitaryExpertise(playerCiv)
+                    + age.of.civilizations2.jakowski.lukasz.MilitaryRealism.getAttackBonusPercent(playerCiv));
+            float defNoAdmin = Math.max(0.0f, Math.min(techA * (float)CFG.TECHNOLOGY_LEVEL_BONUS_ARMY_DEFENSE, (float)age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvBattle.TECHNOLOGY_LEVEL_BONUS_ARMY_DEFENSE_LIMIT)
+                    + CFG.gameAction.getDefenseBonusFromMilitaryExpertise(playerCiv)
+                    + age.of.civilizations2.jakowski.lukasz.MilitaryRealism.getDefenseBonusPercent(playerCiv));
+            float atkActual = CFG.gameAction.getAttackersBonusFromTechnology(playerCiv);
+            float defActual = CFG.gameAction.getDefenseBonusFromTechnology(playerCiv);
+            float adminEff = CFG.gameUpdate.getAdministrationEfficiency(playerCiv);
+            sb.append(",\"rankedCivs\":").append(age.of.civilizations2.jakowski.lukasz.GameAction.RANKED_CIVS_COUNT)
+              .append(",\"rankAliveCivs\":").append(alive)
+              .append(",\"rankPositionsOk\":").append(positionsOk && age.of.civilizations2.jakowski.lukasz.GameAction.RANKED_CIVS_COUNT == alive)
+              .append(",\"rankScoresValid\":").append(scoresValid)
+              .append(",\"rankTopScore\":").append(topScore == Long.MIN_VALUE ? 0L : topScore)
+              .append(",\"playerRank\":").append(pc.getRankPos())
+              .append(",\"playerRankScore\":").append(pc.getRankScore())
+              .append(",\"playerAdminEff\":").append(String.format(java.util.Locale.US, "%.4f", adminEff))
+              .append(",\"playerAttackBonus\":").append(String.format(java.util.Locale.US, "%.4f", atkActual))
+              .append(",\"playerDefenseBonus\":").append(String.format(java.util.Locale.US, "%.4f", defActual))
+              .append(",\"attackBonusNoAdmin\":").append(String.format(java.util.Locale.US, "%.4f", atkNoAdmin))
+              .append(",\"defenseBonusNoAdmin\":").append(String.format(java.util.Locale.US, "%.4f", defNoAdmin))
+              .append(",\"adminInAttackBonus\":").append(Math.abs(atkActual - atkNoAdmin) > 0.01f)
+              .append(",\"adminInDefenseBonus\":").append(Math.abs(defActual - defNoAdmin) > 0.01f)
+              .append(",\"rankSettings\":{")
+              .append("\"military\":").append(age.of.civilizations2.jakowski.lukasz.GameValues.RankingSettings.RANKING_MILITARY)
+              .append(",\"prestige\":").append(age.of.civilizations2.jakowski.lukasz.GameValues.RankingSettings.RANKING_PRESTIGE)
+              .append(",\"population\":").append(age.of.civilizations2.jakowski.lukasz.GameValues.RankingSettings.RANKING_POPULATION)
+              .append(",\"economy\":").append(age.of.civilizations2.jakowski.lukasz.GameValues.RankingSettings.RANKING_ECONOMY)
+              .append(",\"happiness\":").append(age.of.civilizations2.jakowski.lukasz.GameValues.RankingSettings.RANKING_HAPPINESS)
+              .append(",\"enabled\":").append(age.of.civilizations2.jakowski.lukasz.GameValues.RankingSettings.countEnabled())
+              .append('}');
+        } catch (Throwable t) {
+            sb.append(",\"rankError\":").append(jsonStr("ERR_RANK_STATUS " + t));
+        }
+    }
+
+    /** R14.29: same toggle the Ranking Settings menu uses, then rebuild ranking. */
+    private static String buildingsRankToggle(int idx) {
+        try {
+            boolean changed = age.of.civilizations2.jakowski.lukasz.GameValues.RankingSettings.toggleComponent(idx);
+            if (changed) CFG.gameAction.buildRank_Score();
+            int pcId = CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId();
+            Civilization pc = CFG.core.getCiv(pcId);
+            return "{\"ok\":true,\"changed\":" + changed
+                    + ",\"enabled\":" + age.of.civilizations2.jakowski.lukasz.GameValues.RankingSettings.countEnabled()
+                    + ",\"playerRankScore\":" + pc.getRankScore()
+                    + ",\"playerRank\":" + pc.getRankPos() + "}";
+        } catch (Throwable t) {
+            return "{\"ok\":false,\"error\":" + jsonStr("ERR_RANK_TOGGLE " + t) + "}";
+        }
     }
 
     private static int provinceExtraBuiltTypes(Province prov) {

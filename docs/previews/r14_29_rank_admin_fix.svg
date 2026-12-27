@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="480" viewBox="0 0 1080 480" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1080" height="480" fill="#10161d"/>
+  <text x="24" y="34" fill="#e8eef5" font-size="19" font-weight="700">R14.29 — administration removed from attack/defense; ranking fixed (every turn, lossless, settings-driven)</text>
+  <text x="24" y="56" fill="#8fa3b8" font-size="12">Code/telemetry summary from 66-scenario harness + 60-turn autoplay + bench.</text>
+  <rect x="24" y="76" width="510" height="384" rx="6" fill="#161f29" stroke="#2c3b4c"/>
+  <text x="40" y="102" fill="#e8eef5" font-size="15" font-weight="700">Combat bonuses (GameAction)</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="40" y="132">BEFORE: attack = tech + militaryExpertise + (adminEff−0.5)×200 + realism</text>
+    <text x="40" y="154">        defense = tech + militaryExpertise + (adminEff−0.5)×200 + realism</text>
+    <text x="40" y="184" fill="#7fb3ff">AFTER:  attack = tech + militaryExpertise + realism</text>
+    <text x="40" y="206" fill="#7fb3ff">        defense = tech + militaryExpertise + realism</text>
+    <text x="40" y="238">Harness scenario 63: adminEff=0.542 / 1.000 → attack=300.00% equals</text>
+    <text x="40" y="256">no-admin formula 300.00%, defense likewise; adminInAttackBonus=false,</text>
+    <text x="40" y="274">adminInDefenseBonus=false.</text>
+    <text x="40" y="306" fill="#8fa3b8">Administration still exists for its other roles (administration cost,</text>
+    <text x="40" y="324" fill="#8fa3b8">invest efficiency, hover display); only the attack/defense bonus term is gone.</text>
+  </g>
+  <rect x="552" y="76" width="504" height="384" rx="6" fill="#161f29" stroke="#2c3b4c"/>
+  <text x="568" y="102" fill="#e8eef5" font-size="15" font-weight="700">Ranking fixes</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="568" y="130">• Update cadence: every turn (NewTurn unconditional; REBUILD=1, was 9).</text>
+    <text x="568" y="152">• Score total: long accumulation, no per-component int cast/overflow;</text>
+    <text x="582" y="170">military component rounded; dead civs score 0.</text>
+    <text x="568" y="192">• Positions: compact 1..alive over living civs only (no stale sorted</text>
+    <text x="582" y="210">list, dead civs get alive+1); hover shows rank X/rankedCivs.</text>
+    <text x="568" y="232">• Settings: Menu_RankingSettings toggles now drive scoring</text>
+    <text x="582" y="250">(RankingSettings is single source of truth; syncs gvRankingSystem),</text>
+    <text x="582" y="268">rebuilds scores immediately, refuses to disable the last component.</text>
+    <text x="568" y="296">• Scenario 62: tech 0→3, before next turn score stays 0, next turn 0→18;</text>
+    <text x="582" y="314">ranked=1007/1007 alive, contiguous ranks.</text>
+    <text x="568" y="336">• Scenario 64: Population ON score 6→7, OFF restores 6.</text>
+    <text x="568" y="358">• Scenario 65: last enabled component protected; state restored.</text>
+    <text x="568" y="380">• Scenario 66: rank #2/1007 score 18, top 27, valid ordering.</text>
+    <text x="568" y="410" fill="#7fb3ff">Bench p50 673ms (ratio 0.89), 60-turn autoplay 24 wars, realism MATCH, 0 exceptions.</text>
+  </g>
+</svg>

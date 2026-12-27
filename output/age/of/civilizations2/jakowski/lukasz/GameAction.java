@@ -3014,9 +3014,8 @@ public class GameAction {
 
     public final float getDefenseBonusFromTechnology(int nCivID) {
         float techBonus = nCivID > 0 ? Math.min(CFG.core.getCiv(nCivID).getTechLevel() * (float)CFG.TECHNOLOGY_LEVEL_BONUS_ARMY_DEFENSE, (float)GameValues.gvBattle.TECHNOLOGY_LEVEL_BONUS_ARMY_DEFENSE_LIMIT) + this.getDefenseBonusFromMilitaryExpertise(nCivID) : 0.0f;
-        float adminEff = CFG.gameUpdate.getAdministrationEfficiency(nCivID);
-        return Math.max(0.0f, techBonus + (adminEff - 0.5f) * 200.0f + MilitaryRealism.getDefenseBonusPercent(nCivID)
-);
+        // R14.29: administration efficiency no longer affects defense bonuses.
+        return Math.max(0.0f, techBonus + MilitaryRealism.getDefenseBonusPercent(nCivID));
     }
 
     public final float getDefenseBonusFromMilitaryExpertise(int nCivID) {
@@ -3343,9 +3342,8 @@ public class GameAction {
 
     public final float getAttackersBonusFromTechnology(int nCivID) {
         float techBonus = Math.min(CFG.core.getCiv(nCivID).getTechLevel() * (float)CFG.TECHNOLOGY_LEVEL_BONUS_ARMY_ATTACK, (float)GameValues.gvBattle.TECHNOLOGY_LEVEL_BONUS_ARMY_ATTACK_LIMIT) + this.getAttackBonusFromMilitaryExpertise(nCivID);
-        float adminEff = CFG.gameUpdate.getAdministrationEfficiency(nCivID);
-        return Math.max(0.0f, techBonus + (adminEff - 0.5f) * 200.0f + MilitaryRealism.getAttackBonusPercent(nCivID)
-);
+        // R14.29: administration efficiency no longer affects attack bonuses.
+        return Math.max(0.0f, techBonus + MilitaryRealism.getAttackBonusPercent(nCivID));
     }
 
     public final float getAttackBonusFromMilitaryExpertise(int nCivID) {
@@ -5461,6 +5459,9 @@ public class GameAction {
         return -1;
     }
 
+    /** R14.29: number of living (0-province civs excluded) ranked countries. */
+    public static int RANKED_CIVS_COUNT = 0;
+
     public final void buildRank_Score() {
         for (int i = 1; i < CFG.core.getCivsSize(); ++i) {
             this.buildRank_Score(i);
@@ -5468,61 +5469,61 @@ public class GameAction {
         this.buildRank_Positions();
     }
 
+    /** R14.29: long total, no lossy int casts/overflow; uses RankingSettings (menu). */
     public final void buildRank_Score(int nCivID) {
-        int nScore = 0;
-        if (GameValues.gvRankingSystem.MILITARY) {
-            nScore += (int)this.buildRank_Score_Military(nCivID);
+        if (nCivID <= 0 || nCivID >= CFG.core.getCivsSize()) return;
+        Civilization civ = CFG.core.getCiv(nCivID);
+        if (civ == null) return;
+        if (civ.getNumOfProvs() <= 0) {
+            civ.setRankScore(0L);
+            return;
         }
-        if (GameValues.gvRankingSystem.PRESTIGE) {
-            nScore += (int)(this.buildRank_Score_Prestige(nCivID) / 3L);
+        long nScore = 0L;
+        if (RankingSettings.RANKING_MILITARY) {
+            nScore += this.buildRank_Score_Military(nCivID);
         }
-        if (GameValues.gvRankingSystem.POPULATION) {
-            nScore += (int)this.buildRank_Score_Population(nCivID);
+        if (RankingSettings.RANKING_PRESTIGE) {
+            nScore += this.buildRank_Score_Prestige(nCivID) / 3L;
         }
-        if (GameValues.gvRankingSystem.ECONOMY) {
-            nScore += (int)this.buildRank_Score_Economy(nCivID);
+        if (RankingSettings.RANKING_POPULATION) {
+            nScore += this.buildRank_Score_Population(nCivID);
         }
-        if (GameValues.gvRankingSystem.HAPPINESS) {
-            nScore += this.buildRank_Score_Happiness(nCivID);
+        if (RankingSettings.RANKING_ECONOMY) {
+            nScore += this.buildRank_Score_Economy(nCivID);
         }
-        CFG.core.getCiv(nCivID).setRankScore(nScore);
+        if (RankingSettings.RANKING_HAPPINESS) {
+            nScore += (long)this.buildRank_Score_Happiness(nCivID);
+        }
+        civ.setRankScore(Math.max(0L, nScore));
     }
 
     public final long buildRank_Score_Military(int nCivID) {
-        return (long)((float)CFG.core.getCiv(nCivID).getNumberOfUnits() * (1.0f + CFG.core.getCiv(nCivID).getTechLevel()) / 25000.0f);
+        double raw = (double)CFG.core.getCiv(nCivID).getNumberOfUnits() * (1.0 + (double)CFG.core.getCiv(nCivID).getTechLevel()) / 25000.0;
+        if (!(raw > 0.0) || Double.isInfinite(raw)) return 0L;
+        return Math.round(raw);
     }
 
+    /** R14.29: ranks are compact 1..alive over living civs only (no stale sorted list, no dead civs). */
     public final void buildRank_Positions() {
-        int i;
-        ArrayList<Integer> tCivIDs = new ArrayList<Integer>();
-        int rankingMaxCivs = 0;
-        if (CFG.core.getSortedCivsSize() > 0) {
-            if (CFG.core.getSortedCivsSize() != CFG.core.getCivsSize() - 1) {
-                CFG.core.sortCivilizationsAZ();
-            }
-            for (i = 1; i < CFG.core.getCivsSize(); ++i) {
-                tCivIDs.add(CFG.core.getSortedCivsAZ(i - 1));
-            }
-        } else {
-            for (i = 1; i < CFG.core.getCivsSize(); ++i) {
-                tCivIDs.add(i);
-            }
+        ArrayList<Integer> alive = new ArrayList<Integer>();
+        for (int i = 1; i < CFG.core.getCivsSize(); ++i) {
+            Civilization c = CFG.core.getCiv(i);
+            if (c != null && c.getNumOfProvs() > 0) alive.add(i);
         }
-        for (i = 1; i < CFG.core.getCivsSize(); ++i) {
-            if (CFG.core.getCiv(i).getNumOfProvs() <= 0) continue;
-            ++rankingMaxCivs;
-        }
-        // O(n log n) instead of the old O(n^2) selection loop with ArrayList.remove
-        // shifting the list after every pick. Same ordering: score descending, and on
-        // equal scores the later list index first (matching the old scan).
-        tCivIDs.sort((a, b) -> {
+        alive.sort((a, b) -> {
             int byScore = Long.compare(CFG.core.getCiv((Integer)b).getRankScore(), CFG.core.getCiv((Integer)a).getRankScore());
             return byScore != 0 ? byScore : Integer.compare((Integer)b, (Integer)a);
         });
+        int rankingMaxCivs = alive.size();
         int tRank = 1;
-        for (int i2 = 0; i2 < tCivIDs.size(); ++i2) {
-            CFG.core.getCiv((Integer)tCivIDs.get(i2)).setRankPos(tRank++);
+        for (int i = 0; i < alive.size(); ++i) {
+            CFG.core.getCiv(alive.get(i)).setRankPos(tRank++);
         }
+        for (int i = 1; i < CFG.core.getCivsSize(); ++i) {
+            Civilization c = CFG.core.getCiv(i);
+            if (c != null && c.getNumOfProvs() <= 0) c.setRankPos(rankingMaxCivs + 1);
+        }
+        RANKED_CIVS_COUNT = rankingMaxCivs;
         CFG.numGold = (int)Math.min((double)GameValues.gvRankStars.GOLD_RANK_CIVS_MAX, Math.max((double)GameValues.gvRankStars.GOLD_RANK_CIVS_MIN, Math.ceil((float)rankingMaxCivs * GameValues.gvRankStars.GOLD_RANK_CIVS_PERCENT)));
         CFG.numSilver = CFG.numGold + (int)Math.min((double)GameValues.gvRankStars.SILVER_RANK_CIVS_MAX, Math.max((double)GameValues.gvRankStars.SILVER_RANK_CIVS_MIN, Math.ceil((float)rankingMaxCivs * GameValues.gvRankStars.SILVER_RANK_CIVS_PERCENT)));
         CFG.numBronze = CFG.numSilver + Math.max(GameValues.gvRankStars.BRONZE_RANK_CIVS_MIN, (int)((float)rankingMaxCivs * GameValues.gvRankStars.BRONZE_RANK_CIVS_PERCENT));
