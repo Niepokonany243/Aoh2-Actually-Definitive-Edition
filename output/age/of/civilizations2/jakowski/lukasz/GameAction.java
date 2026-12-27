@@ -988,7 +988,10 @@ public class GameAction {
     }
 
     public final int getCivMovementPoints(int nCivID) {
-        return this.getMovementPoints_BaseValue(nCivID) + this.getMovementPoints_FromCivSize(nCivID) + this.getMovementPoints_FromTechnology(nCivID) + this.getMovementPoints_TechnologyPoints(nCivID);
+        int base = this.getMovementPoints_BaseValue(nCivID) + this.getMovementPoints_FromCivSize(nCivID) + this.getMovementPoints_FromTechnology(nCivID) + this.getMovementPoints_TechnologyPoints(nCivID);
+        // R14.31: Movement effect from Road/Bridge/Airport/Maglev etc. (+X% per level, capped +100%).
+        float boost = Math.max(0.0f, Math.min(1.0f, age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getCivEffect(nCivID, age.of.civilizations2.jakowski.lukasz.BuildingCatalog.EFFECT_MOVEMENT)));
+        return base + (int)((float)base * boost);
     }
 
     public final int getMovementPoints_TechnologyPoints(int nCivID) {
@@ -1927,6 +1930,8 @@ public class GameAction {
     public final float getCivOffensiveBonus(int nCivID, int toProvinceID) {
         float fBest = CFG.core.getCiv(nCivID).getModifier_AttackBonus();
         fBest += this.getAttackersBonusFromTechnology(nCivID) / 100.0f;
+        // R14.31: Attack effect from Barracks/Tank Factory/Air Base etc.
+        fBest += age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getCivEffect(nCivID, age.of.civilizations2.jakowski.lukasz.BuildingCatalog.EFFECT_ATTACK);
         if (CFG.core.getProv(CFG.core.getCiv(nCivID).getCapitalProvID()).getCivId() == nCivID) {
              fBest += (float)GameValues.gvCapital.BONUS_CAPITAL_ATTACK_FROM_CAPITAL / 100.0f;
         }
@@ -3427,6 +3432,7 @@ public class GameAction {
     public final float getCivAttackBonus(int nCivID, int toProvinceID) {
         float fBest = CFG.core.getCiv(nCivID).getModifier_AttackBonus();
         fBest += this.getAttackersBonusFromTechnology(nCivID) / 100.0f;
+        fBest += age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getCivEffect(nCivID, age.of.civilizations2.jakowski.lukasz.BuildingCatalog.EFFECT_ATTACK);
         if (CFG.core.getProv(CFG.core.getCiv(nCivID).getCapitalProvID()).getCivId() == nCivID) {
              fBest += (float)GameValues.gvCapital.BONUS_CAPITAL_ATTACK_FROM_CAPITAL / 100.0f;
         }

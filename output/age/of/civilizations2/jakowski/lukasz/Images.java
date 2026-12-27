@@ -182,6 +182,8 @@ public class Images {
     public static int bSupply;
     public static int bMarket;
     public static int buildAll;
+    /** R14.31: unique custom icon per new building type (ids 10..49 -> index id-10). */
+    public static int[] extraBuildingIcons = new int[40];
     public static int nuke;
     public static int botEndLeft;
     public static int botProvName;

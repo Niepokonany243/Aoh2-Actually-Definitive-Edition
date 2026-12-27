@@ -885,6 +885,9 @@ extends Menu {
                     Images.bSupply = IMGManager.addIMG("UI/" + CFG.getResPath() + "icons/" + "b_supply.png");
                     Images.bMarket = IMGManager.addIMG("UI/" + CFG.getResPath() + "icons/" + "b_market.png");
                     Images.buildAll = IMGManager.addIMG("UI/" + CFG.getResPath() + "icons/" + "build_all.png");
+                    for (int ib = 0; ib < age.of.civilizations2.jakowski.lukasz.BuildingCatalog.EXTRA_COUNT; ++ib) {
+                        Images.extraBuildingIcons[ib] = IMGManager.addIMG("UI/" + CFG.getResPath() + "icons/" + "b_new_" + (ib + 10) + ".png");
+                    }
                     Images.nuke = IMGManager.addIMG("UI/" + CFG.getResPath() + "icons/" + "nuke.png");
                     Images.mapWar = IMGManager.addIMG("UI/icons/mapWar.png");
                     ++this.iStepID;

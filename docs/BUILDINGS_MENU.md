@@ -82,3 +82,28 @@ across provinces with persistent retrying orders.
   back to their own name.
 - Preview: `docs/previews/r14_26_buildings_integration.svg`.
 
+## R14.31 rework: unique effects, higher levels, custom icons, category-only UI, AI building
+- **Effects (12):** Tax, Production, Growth, Research, Recruit Discount, Upkeep
+  Reduction, Defense, Attack, Stability, Movement, Construction Speed, Admin Cost
+  Reduction ? each wired to real game hooks (`BuildingCatalog.getEffect` /
+  `getCivEffect`). Every one of the 40 new types has a unique primary+secondary
+  pair; legacy types use vanilla role + boosted scaling.
+- **Boosted levels:** Farm max Lv 20 (+335% catalog + 65% vanilla = **+400% growth**),
+  Workshop Lv 20 (+300% production), Market Lv 20 (+240% tax), Library Lv 20
+  (+240% research), Port Lv 18, Watchtower Lv 12, Fort/Armoury/Supply/AirDefense
+  Lv 15. New types Lv 10?14. Tech requirement interpolates minTech ? 3.00 at
+  max level. Cost/construction turns fall back to catalog formulas above legacy
+  vanilla max levels.
+- **Custom icons:** `scripts/gen_building_icons.py` writes 40 unique PNGs
+  `b_new_10..49.png` into `UI/interface/{H,XH,XXH,XXXH}/icons/` (160 files);
+  loaded via `Images.extraBuildingIcons` in `Menu_InitGame`; `BuildingCatalog.iconOf`
+  returns the unique icon; hover/labels show both effects and current bonus.
+- **UI simplification:** Building dropdown removed from the province Buildings
+  menu and brush toolbar; only the Category dropdown remains. Buildings are
+  selected by clicking the visible category list rows (native `Button_Build_Level`);
+  brush shows 10 building rows + Category dropdown. Topology `dropdowns=1`.
+- **AI:** `AIPlaystyle.buildExtraBuildings(n)` runs from `buildBuildings` every
+  turn; picks best value/cost new-type upgrade per province with `BuildingBrush`
+  turn-based construction (60% available gold cap, ?4 starts/turn).
+- Preview: `docs/previews/r14_31_ai_buildings_icons_effects.svg`.
+

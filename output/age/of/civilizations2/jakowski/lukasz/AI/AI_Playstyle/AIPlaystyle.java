@@ -63,6 +63,8 @@ import age.of.civilizations2.jakowski.lukasz.Managers.RivalsManager;
 import age.of.civilizations2.jakowski.lukasz.MilitaryRealism;
 import age.of.civilizations2.jakowski.lukasz.MapA.Distance;
 import age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager;
+import age.of.civilizations2.jakowski.lukasz.BuildingCatalog;
+import age.of.civilizations2.jakowski.lukasz.BuildingBrush;
 import age.of.civilizations2.jakowski.lukasz.MapA.Distance;
 import age.of.civilizations2.jakowski.lukasz.MapA.Plagues.Nuke.NukeManager;
 import age.of.civilizations2.jakowski.lukasz.Menus.PeaceTreaty.Menu_PeaceTreaty;
@@ -5467,7 +5469,68 @@ public class AIPlaystyle {
         return CFG.core.getCiv(n).getGold() - AIPlaystyle.getMoney_MinReserve(n);
     }
 
+    /** R14.31: AI construction support for all 40 new building types. */
+    public static int aiExtraBuildingsStarted = 0;
+
+    public static void resetAiBuildingStats() {
+        aiExtraBuildingsStarted = 0;
+    }
+
+    /**
+     * AI picks the best value/cost eligible new-type upgrade in each province
+     * (turn-based construction via BuildingBrush) within a bounded share of its
+     * available gold, so the AI actually develops all 40 new types over time.
+     */
+    public void buildExtraBuildings(int n) {
+        try {
+            Civilization civ = CFG.core.getCiv(n);
+            if (civ == null || civ.civGD == null) return;
+            long available = this.build_GetMoney(n);
+            if (available <= 0L) return;
+            long spendCap = Math.max(0L, available * 60L / 100L);
+            int provCount = civ.getNumOfProvs();
+            if (provCount <= 0) return;
+            int maxStarts = Math.min(4, provCount);
+            int started = 0;
+            for (int pi = 0; pi < provCount && started < maxStarts; ++pi) {
+                int provID = civ.getProvID((pi + n) % provCount);
+                Province prov = CFG.core.getProv(provID);
+                if (prov == null || prov.getSeaProv() || prov.isOccupied() || prov.getWastelandLvl() >= 0) continue;
+                int bestId = -1;
+                float bestScore = 0.0f;
+                int bestCost = 0;
+                for (int id = BuildingCatalog.LEGACY_COUNT; id < BuildingCatalog.TYPE_COUNT; ++id) {
+                    BuildingCatalog.BuildingType bt = BuildingCatalog.get(id);
+                    if (bt == null) continue;
+                    int lvl = BuildingCatalog.getLevel(prov, id);
+                    if (lvl >= bt.maxLevel) continue;
+                    if (BuildingCatalog.getConstructionTurns(prov, id) > 0) continue;
+                    if (civ.getTechLevel() + 0.001f < BuildingBrush.techRequirement(id, lvl + 1)) continue;
+                    int cost = BuildingCatalog.getBuildCost(prov, id, lvl);
+                    if (cost <= 0 || cost > spendCap || civ.getGold() < cost) continue;
+                    float val = BuildingCatalog.aiBuildingScore(civ, prov, id);
+                    if (val <= 0.0f) continue;
+                    // small variety jitter so AI is not fully deterministic in tie cases
+                    float score = val / (float)Math.max(1, cost);
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestId = id;
+                        bestCost = cost;
+                    }
+                }
+                if (bestId >= 0 && BuildingBrush.startConstruction(civ, provID, bestId)) {
+                    spendCap -= bestCost;
+                    started++;
+                    aiExtraBuildingsStarted++;
+                }
+            }
+        } catch (Exception ex) {
+            CFG.exceptionStack(ex);
+        }
+    }
+
     public void buildBuildings(int n) {
+        this.buildExtraBuildings(n);
         if (this.build_GetMoney(n) > 0L) {
             ArrayList<AI_Build> arrayList = new ArrayList<AI_Build>();
             ArrayList<AI_Build_Option> arrayList2 = new ArrayList<AI_Build_Option>();

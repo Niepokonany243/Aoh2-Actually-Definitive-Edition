@@ -198,7 +198,7 @@ extends Menu {
             tPosY += buttonH;
 
             menuElements.add(new TextBuildTitle("Effect: " + BuildingCatalog.effectLabel(selBid)
-                    + "  |  Lv " + curLvl + " -> " + CFG.getPrecision2(selBt.effectPerLevel * curLvl * 100.0f, 100) + "%",
+                    + "  |  Lv " + curLvl + ": " + BuildingCatalog.currentBonusText(selBid, curLvl),
                     -1, 0, tPosY, fullW, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4){});
             tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
 
@@ -261,7 +261,7 @@ extends Menu {
             tPosY += buttonH;
 
             // ---- IN-FLOW NATIVE DROPDOWNS (no overlap with sibling controls) ----
-            menuElements.add(new TextBuildTitle("Buildings | Dropdowns", -1, 0, tPosY, fullW, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4){});
+            menuElements.add(new TextBuildTitle("Buildings | Category", -1, 0, tPosY, fullW, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4){});
             tPosY += ((MenuElemUI)menuElements.get(menuElements.size() - 1)).getHeightE();
             String[] catOptions = BuildingCatalog.CATEGORY_NAMES;
             int[] catArgs = {0, 1, 2, 3, 4};
@@ -269,19 +269,6 @@ extends Menu {
                     BuildingMenuState.category, 0, tPosY, fullW, buttonH,
                     BuildingMenuState.ACT_DROPDOWN_CATEGORY,
                     BuildingMenuState.ACT_SELECT_CATEGORY, catArgs);
-
-            String[] bldOptions = new String[10];
-            int[] bldIds = new int[10];
-            int bldSel = 0;
-            for (int i = 0; i < 10; ++i) {
-                bldIds[i] = BuildingMenuState.sortedBuilding(BuildingMenuState.category, i);
-                bldOptions[i] = labelOf(bldIds[i]);
-                if (bldIds[i] == BuildingMenuState.building) bldSel = i;
-            }
-            tPosY += BuildingDropdown.add(menuElements, "Building", bldOptions, bldSel,
-                    0, tPosY, fullW, buttonH,
-                    BuildingMenuState.ACT_DROPDOWN_BUILDING,
-                    BuildingMenuState.ACT_SELECT_BUILDING, bldIds);
 
             // ---- ONE FULL-WIDTH REAL PROVINCE-SELECTION BRUSH BUTTON ----
             menuElements.add(new Button_Build_Text("BRUSH - Select Provinces", 0, tPosY, fullW, true, buildProvID){
@@ -1934,7 +1921,7 @@ extends Menu {
         int lvl = BuildingCatalog.getLevel(CFG.core.getProv(provinceID), bid);
         return "Effect: " + BuildingCatalog.effectLabel(bid)
                 + " | Lv " + lvl + "/" + bt.maxLevel
-                + " | Bonus +" + CFG.getPrecision2(bt.effectPerLevel * lvl * 100.0f, 100) + "%"
+                + " | Now " + BuildingCatalog.currentBonusText(bid, lvl)
                 + " | Tech " + String.format(java.util.Locale.ROOT, "%.2f", BuildingBrush.techRequirement(bid, lvl + 1));
     }
 
@@ -1958,7 +1945,7 @@ extends Menu {
         nElements.add(new MEHover_2E(nData));
         nData.clear();
         nData.add(new ME_Hover_2Type_TextDesc("Total bonus now: "
-                + CFG.getPrecision2(bt.effectPerLevel * lvl * 100.0f, 100) + "%", CFG.COLOR_HOVER_TITLE));
+                + BuildingCatalog.currentBonusText(bid, lvl), CFG.COLOR_HOVER_TITLE));
         nElements.add(new MEHover_2E(nData));
         nData.clear();
         nData.add(new ME_Hover_2Type_Text("Tech " + String.format(java.util.Locale.ROOT, "%.2f", tech)
@@ -1975,25 +1962,7 @@ extends Menu {
     }
 
     private static int iconOf(int id) {
-        switch (id) {
-            case 0: return Images.bPort;
-            case 1: return Images.bTower;
-            case 2: return Images.bFort;
-            case 3: return Images.bFarm;
-            case 4: return Images.bLibrary;
-            case 5: return Images.bArmoury;
-            case 6: return Images.bWorkshop;
-            case 7: return Images.bSupply;
-            case 8: return Images.bMarket;
-            case 9: return Images.bFort;
-            default:
-                int cat = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.get(id).category;
-                if (cat == 0) return Images.bFarm;
-                if (cat == 1) return Images.bFort;
-                if (cat == 2) return Images.bLibrary;
-                if (cat == 3) return Images.bWorkshop;
-                return Images.bMarket;
-        }
+        return BuildingCatalog.iconOf(id);
     }
 
     /** Stable era -> tech -> id ordering of the 10 building types in a category. */
@@ -2009,7 +1978,7 @@ extends Menu {
           .append(" research=VANILLA_TECH")
           .append(" turn=").append(GameCalendar.TURNID)
           .append(" year=").append(GameCalendar.currYear)
-          .append(" dropdowns=2")
+          .append(" dropdowns=1")
           .append(" brushButtons=1")
           .append(" effects=1")
           .append(" buildAll=1")

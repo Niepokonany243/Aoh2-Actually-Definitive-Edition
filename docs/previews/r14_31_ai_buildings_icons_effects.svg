@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="640" viewBox="0 0 1120 640" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1120" height="640" fill="#10161d"/>
+  <text x="24" y="34" fill="#e8eef5" font-size="19" font-weight="700">R14.31 — AI builds all 50 types, 40 custom icons, category-only UI, unique effects &amp; boosted levels</text>
+  <text x="24" y="56" fill="#8fa3b8" font-size="12">Verified: 73/73 scenarios, 133 real clicks, 56 assets referenced (16 base + 40 custom), 0 missing, layout MATCH.</text>
+
+  <rect x="24" y="76" width="530" height="540" rx="6" fill="#161f29" stroke="#2c3b4c"/>
+  <text x="40" y="102" fill="#e8eef5" font-size="15" font-weight="700">Province → More (Buildings): Category dropdown only</text>
+  <g font-size="12" fill="#cfdae6">
+    <rect x="40" y="114" width="498" height="26" fill="#1e2c3a"/><text x="52" y="132">Category: ECONOMY ▾</text><text x="430" y="132" fill="#7fb3ff">only dropdown</text>
+    <rect x="40" y="144" width="498" height="24" fill="#1b2a38"/><text x="52" y="161">BRUSH - Select Provinces</text>
+    <rect x="40" y="172" width="498" height="24" fill="#1b2a38"/><text x="52" y="189">BUILD QUEUE (0) [-]</text>
+    <text x="40" y="216" fill="#8fa3b8">All Buildings (ECONOMY) | Effects — click a row to select</text>
+    <rect x="40" y="224" width="498" height="26" fill="#22384d"/><text x="64" y="242">Granary  [Growth +7%/Lv | Stability +3%/Lv]  Lv 0</text>
+    <rect x="40" y="254" width="498" height="26" fill="#1b2a38"/><text x="64" y="272">Bank  [Tax +9%/Lv | Upkeep Reduction +3%/Lv]  Lv 0</text>
+    <rect x="40" y="284" width="498" height="26" fill="#22384d"/><text x="64" y="302">Plantation  [Growth +6%/Lv | Production +6%/Lv]</text>
+    <rect x="40" y="314" width="498" height="26" fill="#1b2a38"/><text x="64" y="332">Mine  [Production +10%/Lv | Construction Speed +2%/Lv]</text>
+    <rect x="40" y="344" width="498" height="26" fill="#22384d"/><text x="64" y="362">Factory  [Production +8%/Lv | Attack +3%/Lv]</text>
+    <rect x="40" y="374" width="498" height="26" fill="#1b2a38"/><text x="64" y="392">Stock Exchange  [Tax +10%/Lv | Research +3%/Lv]</text>
+    <text x="40" y="424" fill="#8fa3b8">Building dropdown removed from both the Province menu and the brush toolbar.</text>
+    <text x="40" y="446" fill="#8fa3b8">Brush toolbar now shows the Category dropdown + 10 native building rows with icons.</text>
+    <text x="40" y="478" fill="#e8eef5" font-weight="700">40 custom icons (b_new_10..49.png)</text>
+    <text x="40" y="500">32x24 in H/XH, 51x38 in XXH/XXXH; 40 unique PNGs per resolution folder</text>
+    <text x="40" y="518">(160 files) generated deterministically by scripts/gen_building_icons.py.</text>
+    <text x="40" y="536">Unique silhouettes/colours: silo, coin columns, tree, pickaxe, chimney,</text>
+    <text x="40" y="554">tanks, plane, atom, chip, rocket, bridge, dam, bolt, tower, cross, book,</text>
+    <text x="40" y="572">dome, obelisk, scales, newspaper, masks, stadium, globe...</text>
+    <text x="40" y="598" fill="#7fb3ff">assets_referenced=56, assets_missing=0, extraIconsDistinct=40.</text>
+  </g>
+
+  <rect x="574" y="76" width="522" height="540" rx="6" fill="#161f29" stroke="#2c3b4c"/>
+  <text x="590" y="102" fill="#e8eef5" font-size="15" font-weight="700">12 effect types · dual unique effects · higher levels</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="590" y="130">Effects: Tax, Production, Growth, Research, Recruit Discount,</text>
+    <text x="590" y="148">Upkeep Reduction, Defense, Attack, Stability, Movement,</text>
+    <text x="590" y="166">Construction Speed, Admin Cost Reduction (all real hooks).</text>
+    <text x="590" y="194">• 40/40 new types have a unique primary+secondary pair</text>
+    <text x="604" y="212">(allUniqueEffectPairs ≥ 49 incl. legacy roles).</text>
+    <text x="590" y="238">• Farm max Lv 20: +335% catalog + 65% vanilla = +400% growth.</text>
+    <text x="590" y="256">• Workshop max Lv 20: +300% production.</text>
+    <text x="590" y="274">• Market Lv 20 (+240% tax), Library Lv 20 (+240% research),</text>
+    <text x="590" y="292">Port Lv 18, Fort/Armoury/Supply/AirDefense Lv 15, Watchtower Lv 12.</text>
+    <text x="590" y="310">• New types Lv 10–14 with 4–10%/Lv primary + 2–6%/Lv secondary.</text>
+    <text x="590" y="336" fill="#7fb3ff">Hooks: Tax/Production/Growth/Research (existing), Attack (civ-wide),</text>
+    <text x="590" y="354" fill="#7fb3ff">Defense (province), Stability (updateProvStability), Movement (per-turn</text>
+    <text x="590" y="372" fill="#7fb3ff">MP), Construction Speed (build turns), Admin Cost (admin expenses),</text>
+    <text x="590" y="390" fill="#7fb3ff">Recruit Discount/Upkeep Reduction (existing).</text>
+    <text x="590" y="420" fill="#e8eef5" font-weight="700">AI builds all new types</text>
+    <text x="590" y="442">AIPlaystyle.buildExtraBuildings: picks best value/cost eligible upgrade</text>
+    <text x="590" y="460">per province (60% budget cap, ≤4 starts/turn) via BuildingBrush (turns).</text>
+    <text x="590" y="478">Harness scenario 69: AI started 20 then 20 new-type buildings (40 total).</text>
+    <text x="590" y="496">60-turn autoplay: aiExtraBuildingsStarted=20, 0 exceptions, realism MATCH.</text>
+    <text x="590" y="524" fill="#e8eef5" font-weight="700">Scenario results (73/73)</text>
+    <text x="590" y="546">69 AI builds extras · 70 unique pairs + Farm +400%/Workshop +300%</text>
+    <text x="590" y="564">71 brush category-only + rows · 72 40/40 custom icons · 73 effect deltas</text>
+    <text x="590" y="582">(Granary Lv5 +35% growth/+15% stability; Bridge Lv4 +20% prod/+20% move).</text>
+    <text x="590" y="604" fill="#7fb3ff">Layout MATCH · bench p50 739ms ratio 0.97 · AI selftest 31/31 MATCH.</text>
+  </g>
+</svg>

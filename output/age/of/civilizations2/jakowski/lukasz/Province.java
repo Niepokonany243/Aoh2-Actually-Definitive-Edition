@@ -4382,6 +4382,8 @@ public class Province {
         if (this.provinceStability < 1.0f && !this.isOccupied()) {
             this.provinceStability += this.updateStability_Score_Army();
         }
+        // R14.31: Stability effect from Granary/Castle/Temple/Court etc.
+        this.provinceStability += age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getEffect(this, age.of.civilizations2.jakowski.lukasz.BuildingCatalog.EFFECT_STABILITY);
         this.provinceStability = Math.min(this.provinceStability, 1.0f);
         this.provinceStability -= this.updateStability_Score_Disease();
         this.provinceStability = Math.max(this.provinceStability, 0.01f);

@@ -572,3 +572,20 @@ Preview: `docs/previews/r14_29_rank_admin_fix.svg`.
 
 Preview: `docs/previews/r14_30_join_wars_prep10.svg`.
 
+### Session 48 (R14.31): AI builds all new types, 40 custom icons, category-only UI, unique effects + boosted levels
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| 73 UI scenarios / real clicks | all pass | 73/73, 133 real clicks, 3 slider drags, 38 turns, 0 exceptions, actions 20/20 | `verify_buildings_ui.py --no-build` | 0 | MATCH |
+| Custom icons | 40 unique, 0 missing | 160 PNG files, extraIconsDistinct=40, assetsReferenced=56, missing=0 | scenarios 72 | 0 | MATCH |
+| Unique effects & scaling | 40 unique pairs, Farm +400% Lv20, Workshop +300% | 40/40 extra unique pairs, Farm Lv20 total +400%, Workshop Lv20 +300% | scenario 70 | 0 | MATCH |
+| Category-only UI | no Building dropdown (menu + brush) | 0 Building dropdowns; brush Category + 10 rows | scenarios 13/24/52/71 | 0 | MATCH |
+| Effect hooks | real aggregated deltas | Granary Lv5 +35% growth/+15% stability; Bridge Lv4 +20% prod/+20% movement | scenario 73 | 0 | MATCH |
+| AI builds new types | AI starts extra constructions | harness 20+20 starts; 60-turn autoplay aiExtraBuildingsStarted=20 | scenario 69, autoplay | 0 | MATCH |
+| Layout audit | MATCH, 0 overlaps | MATCH (comX 0.5, overlaps 0, outOfBounds 0) | `ui_layout_audit.py --port` | 0 | MATCH |
+| Autoplay 60 + realism / smoke | 0 exceptions, MATCH | 15 wars, 39 warCivs, 0 exceptions, realism MATCH; AI selftest 31/31; saveload/alliance/UI/local MATCH | `verify_gui_flows.py`, `analyze_war_realism.py`, `verify_*.py` | 0 | MATCH |
+| Bench | p50 within budget | p50 739.0ms, ratio 0.97 | `bench_turns.py` | 0 | MATCH |
+
+Preview: `docs/previews/r14_31_ai_buildings_icons_effects.svg`.
+

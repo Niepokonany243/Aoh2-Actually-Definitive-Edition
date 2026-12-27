@@ -74,11 +74,7 @@ public final class BuildingBrush {
     }
 
     public static float techRequirement(int buildingID, int nextLevel) {
-        BuildingCatalog.BuildingType bt = BuildingCatalog.get(buildingID);
-        if (bt == null) return 0.0f;
-        // Vanilla tech scale is 0.00..3.00; higher levels add 0.15 tech each.
-        return Math.min(age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvTechnology.MAX_TECHNOLOGY_LEVEL,
-                bt.minTech + (Math.max(1, nextLevel) - 1) * 0.15f);
+        return BuildingCatalog.techRequirement(buildingID, nextLevel);
     }
 
     /** Starts turn-based construction in every owned province for a building type. */
@@ -161,7 +157,13 @@ public final class BuildingBrush {
         if (civ.getGold() < cost || civ.getMovemPoints() < mpCost) return false;
         civ.setGold(civ.getGold() - cost);
         civ.setMovementPoints(civ.getMovemPoints() - mpCost);
-        BuildingCatalog.setConstructionTurns(prov, buildingID, BuildingCatalog.constructionTurns(buildingID, nextLevel));
+        int turns = BuildingCatalog.constructionTurns(buildingID, nextLevel);
+        // R14.31: Construction Speed effect (e.g. Mine/Railway/Telegraph) shortens building time.
+        float speed = Math.min(0.65f, BuildingCatalog.getCivEffect(civ.getCivId(), BuildingCatalog.EFFECT_CONSTRUCTION));
+        if (speed > 0.0f) {
+            turns = Math.max(1, (int)Math.round((float)turns * Math.max(0.35f, 1.0f - speed)));
+        }
+        BuildingCatalog.setConstructionTurns(prov, buildingID, Math.max(1, turns));
         ProvinceMesh.markDirty(provinceID);
         return true;
     }

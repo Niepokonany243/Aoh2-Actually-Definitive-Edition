@@ -2786,7 +2786,7 @@ extends Menu {
                     nElements.add(new MEHover_2E(nData));
                     nData.clear();
                     nData.add(new ME_Hover_2Type_Text(" - " + age.of.civilizations2.jakowski.lukasz.BuildingCatalog.effectLabel(eb)
-                            + " (now +" + CFG.getPrecision2(age.of.civilizations2.jakowski.lukasz.BuildingCatalog.get(eb).effectPerLevel * eLvl * 100.0f, 100) + "%)", CFG.COLOR_POSITIVE));
+                            + " (now " + age.of.civilizations2.jakowski.lukasz.BuildingCatalog.currentBonusText(eb, eLvl) + ")", CFG.COLOR_POSITIVE));
                     nElements.add(new MEHover_2E(nData));
                     nData.clear();
                 }

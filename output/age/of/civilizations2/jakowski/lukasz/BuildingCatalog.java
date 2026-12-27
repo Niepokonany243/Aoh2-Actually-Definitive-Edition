@@ -1,18 +1,24 @@
 package age.of.civilizations2.jakowski.lukasz;
 
 /**
- * 50 categorized building types (R13.96): 10 legacy + 40 additive types.
+ * 50 categorized building types: 10 legacy (IDs 0..9 wrap the original
+ * serialized province fields) + 40 new types (IDs 10..49 in
+ * Province_Save_GD.extraBuildingLevels).
  *
- * Categories: 0 Economy, 1 Military, 2 Science, 3 Infrastructure, 4 Civic (10 each).
- * IDs 0..9 wrap the original serialized province fields (Farm, Workshop, etc.),
- * so the R13.90 income-anchored cost/level reworks and all old saves remain valid.
- * IDs 10..49 live in a single additive {@code int[] extraBuildingLevels} on
- * {@code Province_Save_GD} (serialVersionUID 0L; old saves deserialize null -> 0).
- *
- * Effects are aggregated once per turn into O(1) province/civ caches and wired
- * into the existing income, growth, research, recruit, upkeep and defence hooks.
- * {@code upgradesTo} defines historical upgrade chains (e.g. Watchtower ->
- * Fort -> Castle -> Bastion -> AirBase -> MissileSilo).
+ * R14.31 rework:
+ *  - 12 effect types (tax, production, growth, research, recruit discount,
+ *    upkeep reduction, defense, attack, stability, movement, construction
+ *    speed, administration cost reduction), all wired into real game hooks.
+ *  - Every one of the 40 new types has a UNIQUE primary+secondary effect pair
+ *    (no two building types share the same effect combination) + unique max
+ *    level, per-level scaling, cost and tech gate.
+ *  - Legacy max levels/scaling raised: Farm up to Lv 20 (= +335% catalog +
+ *    +65% vanilla farm bonus = +400% growth), Workshop Lv 20 (+300%
+ *    production), Market Lv 20 (+240% tax), Library Lv 20 (+240% research),
+ *    Port Lv 18, Fort/Armoury/Supply/AirDefense Lv 15, Watchtower Lv 12.
+ *  - techRequirement(id, nextLevel) interpolates linearly from minTech to
+ *    MAX_TECHNOLOGY_LEVEL (3.00) at the building's max level.
+ *  - Unique icon per new type via Images.extraBuildingIcons (generated PNGs).
  */
 public final class BuildingCatalog {
     public static final int TYPE_COUNT = 50;
@@ -28,7 +34,18 @@ public final class BuildingCatalog {
     public static final int EFFECT_RECRUIT_DISCOUNT = 4;
     public static final int EFFECT_UPKEEP_REDUCTION = 5;
     public static final int EFFECT_DEFENSE = 6;
-    public static final int EFFECT_COUNT = 7;
+    public static final int EFFECT_ATTACK = 7;
+    public static final int EFFECT_STABILITY = 8;
+    public static final int EFFECT_MOVEMENT = 9;
+    public static final int EFFECT_CONSTRUCTION = 10;
+    public static final int EFFECT_ADMIN_COST = 11;
+    public static final int EFFECT_COUNT = 12;
+
+    public static final String[] EFFECT_NAMES = {
+        "Tax", "Production", "Growth", "Research", "Recruit Discount",
+        "Upkeep Reduction", "Defense", "Attack", "Stability", "Movement",
+        "Construction Speed", "Admin Cost Reduction"
+    };
 
     public static final class BuildingType {
         public final int id;
@@ -40,10 +57,13 @@ public final class BuildingCatalog {
         public final float baseCost;
         public final int effect;
         public final float effectPerLevel;
+        public final int effect2;
+        public final float effect2PerLevel;
         public final int upgradesTo;
 
         BuildingType(int id, String name, int category, int era, float minTech,
-                     int maxLevel, float baseCost, int effect, float effectPerLevel, int upgradesTo) {
+                     int maxLevel, float baseCost, int effect, float effectPerLevel,
+                     int effect2, float effect2PerLevel, int upgradesTo) {
             this.id = id;
             this.name = name;
             this.category = category;
@@ -53,11 +73,12 @@ public final class BuildingCatalog {
             this.baseCost = baseCost;
             this.effect = effect;
             this.effectPerLevel = effectPerLevel;
+            this.effect2 = effect2;
+            this.effect2PerLevel = effect2PerLevel;
             this.upgradesTo = upgradesTo;
         }
     }
 
-    // 10 legacy types (IDs match ConstructionType ordinals) + 40 additive types = 50 total (10 per category).
     private static final String[] NAMES = {
         "Port", "Watchtower", "Fort", "Farm", "Library", "Armoury", "Workshop", "Supply Camp", "Market", "Air Defense",
         "Granary", "Bank", "Plantation", "Mine", "Factory", "Stock Exchange",
@@ -74,13 +95,62 @@ public final class BuildingCatalog {
         3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
         4, 4, 4, 4, 4, 4, 4, 4, 4, 4
     };
-    private static final int[] EFFECTS = {
-        EFFECT_PRODUCTION, EFFECT_DEFENSE, EFFECT_DEFENSE, EFFECT_GROWTH, EFFECT_RESEARCH, EFFECT_RECRUIT_DISCOUNT, EFFECT_PRODUCTION, EFFECT_UPKEEP_REDUCTION, EFFECT_TAX, EFFECT_DEFENSE,
-        EFFECT_GROWTH, EFFECT_TAX, EFFECT_PRODUCTION, EFFECT_PRODUCTION, EFFECT_PRODUCTION, EFFECT_TAX,
-        EFFECT_RECRUIT_DISCOUNT, EFFECT_DEFENSE, EFFECT_DEFENSE, EFFECT_PRODUCTION, EFFECT_DEFENSE,
-        EFFECT_RESEARCH, EFFECT_RESEARCH, EFFECT_RESEARCH, EFFECT_RESEARCH, EFFECT_RESEARCH, EFFECT_RESEARCH, EFFECT_RESEARCH, EFFECT_RESEARCH, EFFECT_RESEARCH,
-        EFFECT_TAX, EFFECT_TAX, EFFECT_PRODUCTION, EFFECT_GROWTH, EFFECT_PRODUCTION, EFFECT_PRODUCTION, EFFECT_TAX, EFFECT_TAX, EFFECT_TAX, EFFECT_PRODUCTION,
-        EFFECT_TAX, EFFECT_GROWTH, EFFECT_RESEARCH, EFFECT_GROWTH, EFFECT_TAX, EFFECT_TAX, EFFECT_RESEARCH, EFFECT_GROWTH, EFFECT_GROWTH, EFFECT_TAX
+    private static final int E = -1;
+    private static final int T = EFFECT_TAX;
+    private static final int P = EFFECT_PRODUCTION;
+    private static final int G = EFFECT_GROWTH;
+    private static final int R = EFFECT_RESEARCH;
+    private static final int RC = EFFECT_RECRUIT_DISCOUNT;
+    private static final int U = EFFECT_UPKEEP_REDUCTION;
+    private static final int D = EFFECT_DEFENSE;
+    private static final int A = EFFECT_ATTACK;
+    private static final int S = EFFECT_STABILITY;
+    private static final int M = EFFECT_MOVEMENT;
+    private static final int C = EFFECT_CONSTRUCTION;
+    private static final int AD = EFFECT_ADMIN_COST;
+
+    // Primary + secondary effect per type. R14.31: every new type (10..49) has
+    // a unique {primary, secondary} pair; legacy types use vanilla role + boost.
+    private static final int[] E1 = {
+        P, D, D, G, R, RC, P, U, T, D,
+        G, T, G, P, P, T,
+        RC, D, D, A, A,
+        R, R, R, R, R, R, R, R, R,
+        T, P, P, G, P, P, T, T, T, M,
+        T, G, S, S, S, AD, R, G, G, G
+    };
+    private static final float[] E1_PER_LEVEL = {
+        0.08f, 0.05f, 0.08f, 0.1675f, 0.12f, 0.04f, 0.15f, 0.03f, 0.12f, 0.09f,
+        0.07f, 0.09f, 0.06f, 0.10f, 0.08f, 0.10f,
+        0.05f, 0.09f, 0.07f, 0.08f, 0.06f,
+        0.08f, 0.09f, 0.07f, 0.08f, 0.10f, 0.06f, 0.09f, 0.08f, 0.12f,
+        0.05f, 0.05f, 0.06f, 0.08f, 0.09f, 0.10f, 0.05f, 0.07f, 0.06f, 0.10f,
+        0.05f, 0.09f, 0.05f, 0.07f, 0.05f, 0.08f, 0.05f, 0.04f, 0.05f, 0.05f
+    };
+    private static final int[] E2 = {
+        T, M, E, E, E, A, AD, M, AD, A,
+        S, U, P, C, A, R,
+        S, C, U, C, M,
+        RC, G, S, P, C, AD, U, M, D,
+        S, M, S, C, RC, U, C, M, G, S,
+        RC, U, A, U, AD, U, A, A, RC, M
+    };
+    private static final float[] E2_PER_LEVEL = {
+        0.04f, 0.02f, 0f, 0f, 0f, 0.03f, 0.03f, 0.02f, 0.02f, 0.02f,
+        0.03f, 0.03f, 0.06f, 0.02f, 0.03f, 0.03f,
+        0.03f, 0.03f, 0.03f, 0.03f, 0.04f,
+        0.02f, 0.03f, 0.03f, 0.04f, 0.03f, 0.04f, 0.03f, 0.03f, 0.03f,
+        0.02f, 0.05f, 0.03f, 0.03f, 0.02f, 0.02f, 0.04f, 0.06f, 0.04f, 0.03f,
+        0.03f, 0.03f, 0.02f, 0.03f, 0.04f, 0.04f, 0.02f, 0.02f, 0.02f, 0.02f
+    };
+    // R14.31: boosted max levels (legacy much higher; extras 10-14 levels).
+    private static final int[] MAX_LEVEL = {
+        18, 12, 15, 20, 20, 15, 20, 15, 20, 15,
+        10, 12, 10, 12, 14, 12,
+        12, 12, 12, 12, 10,
+        12, 12, 10, 12, 12, 10, 10, 10, 10,
+        12, 10, 12, 10, 10, 12, 10, 10, 12, 10,
+        12, 10, 12, 10, 10, 10, 10, 10, 10, 10
     };
     // Historical upgrade chains (e.g. Watchtower -> Fort -> Castle -> Bastion -> Air Base).
     private static final int[] UPGRADES_TO = {
@@ -99,17 +169,15 @@ public final class BuildingCatalog {
             int category = CATEGORY_OF[id];
             int step = id < LEGACY_COUNT ? Math.min(9, id % 10) : (id - LEGACY_COUNT) % 10;
             int era = Math.min(4, step / 2);
-            // R14.24: vanilla tech-level scale is 0.00..3.00 (MAX_TECHNOLOGY_LEVEL),
-            // NOT calendar years. Keep all 50 types reachable within that range.
             float minTech = id < LEGACY_COUNT ? 0.0f : era * 0.45f + (step % 2) * 0.15f;
-            int maxLevel = id < LEGACY_COUNT ? age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getBuildingLegacyMaxLevel(id) : (era >= 3 ? 5 : 4);
-            float baseCost = 0.035f + era * 0.022f + (step % 3) * 0.006f;
-            float effectVal = 0.03f + era * 0.015f + (category == 2 ? 0.01f : 0.0f);
-            TYPES[id] = new BuildingType(id, NAMES[id], category, era, minTech, maxLevel,
-                    baseCost, EFFECTS[id], effectVal, UPGRADES_TO[id]);
+            float baseCost = id < LEGACY_COUNT
+                    ? (0.035f + category * 0.004f + step * 0.002f)
+                    : (0.035f + era * 0.022f + (step % 3) * 0.006f);
+            TYPES[id] = new BuildingType(id, NAMES[id], category, era,
+                    minTech, MAX_LEVEL[id], baseCost,
+                    E1[id], E1_PER_LEVEL[id], E2[id], E2_PER_LEVEL[id], UPGRADES_TO[id]);
         }
-        // Vanilla tech-level gates restored: buildings unlock via civilization
-        // tech level and construction takes turns. Legacy 10 mirror BuildingsManager.
+        // Vanilla tech gates for the 10 legacy types (kept on the 0..3 scale).
         TYPES[0].minTech = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvBuildingPort.PORT_TECHNOLOGY_LEVEL[1];
         TYPES[1].minTech = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvBuildingWatchTower.TOWER_TECHNOLOGY_LEVEL[1];
         TYPES[2].minTech = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvBuildingFort.FORT_TECH_LEVEL[1];
@@ -162,8 +230,15 @@ public final class BuildingCatalog {
         invalidateCache();
     }
 
-    /** Real native icon for any of the 50 building types (category-based for extra types). */
+    /** Real native icon for any of the 50 building types. */
     public static int iconOf(int id) {
+        if (id >= LEGACY_COUNT && id < TYPE_COUNT) {
+            int[] extra = age.of.civilizations2.jakowski.lukasz.Images.extraBuildingIcons;
+            int idx = id - LEGACY_COUNT;
+            if (extra != null && idx >= 0 && idx < extra.length && extra[idx] > 0) {
+                return extra[idx];
+            }
+        }
         switch (id) {
             case 0: return age.of.civilizations2.jakowski.lukasz.Images.bPort;
             case 1: return age.of.civilizations2.jakowski.lukasz.Images.bTower;
@@ -188,42 +263,70 @@ public final class BuildingCatalog {
         }
     }
 
-    /** Short readable effect label for any of the 50 building types. */
+    public static String effectName(int effect) {
+        return effect >= 0 && effect < EFFECT_COUNT ? EFFECT_NAMES[effect] : "";
+    }
+
+    private static String fmtPct(float v) {
+        float p = v * 100.0f;
+        int ip = (int)Math.round(p);
+        if (Math.abs(p - ip) < 0.05f) return String.valueOf(ip);
+        return String.format(java.util.Locale.ROOT, "%.1f", p);
+    }
+
+    /** Short readable effect label (both primary and secondary effects). */
     public static String effectLabel(int id) {
         BuildingType bt = get(id);
         if (bt == null) return "-";
-        String stat;
-        switch (bt.effect) {
-            case EFFECT_TAX: stat = "Tax"; break;
-            case EFFECT_PRODUCTION: stat = "Production"; break;
-            case EFFECT_GROWTH: stat = "Growth"; break;
-            case EFFECT_RESEARCH: stat = "Research"; break;
-            case EFFECT_RECRUIT_DISCOUNT: stat = "Recruit Discount"; break;
-            case EFFECT_UPKEEP_REDUCTION: stat = "Upkeep Reduction"; break;
-            default: stat = "Defense"; break;
+        String s = effectName(bt.effect) + " +" + fmtPct(bt.effectPerLevel) + "%/Lv";
+        if (bt.effect2 >= 0 && bt.effect2PerLevel > 0f) {
+            s += " | " + effectName(bt.effect2) + " +" + fmtPct(bt.effect2PerLevel) + "%/Lv";
         }
-        int pct = (int)(bt.effectPerLevel * 100.0f + 0.5f);
-        return stat + " +" + pct + "%/Lv";
+        return s;
+    }
+
+    /** Current total bonus at a given level for both effects, e.g. "Growth +70% | Stability +30%". */
+    public static String currentBonusText(int id, int level) {
+        BuildingType bt = get(id);
+        if (bt == null) return "-";
+        int lvl = Math.max(0, level);
+        String s = effectName(bt.effect) + " +" + CFG.getPrecision2(bt.effectPerLevel * lvl * 100.0f, 100) + "%";
+        if (bt.effect2 >= 0 && bt.effect2PerLevel > 0f) {
+            s += " | " + effectName(bt.effect2) + " +" + CFG.getPrecision2(bt.effect2PerLevel * lvl * 100.0f, 100) + "%";
+        }
+        return s;
+    }
+
+    /** Tech required to construct the nextLevel of a type: linear minTech -> 3.00 at max level. */
+    public static float techRequirement(int id, int nextLevel) {
+        BuildingType bt = get(id);
+        if (bt == null) return 0.0f;
+        float maxTech = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvTechnology.MAX_TECHNOLOGY_LEVEL;
+        int lv = Math.max(1, nextLevel);
+        if (lv >= bt.maxLevel) return Math.min(maxTech, bt.minTech + (bt.maxLevel - 1) * ((maxTech - bt.minTech) / (float)bt.maxLevel));
+        return Math.min(maxTech, bt.minTech + (lv - 1) * ((maxTech - bt.minTech) / (float)bt.maxLevel));
     }
 
     /** Vanilla tech-gated construction turns for any of the 50 building types. */
     public static int constructionTurns(int id, int nextLevel) {
         if (id < 0 || id >= TYPE_COUNT) return 1;
-        if (id < LEGACY_COUNT) {
+        if (id < LEGACY_COUNT && nextLevel <= age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getBuildingLegacyMaxLevel(id)) {
+            int vanilla;
             switch (id) {
-                case 0: return age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getPort_Construction(nextLevel);
-                case 1: return age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getTower_Construction(nextLevel);
-                case 2: return age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getFort_Construction(nextLevel);
-                case 3: return age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getFarm_Construction(nextLevel);
-                case 4: return age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getLibrary_Construction(nextLevel);
-                case 5: return age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getArmoury_Construction(nextLevel);
-                case 6: return age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getWorkshop_Construction(nextLevel);
-                case 7: return age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getSupply_Construction(nextLevel);
-                case 8: return age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getMarket_Construction(nextLevel);
-                default: return age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getAirDefense_Construction(nextLevel);
+                case 0: vanilla = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getPort_Construction(nextLevel); break;
+                case 1: vanilla = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getTower_Construction(nextLevel); break;
+                case 2: vanilla = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getFort_Construction(nextLevel); break;
+                case 3: vanilla = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getFarm_Construction(nextLevel); break;
+                case 4: vanilla = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getLibrary_Construction(nextLevel); break;
+                case 5: vanilla = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getArmoury_Construction(nextLevel); break;
+                case 6: vanilla = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getWorkshop_Construction(nextLevel); break;
+                case 7: vanilla = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getSupply_Construction(nextLevel); break;
+                case 8: vanilla = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getMarket_Construction(nextLevel); break;
+                default: vanilla = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getAirDefense_Construction(nextLevel); break;
             }
+            if (vanilla > 0) return vanilla;
         }
-        return Math.max(1, 1 + nextLevel / 2 + TYPES[id].era);
+        return Math.max(1, 1 + Math.max(1, nextLevel - 1) / 3 + TYPES[id].era / 2);
     }
 
     /** R14.10: pending construction turns per building type (0 = none in progress). */
@@ -253,7 +356,7 @@ public final class BuildingCatalog {
             if (arr[id] <= 0) continue;
             arr[id]--;
             if (arr[id] == 0) {
-                setLevel(prov, id, getLevel(prov, id) + 1);
+                setLevel(prov, id, Math.min(TYPES[id].maxLevel, getLevel(prov, id) + 1));
                 ProvinceMesh.markDirty(prov.getProvID());
                 return id;
             }
@@ -269,18 +372,21 @@ public final class BuildingCatalog {
         return total;
     }
 
-    /** Income-anchored cost, preserving R13.90 balanced legacy costs for IDs 0..9. */
+    /** Income-anchored cost, preserving R13.90 balanced legacy costs up to vanilla max. */
     public static int getBuildCost(Province prov, int id, int currentLevel) {
         BuildingType t = get(id);
         if (t == null || prov == null) return Integer.MAX_VALUE;
-        if (id < LEGACY_COUNT) return age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getLegacyBuildCost(prov, id, currentLevel + 1);
+        if (id < LEGACY_COUNT && currentLevel + 1 <= age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getBuildingLegacyMaxLevel(id)) {
+            int legacy = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getLegacyBuildCost(prov, id, currentLevel + 1);
+            if (legacy > 0) return legacy;
+        }
         float income = Math.max(0.0f, prov.incomeTaxation + prov.incomeProduction);
         if (prov.getCivId() > 0 && prov.getCivId() < CFG.core.getCivsSize()) {
             Civilization civ = CFG.core.getCiv(prov.getCivId());
             income += 0.5f * Math.max(0.0f, (float)civ.iBudget / (float)Math.max(1, civ.getNumOfProvs()));
         }
         float anchor = Math.max(25.0f, income);
-        float raw = anchor * t.baseCost * 3.5f * (1.0f + currentLevel * 0.8f)
+        float raw = anchor * t.baseCost * 3.2f * (1.0f + currentLevel * 0.45f)
                 * (1.0f + CFG.terrainTypesManager.getBuildCost(prov.getTerrainTypeID()));
         return raw > (float)Integer.MAX_VALUE ? Integer.MAX_VALUE : Math.max(50, (int)raw);
     }
@@ -298,7 +404,13 @@ public final class BuildingCatalog {
             Province prov = CFG.core.getProv(p);
             for (int id = 0; id < TYPE_COUNT; ++id) {
                 int lvl = getLevel(prov, id);
-                if (lvl > 0) provinceEffects[p][TYPES[id].effect] += TYPES[id].effectPerLevel * lvl;
+                if (lvl > 0) {
+                    BuildingType bt = TYPES[id];
+                    provinceEffects[p][bt.effect] += bt.effectPerLevel * lvl;
+                    if (bt.effect2 >= 0 && bt.effect2PerLevel > 0f) {
+                        provinceEffects[p][bt.effect2] += bt.effect2PerLevel * lvl;
+                    }
+                }
             }
             int c = prov.getCivId();
             if (c > 0 && c < civs) {
@@ -321,6 +433,37 @@ public final class BuildingCatalog {
         return civID < civEffects.length ? civEffects[civID][effectType] : 0.0f;
     }
 
+    /** R14.31: simple AI value heuristic for a province's next upgrade of a type. */
+    public static float aiBuildingScore(Civilization civ, Province prov, int id) {
+        BuildingType bt = get(id);
+        if (bt == null || civ == null || prov == null) return 0.0f;
+        int lvl = getLevel(prov, id);
+        if (lvl >= bt.maxLevel) return 0.0f;
+        boolean war = civ.isAtWarC() || (civ.civGD != null && civ.civGD.civPlans != null && civ.civGD.civPlans.isPreparingForTheWar());
+        float score = 0.0f;
+        score += bt.effectPerLevel * aiEffectWeight(bt.effect, war);
+        if (bt.effect2 >= 0) score += bt.effect2PerLevel * aiEffectWeight(bt.effect2, war);
+        return score;
+    }
+
+    public static float aiEffectWeight(int effect, boolean war) {
+        switch (effect) {
+            case EFFECT_TAX: return 1.10f;
+            case EFFECT_PRODUCTION: return 1.10f;
+            case EFFECT_GROWTH: return 1.05f;
+            case EFFECT_RESEARCH: return 1.10f;
+            case EFFECT_RECRUIT_DISCOUNT: return war ? 1.25f : 0.80f;
+            case EFFECT_UPKEEP_REDUCTION: return war ? 1.30f : 0.85f;
+            case EFFECT_DEFENSE: return war ? 1.45f : 0.85f;
+            case EFFECT_ATTACK: return war ? 1.45f : 0.70f;
+            case EFFECT_STABILITY: return 1.15f;
+            case EFFECT_MOVEMENT: return 1.00f;
+            case EFFECT_CONSTRUCTION: return 0.85f;
+            case EFFECT_ADMIN_COST: return 1.00f;
+            default: return 1.0f;
+        }
+    }
+
     public static boolean isUnlocked(int[] unlocked, int id) {
         if (unlocked == null) return id < LEGACY_COUNT;
         for (int i = 0; i < unlocked.length; ++i) if (unlocked[i] == id) return true;
@@ -338,7 +481,9 @@ public final class BuildingCatalog {
     public static String diagnosticsJson() {
         int unlockedTotal = 0;
         int extraPlaced = 0;
+        int extraTypesBuilt = 0;
         try {
+            boolean[] built = new boolean[EXTRA_COUNT];
             for (int i = 1; i < CFG.core.getCivsSize(); ++i) {
                 if (CFG.core.isAlive(i) && CFG.core.getCiv(i).civGD.unlockedBuildingTypes != null) {
                     unlockedTotal += CFG.core.getCiv(i).civGD.unlockedBuildingTypes.length;
@@ -346,12 +491,19 @@ public final class BuildingCatalog {
             }
             for (int p = 0; p < CFG.core.getProvinSize(); ++p) {
                 int[] l = CFG.core.getProv(p).provGD.extraBuildingLevels;
-                if (l != null) for (int k = 0; k < l.length; ++k) extraPlaced += Math.max(0, l[k]);
+                if (l != null) for (int k = 0; k < l.length; ++k) {
+                    if (l[k] > 0) {
+                        extraPlaced += l[k];
+                        if (k < built.length) built[k] = true;
+                    }
+                }
             }
+            for (int k = 0; k < built.length; ++k) if (built[k]) extraTypesBuilt++;
         } catch (Throwable ignore) {}
         return "\"buildingTypesTotal\":" + TYPE_COUNT
                 + ",\"buildingUnlockedTotal\":" + unlockedTotal
                 + ",\"extraBuildingsPlaced\":" + extraPlaced
+                + ",\"extraBuildingTypesBuilt\":" + extraTypesBuilt
                 + ",\"buildingCategories\":" + CATEGORY_COUNT;
     }
 }

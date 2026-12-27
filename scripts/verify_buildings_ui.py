@@ -163,8 +163,8 @@ class Driver:
     def open_options(self, menu="province"):
         st = self.status()
         dd = st["dropdown"]
-        counts = {1: 5, 2: 10, 15: 5, 16: 10}
-        prefixes = {1: "Category: ", 2: "Building: ", 15: "Category: ", 16: "Building: "}
+        counts = {1: 5, 15: 5}
+        prefixes = {1: "Category: ", 15: "Category: "}
         if dd not in counts or counts[dd] <= 0:
             return []
         els = self.elements(menu)
@@ -185,6 +185,26 @@ class Driver:
         code = 15 if menu == "brush" else 1
         self.open_dd("Category: ", code, menu=menu)
         self.click_option(name, menu=menu)
+
+    def select_building_by_name(self, name):
+        """R14.31: building dropdown removed - select by clicking the category list row."""
+        self.open_menu()
+        if self.status().get("showQueue"):
+            try:
+                self.click_text("BUILD QUEUE (")
+            except Exception:
+                pass
+        cats = self.category_names()
+        for cat in cats:
+            self.select_category(cat)
+            els = self.elements()
+            rows = [e for e in els["elements"] if e["clickable"] and e["text"].startswith(name + "  [")]
+            if rows:
+                vis = [e for e in rows if e["y"] + e["h"] <= els["heightM"]]
+                target = vis[0] if vis else rows[0]
+                self.click_idx(target["i"])
+                return self.status()
+        raise AssertionError("ERR_BUILDING_ROW_NOT_FOUND " + name)
 
     def open_brush(self, setup=True):
         if setup:
@@ -237,7 +257,7 @@ def s01_topology(d):
     st = d.status()
     topo = st["topology"]
     assert all(t in topo for t in ("categories=5", "types=50", "research=VANILLA_TECH",
-                                   "dropdowns=2", "brushButtons=1", "effects=1", "buildAll=1",
+                                   "dropdowns=1", "brushButtons=1", "effects=1", "buildAll=1",
                                    "turn=", "year=", "actions=20")), topo
     assert str(st["actionsRegistered"]) in ("20", "20/20")
     return topo[:120]
@@ -259,10 +279,7 @@ def s03_catalog_50_types(d):
 
 def s04_vanilla_tech_gate_blocks(d):
     d.setup("tech=0;gold=500000;mp=500;clearConstruction=21")
-    d.open_menu()
-    d.select_category("SCIENCE")
-    d.open_dd("Building: ", 2)
-    d.click_option("Academy")
+    d.select_building_by_name("Academy")
     before = d.status()["gold"]
     d.click_text("BUILD  |")
     st = d.status()
@@ -323,11 +340,7 @@ def s10_zero_mp_blocks(d):
 
 def s11_legacy_building_selection(d):
     d.setup("tech=3;gold=500000;mp=500")
-    d.open_menu()
-    d.select_category("ECONOMY")
-    d.open_dd("Building: ", 2)
-    d.click_option("Farm")
-    st = d.status()
+    st = d.select_building_by_name("Farm")
     assert st["building"] == 3, st
     return "Farm selected (legacy id=3)"
 
@@ -340,14 +353,23 @@ def s12_category_dropdown_all5(d):
     return "5 categories cycled 3x with real clicks"
 
 
-def s13_building_dropdown_all10(d):
+def s13_category_only_no_building_dropdown(d):
     d.open_menu()
     d.select_category("MILITARY")
-    d.open_dd("Building: ", 2)
-    opts = d.open_options()
-    assert len(opts) == 10, len(opts)
-    d.click_idx(opts[5]["i"])
-    return "10 military types listed; selected index 5"
+    els = d.elements()["elements"]
+    assert not any(e["text"].startswith("Building: ") for e in els), "building dropdown still present"
+    assert any(e["text"].startswith("Category: ") for e in els), "category dropdown missing"
+    rows = [e for e in els if e["clickable"] and "  [" in e["text"] and e["text"].rstrip().endswith("]") or (e["clickable"] and "  [" in e["text"])]
+    rows = [e for e in els if e["clickable"] and "  [" in e["text"] and not e["text"].startswith("BUILD")]
+    assert len(rows) >= 10, len(rows)
+    before = d.status()["building"]
+    vis = [e for e in rows if e["y"] + e["h"] <= d.elements()["heightM"]]
+    assert vis, "no visible category row"
+    target = next((e for e in vis if not e["text"].startswith("> ")), vis[0])
+    d.click_idx(target["i"])
+    st = d.status()
+    assert st["building"] != before or target["text"].startswith(d.category_names()["MILITARY"][0]), (before, st["building"], target["text"])
+    return "only Category dropdown; %d native building rows select directly" % len(rows)
 
 
 def s14_auto_next_level_no_dropdown(d):
@@ -434,13 +456,18 @@ def s23_brush_category_dropdown(d):
     return "brush category MILITARY"
 
 
-def s24_brush_building_dropdown(d):
+def s24_brush_building_list_selection(d):
     d.open_brush()
-    d.open_dd("Building: ", 16, menu="brush")
-    opts = d.open_options("brush")
-    assert len(opts) == 10, len(opts)
-    d.click_idx(opts[3]["i"], "brush")
-    return "brush building selected"
+    d.open_dd("Category: ", 15, menu="brush")
+    d.click_option("MILITARY", menu="brush")
+    els = d.elements("brush")["elements"]
+    assert not any(e["text"].startswith("Building: ") for e in els), "brush building dropdown still present"
+    rows = [e for e in els if e["clickable"] and "Castle" in e["text"]]
+    assert rows, [e["text"] for e in els][:14]
+    d.click_idx(rows[0]["i"], "brush")
+    st = d.status()
+    assert st["brushBuilding"] == 17, st
+    return "brush building selected from visible category rows (Castle id=17)"
 
 
 def s25_brush_auto_next_level(d):
@@ -674,13 +701,13 @@ def s51_brush_action_registry(d):
 
 def s52_geometry_in_flow_options(d):
     d.open_menu()
-    d.open_dd("Building: ", 2)
+    d.open_dd("Category: ", 1)
     els = d.elements()
     opts = d.open_options()
-    assert len(opts) == 10
+    assert len(opts) == 5, len(opts)
     for i in range(1, len(opts)):
         assert opts[i]["y"] > opts[i - 1]["y"], "option rows not ordered"
-    return "10 in-flow building options ordered"
+    return "5 in-flow category options ordered (no building dropdown)"
 
 
 def d_category_names(self):
@@ -825,10 +852,7 @@ def s57_more_all_unified_50_vanilla_rows(d):
 
 def s58_province_built_types_visible(d):
     d.setup("tech=3;gold=500000;mp=500;clearOrders=1;resetBuilding=22")
-    d.open_menu()
-    d.select_category("SCIENCE")
-    d.open_dd("Building: ", 2)
-    d.click_option("Academy")
+    d.select_building_by_name("Academy")
     d.click_text("BUILD  |")
     for _ in range(6):
         d.advance_turn("tech=3;gold=500000;mp=500")
@@ -992,6 +1016,70 @@ def s68_weak_countries_join_losing_wars(d):
     return "small/weak countries joined losing wars: joinWars=%d (no strength/rank requirement)" % total_join
 
 
+def s69_ai_builds_new_building_types(d):
+    d.setup("tech=3;gold=1000;mp=100;aiBoost=5")
+    before = d.status()["aiExtraBuildingsStarted"]
+    r1 = d.send("buildings_ai_build_round")
+    assert r1["started"] >= 1, r1
+    r2 = d.send("buildings_ai_build_round")
+    st = d.status()
+    assert st["aiExtraBuildingsStarted"] >= before + 1, (before, st["aiExtraBuildingsStarted"])
+    return "AI started %d then %d new-type buildings (total=%d)" % (
+        r1["started"], r2["started"], st["aiExtraBuildingsStarted"])
+
+
+def s70_unique_effects_and_boosted_levels(d):
+    st = d.status()
+    assert st["extraUniqueEffectPairs"] == 40, st["extraUniqueEffectPairs"]
+    assert st["allUniqueEffectPairs"] >= 49, st["allUniqueEffectPairs"]
+    assert st["farmMaxLevel"] == 20, st["farmMaxLevel"]
+    assert st["farmGrowthTotalAtMax"] >= 400, st["farmGrowthTotalAtMax"]
+    assert st["workshopMaxLevel"] == 20, st["workshopMaxLevel"]
+    assert st["workshopProductionAtMax"] >= 300, st["workshopProductionAtMax"]
+    return "40/40 unique extra effect pairs; Farm Lv20 total growth +%d%%; Workshop Lv20 production +%d%%" % (
+        st["farmGrowthTotalAtMax"], st["workshopProductionAtMax"])
+
+
+def s71_brush_category_only_and_rows(d):
+    d.open_brush()
+    els = d.elements("brush")["elements"]
+    assert not any(e["text"].startswith("Building: ") for e in els), "brush building dropdown present"
+    assert any(e["text"].startswith("Category: ") for e in els), "brush category dropdown missing"
+    rows = [e for e in els if e["clickable"] and "  [" in e["text"]]
+    assert len(rows) >= 10, len(rows)
+    return "brush toolbar: Category dropdown + %d native building rows, no Building dropdown" % len(rows)
+
+
+def s72_custom_icons_unique_all_present(d):
+    st = d.status()
+    assert st["extraIconsDistinct"] == 40, st["extraIconsDistinct"]
+    assert st["extraIconsMissing"] == 0, st["extraIconsMissing"]
+    assert st["assetsMissing"] == 0 and st["placeholderFallbacks"] == 0, st
+    assert st["assetsReferenced"] >= 56, st["assetsReferenced"]
+    return "40/40 unique custom extra icons present (assetsReferenced=%d missing=0)" % st["assetsReferenced"]
+
+
+def s73_unique_effect_hooks_aggregate(d):
+    # Granary (id 10): Growth +7%/Lv, Stability +3%/Lv. Lv5 adds +35% growth, +15% stability.
+    d.setup("tech=3;gold=500000;mp=500;clearOrders=1;resetBuilding=10;setBuildingLevel=10:0")
+    d.open_menu()
+    base = d.status()
+    d.setup("setBuildingLevel=10:5")
+    st = d.status()
+    pe, bpe = st["provinceBuildingEffects"], base["provinceBuildingEffects"]
+    assert abs((pe[2] - bpe[2]) - 0.35) < 0.01, ("growth delta", bpe, pe)
+    assert abs((pe[8] - bpe[8]) - 0.15) < 0.01, ("stability delta", bpe, pe)
+    # Bridge (id 31): Production +5%/Lv, Movement +5%/Lv. Lv4 adds +20% production, +20% movement civ-wide.
+    d.setup("setBuildingLevel=31:0")
+    st2 = d.status()
+    d.setup("setBuildingLevel=31:4")
+    st3 = d.status()
+    ce2, ce3 = st2["civBuildingEffects"], st3["civBuildingEffects"]
+    assert abs((ce3[1] - ce2[1]) - 0.20) < 0.01, ("production delta", ce2, ce3)
+    assert abs((ce3[9] - ce2[9]) - 0.20) < 0.01, ("movement delta", ce2, ce3)
+    return "Granary Lv5 delta Growth +35%%/Stability +15%%; Bridge Lv4 delta Production +20%%/Movement +20%% (real hooks)"
+
+
 SCENARIOS = [
     (1, "topology_vanilla_tech", s01_topology),
     (2, "turn_tech_header", s02_turn_tech_header),
@@ -1005,7 +1093,7 @@ SCENARIOS = [
     (10, "zero_mp_blocks", s10_zero_mp_blocks),
     (11, "legacy_building_selection", s11_legacy_building_selection),
     (12, "category_dropdown_all5", s12_category_dropdown_all5),
-    (13, "building_dropdown_all10", s13_building_dropdown_all10),
+    (13, "category_only_no_building_dropdown", s13_category_only_no_building_dropdown),
     (14, "auto_next_level_no_dropdown", s14_auto_next_level_no_dropdown),
     (15, "dropdown_no_overlap", s15_dropdown_no_overlap),
     (16, "dropdown_option_click_selects", s16_dropdown_option_click_selects),
@@ -1016,7 +1104,7 @@ SCENARIOS = [
     (21, "brush_reject_sea", s21_brush_reject_sea),
     (22, "brush_clear_selection", s22_brush_clear_selection),
     (23, "brush_category_dropdown", s23_brush_category_dropdown),
-    (24, "brush_building_dropdown", s24_brush_building_dropdown),
+    (24, "brush_building_list_selection", s24_brush_building_list_selection),
     (25, "brush_auto_next_level", s25_brush_auto_next_level),
     (26, "brush_queue_selected", s26_brush_queue_selected),
     (27, "queue_tech_blocked_then_built", s27_queue_tech_blocked_then_built),
@@ -1061,6 +1149,11 @@ SCENARIOS = [
     (66, "rank_totals_valid_and_ordered", s66_rank_totals_valid_and_ordered),
     (67, "prepare_for_war_default_turns", s67_prepare_for_war_default_turns),
     (68, "weak_countries_join_losing_wars", s68_weak_countries_join_losing_wars),
+    (69, "ai_builds_new_building_types", s69_ai_builds_new_building_types),
+    (70, "unique_effects_and_boosted_levels", s70_unique_effects_and_boosted_levels),
+    (71, "brush_category_only_and_rows", s71_brush_category_only_and_rows),
+    (72, "custom_icons_unique_all_present", s72_custom_icons_unique_all_present),
+    (73, "unique_effect_hooks_aggregate", s73_unique_effect_hooks_aggregate),
 ]
 
 

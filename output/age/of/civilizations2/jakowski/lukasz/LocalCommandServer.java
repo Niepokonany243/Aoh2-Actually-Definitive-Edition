@@ -188,7 +188,8 @@ public final class LocalCommandServer {
                     || "real_drag".equals(cmd)
                     || "buildings_reset".equals(cmd) || "buildings_open_budget".equals(cmd)
                     || "buildings_open_settings".equals(cmd) || "ui_debug".equals(cmd)
-                    || "buildings_war_rounds".equals(cmd) || "buildings_rank_toggle".equals(cmd))) {
+                    || "buildings_war_rounds".equals(cmd) || "buildings_rank_toggle".equals(cmd)
+                    || "buildings_ai_build_round".equals(cmd))) {
                 return "{\"ok\":false,\"error\":\"ERR_SERVER_UNKNOWN_CMD\",\"cmd\":" + jsonStr(cmd) + "}";
             }
             String[] commands;
@@ -278,6 +279,8 @@ public final class LocalCommandServer {
                             out = buildingsWarRounds(Math.max(1, Integer.parseInt(a.trim())));
                         } else if ("buildings_rank_toggle".equals(verb)) {
                             out = buildingsRankToggle(Integer.parseInt(a.trim()));
+                        } else if ("buildings_ai_build_round".equals(verb)) {
+                            out = buildingsAiBuildRound();
                         } else if ("buildings_select_prov".equals(verb)) {
                             boolean added = age.of.civilizations2.jakowski.lukasz.BuildingBrush.onProvinceTouched(Integer.parseInt(a.trim()));
                             out = "{\"ok\":true,\"added\":" + added
@@ -376,6 +379,7 @@ public final class LocalCommandServer {
                             BuildingBrush.endSelection();
                             BuildingBrush.clearSelection();
                             age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.resetOpportunisticStats();
+                            age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.resetAiBuildingStats();
                             out = "{\"ok\":true,\"reset\":true,\"year\":1440}";
                         } else if ("buildings_fast_turn".equals(verb)) {
                             GameCalendar.TURNID++;
@@ -539,6 +543,25 @@ public final class LocalCommandServer {
                     for (int p = 0; p < CFG.core.getProvinSize(); ++p) {
                         BuildingCatalog.setConstructionTurns(CFG.core.getProv(p), Integer.parseInt(v), 0);
                     }
+                } else if ("setBuildingLevel".equals(k)) {
+                    // R14.31 test fixture: id:level on the player's first province.
+                    String[] lv = v.split(":");
+                    if (lv.length == 2 && pc.getNumOfProvs() > 0) {
+                        int bid = Integer.parseInt(lv[0].trim());
+                        int level = Integer.parseInt(lv[1].trim());
+                        BuildingCatalog.setLevel(CFG.core.getProv(pc.getProvID(0)), bid, level);
+                    }
+                } else if ("aiBoost".equals(k)) {
+                    // R14.31 test fixture: boost the first N alive AI civs so AI building can be exercised.
+                    int need = Integer.parseInt(v);
+                    for (int c = 1; c < CFG.core.getCivsSize() && need > 0; ++c) {
+                        Civilization ac = CFG.core.getCiv(c);
+                        if (ac == null || ac.getIsPlayer() || ac.getNumOfProvs() <= 0) continue;
+                        ac.setGold(ac.getGold() + 200000L);
+                        ac.setMovementPoints(500);
+                        ac.setTechLevel(3.0f);
+                        need--;
+                    }
                 } else if ("hostileNeighbours".equals(k)) {
                     // Test fixture (R14.27): give real land-neighbour AI pairs hostile relations
                     // so the casus belli precondition exists in the smoke world.
@@ -681,8 +704,41 @@ sb.append(",\"orders\":[");
                     if (IMGManager.getIMG(img) == null || IMGManager.getIMG(img).getWidth() <= 0) missing++;
                 } catch (Throwable e) { missing++; }
             }
-            sb.append(",\"assetsReferenced\":").append(referenced.length)
-              .append(",\"assetsMissing\":").append(missing)
+            // R14.31: verify every custom new-type icon + unique effect pairs + boosted levels.
+            int extraIconsMissing = 0;
+            java.util.HashSet<Integer> extraIconIds = new java.util.HashSet<Integer>();
+            for (int id = BuildingCatalog.LEGACY_COUNT; id < BuildingCatalog.TYPE_COUNT; ++id) {
+                int img = BuildingCatalog.iconOf(id);
+                extraIconIds.add(img);
+                try {
+                    if (img <= 0 || IMGManager.getIMG(img) == null || IMGManager.getIMG(img).getWidth() <= 0) extraIconsMissing++;
+                } catch (Throwable e) { extraIconsMissing++; }
+            }
+            java.util.HashSet<String> allPairs = new java.util.HashSet<String>();
+            java.util.HashSet<String> extraPairs = new java.util.HashSet<String>();
+            for (int id = 0; id < BuildingCatalog.TYPE_COUNT; ++id) {
+                BuildingCatalog.BuildingType bt = BuildingCatalog.get(id);
+                String key = bt.effect + ":" + bt.effect2;
+                allPairs.add(key);
+                if (id >= BuildingCatalog.LEGACY_COUNT) extraPairs.add(key);
+            }
+            BuildingCatalog.BuildingType farmBt = BuildingCatalog.get(3);
+            BuildingCatalog.BuildingType workshopBt = BuildingCatalog.get(6);
+            int farmGrowthAtMax = Math.round(farmBt.effectPerLevel * farmBt.maxLevel * 100.0f);
+            int farmGrowthTotalAtMax = Math.round((farmBt.effectPerLevel * farmBt.maxLevel
+                    + age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getFarm_GrowthRateBonus(farmBt.maxLevel)) * 100.0f);
+            int workshopProductionAtMax = Math.round(workshopBt.effectPerLevel * workshopBt.maxLevel * 100.0f);
+            sb.append(",\"assetsReferenced\":").append(referenced.length + BuildingCatalog.EXTRA_COUNT)
+              .append(",\"assetsMissing\":").append(missing + extraIconsMissing)
+              .append(",\"extraIconsDistinct\":").append(extraIconIds.size())
+              .append(",\"extraIconsMissing\":").append(extraIconsMissing)
+              .append(",\"extraUniqueEffectPairs\":").append(extraPairs.size())
+              .append(",\"allUniqueEffectPairs\":").append(allPairs.size())
+              .append(",\"farmMaxLevel\":").append(farmBt.maxLevel)
+              .append(",\"farmGrowthAtMax\":").append(farmGrowthAtMax)
+              .append(",\"farmGrowthTotalAtMax\":").append(farmGrowthTotalAtMax)
+              .append(",\"workshopMaxLevel\":").append(workshopBt.maxLevel)
+              .append(",\"workshopProductionAtMax\":").append(workshopProductionAtMax)
               .append(",\"placeholderFallbacks\":0")
               .append(",\"commandsExecuted\":").append(age.of.civilizations2.jakowski.lukasz.BuildingMenuState.commandsExecuted)
               .append(",\"uiTransitionsVerified\":").append(age.of.civilizations2.jakowski.lukasz.BuildingMenuState.uiTransitionsVerified)
@@ -696,7 +752,9 @@ sb.append(",\"orders\":[");
               .append(",\"coalitionWars\":").append(age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticCoalitionWars)
               .append(",\"worldWars\":").append(age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWorldWars)
               .append(",\"opportunisticJoinWars\":").append(age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticJoinWars)
+              .append(",\"aiExtraBuildingsStarted\":").append(age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.aiExtraBuildingsStarted)
               .append(",\"tradePrepareForWarDefault\":").append(TradeRequest_List.DEFAULT_PREPARE_FOR_WAR_TURNS);
+            appendBuildingEffectStatus(sb, pc);
             appendRankStatus(sb, playerCiv);
             sb.append('}');
             return sb.toString();
@@ -763,6 +821,45 @@ sb.append(",\"orders\":[");
             if (fighting[c]) atWar++;
         }
         return new int[]{alive, atWar};
+    }
+
+    /** R14.31: runs the real AI new-building logic for every living AI civ. */
+    private static String buildingsAiBuildRound() {
+        try {
+            int before = age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.aiExtraBuildingsStarted;
+            for (int c = 1; c < CFG.core.getCivsSize(); ++c) {
+                Civilization civ = CFG.core.getCiv(c);
+                if (civ == null || civ.getIsPlayer() || civ.getNumOfProvs() <= 0) continue;
+                CFG.oAI.getAIStyle(civ.getAIStyleID()).buildExtraBuildings(c);
+            }
+            int after = age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.aiExtraBuildingsStarted;
+            return "{\"ok\":true,\"started\":" + (after - before)
+                    + ",\"aiExtraBuildingsStarted\":" + after + "}";
+        } catch (Throwable t) {
+            return "{\"ok\":false,\"error\":" + jsonStr("ERR_AI_BUILD_ROUND " + t) + "}";
+        }
+    }
+
+    /** R14.31: active-province/civ aggregated building effect values [12 effect types]. */
+    private static void appendBuildingEffectStatus(StringBuilder sb, Civilization pc) {
+        try {
+            int pid = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.iBuildInProvinceID;
+            if (pid < 0 || pid >= CFG.core.getProvinSize()) pid = pc.getNumOfProvs() > 0 ? pc.getProvID(0) : -1;
+            Province prov = pid >= 0 ? CFG.core.getProv(pid) : null;
+            sb.append(",\"provinceBuildingEffects\":[");
+            for (int e = 0; e < BuildingCatalog.EFFECT_COUNT; ++e) {
+                if (e > 0) sb.append(',');
+                sb.append(String.format(java.util.Locale.US, "%.4f", prov != null ? BuildingCatalog.getEffect(prov, e) : 0.0f));
+            }
+            sb.append("],\"civBuildingEffects\":[");
+            for (int e = 0; e < BuildingCatalog.EFFECT_COUNT; ++e) {
+                if (e > 0) sb.append(',');
+                sb.append(String.format(java.util.Locale.US, "%.4f", BuildingCatalog.getCivEffect(pc.getCivId(), e)));
+            }
+            sb.append(']');
+        } catch (Throwable t) {
+            sb.append(",\"buildingEffectsError\":").append(jsonStr("ERR_BUILDING_EFFECTS " + t));
+        }
     }
 
     /** R14.29: real ranking + administration-independence telemetry. */

@@ -33,20 +33,29 @@ public class Menu_InGame_BuildingBrush extends Menu {
         y += BuildingDropdown.add(elems, "Category", cats, BuildingBrush.brushCategory, 0, y, w, h,
                 BuildingMenuState.ACT_BRUSH_DROPDOWN_CATEGORY, BuildingMenuState.ACT_SELECT_BRUSH_CATEGORY, catArgs);
 
-        String[] blds = new String[10];
-        int[] bldArgs = new int[10];
-        int bldSel = 0;
+        // R14.31: only the CATEGORY selector remains; buildings are chosen from the
+        // visible category list below (native Button_Build_Level rows with icons).
         for (int i = 0; i < 10; ++i) {
-            bldArgs[i] = BuildingMenuState.sortedBuilding(BuildingBrush.brushCategory, i);
-            blds[i] = BuildingCatalog.get(bldArgs[i]).name;
-            if (bldArgs[i] == BuildingBrush.brushBuilding) bldSel = i;
+            final int bid = BuildingMenuState.sortedBuilding(BuildingBrush.brushCategory, i);
+            if (bid < 0) continue;
+            final boolean sel = bid == BuildingBrush.brushBuilding;
+            String label = (sel ? "> " : "  ") + BuildingCatalog.get(bid).name
+                    + "  [" + BuildingCatalog.effectLabel(bid) + "]";
+            elems.add(new age.of.civilizations2.jakowski.lukasz.Button.Build.Button_Build_Level(
+                    label, BuildingCatalog.iconOf(bid), "", 0, 0, 0, y, w, true, false, 0, 0.0f){
+                @Override
+                public void actionElem(int iID) {
+                    BuildingMenuState.dispatch(BuildingMenuState.ACT_SELECT_BRUSH_BUILDING, bid);
+                }
+            });
+            ((MenuElemUI)elems.get(elems.size() - 1)).setHeightE(h);
+            y += h;
         }
-        y += BuildingDropdown.add(elems, "Building", blds, bldSel, 0, y, w, h,
-                BuildingMenuState.ACT_BRUSH_DROPDOWN_BUILDING, BuildingMenuState.ACT_SELECT_BRUSH_BUILDING, bldArgs);
 
         String eff = BuildingCatalog.effectLabel(BuildingBrush.brushBuilding);
         elems.add(new age.of.civilizations2.jakowski.lukasz.TextB.Texts.TextBuildTitle(
-                "Effect: " + eff + "  |  Auto next Lv", -1, 0, y, w, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4){});
+                "Selected: " + BuildingCatalog.get(BuildingBrush.brushBuilding).name + " | " + eff + "  |  Auto next Lv",
+                -1, 0, y, w, CFG.TEXT_HEIGHT_DEFAULT + CFG.PADD * 4){});
         y += ((MenuElemUI)elems.get(elems.size() - 1)).getHeightE();
 
         elems.add(new Button_Build_Text("QUEUE & BUILD (" + selected + ")", 0, y, w, true, -1){

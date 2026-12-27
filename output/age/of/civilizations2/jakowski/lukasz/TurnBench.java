@@ -341,6 +341,7 @@ public final class TurnBench {
                     + ",\"oppCoalition\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticCoalitionWars
                     + ",\"oppWorld\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWorldWars
                     + ",\"oppJoinWars\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticJoinWars
+                    + ",\"aiExtraBuildingsStarted\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.aiExtraBuildingsStarted
                     + ",\"oppWarLedger\":[" + String.join(",", age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWarLedger) + "]"
                     + ",\"activeWarLedger\":" + activeWarLedgerJson()
                     + ",\"techSum\":" + safeTechSum()
@@ -2494,7 +2495,7 @@ public final class TurnBench {
             if (bc > 0 && catalogOk) {
                 String topology = age.of.civilizations2.jakowski.lukasz.Menus.ProvinceM.More.Menu_InGame_Province_More.buildingsMenuTopology();
                 boolean directEntry = topology.contains("categories=5 types=50 research=VANILLA_TECH")
-                        && topology.contains("dropdowns=2") && topology.contains("brushButtons=1")
+                        && topology.contains("dropdowns=1") && topology.contains("brushButtons=1")
                         && topology.contains("turn=") && topology.contains("year=") && topology.contains("actions=")
                         && topology.contains("ECONOMY:") && topology.contains("MILITARY:")
                         && topology.contains("SCIENCE:") && topology.contains("INFRASTRUCTURE:")
