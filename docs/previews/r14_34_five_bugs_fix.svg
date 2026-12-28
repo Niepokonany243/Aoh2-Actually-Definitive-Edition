@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1220" height="760" viewBox="0 0 1220 760" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1220" height="760" fill="#0f171f"/>
+  <text x="24" y="34" fill="#e8eef5" font-size="20" font-weight="700">R14.34 — Five reported bugs fixed (admin tooltip, AI vanilla build list, 50-type views, instant UI gold, defensive joins)</text>
+  <text x="24" y="56" fill="#8fa3b8" font-size="12">All 88 UI scenarios pass (148 real clicks, 7 slider drags, 40 turns, 0 exceptions, settings files untouched); bench p50 834 ms (ratio 1.10); 60-turn autoplay realism MATCH.</text>
+
+  <!-- 1 admin -->
+  <rect x="20" y="74" width="388" height="214" rx="6" fill="#151f29" stroke="#2c3b4c"/>
+  <text x="34" y="98" fill="#e8eef5" font-size="14" font-weight="700">1 · Old administration combat text removed</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="34" y="124">Menu_InGame_ProvInfo province tooltip no longer appends</text>
+    <text x="34" y="144" fill="#ef7a7a">"(Attack: +X%, Defense: +Y%)"</text>
+    <text x="34" y="164">from administration efficiency.</text>
+    <text x="34" y="190">Administration stays for admin cost, investment speed,</text>
+    <text x="34" y="208">and display quality only (R14.29 invariant kept).</text>
+    <text x="34" y="238" fill="#69d98a">Scenario 87 source guard: no nAttackMod / nDefenseMod,</text>
+    <text x="34" y="256" fill="#69d98a">no Administration+Attack/Defense tooltip text.</text>
+  </g>
+
+  <!-- 2 AI vanilla list -->
+  <rect x="420" y="74" width="388" height="214" rx="6" fill="#151f29" stroke="#2c3b4c"/>
+  <text x="434" y="98" fill="#e8eef5" font-size="14" font-weight="700">2 · AI builds extra types via vanilla option list</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="434" y="124">Rejected the separate AI pass. Instead new</text>
+    <text x="434" y="144">AI_Build_Option_Extra (40 ids, 10..49) + AI_Build_Extra</text>
+    <text x="434" y="164">are appended to the SAME option list as Farm /</text>
+    <text x="434" y="184">Workshop / Market / Library / Port / Fort / … / Invest.</text>
+    <text x="434" y="210">Score: unbuilt type breadth = max(1.25, val×8)</text>
+    <text x="434" y="228">(outranks vanilla max ~1.13); upgrades = val×2×coverage.</text>
+    <text x="434" y="254" fill="#69d98a">Scenario 82: vanilla list built all 40 extra types</text>
+    <text x="434" y="272" fill="#69d98a">(covered=40, starts=40). Scenario 85: normal turnOrders.</text>
+  </g>
+
+  <!-- 3 views -->
+  <rect x="820" y="74" width="380" height="214" rx="6" fill="#151f29" stroke="#2c3b4c"/>
+  <text x="834" y="98" fill="#e8eef5" font-size="14" font-weight="700">3 · All 50 types integrated in viewing surfaces</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="834" y="124">• Buildings map mode icons (Core.drawProvinceBuildings,</text>
+    <text x="840" y="142">no per-frame allocations, adaptive icon height)</text>
+    <text x="834" y="162">• Buildings map-mode hover (legacy 10 + extras 10..49)</text>
+    <text x="834" y="182">• View Buildings count + province rows + hover</text>
+    <text x="834" y="202">• Buildings Top view rewired to all 50 types</text>
+    <text x="834" y="222">• numOfBuildingsConstructed + legacy civ counters sync</text>
+    <text x="834" y="248" fill="#69d98a">Scenario 87: 40 extras -> viewCount 80, icons 48;</text>
+    <text x="834" y="266" fill="#69d98a">Top view lists 49/49 types matching world scan (match=true).</text>
+  </g>
+
+  <!-- 4 instant gold -->
+  <rect x="20" y="306" width="388" height="214" rx="6" fill="#151f29" stroke="#2c3b4c"/>
+  <text x="34" y="330" fill="#e8eef5" font-size="14" font-weight="700">4 · Gold/MP refresh instantly in the UI</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="34" y="356">BuildingBrush.notifyUiChanged(civ) calls</text>
+    <text x="34" y="376">gameAction.updateInGame_ProvinceInfo() and</text>
+    <text x="34" y="396">menus.updateInGameTopAll(civId) on every successful</text>
+    <text x="34" y="416">startConstruction / buildAll / buildAllEveryType, and</text>
+    <text x="34" y="436">BuildingMenuState.dispatch refreshes after mutating actions.</text>
+    <text x="34" y="462" fill="#69d98a">Scenario 86: click BUILD extra Granary (cost 382 gold)</text>
+    <text x="34" y="480" fill="#69d98a">gold 100000 -> 99618, top bar '1.6B' -> '99.6K'</text>
+    <text x="34" y="498" fill="#69d98a">in the SAME click (before any turn advance).</text>
+  </g>
+
+  <!-- 5 defensive join -->
+  <rect x="420" y="306" width="780" height="214" rx="6" fill="#151f29" stroke="#2c3b4c"/>
+  <text x="434" y="330" fill="#e8eef5" font-size="14" font-weight="700">5 · Countries join the defensive side against a losing attacker</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="434" y="356">New defensive-join pass in AIPlaystyle.diplomacyActions_OpportunisticWars (own 6–13 turn cadence, independent of the war-declaration cooldown):</text>
+    <text x="434" y="378">• per-turn cached losing-aggressor war index (strength ratio, army ratio, province ratio, territory control) — O(wars) once/turn</text>
+    <text x="434" y="398">• each AI only checks reachable land/naval candidates; joins via Core.joinWar(joiner, aggressor, warID) -> added to defenders</text>
+    <text x="434" y="418">• respects alliance, guarantee, truce, non-aggression pact, friendly status, puppet rule, and avoids joining wars already fighting a member</text>
+    <text x="434" y="438">• capped at 6 defensive joins per turn for performance; ledger records joinSide=defenders, againstAttacker=true, verified</text>
+    <text x="434" y="466" fill="#69d98a">Scenario 88 (forced fixture): defensive joins=6, verified=6; sample joiner=1 vs aggressor=1007 (ratio 29.0).</text>
+    <text x="434" y="486" fill="#69d98a">60-turn autoplay: 28 join wars total (17 defensive joins), 16 wars, 43 warCivs, 226 alive, 0 exceptions; realism verdict MATCH.</text>
+    <text x="434" y="504" fill="#8fa3b8">Bench p50 834 ms / ratio 1.10 MATCH (initial uncached defensive scan caused 1.97; fixed with per-turn losing-war index + cap).</text>
+  </g>
+
+  <!-- validation footer -->
+  <rect x="20" y="540" width="1180" height="200" rx="6" fill="#151f29" stroke="#2c3b4c"/>
+  <text x="34" y="564" fill="#e8eef5" font-size="14" font-weight="700">Verification receipt (final build)</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="34" y="590"><tspan fill="#69d98a">88/88</tspan> UI scenarios · 148 real clicks · 7 slider drags · 40 turns · 0 exceptions · assets 56 / 0 missing · settings_files_preserved=true</text>
+    <text x="34" y="612"><tspan fill="#69d98a">Layout audit</tspan> MATCH (comX 0.5, halves 0.5/0.5, overlaps 0, outOfBounds 0) · <tspan fill="#69d98a">Bench</tspan> p50 834 ms ratio 1.10 MATCH</text>
+    <text x="34" y="634"><tspan fill="#69d98a">Smoke pack</tspan> AI_FIXES / ALLIANCE / UI_DESIGN / LOCAL_SERVER / saveload / unit ×5 all exit 0</text>
+    <text x="34" y="656"><tspan fill="#69d98a">60-turn autoplay</tspan> 16 wars · 43 warCivs · 226 alive · aiExtraBuildingsStarted=54 · aiBuildingTypesCovered=39 · aiGovIntensityUpdates=330 · oppJoinWars=28 (17 defensive) · 0 exceptions · realism MATCH</text>
+    <text x="34" y="678"><tspan fill="#69d98a">Settings guard</tspan> byte-identical settings files after full suite · UI_THEME 0 + infinite MP true preserved · JAVA_LEFT=0</text>
+    <text x="34" y="704" fill="#8fa3b8">Changed: AI_Build_Option_Extra.java, AI_Build_Extra.java, AIPlaystyle.java, BuildingBrush.java, BuildingCatalog.java, BuildingMenuState.java,</text>
+    <text x="34" y="722" fill="#8fa3b8">Button_View_Buildings.java, Core.java, GV_AI_DeclareWar.java, LocalCommandServer.java, MapModesManager.java, Menu_InGame_View_Buildings.java,</text>
+  </g>
+</svg>

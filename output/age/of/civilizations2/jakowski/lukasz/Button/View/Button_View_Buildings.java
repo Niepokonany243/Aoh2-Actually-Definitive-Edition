@@ -85,32 +85,21 @@ extends ButtonM {
         }
         oSB.setColor(Color.WHITE);
         int nX = 0;
-        if (CFG.core.getProv(this.iProvinceID).getLvlOfFort() > 0) {
-            IMGManager.getIMG(Images.bFort).drawO(oSB, this.getPosXE() + this.getWidthE() + (nX -= CFG.PADD + (int)((float)IMGManager.getIMG(Images.bFort).getWidth() * this.getImageScale2(IMGManager.getIMG(Images.bFort).getHeight()))) + iTranslateX, this.getPosY() + this.getHeightE() / 2 - (int)((float)IMGManager.getIMG(Images.bFort).getHeight() * this.getImageScale2(IMGManager.getIMG(Images.bFort).getHeight())) / 2 + iTranslateY - IMGManager.getIMG(Images.bFort).getHeight(), (int)((float)IMGManager.getIMG(Images.bFort).getWidth() * this.getImageScale2(IMGManager.getIMG(Images.bFort).getHeight())), (int)((float)IMGManager.getIMG(Images.bFort).getHeight() * this.getImageScale2(IMGManager.getIMG(Images.bFort).getHeight())));
-        }
-        if (CFG.core.getProv(this.iProvinceID).getLvlOfWatchTower() > 0) {
-            IMGManager.getIMG(Images.bTower).drawO(oSB, this.getPosXE() + this.getWidthE() + (nX -= CFG.PADD + (int)((float)IMGManager.getIMG(Images.bTower).getWidth() * this.getImageScale2(IMGManager.getIMG(Images.bTower).getHeight()))) + iTranslateX, this.getPosY() + this.getHeightE() / 2 - (int)((float)IMGManager.getIMG(Images.bTower).getHeight() * this.getImageScale2(IMGManager.getIMG(Images.bTower).getHeight())) / 2 + iTranslateY - IMGManager.getIMG(Images.bTower).getHeight(), (int)((float)IMGManager.getIMG(Images.bTower).getWidth() * this.getImageScale2(IMGManager.getIMG(Images.bTower).getHeight())), (int)((float)IMGManager.getIMG(Images.bTower).getHeight() * this.getImageScale2(IMGManager.getIMG(Images.bTower).getHeight())));
-        }
-        if (CFG.core.getProv(this.iProvinceID).getLvlOfPort() > 0) {
-            IMGManager.getIMG(Images.bPort).drawO(oSB, this.getPosXE() + this.getWidthE() + (nX -= CFG.PADD + (int)((float)IMGManager.getIMG(Images.bPort).getWidth() * this.getImageScale2(IMGManager.getIMG(Images.bPort).getHeight()))) + iTranslateX, this.getPosY() + this.getHeightE() / 2 - (int)((float)IMGManager.getIMG(Images.bPort).getHeight() * this.getImageScale2(IMGManager.getIMG(Images.bPort).getHeight())) / 2 + iTranslateY - IMGManager.getIMG(Images.bPort).getHeight(), (int)((float)IMGManager.getIMG(Images.bPort).getWidth() * this.getImageScale2(IMGManager.getIMG(Images.bPort).getHeight())), (int)((float)IMGManager.getIMG(Images.bPort).getHeight() * this.getImageScale2(IMGManager.getIMG(Images.bPort).getHeight())));
-        }
-        if (CFG.core.getProv(this.iProvinceID).getLvlOfFarm() > 0) {
-            IMGManager.getIMG(Images.bFarm).drawO(oSB, this.getPosXE() + this.getWidthE() + (nX -= CFG.PADD + (int)((float)IMGManager.getIMG(Images.bFarm).getWidth() * this.getImageScale2(IMGManager.getIMG(Images.bFarm).getHeight()))) + iTranslateX, this.getPosY() + this.getHeightE() / 2 - (int)((float)IMGManager.getIMG(Images.bFarm).getHeight() * this.getImageScale2(IMGManager.getIMG(Images.bFarm).getHeight())) / 2 + iTranslateY - IMGManager.getIMG(Images.bFarm).getHeight(), (int)((float)IMGManager.getIMG(Images.bFarm).getWidth() * this.getImageScale2(IMGManager.getIMG(Images.bFarm).getHeight())), (int)((float)IMGManager.getIMG(Images.bFarm).getHeight() * this.getImageScale2(IMGManager.getIMG(Images.bFarm).getHeight())));
-        }
-        if (CFG.core.getProv(this.iProvinceID).getLvlOfWorkshop() > 0) {
-            IMGManager.getIMG(Images.bWorkshop).drawO(oSB, this.getPosXE() + this.getWidthE() + (nX -= CFG.PADD + (int)((float)IMGManager.getIMG(Images.bWorkshop).getWidth() * this.getImageScale2(IMGManager.getIMG(Images.bWorkshop).getHeight()))) + iTranslateX, this.getPosY() + this.getHeightE() / 2 - (int)((float)IMGManager.getIMG(Images.bWorkshop).getHeight() * this.getImageScale2(IMGManager.getIMG(Images.bWorkshop).getHeight())) / 2 + iTranslateY - IMGManager.getIMG(Images.bWorkshop).getHeight(), (int)((float)IMGManager.getIMG(Images.bWorkshop).getWidth() * this.getImageScale2(IMGManager.getIMG(Images.bWorkshop).getHeight())), (int)((float)IMGManager.getIMG(Images.bWorkshop).getHeight() * this.getImageScale2(IMGManager.getIMG(Images.bWorkshop).getHeight())));
-        }
-        if (CFG.core.getProv(this.iProvinceID).getLvlOfMarket() > 0) {
-            IMGManager.getIMG(Images.bMarket).drawO(oSB, this.getPosXE() + this.getWidthE() + (nX -= CFG.PADD + (int)((float)IMGManager.getIMG(Images.bMarket).getWidth() * this.getImageScale2(IMGManager.getIMG(Images.bMarket).getHeight()))) + iTranslateX, this.getPosY() + this.getHeightE() / 2 - (int)((float)IMGManager.getIMG(Images.bMarket).getHeight() * this.getImageScale2(IMGManager.getIMG(Images.bMarket).getHeight())) / 2 + iTranslateY - IMGManager.getIMG(Images.bMarket).getHeight(), (int)((float)IMGManager.getIMG(Images.bMarket).getWidth() * this.getImageScale2(IMGManager.getIMG(Images.bMarket).getHeight())), (int)((float)IMGManager.getIMG(Images.bMarket).getHeight() * this.getImageScale2(IMGManager.getIMG(Images.bMarket).getHeight())));
-        }
-        if (CFG.core.getProv(this.iProvinceID).getLvlOfLibrary() > 0) {
-            IMGManager.getIMG(Images.bLibrary).drawO(oSB, this.getPosXE() + this.getWidthE() + (nX -= CFG.PADD + (int)((float)IMGManager.getIMG(Images.bLibrary).getWidth() * this.getImageScale2(IMGManager.getIMG(Images.bLibrary).getHeight()))) + iTranslateX, this.getPosY() + this.getHeightE() / 2 - (int)((float)IMGManager.getIMG(Images.bLibrary).getHeight() * this.getImageScale2(IMGManager.getIMG(Images.bLibrary).getHeight())) / 2 + iTranslateY - IMGManager.getIMG(Images.bLibrary).getHeight(), (int)((float)IMGManager.getIMG(Images.bLibrary).getWidth() * this.getImageScale2(IMGManager.getIMG(Images.bLibrary).getHeight())), (int)((float)IMGManager.getIMG(Images.bLibrary).getHeight() * this.getImageScale2(IMGManager.getIMG(Images.bLibrary).getHeight())));
-        }
-        if (CFG.core.getProv(this.iProvinceID).getLvlOfArmoury() > 0) {
-            IMGManager.getIMG(Images.bArmoury).drawO(oSB, this.getPosXE() + this.getWidthE() + (nX -= CFG.PADD + (int)((float)IMGManager.getIMG(Images.bArmoury).getWidth() * this.getImageScale2(IMGManager.getIMG(Images.bArmoury).getHeight()))) + iTranslateX, this.getPosY() + this.getHeightE() / 2 - (int)((float)IMGManager.getIMG(Images.bArmoury).getHeight() * this.getImageScale2(IMGManager.getIMG(Images.bArmoury).getHeight())) / 2 + iTranslateY - IMGManager.getIMG(Images.bArmoury).getHeight(), (int)((float)IMGManager.getIMG(Images.bArmoury).getWidth() * this.getImageScale2(IMGManager.getIMG(Images.bArmoury).getHeight())), (int)((float)IMGManager.getIMG(Images.bArmoury).getHeight() * this.getImageScale2(IMGManager.getIMG(Images.bArmoury).getHeight())));
-        }
-        if (CFG.core.getProv(this.iProvinceID).getLvlOfSupply() > 0) {
-            IMGManager.getIMG(Images.bSupply).drawO(oSB, this.getPosXE() + this.getWidthE() + (nX -= CFG.PADD + (int)((float)IMGManager.getIMG(Images.bSupply).getWidth() * this.getImageScale2(IMGManager.getIMG(Images.bSupply).getHeight()))) + iTranslateX, this.getPosY() + this.getHeightE() / 2 - (int)((float)IMGManager.getIMG(Images.bSupply).getHeight() * this.getImageScale2(IMGManager.getIMG(Images.bSupply).getHeight())) / 2 + iTranslateY - IMGManager.getIMG(Images.bSupply).getHeight(), (int)((float)IMGManager.getIMG(Images.bSupply).getWidth() * this.getImageScale2(IMGManager.getIMG(Images.bSupply).getHeight())), (int)((float)IMGManager.getIMG(Images.bSupply).getHeight() * this.getImageScale2(IMGManager.getIMG(Images.bSupply).getHeight())));
+        // R14.34: draw every built building type on the province row (all 50).
+        age.of.civilizations2.jakowski.lukasz.Province pv = CFG.core.getProv(this.iProvinceID);
+        for (int bid = 0; bid < age.of.civilizations2.jakowski.lukasz.BuildingCatalog.TYPE_COUNT; ++bid) {
+            if (age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getLevel(pv, bid) <= 0) continue;
+            int img = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.iconOf(bid);
+            if (img <= 0) continue;
+            int ih = IMGManager.getIMG(img).getHeight();
+            if (ih <= 0) continue;
+            float sc = this.getImageScale2(ih);
+            int wpx = (int)((float)IMGManager.getIMG(img).getWidth() * sc);
+            int hpx = (int)((float)ih * sc);
+            nX -= CFG.PADD + wpx;
+            IMGManager.getIMG(img).drawO(oSB, this.getPosXE() + this.getWidthE() + nX + iTranslateX,
+                    this.getPosY() + this.getHeightE() / 2 - hpx / 2 + iTranslateY - IMGManager.getIMG(img).getHeight(),
+                    wpx, hpx);
         }
         oSB.setColor(Color.WHITE);
     }
@@ -289,6 +278,23 @@ extends ButtonM {
                 nData.add(new ME_Hover_2Type_Text(" - "));
                 nData.add(new ME_Hover_2Type_Text(CFG.lang.get("InterceptionChance") + ": "));
                 nData.add(new ME_Hover_2Type_Text("+" + (int)(BuildingsManager.getAirDefense_ProtectionChance(CFG.core.getProv(this.iProvinceID).provGD.iAirDefense) * 100.0f) + "%", CFG.COLOR_POSITIVE));
+                nElements.add(new MEHover_2E(nData));
+                nData.clear();
+            }
+            // R14.34: additional building types (10..49) in hover as well.
+            age.of.civilizations2.jakowski.lukasz.Province hv = CFG.core.getProv(this.iProvinceID);
+            for (int eb = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.LEGACY_COUNT;
+                    eb < age.of.civilizations2.jakowski.lukasz.BuildingCatalog.TYPE_COUNT; ++eb) {
+                int eLvl = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getLevel(hv, eb);
+                if (eLvl <= 0) continue;
+                nData.add(new ME_Hover_2Type_Text(CFG.lang.get(age.of.civilizations2.jakowski.lukasz.BuildingCatalog.get(eb).name), CFG.COLOR_TEXT_NUM_OF_PROVINCES));
+                nData.add(new ME_Hover_2Type_Image(age.of.civilizations2.jakowski.lukasz.BuildingCatalog.iconOf(eb), CFG.PADD, CFG.PADD));
+                nData.add(new ME_Hover_2Type_Text(CFG.lang.get("Level") + ": ", CFG.COLOR_NEUTRAL));
+                nData.add(new ME_Hover_2Type_Text("" + eLvl, CFG.COLOR_TEXT_NUM_OF_PROVINCES));
+                nElements.add(new MEHover_2E(nData));
+                nData.clear();
+                nData.add(new ME_Hover_2Type_Text(" - " + age.of.civilizations2.jakowski.lukasz.BuildingCatalog.effectLabel(eb)
+                        + " (now " + age.of.civilizations2.jakowski.lukasz.BuildingCatalog.currentBonusText(eb, eLvl) + ")", CFG.COLOR_POSITIVE));
                 nElements.add(new MEHover_2E(nData));
                 nData.clear();
             }

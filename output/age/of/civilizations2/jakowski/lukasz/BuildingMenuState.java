@@ -245,6 +245,16 @@ public final class BuildingMenuState {
                 CFG.menus.setVisible_InGame_ProvinceMore(true, true);
             }
         }
+        if (changed > 0 && action != ACT_SELECT_CATEGORY && action != ACT_SELECT_BUILDING
+                && action != ACT_SELECT_LIST_BUILDING && action != ACT_SELECT_BRUSH_CATEGORY
+                && action != ACT_SELECT_BRUSH_BUILDING && action != ACT_TOGGLE_QUEUE
+                && action != ACT_CLEAR_SELECTION && action != ACT_DROPDOWN_CATEGORY
+                && action != ACT_DROPDOWN_BUILDING && action != ACT_BRUSH_DROPDOWN_CATEGORY
+                && action != ACT_BRUSH_DROPDOWN_BUILDING && action != ACT_BRUSH
+                && action != ACT_CLOSE_BRUSH) {
+            // R14.34: top bar treasury/MP/province info refresh immediately.
+            BuildingBrush.notifyUiChanged(civ);
+        }
         return changed;
     }
 

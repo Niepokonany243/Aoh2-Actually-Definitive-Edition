@@ -626,3 +626,21 @@ Preview: `docs/previews/r14_32_tech_research_govs.svg`.
 
 Preview: `docs/previews/r14_33_ai_all_types_gov_categories.svg`.
 
+### Session 51 (R14.34): five bug fixes ? admin tooltip, AI vanilla list expansion, 50-type views, instant UI gold, defensive joins
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| 88 UI scenarios | all pass | 88/88, 148 real clicks, 7 slider drags, 40 turns, 0 exceptions, assets 56/0 missing, settings_files_preserved=true | `verify_buildings_ui.py --no-build` | 0 | MATCH |
+| AI extra types via vanilla list | all 40 extra types built in AI_Build_Option list | scenario 82 covered=40 starts=40; scenario 85 normal turnOrders path AIs=4 starts=5 extras built | scenarios 82/85 | 0 | MATCH |
+| 50-type views | counts/icons/top/hover include extras | 40 extras ? viewCount 80, map icons 48, Top view 49/49 matched; admin combat text removed | scenario 87 | 0 | MATCH |
+| Instant UI gold | same-click gold + top bar update | gold 100000?99618, top bar 1.6B?99.6K immediately | scenario 86 | 0 | MATCH |
+| Defensive join vs losing attacker | joins verified as defender against aggressor | defensive joins=6, verified=6; autoplay oppJoinWars=28 (17 defensive) | scenario 88 + autoplay | 0 | MATCH |
+| Layout audit | MATCH, 0 overlaps | MATCH (comX 0.5, halves 0.5/0.5, overlaps 0, outOfBounds 0) | `ui_layout_audit.py` | 0 | MATCH |
+| Smoke pack | all pass | units ?5 0; AI_FIXES 0; ALLIANCE 0; UI_DESIGN 0; LOCAL_SERVER 0; saveload 0 | `verify_*.py`, `test_*.py` | 0 | MATCH |
+| Bench | p50 within budget + baseline tol | p50 834.0ms, ratio 1.10 | `bench_turns.py` | 0 | MATCH |
+| Autoplay 60 + realism | 0 exceptions, MATCH | 16 wars, 43 warCivs, 226 alive, aiExtraBuildingsStarted=54, aiBuildingTypesCovered=39, aiGovIntensityUpdates=330, oppJoinWars=28 (17 defensive), 0 exceptions; realism MATCH (attacker 0.917, big-vs-big 0, casus 1.0, pileon 0, microstate 0.167, war_end_rate 16) | `verify_gui_flows.py --mode autoplay`, `analyze_war_realism.py` | 0 | MATCH |
+| Settings/files clean | byte-identical settings | SETTINGS_FILES_UNCHANGED=True; UI_THEME 0 + infiniteMP true preserved; JAVA_LEFT=0 | final guard | 0 | MATCH |
+
+Preview: `docs/previews/r14_34_five_bugs_fix.svg`.
+

@@ -341,6 +341,7 @@ public final class TurnBench {
                     + ",\"oppCoalition\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticCoalitionWars
                     + ",\"oppWorld\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWorldWars
                     + ",\"oppJoinWars\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticJoinWars
+                    + ",\"oppDefensiveJoinWars\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticDefensiveJoinWars
                     + ",\"aiExtraBuildingsStarted\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.aiExtraBuildingsStarted
                     + ",\"aiBuildingTypesCovered\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.aiBuildingTypesCovered()
                     + ",\"aiGovIntensityUpdates\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.aiGovernmentIntensityUpdates

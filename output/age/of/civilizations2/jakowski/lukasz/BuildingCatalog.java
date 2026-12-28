@@ -388,12 +388,50 @@ public final class BuildingCatalog {
             if (arr[id] <= 0) continue;
             arr[id]--;
             if (arr[id] == 0) {
-                setLevel(prov, id, Math.min(TYPES[id].maxLevel, getLevel(prov, id) + 1));
+                int newLevel = Math.min(TYPES[id].maxLevel, getLevel(prov, id) + 1);
+                setLevel(prov, id, newLevel);
+                onBuildingCompleted(prov, id);
                 ProvinceMesh.markDirty(prov.getProvID());
                 if (firstCompleted < 0) firstCompleted = id;
             }
         }
         return firstCompleted;
+    }
+
+    /** R14.34: keep civ completion stats and legacy building counters in sync for all 50 types. */
+    private static void onBuildingCompleted(Province prov, int id) {
+        try {
+            int civID = prov.getCivId();
+            if (civID <= 0 || civID >= CFG.core.getCivsSize()) return;
+            Civilization civ = CFG.core.getCiv(civID);
+            if (civ == null || civ.civGD == null) return;
+            civ.civGD.numOfBuildingsConstructed++;
+            if (id < LEGACY_COUNT) {
+                switch (id) {
+                    case 0: civ.numOf_Ports++; break;
+                    case 1: civ.numOf_Towers++; break;
+                    case 2: civ.numOf_Forts++; break;
+                    case 3: civ.numOf_Farms++; break;
+                    case 4: civ.numOf_Libraries++; break;
+                    case 5: civ.numOf_Armories++; break;
+                    case 6: civ.numOf_Workshops++; break;
+                    case 7: civ.numOf_SuppliesCamp++; break;
+                    case 8: civ.numOf_Markets++; break;
+                    default: break;
+                }
+                age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.invalidateBuildingCountCacheAll();
+            }
+        } catch (Throwable ignore) {}
+    }
+
+    /** All built type ids in a province (map/view integration for all 50 types). */
+    public static java.util.ArrayList<Integer> builtTypeIds(Province prov) {
+        java.util.ArrayList<Integer> out = new java.util.ArrayList<Integer>();
+        if (prov == null) return out;
+        for (int id = 0; id < TYPE_COUNT; ++id) {
+            if (getLevel(prov, id) > 0) out.add(id);
+        }
+        return out;
     }
 
     /** Total building levels in a province (map/UI indicator). */

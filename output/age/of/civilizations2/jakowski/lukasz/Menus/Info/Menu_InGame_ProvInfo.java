@@ -1019,13 +1019,10 @@ extends Menu {
                     nElements.add(new MEHover_2E(nData));
                     nData.clear();
                     float fQuality = CFG.gameUpdate.getProvinceAdminQuality(CFG.ACTIVE_PROVINCE_INFO);
-                    int nCivID = CFG.core.getProv(CFG.ACTIVE_PROVINCE_INFO).getCivId();
-                    float fEfficiency = nCivID > 0 ? CFG.gameUpdate.getAdministrationEfficiency(nCivID) : 0.5f;
-                    int nAttackMod = (int)((fEfficiency - 0.5f) * 100.0f);
-                    int nDefenseMod = nAttackMod;
+                    // R14.34: administration no longer affects attack/defense; show quality only.
                     nData.add(new ME_Hover_2Type_Text(CFG.lang.get("Administration") + ": "));
                     nData.add(new ME_Hover_2Type_Text("" + (int)(fQuality * 100.0f) + "%", fQuality > 0.6f ? CFG.COLOR_POSITIVE : (fQuality > 0.3f ? CFG.COLOR_NEUTRAL2 : CFG.COLOR_NEGATIVE_2)));
-                    nData.add(new ME_Hover_2Type_Text(" (" + CFG.lang.get("Attack") + ": " + (nAttackMod >= 0 ? "+" : "") + nAttackMod + "%, " + CFG.lang.get("Defense") + ": " + (nDefenseMod >= 0 ? "+" : "") + nDefenseMod + "%)", CFG.COLOR_NEUTRAL));
+                    nData.add(new ME_Hover_2Type_Text(" (" + CFG.lang.get("AdministrationCost") + ")", CFG.COLOR_NEUTRAL));
                     nElements.add(new MEHover_2E(nData));
                     nData.clear();
                     nData.add(new ME_Hover_2Type_Space());
@@ -1943,6 +1940,22 @@ extends Menu {
                     nData.add(new ME_Hover_2Type_Text(" - "));
                     nData.add(new ME_Hover_2Type_Text(CFG.lang.get("MilitaryUpkeep") + ": "));
                     nData.add(new ME_Hover_2Type_Text("-" + (int)(BuildingsManager.getSupply_Bonus(CFG.core.getProv(CFG.ACTIVE_PROVINCE_INFO).getLvlOfSupply()) * 100.0f) + "%", CFG.COLOR_POSITIVE));
+                    nElements.add(new MEHover_2E(nData));
+                    nData.clear();
+                }
+                // R14.34: additional building types (10..49) in province hover.
+                for (int eb = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.LEGACY_COUNT;
+                        eb < age.of.civilizations2.jakowski.lukasz.BuildingCatalog.TYPE_COUNT; ++eb) {
+                    int eLvl = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getLevel(CFG.core.getProv(CFG.ACTIVE_PROVINCE_INFO), eb);
+                    if (eLvl <= 0) continue;
+                    nData.add(new ME_Hover_2Type_Text(CFG.lang.get(age.of.civilizations2.jakowski.lukasz.BuildingCatalog.get(eb).name), CFG.COLOR_TEXT_NUM_OF_PROVINCES));
+                    nData.add(new ME_Hover_2Type_Image(age.of.civilizations2.jakowski.lukasz.BuildingCatalog.iconOf(eb), CFG.PADD, CFG.PADD));
+                    nData.add(new ME_Hover_2Type_Text(CFG.lang.get("Level") + ": ", CFG.COLOR_NEUTRAL));
+                    nData.add(new ME_Hover_2Type_Text("" + eLvl, CFG.COLOR_TEXT_NUM_OF_PROVINCES));
+                    nElements.add(new MEHover_2E(nData));
+                    nData.clear();
+                    nData.add(new ME_Hover_2Type_Text(" - " + age.of.civilizations2.jakowski.lukasz.BuildingCatalog.effectLabel(eb)
+                            + " (now " + age.of.civilizations2.jakowski.lukasz.BuildingCatalog.currentBonusText(eb, eLvl) + ")", CFG.COLOR_POSITIVE));
                     nElements.add(new MEHover_2E(nData));
                     nData.clear();
                 }

@@ -86,7 +86,7 @@ public final class BuildingBrush {
         }
         if (built > 0) {
             CFG.toastM.addM("Build All: " + built, CFG.COLOR_POSITIVE);
-            CFG.gameAction.updateInGame_ProvinceInfo();
+            notifyUiChanged(civ);
         }
         return built;
     }
@@ -135,12 +135,23 @@ public final class BuildingBrush {
         for (int id = 0; id < BuildingCatalog.TYPE_COUNT; ++id) built += buildAll(civ, id);
         if (built > 0) {
             CFG.toastM.addM("Build All Buildings: " + built, CFG.COLOR_POSITIVE);
-            CFG.gameAction.updateInGame_ProvinceInfo();
+            notifyUiChanged(civ);
         }
         return built;
     }
 
     /** Starts a single turn-based construction step; charges gold & MP only on success. */
+    /** R14.34: refresh top-bar treasury/MP and province info immediately after construction. */
+    public static void notifyUiChanged(Civilization civ) {
+        if (civ == null) return;
+        try {
+            if (CFG.gameAction != null) CFG.gameAction.updateInGame_ProvinceInfo();
+        } catch (Throwable ignore) {}
+        try {
+            if (CFG.menus != null) CFG.menus.updateInGameTopAll(civ.getCivId());
+        } catch (Throwable ignore) {}
+    }
+
     public static boolean startConstruction(Civilization civ, int provinceID, int buildingID) {
         if (civ == null || civ.civGD == null || provinceID < 0 || provinceID >= CFG.core.getProvinSize()) return false;
         Province prov = CFG.core.getProv(provinceID);
@@ -172,6 +183,7 @@ public final class BuildingBrush {
         }
         BuildingCatalog.setConstructionTurns(prov, buildingID, Math.max(1, turns));
         ProvinceMesh.markDirty(provinceID);
+        notifyUiChanged(civ);
         return true;
     }
 

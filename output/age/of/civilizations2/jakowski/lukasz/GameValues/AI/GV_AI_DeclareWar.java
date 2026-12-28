@@ -99,5 +99,10 @@ public class GV_AI_DeclareWar {
     public float OPPORTUNISTIC_JOIN_CHANCE = 0.12f;
     public float OPPORTUNISTIC_JOIN_LOSING_RATIO = 1.20f;
     public int OPPORTUNISTIC_MAX_JOIN_OPPONENTS = 4;
+    // R14.34: defensive join pass - countries may join the defender side against a losing aggressor.
+    public float OPPORTUNISTIC_DEFENSIVE_JOIN_CHANCE = 0.18f;
+    public int OPPORTUNISTIC_DEFENSIVE_JOIN_CHECK_BASE_TURNS = 6;
+    public int OPPORTUNISTIC_DEFENSIVE_JOIN_CHECK_RANDOM_TURNS = 8;
+    public float OPPORTUNISTIC_ATTACKER_LOSING_RATIO = 1.20f;
 }
 

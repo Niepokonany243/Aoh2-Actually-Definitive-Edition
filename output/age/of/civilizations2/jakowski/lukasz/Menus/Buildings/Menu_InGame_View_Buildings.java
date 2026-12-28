@@ -42,17 +42,9 @@ extends Menu {
     }
 
     public static int countNumOfBuildings(int nProvinceID) {
-        int out = 0;
-        out += CFG.core.getProv(nProvinceID).getLvlOfArmoury();
-        out += CFG.core.getProv(nProvinceID).getLvlOfFarm();
-        out += CFG.core.getProv(nProvinceID).getLvlOfFort();
-        out += CFG.core.getProv(nProvinceID).getLvlOfLibrary();
-        out += Math.max(CFG.core.getProv(nProvinceID).getLvlOfPort(), 0);
-        out += CFG.core.getProv(nProvinceID).getLvlOfWatchTower();
-        out += CFG.core.getProv(nProvinceID).getLvlOfWorkshop();
-        out += CFG.core.getProv(nProvinceID).getLvlOfSupply();
-        out += CFG.core.getProv(nProvinceID).provGD.iAirDefense;
-        return out += CFG.core.getProv(nProvinceID).getLvlOfMarket();
+        // R14.34: unified count over all 50 building types (legacy + additional).
+        if (nProvinceID < 0 || nProvinceID >= CFG.core.getProvinSize()) return 0;
+        return age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getProvinceBuildingTotal(CFG.core.getProv(nProvinceID));
     }
 
     public Menu_InGame_View_Buildings() {

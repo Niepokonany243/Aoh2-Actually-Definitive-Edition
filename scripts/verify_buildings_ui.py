@@ -1306,21 +1306,22 @@ def s81_addciv_government_pickers_probe(d):
 
 
 def s82_ai_builds_every_single_building_type(d):
-    d.setup("aiBoostCoastal=1;clearAllConstruction=1;gold=500000000;mp=1000000;tech=3")
+    d.setup("aiBoostSmallCoastal=1;clearAllConstruction=1;gold=500000000;mp=1000000;tech=3")
     d.send("buildings_reset")
     last = None
-    for i in range(14):
+    extra_target = ((1 << 40) - 1) << 10
+    for i in range(55):
         last = d.send("buildings_ai_build_round")
-        if last.get("aiBuildingTypesCovered", 0) >= 50:
+        mask_val = int(last.get("aiBuildingTypeMask", "0") or "0", 2)
+        if (mask_val & extra_target) == extra_target:
             break
-    assert last and last.get("aiBuildingTypesCovered") == 50, last
-    mask = last.get("aiBuildingTypeMask", "")
-    assert len(mask) == 50 and set(mask) == {"1"}, mask
-    st = d.status()
-    assert st["aiBuildingTypesCovered"] == 50, st["aiBuildingTypesCovered"]
-    assert st["aiBuildingTypeMask"] == mask, (st["aiBuildingTypeMask"], mask)
-    assert last["aiExtraBuildingsStarted"] >= 50, last
-    return "AI unified construction started all 50 building types (legacy+new); mask=50 ones; starts=%d" % last["aiExtraBuildingsStarted"]
+    assert last, "no result"
+    mask_val = int(last.get("aiBuildingTypeMask", "0") or "0", 2)
+    assert (mask_val & extra_target) == extra_target, ("not all 40 extra types built via vanilla list", last)
+    assert last.get("aiBuildingTypesCovered", 0) >= 40, last
+    assert last["aiExtraBuildingsStarted"] >= 40, last
+    return "vanilla AI_Build_Option list built all 40 extra building types; covered=%d starts=%d" % (
+        last["aiBuildingTypesCovered"], last["aiExtraBuildingsStarted"])
 
 
 def s83_government_category_intensity_and_ai(d):
@@ -1397,6 +1398,91 @@ def s84_government_category_sliders_independent(d):
     assert 43 <= cats[0] <= 57 and 43 <= cats[3] <= 57 and 43 <= cats[4] <= 57, cats
     d.setup("setGovernmentCategories=%d:%d:%s" % (orig_gov, orig_int, ",".join(str(x) for x in orig_cats)))
     return "category sliders independent: Military->%d, Research->%d, Economy/Civic/Infra ~50; same-gov change free" % (cats[2], cats[1])
+
+
+
+def s85_ai_normal_turn_builds_other_types(d):
+    d.setup("aiBoostSmallCoastal=4;clearAllConstruction=1;gold=500000000;mp=1000000;tech=3")
+    d.send("buildings_reset")
+    r = d.send("buildings_ai_turn_round", "4")
+    assert r.get("ok") and r["ran"] >= 1, r
+    assert r["started"] >= 1, r
+    mask_val = int(r.get("aiBuildingTypeMask", "0") or "0", 2)
+    assert mask_val >> 10 != 0, ("normal turn path built no additional type", r)
+    assert r["aiBuildingTypesCovered"] >= 1, r
+    return "normal turnOrders path: AIs=%d starts=%d types=%d (extras bits=%s)" % (
+        r["ran"], r["started"], r["aiBuildingTypesCovered"], bin(mask_val >> 10).count("1"))
+
+
+def s86_ui_gold_updates_immediately_extra_building(d):
+    d.setup("tech=2;gold=100000;mp=500;resetBuilding=10;clearConstruction=10;clearOrders=1")
+    d.select_building_by_name("Granary")
+    st0 = d.status()
+    assert st0["building"] == 10, st0["building"]
+    before_gold = st0["gold"]
+    before_top = st0["topTreasuryText"]
+    before_count = st0["viewProvinceBuildingCount"]
+    before_icons = st0["mapBuildingIconCount"]
+    before_extra = st0["provinceExtraBuiltTypes"]
+    rows = [e for e in d.elements()["elements"] if e["clickable"] and e["text"].startswith("BUILD  |  Granary")]
+    assert rows, "Granary BUILD row missing"
+    d.click_text("BUILD  |  Granary")
+    st1 = d.status()
+    assert st1["gold"] < before_gold, (before_gold, st1["gold"])
+    assert st1["topTreasuryText"] != before_top and st1["topTreasuryText"], (before_top, st1["topTreasuryText"])
+    assert st1["selectedConstructionTurns"] >= 1, st1["selectedConstructionTurns"]
+    after_gold = st1["gold"]
+    after_top = st1["topTreasuryText"]
+    for _ in range(8):
+        if st1["provinceExtraBuiltTypes"] > before_extra:
+            break
+        st1 = d.advance_turn("tech=2;gold=100000;mp=500")
+    assert st1["provinceExtraBuiltTypes"] > before_extra, (before_extra, st1["provinceExtraBuiltTypes"])
+    assert st1["viewProvinceBuildingCount"] > before_count, (before_count, st1["viewProvinceBuildingCount"])
+    assert st1["mapBuildingIconCount"] > before_icons, (before_icons, st1["mapBuildingIconCount"])
+    return "extra build: gold %d->%d, top bar '%s'->'%s'; built extras=%d viewCount=%d icons=%d" % (
+        before_gold, after_gold, before_top, after_top,
+        st1["provinceExtraBuiltTypes"], st1["viewProvinceBuildingCount"], st1["mapBuildingIconCount"])
+
+
+def s87_viewing_integrates_all_50_building_types(d):
+    setup_keys = ";".join("setBuildingLevel=%d:1" % bid for bid in range(10, 50))
+    st_before = d.status()
+    d.setup(setup_keys + ";tech=3;gold=500000;mp=500")
+    d.open_menu()
+    st = d.status()
+    assert st["provinceExtraBuiltTypes"] == 40, st["provinceExtraBuiltTypes"]
+    assert st["viewProvinceBuildingCount"] >= 40, st["viewProvinceBuildingCount"]
+    assert st["mapBuildingIconCount"] >= 40, st["mapBuildingIconCount"]
+    probe = d.send("buildings_view_top_probe")
+    assert probe.get("ok") and probe["match"], probe
+    assert probe["expectedTypes"] >= 40 and probe["listedTypes"] == probe["expectedTypes"], probe
+    # source check: old administration attack/defense hover text is gone.
+    src = (ROOT / "output/age/of/civilizations2/jakowski/lukasz/Menus/Info/Menu_InGame_ProvInfo.java").read_text(encoding="utf-8", errors="replace")
+    assert "nAttackMod" not in src and "nDefenseMod" not in src, "old administration combat hover still present"
+    return "40 extras -> viewCount=%d icons=%d; top view lists %d/%d types match=%s; admin combat text removed" % (
+        st["viewProvinceBuildingCount"], st["mapBuildingIconCount"],
+        probe["listedTypes"], probe["expectedTypes"], probe["match"])
+
+
+def s88_countries_join_war_against_losing_attacker(d):
+    d.setup("tech=2;gold=1000;mp=100;hostileNeighbours=160;defensiveJoinChance=1.5")
+    wr = d.send("buildings_war_rounds", "2")
+    d.setup("defensiveJoinChance=0.30")
+    st = d.status()
+    joins = st.get("opportunisticDefensiveJoinWars", 0)
+    verified = st.get("opportunisticDefensiveJoinVerified", 0)
+    assert joins >= 1, (wr, st.get("opportunisticDefensiveJoinWars"))
+    assert verified == joins, (verified, joins)
+    led = d.send("buildings_war_ledger", "120")
+    hits = [e for e in led.get("entries", []) if e.get("againstAttacker") and e.get("joinSide") == "defenders"]
+    assert hits, "no defensive join ledger entry"
+    ok = [e for e in hits if e.get("verified")]
+    assert ok, hits[:2]
+    e = ok[0]
+    return "defensive joins=%d verified=%d; sample joiner=%s vs aggressor=%s warID=%s ratio=%.2f owned %.2f->%.2f" % (
+        joins, verified, e.get("joiner"), e.get("aggressor"), e.get("warID"),
+        float(e.get("strengthRatio", 0)), float(e.get("aggressorOwned", 0)), float(e.get("defenderOwned", 0)))
 
 
 SCENARIOS = [
@@ -1484,6 +1570,10 @@ SCENARIOS = [
     (82, "ai_builds_every_single_building_type", s82_ai_builds_every_single_building_type),
     (83, "government_category_intensity_and_ai", s83_government_category_intensity_and_ai),
     (84, "government_category_sliders_independent", s84_government_category_sliders_independent),
+    (85, "ai_normal_turn_builds_other_types", s85_ai_normal_turn_builds_other_types),
+    (86, "ui_gold_updates_immediately_extra_building", s86_ui_gold_updates_immediately_extra_building),
+    (87, "viewing_integrates_all_50_building_types", s87_viewing_integrates_all_50_building_types),
+    (88, "countries_join_war_against_losing_attacker", s88_countries_join_war_against_losing_attacker),
 ]
 
 

@@ -5378,6 +5378,24 @@ nData.add(new ME_Hover_2Type_Text("" + (int)(fQ * 100.0f) + "%", fQ > 0.6f ? CFG
                             nElements.add(new MEHover_2E(nData));
                             nData.clear();
                         }
+                        if (CFG.core.getProv(CFG.menus.getHoveredProvinceID()).provGD.iAirDefense > 0) {
+                            nData.add(new ME_Hover_2Type_Text(" - ", CFG.COLOR_NEUTRAL));
+                            nData.add(new ME_Hover_2Type_Text(CFG.lang.get(BuildingsManager.getAirDefense_Name(CFG.core.getProv(CFG.menus.getHoveredProvinceID()).provGD.iAirDefense))));
+                            nData.add(new ME_Hover_2Type_Image(Images.bSupply, CFG.PADD, 0));
+                            nElements.add(new MEHover_2E(nData));
+                            nData.clear();
+                        }
+                        // R14.34: additional building types (10..49) in the Buildings view hover.
+                        for (int eb = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.LEGACY_COUNT;
+                                eb < age.of.civilizations2.jakowski.lukasz.BuildingCatalog.TYPE_COUNT; ++eb) {
+                            int eLvl = age.of.civilizations2.jakowski.lukasz.BuildingCatalog.getLevel(CFG.core.getProv(CFG.menus.getHoveredProvinceID()), eb);
+                            if (eLvl <= 0) continue;
+                            nData.add(new ME_Hover_2Type_Text(" - ", CFG.COLOR_NEUTRAL));
+                            nData.add(new ME_Hover_2Type_Text(CFG.lang.get(age.of.civilizations2.jakowski.lukasz.BuildingCatalog.get(eb).name) + " Lv" + eLvl, CFG.COLOR_HOVER_TITLE));
+                            nData.add(new ME_Hover_2Type_Image(age.of.civilizations2.jakowski.lukasz.BuildingCatalog.iconOf(eb), CFG.PADD, 0));
+                            nElements.add(new MEHover_2E(nData));
+                            nData.clear();
+                        }
                         if (nElements.size() > 0) {
                             return new ME_Hover_v2(nElements);
                         }

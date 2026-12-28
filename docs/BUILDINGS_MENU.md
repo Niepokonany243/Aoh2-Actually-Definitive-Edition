@@ -168,3 +168,35 @@ across provinces with persistent retrying orders.
   `setGovernmentCategories`, `aiBoostCoastal`, `clearAllConstruction`.
 - Preview: `docs/previews/r14_33_ai_all_types_gov_categories.svg`.
 
+## R14.34: five reported bugs fixed
+- **Old administration tooltip removed:** `Menu_InGame_ProvInfo` no longer appends
+  `(Attack: +X%, Defense: +Y%)` to the Administration hover; admin remains only for
+  admin cost, investment speed and display quality.
+- **AI builds extra types through the vanilla option list (no separate pass):**
+  `AI_Build_Option_Extra` (one per additional building id 10?49) and `AI_Build_Extra`
+  are appended to the SAME `AI_Build_Option` list used by Farm/Workshop/Market/Library/
+  Port/Fort/Tower/Armoury/Supplies/Invest in `buildBuildings` and
+  `sandboxBuildBuildingsOnly`. Unbuilt-type breadth scores `max(1.25, value?8)` so every
+  unlocked extra type is established before upgrades; upgrades score `value?2?coverage`.
+  Scenario 82: vanilla list built all **40 extra types** (`covered=40, starts=40`);
+  scenario 85: normal `turnOrders` path built extras (AIs=4, starts=5).
+- **All 50 types in view surfaces:** `View Buildings` count (`getProvinceBuildingTotal`),
+  province rows (`Button_View_Buildings`), `View Buildings Top` (category grouped all
+  50 types), map-mode building icons (`Core.drawProvinceBuildings`, no per-frame
+  allocations, adaptive height), map-mode hover and province hovers all include extras;
+  completed buildings increment `numOfBuildingsConstructed` and legacy civ counters.
+  Scenario 87: 40 extra types set ? viewCount 80, map icons 48, Top view 49/49 match.
+- **Instant UI gold/MP refresh:** `BuildingBrush.notifyUiChanged` refreshes
+  `updateInGame_ProvinceInfo()` and `menus.updateInGameTopAll(civId)` after each
+  successful construction/Build All; `BuildingMenuState.dispatch` notifies after
+  mutating actions. Scenario 86: extra Granary click reduced gold 100000?99618 and top
+  bar `1.6B`?`99.6K` immediately.
+- **Countries join war against a losing attacker:** dedicated defensive-join pass in
+  `AIPlaystyle.diplomacyActions_OpportunisticWars` with a per-turn cached
+  losing-aggressor index (budget/army/province/territory ratios), reachable-candidate
+  scan, alliance/guarantee/truce/NAP/friendly checks, `Core.joinWar(joiner, aggressor,
+  warID)` (joiner becomes defender), 6 joins/turn cap, ledger `joinSide=defenders`,
+  `againstAttacker=true`, verified flags. Scenario 88: 6 joins, 6 verified; 60-turn
+  autoplay 28 join wars (17 defensive), realism MATCH.
+- Preview: `docs/previews/r14_34_five_bugs_fix.svg`.
+

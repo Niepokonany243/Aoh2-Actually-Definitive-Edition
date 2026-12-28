@@ -190,6 +190,9 @@ public final class LocalCommandServer {
                     || "buildings_open_settings".equals(cmd) || "ui_debug".equals(cmd)
                     || "buildings_war_rounds".equals(cmd) || "buildings_rank_toggle".equals(cmd)
                     || "buildings_ai_build_round".equals(cmd)
+                    || "buildings_ai_turn_round".equals(cmd)
+                    || "buildings_war_ledger".equals(cmd)
+                    || "buildings_view_top_probe".equals(cmd)
                     || "buildings_research_tick".equals(cmd) || "government_open".equals(cmd)
                     || "government_picker_probe".equals(cmd)
                     || "ai_government_intensity_round".equals(cmd))) {
@@ -281,6 +284,12 @@ public final class LocalCommandServer {
                             out = buildingsRankToggle(Integer.parseInt(a.trim()));
                         } else if ("buildings_ai_build_round".equals(verb)) {
                             out = buildingsAiBuildRound();
+                        } else if ("buildings_ai_turn_round".equals(verb)) {
+                            out = buildingsAiTurnRound(Math.max(1, Integer.parseInt(a.trim())));
+                        } else if ("buildings_war_ledger".equals(verb)) {
+                            out = buildingsWarLedger(Math.max(1, Integer.parseInt(a.trim())));
+                        } else if ("buildings_view_top_probe".equals(verb)) {
+                            out = buildingsViewTopProbe();
                         } else if ("buildings_select_prov".equals(verb)) {
                             boolean added = age.of.civilizations2.jakowski.lukasz.BuildingBrush.onProvinceTouched(Integer.parseInt(a.trim()));
                             out = "{\"ok\":true,\"added\":" + added
@@ -589,6 +598,26 @@ public final class LocalCommandServer {
                         need--;
                     }
                 }
+                else if ("aiBoostSmallCoastal".equals(k)) {
+                    // R14.34 test fixture: boost N tiny coastal AI civs (<=2 provinces) so
+                    // vanilla option-list coverage can be exercised quickly and deterministically.
+                    int need = Integer.parseInt(v);
+                    for (int c = 1; c < CFG.core.getCivsSize() && need > 0; ++c) {
+                        Civilization ac = CFG.core.getCiv(c);
+                        if (ac == null || ac.getIsPlayer() || ac.getNumOfProvs() <= 0 || ac.getNumOfProvs() > 2) continue;
+                        boolean coastal = false;
+                        for (int p = 0; p < ac.getNumOfProvs(); ++p) {
+                            Province pv = CFG.core.getProv(ac.getProvID(p));
+                            if (pv != null && !pv.getSeaProv() && !pv.isOccupied() && pv.getWastelandLvl() < 0
+                                    && pv.getLvlOfPort() >= 0 && pv.getNeighSeaProvincesSize() > 0) { coastal = true; break; }
+                        }
+                        if (!coastal) continue;
+                        ac.setGold(ac.getGold() + 2000000000L);
+                        ac.setMovementPoints(1000000);
+                        ac.setTechLevel(3.0f);
+                        need--;
+                    }
+                }
                 else if ("setGovernmentCategories".equals(k)) {
                     // id:overall:economy,research,military,civic,infrastructure
                     String[] parts = v.split(":");
@@ -700,6 +729,8 @@ public final class LocalCommandServer {
                         ac.setTechLevel(3.0f);
                         need--;
                     }
+                } else if ("defensiveJoinChance".equals(k)) {
+                    age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvAiDeclareWar.OPPORTUNISTIC_DEFENSIVE_JOIN_CHANCE = Float.parseFloat(v);
                 } else if ("hostileNeighbours".equals(k)) {
                     // Test fixture (R14.27): give real land-neighbour AI pairs hostile relations
                     // so the casus belli precondition exists in the smoke world.
@@ -972,6 +1003,11 @@ sb.append(",\"orders\":[");
               .append(",\"worldWars\":").append(age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWorldWars)
               .append(",\"opportunisticJoinWars\":").append(age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticJoinWars)
               .append(",\"aiExtraBuildingsStarted\":").append(age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.aiExtraBuildingsStarted)
+              .append(",\"opportunisticDefensiveJoinWars\":").append(age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticDefensiveJoinWars)
+              .append(",\"opportunisticDefensiveJoinVerified\":").append(age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticDefensiveJoinVerified)
+              .append(",\"topTreasuryText\":").append(jsonStr(topTreasuryText()))
+              .append(",\"viewProvinceBuildingCount\":").append(selProvID < 0 ? 0 : age.of.civilizations2.jakowski.lukasz.Menus.Buildings.Menu_InGame_View_Buildings.countNumOfBuildings(selProvID))
+              .append(",\"mapBuildingIconCount\":").append(selProv == null ? 0 : BuildingCatalog.builtTypeIds(selProv).size())
               .append(",\"tradePrepareForWarDefault\":").append(TradeRequest_List.DEFAULT_PREPARE_FOR_WAR_TURNS);
             appendBuildingEffectStatus(sb, pc);
             appendRankStatus(sb, playerCiv);
@@ -988,6 +1024,7 @@ sb.append(",\"orders\":[");
             int wars0 = CFG.core.getWarsSize();
             int opp0 = age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWarsDeclared;
             for (int r = 0; r < rounds; ++r) {
+                age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.resetDefensiveJoinCache();
                 for (int c = 1; c < CFG.core.getCivsSize(); ++c) {
                     Civilization civ = CFG.core.getCiv(c);
                     if (civ == null || civ.getNumOfProvs() <= 0 || civ.getIsPlayer()) continue;
@@ -1005,6 +1042,15 @@ sb.append(",\"orders\":[");
                     + ",\"coalitionWars\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticCoalitionWars
                     + ",\"worldWars\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWorldWars
                     + ",\"joinWars\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticJoinWars
+                    + ",\"defensiveJoinWars\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticDefensiveJoinWars
+                    + ",\"defensiveJoinVerified\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticDefensiveJoinVerified
+                    + ",\"defScan\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.oppDefScan
+                    + ",\"defWarsSeen\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.oppDefWarsSeen
+                    + ",\"defWarsLosing\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.oppDefWarsLosing
+                    + ",\"defAllowed\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.oppDefAllowed
+                    + ",\"defOppBlocked\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.oppDefOppBlocked
+                    + ",\"defMaxRatio\":" + String.format(java.util.Locale.ROOT, "%.3f", age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.oppDefMaxRatio)
+                    + ",\"defMinOwned\":" + String.format(java.util.Locale.ROOT, "%.3f", age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.oppDefMinOwned)
                     + ",\"dbgChecked\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.oppDbgChecked
                     + ",\"dbgNoChance\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.oppDbgNoChance
                     + ",\"dbgNoTarget\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.oppDbgNoTarget
@@ -1042,17 +1088,118 @@ sb.append(",\"orders\":[");
         return new int[]{alive, atWar};
     }
 
+    /** R14.34: top-bar treasury label (used to verify instant UI gold refresh). */
+    private static String topTreasuryText() {
+        try {
+            return CFG.menus.getInGameMenu().getMenuElem(1).getTextE();
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    /** R14.34: runs the normal AI turnOrders path on the richest AI civs to prove
+     *  the all-50 building pass executes in real turns (not only direct fixtures). */
+    private static String buildingsAiTurnRound(int limit) {
+        try {
+            int before = age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.aiExtraBuildingsStarted;
+            int typesBefore = age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.aiBuildingTypesCovered();
+            java.util.ArrayList<Integer> ids = new java.util.ArrayList<Integer>();
+            for (int c = 1; c < CFG.core.getCivsSize(); ++c) {
+                Civilization cv = CFG.core.getCiv(c);
+                if (cv == null || cv.getIsPlayer() || cv.getNumOfProvs() <= 0) continue;
+                ids.add(c);
+            }
+            java.util.Collections.sort(ids, new java.util.Comparator<Integer>() {
+                @Override public int compare(Integer a, Integer b) {
+                    return Long.compare(CFG.core.getCiv(b).getGold(), CFG.core.getCiv(a).getGold());
+                }
+            });
+            int ran = 0;
+            for (int i = 0; i < ids.size() && ran < limit; ++i) {
+                Civilization cv = CFG.core.getCiv(ids.get(i).intValue());
+                if (cv.getGold() < 1000000L) break;
+                CFG.oAI.getAIStyle(cv.getAIStyleID()).turnOrders(cv.getCivId());
+                ran++;
+            }
+            int after = age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.aiExtraBuildingsStarted;
+            return "{\"ok\":true,\"ran\":" + ran + ",\"started\":" + (after - before)
+                    + ",\"typesBefore\":" + typesBefore
+                    + ",\"aiBuildingTypesCovered\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.aiBuildingTypesCovered()
+                    + ",\"aiBuildingTypeMask\":\"" + Long.toBinaryString(age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.aiBuildingTypeMask) + "\"}";
+        } catch (Throwable t) {
+            return "{\"ok\":false,\"error\":" + jsonStr("ERR_AI_TURN_ROUND " + t) + "}";
+        }
+    }
+
+    /** R14.34: last N opportunistic war ledger entries (join evidence included). */
+    private static String buildingsWarLedger(int limit) {
+        try {
+            java.util.List<String> led = age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWarLedger;
+            int from = Math.max(0, led.size() - limit);
+            StringBuilder sb = new StringBuilder("{\"ok\":true,\"total\":").append(led.size()).append(",\"entries\":[");
+            for (int i = from; i < led.size(); ++i) {
+                if (i > from) sb.append(',');
+                sb.append(led.get(i));
+            }
+            return sb.append("]}").toString();
+        } catch (Throwable t) {
+            return "{\"ok\":false,\"error\":" + jsonStr("ERR_WAR_LEDGER " + t) + "}";
+        }
+    }
+
+    /** R14.34: constructs the Buildings Top view off-screen to report all-50 coverage. */
+    private static String buildingsViewTopProbe() {
+        try {
+            age.of.civilizations2.jakowski.lukasz.Menus.Buildings.Menu_InGame_View_BuildingsTop probe =
+                    new age.of.civilizations2.jakowski.lukasz.Menus.Buildings.Menu_InGame_View_BuildingsTop();
+            boolean[] anyBuilt = new boolean[BuildingCatalog.TYPE_COUNT];
+            long sumLevels = 0L;
+            for (int p = 0; p < CFG.core.getProvinSize(); ++p) {
+                Province pv = CFG.core.getProv(p);
+                if (pv == null || pv.getSeaProv()) continue;
+                for (int t = 0; t < BuildingCatalog.TYPE_COUNT; ++t) {
+                    int lv = BuildingCatalog.getLevel(pv, t);
+                    if (lv > 0) { anyBuilt[t] = true; sumLevels += lv; }
+                }
+            }
+            int expectedTypes = 0;
+            for (int t = 0; t < BuildingCatalog.TYPE_COUNT; ++t) if (anyBuilt[t]) expectedTypes++;
+            int listed = age.of.civilizations2.jakowski.lukasz.Menus.Buildings.Menu_InGame_View_BuildingsTop.lastListedTypes;
+            long listedTotal = age.of.civilizations2.jakowski.lukasz.Menus.Buildings.Menu_InGame_View_BuildingsTop.lastTotalBuildings;
+            return "{\"ok\":true,\"listedTypes\":" + listed
+                    + ",\"expectedTypes\":" + expectedTypes
+                    + ",\"match\":" + (listed == expectedTypes && listedTotal == sumLevels)
+                    + ",\"totalBuildings\":" + listedTotal
+                    + ",\"expectedTotal\":" + sumLevels + "}";
+        } catch (Throwable t) {
+            return "{\"ok\":false,\"error\":" + jsonStr("ERR_VIEW_TOP_PROBE " + t) + "}";
+        }
+    }
+
     /** R14.31: runs the real AI new-building logic for every living AI civ. */
     private static String buildingsAiBuildRound() {
         try {
             int before = age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.aiExtraBuildingsStarted;
+            int ran = 0;
+            // R14.34: exercise the classic AI_Build_Option list (now containing all 50 types)
+            // on the boosted AI civs from the fixture (aiBoostCoastal/aiBoost).
             for (int c = 1; c < CFG.core.getCivsSize(); ++c) {
                 Civilization civ = CFG.core.getCiv(c);
                 if (civ == null || civ.getIsPlayer() || civ.getNumOfProvs() <= 0) continue;
-                CFG.oAI.getAIStyle(civ.getAIStyleID()).buildExtraBuildings(c);
+                if (civ.getGold() < 100000000L) continue;
+                CFG.oAI.getAIStyle(civ.getAIStyleID()).buildBuildings(c);
+                ran++;
+            }
+            if (ran == 0) {
+                for (int c = 1; c < CFG.core.getCivsSize() && ran < 5; ++c) {
+                    Civilization civ = CFG.core.getCiv(c);
+                    if (civ == null || civ.getIsPlayer() || civ.getNumOfProvs() <= 0) continue;
+                    CFG.oAI.getAIStyle(civ.getAIStyleID()).buildBuildings(c);
+                    ran++;
+                }
             }
             int after = age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.aiExtraBuildingsStarted;
-            return "{\"ok\":true,\"started\":" + (after - before)
+            return "{\"ok\":true,\"ran\":" + ran + ",\"started\":" + (after - before)
                     + ",\"aiExtraBuildingsStarted\":" + after
                     + ",\"aiBuildingTypesCovered\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.aiBuildingTypesCovered()
                     + ",\"aiBuildingTypeMask\":\"" + Long.toBinaryString(age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.aiBuildingTypeMask) + "\"}";

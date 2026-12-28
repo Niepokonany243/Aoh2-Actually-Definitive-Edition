@@ -526,6 +526,7 @@ public class AIPlaystyle {
             if (civ.getTechLevel() >= BuildingsManager.getTower_TechLevel(1) && civ.getNumOfProvs() * BuildingsManager.getTower_MaxLevel_CanBuild(nCivID) > civ.numOf_Towers) {
                 options.add(new AI_Build_Option_Tower());
             }
+            addExtraBuildOptions(options, nCivID);
             if (options.isEmpty()) return;
             int best = 0;
             for (int i = 1; i < options.size(); ++i) {
@@ -533,9 +534,12 @@ public class AIPlaystyle {
                     best = i;
                 }
             }
-            AI_Build build = options.get(best).getData(nCivID);
+            AI_Build_Option chosenOption = options.get(best);
+            AI_Build build = chosenOption.getData(nCivID);
             if (build.build(nCivID, 0, false)) {
                 civ.buildCivPersonality_Buildings();
+                int legacyId = legacyOptionBuildingID(chosenOption);
+                if (legacyId >= 0) recordAiBuildingStarted(legacyId);
             }
         }
         catch (Exception ex) {
@@ -5474,7 +5478,9 @@ public class AIPlaystyle {
     }
 
     /**
-     * R14.33: AI construction support for all 50 building types (legacy + new).
+     * R14.34: AI construction telemetry. Additional building types are built
+     * through the classic AI_Build_Option list (AI_Build_Option_Extra) exactly
+     * like Farm/Workshop/Market/Library/....
      */
     public static int aiExtraBuildingsStarted = 0;
     public static long aiBuildingTypeMask = 0L;
@@ -5487,6 +5493,44 @@ public class AIPlaystyle {
         for (int i = 0; i < aiBuildingTypeStarted.length; ++i) aiBuildingTypeStarted[i] = false;
     }
 
+    /** R14.34: telemetry hook called by AI_Build_Extra / legacy option dispatch. */
+    public static void recordAiBuildingStarted(int buildingID) {
+        if (buildingID < 0 || buildingID >= BuildingCatalog.TYPE_COUNT) return;
+        aiExtraBuildingsStarted++;
+        aiBuildingTypeStarted[buildingID] = true;
+        aiBuildingTypeMask |= (1L << buildingID);
+    }
+
+    /** R14.34: maps classic AI_Build_Option classes to catalog building ids. */
+    private static int legacyOptionBuildingID(AI_Build_Option opt) {
+        if (opt == null || opt instanceof age.of.civilizations2.jakowski.lukasz.AI.AI_Build.AI_Build_Option_Extra) return -1;
+        if (opt.getClass() == AI_Build_Option.class) return 3; // Farm
+        if (opt instanceof AI_Build_Option_Workshop) return 6;
+        if (opt instanceof AI_Build_Option_Market) return 8;
+        if (opt instanceof AI_Build_Option_Library) return 4;
+        if (opt instanceof AI_Build_Option_Port) return 0;
+        if (opt instanceof AI_Build_Option_Armoury) return 5;
+        if (opt instanceof AI_Build_Option_Supplies) return 7;
+        if (opt instanceof AI_Build_Option_Fort) return 2;
+        if (opt instanceof AI_Build_Option_Tower) return 1;
+        return -1;
+    }
+
+    /** R14.34: adds every additional building type (10..49) to the vanilla option list. */
+    private static void addExtraBuildOptions(ArrayList<AI_Build_Option> options, int nCivID) {
+        try {
+            Civilization civ = CFG.core.getCiv(nCivID);
+            if (civ == null || civ.civGD == null) return;
+            float tech = civ.getTechLevel();
+            for (int id = BuildingCatalog.LEGACY_COUNT; id < BuildingCatalog.TYPE_COUNT; ++id) {
+                BuildingCatalog.BuildingType bt = BuildingCatalog.get(id);
+                if (bt == null) continue;
+                if (tech + 0.001f < bt.minTech) continue;
+                options.add(new age.of.civilizations2.jakowski.lukasz.AI.AI_Build.AI_Build_Option_Extra(id));
+            }
+        } catch (Throwable ignore) {}
+    }
+
     public static void resetAiGovernmentStats() {
         aiGovernmentIntensityUpdates = 0;
     }
@@ -5495,73 +5539,6 @@ public class AIPlaystyle {
         int n = 0;
         for (int i = 0; i < aiBuildingTypeStarted.length; ++i) if (aiBuildingTypeStarted[i]) n++;
         return n;
-    }
-
-    /**
-     * R14.33: AI builds EVERY possible building type, legacy 0..9 and new 10..49,
-     * via the unified turn-based BuildingBrush path. Ports obey the same coastal
-     * eligibility as players; multiple different types may start per province per
-     * turn within a bounded gold/movement budget. Level-0 breadth bonus makes AI
-     * cover every type before repeatedly upgrading a favourite one.
-     */
-    public void buildExtraBuildings(int n) {
-        try {
-            Civilization civ = CFG.core.getCiv(n);
-            if (civ == null || civ.civGD == null) return;
-            long available = this.build_GetMoney(n);
-            if (available <= 0L) return;
-            long spendCap = Math.max(0L, available * 65L / 100L);
-            int provCount = civ.getNumOfProvs();
-            if (provCount <= 0) return;
-            int maxStarts = Math.min(18, Math.max(6, provCount * 2));
-            int perProvCap = 6;
-            int provincesToTry = Math.min(provCount, 12);
-            int started = 0;
-            for (int pi = 0; pi < provincesToTry && started < maxStarts; ++pi) {
-                int provID = civ.getProvID((pi + n + GameCalendar.TURNID) % provCount);
-                Province prov = CFG.core.getProv(provID);
-                if (prov == null || prov.getSeaProv() || prov.isOccupied() || prov.getWastelandLvl() >= 0) continue;
-                for (int slot = 0; slot < perProvCap && started < maxStarts; ++slot) {
-                    int bestId = -1;
-                    float bestScore = 0.0f;
-                    int bestCost = 0;
-                    for (int id = 0; id < BuildingCatalog.TYPE_COUNT; ++id) {
-                        BuildingCatalog.BuildingType bt = BuildingCatalog.get(id);
-                        if (bt == null) continue;
-                        if (!BuildingCatalog.isBuildableInProvince(prov, id)) continue;
-                        int lvl = BuildingCatalog.getLevel(prov, id);
-                        if (lvl >= bt.maxLevel) continue;
-                        if (BuildingCatalog.getConstructionTurns(prov, id) > 0) continue;
-                        if (civ.getTechLevel() + 0.001f < BuildingBrush.techRequirement(id, lvl + 1)) continue;
-                        int cost = BuildingCatalog.getBuildCost(prov, id, lvl);
-                        if (cost <= 0 || cost > spendCap || civ.getGold() < cost) continue;
-                        float val = BuildingCatalog.aiBuildingScore(civ, prov, id);
-                        if (val <= 0.0f) continue;
-                        float score = val / (float)Math.max(1, cost);
-                        if (lvl == 0) score *= 1.85f;
-                        if (score > bestScore) {
-                            bestScore = score;
-                            bestId = id;
-                            bestCost = cost;
-                        }
-                    }
-                    if (bestId < 0) break;
-                    if (BuildingBrush.startConstruction(civ, provID, bestId)) {
-                        spendCap -= bestCost;
-                        started++;
-                        aiExtraBuildingsStarted++;
-                        if (bestId >= 0 && bestId < BuildingCatalog.TYPE_COUNT) {
-                            aiBuildingTypeStarted[bestId] = true;
-                            aiBuildingTypeMask |= (1L << bestId);
-                        }
-                    } else {
-                        break;
-                    }
-                }
-            }
-        } catch (Exception ex) {
-            CFG.exceptionStack(ex);
-        }
     }
 
     /**
@@ -5663,7 +5640,6 @@ public class AIPlaystyle {
     }
 
     public void buildBuildings(int n) {
-        this.buildExtraBuildings(n);
         if (this.build_GetMoney(n) > 0L) {
             ArrayList<AI_Build> arrayList = new ArrayList<AI_Build>();
             ArrayList<AI_Build_Option> arrayList2 = new ArrayList<AI_Build_Option>();
@@ -5696,6 +5672,7 @@ public class AIPlaystyle {
                 if (civilization.getTechLevel() >= BuildingsManager.getTower_TechLevel(1) && civilization.getNumOfProvs() * BuildingsManager.getTower_MaxLevel_CanBuild(n) > civilization.numOf_Towers) {
                     arrayList2.add(new AI_Build_Option_Tower());
                 }
+                addExtraBuildOptions(arrayList2, n);
                 arrayList2.add(new AI_Build_Option_Invest());
                 if (civilization.fAverageDevelopment / civilization.getTechLevel() < GameValues.gvAiInvest.INVEST_DEV_DEVELOPMENT_TO_TECH_RATIO) {
                     arrayList2.add(new AI_Build_Option_Invest_Development());
@@ -5707,9 +5684,12 @@ public class AIPlaystyle {
                         if (!(((AI_Build_Option)arrayList2.get(i)).getScore(n) > ((AI_Build_Option)arrayList2.get(n2)).getScore(n))) continue;
                         n2 = i;
                     }
-                    arrayList.add(((AI_Build_Option)arrayList2.get(n2)).getData(n));
+                    AI_Build_Option chosenOpt = (AI_Build_Option)arrayList2.get(n2);
+                    arrayList.add(chosenOpt.getData(n));
                     if (((AI_Build)arrayList.get(0)).build(n, 0, false)) {
                         civilization.buildCivPersonality_Buildings();
+                        int legacyId = legacyOptionBuildingID(chosenOpt);
+                        if (legacyId >= 0) recordAiBuildingStarted(legacyId);
                     }
                 }
             }
@@ -8322,9 +8302,28 @@ public class AIPlaystyle {
     public static int opportunisticCoalitionWars = 0;
     public static int opportunisticWorldWars = 0;
     public static int opportunisticJoinWars = 0;
+    public static int opportunisticDefensiveJoinWars = 0;
+    public static int opportunisticDefensiveJoinVerified = 0;
+    public static int oppDefScan = 0;
+    public static int oppDefWarsSeen = 0;
+    public static int oppDefWarsLosing = 0;
+    public static int oppDefAllowed = 0;
+    public static int oppDefOppBlocked = 0;
+    public static float oppDefMaxRatio = 0.0f;
+    public static float oppDefMinOwned = 1.0f;
     /** R14.27 realism ledger: every opportunistic declaration with both sides' stats. */
     public static final java.util.List<String> opportunisticWarLedger = new java.util.ArrayList<String>();
     private static int[] opportunisticNextCheck = new int[0];
+    private static int[] defensiveJoinNextCheck = new int[0];
+    private static int defensiveCacheTurn = -1;
+    private static int defensiveCacheWarsSize = -1;
+    private static int[] defensiveLosingWarIDs = new int[0];
+    private static int defensiveLosingWarCount = 0;
+    private static int[] defensiveAggressorWar = new int[0];
+    private static int[] defensiveDefenderWar = new int[0];
+    private static int defensiveJoinTurn = -1;
+    private static int defensiveJoinsThisTurn = 0;
+    private static final int MAX_DEFENSIVE_JOINS_PER_TURN = 6;
     private static int opportunisticLastTurn = -1;
 
     private static String ledgerStr(String s) {
@@ -8337,6 +8336,10 @@ public class AIPlaystyle {
         opportunisticCoalitionWars = 0;
         opportunisticWorldWars = 0;
         opportunisticJoinWars = 0;
+        opportunisticDefensiveJoinWars = 0;
+        opportunisticDefensiveJoinVerified = 0;
+        oppDefScan = 0; oppDefWarsSeen = 0; oppDefWarsLosing = 0; oppDefAllowed = 0; oppDefOppBlocked = 0;
+        oppDefMaxRatio = 0.0f; oppDefMinOwned = 1.0f;
         opportunisticWarLedger.clear();
         oppDbgChecked = 0;
         oppDbgNoChance = 0;
@@ -8345,6 +8348,66 @@ public class AIPlaystyle {
         oppDbgTargetsSeen = 0;
         opportunisticLastTurn = -1;
         opportunisticNextCheck = new int[0];
+        defensiveJoinNextCheck = new int[0];
+        defensiveCacheTurn = -1;
+        defensiveCacheWarsSize = -1;
+        defensiveLosingWarCount = 0;
+        defensiveJoinTurn = -1;
+        defensiveJoinsThisTurn = 0;
+    }
+
+    /** R14.34: invalidate the per-turn losing-aggressor war cache (e.g. scripted rounds). */
+    public static void resetDefensiveJoinCache() {
+        defensiveCacheTurn = -1;
+        defensiveCacheWarsSize = -1;
+        defensiveLosingWarCount = 0;
+    }
+
+    /** Computes once per turn the wars whose aggressor side is clearly losing (O(wars)). */
+    private static void ensureDefensiveLosingWars() {
+        int warsSize = CFG.core.getWarsSize();
+        if (defensiveCacheTurn == GameCalendar.TURNID && defensiveCacheWarsSize == warsSize) return;
+        defensiveCacheTurn = GameCalendar.TURNID;
+        defensiveCacheWarsSize = warsSize;
+        if (defensiveLosingWarIDs.length < warsSize) defensiveLosingWarIDs = new int[Math.max(64, warsSize)];
+        int civs = CFG.core.getCivsSize();
+        if (defensiveAggressorWar.length < civs) {
+            defensiveAggressorWar = new int[Math.max(64, civs)];
+            defensiveDefenderWar = new int[Math.max(64, civs)];
+        }
+        java.util.Arrays.fill(defensiveAggressorWar, 0, civs, -1);
+        java.util.Arrays.fill(defensiveDefenderWar, 0, civs, -1);
+        int count = 0;
+        float[] tmp = new float[3];
+        for (int w = 0; w < warsSize; ++w) {
+            age.of.civilizations2.jakowski.lukasz.War_GameData war = CFG.core.getWar(w);
+            if (war == null || war.getAggressorsSize() <= 0 || war.getDefendersSize() <= 0) continue;
+            if (!warAggressorsLosing(war, tmp)) continue;
+            defensiveLosingWarIDs[count++] = w;
+            for (int a = 0; a < war.getAggressorsSize(); ++a) {
+                int id = war.getAggressorID(a).getCivID();
+                if (id > 0 && id < civs && defensiveAggressorWar[id] < 0) defensiveAggressorWar[id] = w;
+            }
+            for (int d = 0; d < war.getDefendersSize(); ++d) {
+                int id = war.getDefenderID(d).getCivID();
+                if (id > 0 && id < civs && defensiveDefenderWar[id] < 0) defensiveDefenderWar[id] = w;
+            }
+        }
+        defensiveLosingWarCount = count;
+    }
+
+    private static int defensiveJoinNext(Civilization civ) {
+        int id = civ.getCivId();
+        if (id < 0) return 0;
+        if (defensiveJoinNextCheck.length <= id) {
+            int[] next = new int[Math.max(64, id + 16)];
+            System.arraycopy(defensiveJoinNextCheck, 0, next, 0, defensiveJoinNextCheck.length);
+            defensiveJoinNextCheck = next;
+        }
+        if (defensiveJoinNextCheck[id] <= 0) {
+            defensiveJoinNextCheck[id] = GameCalendar.TURNID + 1 + CFG.oR.nextInt(Math.max(1, GameValues.gvAiDeclareWar.OPPORTUNISTIC_DEFENSIVE_JOIN_CHECK_BASE_TURNS));
+        }
+        return defensiveJoinNextCheck[id];
     }
 
     private static int opportunisticNext(Civilization civ) {
@@ -8366,6 +8429,96 @@ public class AIPlaystyle {
         if (civID < 0 || civID >= CFG.core.getCivsSize()) return;
         opportunisticNext(CFG.core.getCiv(civID));
         opportunisticNextCheck[civID] = GameCalendar.TURNID;
+        // R14.34: also make the defensive-join check due in scripted rounds.
+        if (defensiveJoinNextCheck.length <= civID) {
+            int[] next = new int[Math.max(64, civID + 16)];
+            System.arraycopy(defensiveJoinNextCheck, 0, next, 0, defensiveJoinNextCheck.length);
+            defensiveJoinNextCheck = next;
+        }
+        defensiveJoinNextCheck[civID] = GameCalendar.TURNID;
+    }
+
+    /** R14.34: whether the aggressor side of a war is clearly losing.
+     *  Uses O(1) per civ: budget/rank strength plus cached per-turn territory control ratio. */
+    private static boolean warAggressorsLosing(age.of.civilizations2.jakowski.lukasz.War_GameData war, float[] outInfo) {
+        if (war == null || war.getAggressorsSize() <= 0 || war.getDefendersSize() <= 0) return false;
+        long aggr = 0L, def = 0L;
+        long aggrUnits = 0L, defUnits = 0L;
+        long aggrProvs = 0L, defProvs = 0L;
+        float aggrOwned = 0.0f, defOwned = 0.0f;
+        int an = 0, dn = 0;
+        for (int i = 0; i < war.getAggressorsSize(); ++i) {
+            int id = war.getAggressorID(i).getCivID();
+            if (id <= 0) continue;
+            Civilization ac = CFG.core.getCiv(id);
+            if (ac == null) continue;
+            aggr += opportunisticCivStrength(id);
+            aggrUnits += Math.max(0L, ac.getNumberOfUnits());
+            aggrProvs += Math.max(0, ac.getNumOfProvs());
+            aggrOwned += age.of.civilizations2.jakowski.lukasz.NewTurn.getControlledTerritoryRatio(id);
+            an++;
+        }
+        for (int i = 0; i < war.getDefendersSize(); ++i) {
+            int id = war.getDefenderID(i).getCivID();
+            if (id <= 0) continue;
+            Civilization dc = CFG.core.getCiv(id);
+            if (dc == null) continue;
+            def += opportunisticCivStrength(id);
+            defUnits += Math.max(0L, dc.getNumberOfUnits());
+            defProvs += Math.max(0, dc.getNumOfProvs());
+            defOwned += age.of.civilizations2.jakowski.lukasz.NewTurn.getControlledTerritoryRatio(id);
+            dn++;
+        }
+        if (aggr <= 0L || an == 0) return false;
+        aggrOwned /= (float)an;
+        if (dn > 0) defOwned /= (float)dn; else defOwned = 1.0f;
+        float needRatio = GameValues.gvAiDeclareWar.OPPORTUNISTIC_ATTACKER_LOSING_RATIO;
+        float budgetRatio = def > 0L ? (float)def / (float)aggr : 0.0f;
+        float provRatio = aggrProvs > 0L ? (float)defProvs / (float)aggrProvs : 0.0f;
+        float unitRatio = aggrUnits > 0L ? (float)defUnits / (float)aggrUnits : (defUnits > 0L ? 9.0f : 0.0f);
+        float ratio = Math.max(budgetRatio, Math.max(provRatio, unitRatio));
+        if (ratio > oppDefMaxRatio) oppDefMaxRatio = ratio;
+        if (aggrOwned < oppDefMinOwned) oppDefMinOwned = aggrOwned;
+        boolean losingByArmy = defUnits > 0L && (aggrUnits == 0L || unitRatio >= needRatio);
+        boolean losing = ratio >= needRatio
+                || losingByArmy
+                || aggrOwned <= 0.80f
+                || (an > 0 && dn > 0 && aggrOwned + 0.10f < defOwned);
+        if (outInfo != null && outInfo.length >= 3) {
+            outInfo[0] = ratio;
+            outInfo[1] = aggrOwned;
+            outInfo[2] = defOwned;
+        }
+        return losing;
+    }
+
+    /** R14.34: joiner may join the defender side against an aggressor when it can reach
+     *  either war side and has no treaty/alliance/friendly tie to the aggressor. */
+    private static boolean opportunisticDefensiveJoinAllowed(int n, int aggressorCivID, age.of.civilizations2.jakowski.lukasz.War_GameData war, boolean[] reach) {
+        if (aggressorCivID <= 0 || aggressorCivID == n || war == null) return false;
+        Civilization agg = CFG.core.getCiv(aggressorCivID);
+        if (agg == null || agg.getNumOfProvs() <= 0) return false;
+        if (agg.getPuppetOfCiv() != aggressorCivID) return false;
+        if (CFG.core.getCivsAtWar(n, aggressorCivID)) return false;
+        if (CFG.core.isAlly(n, aggressorCivID)) return false;
+        if (CFG.core.getCivTruce(n, aggressorCivID) > 0) return false;
+        if (CFG.core.getCivNonAggressionPact(n, aggressorCivID) > 0) return false;
+        if (CFG.core.getGuarantee(n, aggressorCivID) > 0 || CFG.core.getGuarantee(aggressorCivID, n) > 0) return false;
+        if (CFG.core.getCiv(n).isFriendlyCiv(aggressorCivID) >= 0) return false;
+        boolean anyReach = false;
+        for (int i = 0; i < war.getAggressorsSize(); ++i) {
+            int id = war.getAggressorID(i).getCivID();
+            if (id == n) return false;
+            if (id != aggressorCivID && CFG.core.getCivsAtWar(n, id)) return false;
+            if (id > 0 && id < reach.length && reach[id]) anyReach = true;
+        }
+        for (int i = 0; i < war.getDefendersSize(); ++i) {
+            int id = war.getDefenderID(i).getCivID();
+            if (id == n) return false;
+            if (CFG.core.getCivsAtWar(n, id)) return false;
+            if (id > 0 && id < reach.length && reach[id]) anyReach = true;
+        }
+        return anyReach;
     }
 
     private static boolean opportunisticTargetAllowed(int n, int t) {
@@ -8494,7 +8647,10 @@ public class AIPlaystyle {
         if (c == null || c.getNumOfProvs() <= 0) return 0L;
         long budget = Math.max(0L, c.iBudget);
         if (budget > 0L) return budget;
-        return Math.max(1L, (long)Math.max(1, CFG.core.getCivsSize()) - Math.max(0, c.getRankPos()));
+        int rank = c.getRankPos();
+        if (rank > 0) return Math.max(1L, (long)Math.max(1, CFG.core.getCivsSize()) - rank);
+        // R14.34: when budgets/ranks are not ready yet fall back to real territory + army.
+        return Math.max(1L, (long)c.getNumOfProvs() * 1000L) + Math.max(0L, c.getNumberOfUnits());
     }
 
     /** R14.30: warID when targetCivID is on the clearly losing side of an ongoing war, else -1. */
@@ -8586,11 +8742,6 @@ public class AIPlaystyle {
         if (attacker.civGD == null || attacker.civGD.civPlans == null) return;
         if (attacker.civGD.civPlans.isPreparingForTheWar()) return;
         oppDbgChecked++;
-        int next = opportunisticNext(attacker);
-        if (GameCalendar.TURNID < next) return;
-        opportunisticNextCheck[nCivID] = GameCalendar.TURNID
-                + Math.max(2, GameValues.gvAiDeclareWar.OPPORTUNISTIC_CHECK_BASE_TURNS
-                + CFG.oR.nextInt(Math.max(1, GameValues.gvAiDeclareWar.OPPORTUNISTIC_CHECK_RANDOM_TURNS)));
         // World tension: share of living countries already at war.
         int alive = 0;
         int fighting = 0;
@@ -8609,6 +8760,140 @@ public class AIPlaystyle {
         int[] cands = new int[land.length + naval.length];
         System.arraycopy(land, 0, cands, 0, land.length);
         for (int i = 0; i < naval.length; ++i) cands[land.length + i] = -naval[i];
+
+        // R14.34 DEFENSIVE JOIN PASS: countries may join the war on the defender
+        // side against an aggressor that is clearly losing (strength ratio,
+        // territory lost, war progress). Runs on its own short cadence and does
+        // not require the opportunistic war check to be due.
+        if (defensiveJoinTurn != GameCalendar.TURNID) {
+            defensiveJoinTurn = GameCalendar.TURNID;
+            defensiveJoinsThisTurn = 0;
+        }
+        if (defensiveJoinsThisTurn < MAX_DEFENSIVE_JOINS_PER_TURN
+                && GameCalendar.TURNID >= defensiveJoinNext(attacker)) {
+            defensiveJoinNextCheck[nCivID] = GameCalendar.TURNID
+                    + Math.max(1, GameValues.gvAiDeclareWar.OPPORTUNISTIC_DEFENSIVE_JOIN_CHECK_BASE_TURNS
+                    + CFG.oR.nextInt(Math.max(1, GameValues.gvAiDeclareWar.OPPORTUNISTIC_DEFENSIVE_JOIN_CHECK_RANDOM_TURNS)));
+            float defJoinChance = GameValues.gvAiDeclareWar.OPPORTUNISTIC_DEFENSIVE_JOIN_CHANCE
+                    * Math.max(0.05f, GameCalendar.AI_AGGRESSIVENESS) * (worldWar ? 1.15f : 1.0f);
+            if (defJoinChance >= 1.0f || CFG.oR.nextFloat() < defJoinChance) {
+                boolean[] reach = new boolean[CFG.core.getCivsSize()];
+                for (int i = 0; i < land.length; ++i) if (land[i] > 0 && land[i] < reach.length) reach[land[i]] = true;
+                for (int i = 0; i < naval.length; ++i) if (naval[i] > 0 && naval[i] < reach.length) reach[naval[i]] = true;
+                int joinAggressor = -1;
+                int joinWarID = -1;
+                boolean joinNaval = false;
+                float joinBestScore = Float.NEGATIVE_INFINITY;
+                float joinRatio = 0.0f, joinAggrOwned = 1.0f, joinDefOwned = 1.0f;
+                int joinOpp = 0;
+                float[] winfo = new float[3];
+                oppDefScan++;
+                ensureDefensiveLosingWars();
+                int civsSize = CFG.core.getCivsSize();
+                for (int ci = 0; ci < cands.length; ++ci) {
+                    int rc = cands[ci];
+                    boolean rcNaval = rc < 0;
+                    if (rcNaval) rc = -rc;
+                    if (rc <= 0 || rc >= civsSize) continue;
+                    oppDefWarsSeen++;
+                    int w = defensiveAggressorWar[rc];
+                    int aCiv = rc;
+                    if (w < 0) {
+                        w = defensiveDefenderWar[rc];
+                        if (w < 0) continue;
+                        age.of.civilizations2.jakowski.lukasz.War_GameData dwWar = CFG.core.getWar(w);
+                        if (dwWar == null || dwWar.getAggressorsSize() <= 0 || dwWar.getDefendersSize() <= 0) continue;
+                        aCiv = dwWar.getAggressorID(0).getCivID();
+                    }
+                    if (aCiv == rc && w < 0) continue;
+                    age.of.civilizations2.jakowski.lukasz.War_GameData war = CFG.core.getWar(w);
+                    if (war == null || war.getAggressorsSize() <= 0 || war.getDefendersSize() <= 0) continue;
+                    oppDefWarsLosing++;
+                    if (!warAggressorsLosing(war, winfo)) continue;
+                    if (!opportunisticDefensiveJoinAllowed(nCivID, aCiv, war, reach)) continue;
+                    oppDefAllowed++;
+                    int opp = opportunisticExistingOpponents(aCiv);
+                    if (opp >= GameValues.gvAiDeclareWar.OPPORTUNISTIC_MAX_JOIN_OPPONENTS) { oppDefOppBlocked++; continue; }
+                    float rel = CFG.core.getCivRelationOfCivB(nCivID, aCiv);
+                    float sc = Math.min(0.5f, Math.max(0.0f, -rel * 0.01f)) + CFG.oR.nextFloat() * 0.25f
+                            + Math.min(0.4f, Math.max(0.0f, winfo[0] - 1.0f) * 0.3f)
+                            + (winfo[2] > winfo[1] + 0.05f ? 0.10f : 0.0f);
+                    if (attacker.isHatedCiv(aCiv)) sc += 0.25f;
+                    if (opportunisticRivalOf(attacker, aCiv)) sc += 0.20f;
+                    if (rcNaval) sc -= 0.05f;
+                    if (sc > joinBestScore) {
+                        joinBestScore = sc;
+                        joinAggressor = aCiv;
+                        joinWarID = w;
+                        joinNaval = rcNaval;
+                        joinRatio = winfo[0];
+                        joinAggrOwned = winfo[1];
+                        joinDefOwned = winfo[2];
+                        joinOpp = opp;
+                    }
+                }
+
+                if (joinAggressor > 0 && joinWarID >= 0) {
+                    Civilization aggCiv = CFG.core.getCiv(joinAggressor);
+                    CFG.core.joinWar(nCivID, joinAggressor, joinWarID);
+                    boolean verified = false;
+                    try {
+                        age.of.civilizations2.jakowski.lukasz.War_GameData jw = joinWarID < CFG.core.getWarsSize() ? CFG.core.getWar(joinWarID) : null;
+                        verified = CFG.core.getCivsAtWar(nCivID, joinAggressor)
+                                && jw != null && jw.getIsInDefenders(nCivID) && jw.getIsAggressor(joinAggressor);
+                    } catch (Throwable ignore) {}
+                    if (CFG.core.getCivsAtWar(nCivID, joinAggressor)) {
+                        opportunisticWarsDeclared++;
+                        opportunisticJoinWars++;
+                        if (verified) opportunisticDefensiveJoinVerified++;
+                        opportunisticDefensiveJoinWars++;
+                        defensiveJoinsThisTurn++;
+                        if (opportunisticWarLedger.size() < 400) {
+                            opportunisticWarLedger.add("{\"turn\":" + GameCalendar.TURNID
+                                    + ",\"attacker\":" + nCivID
+                                    + ",\"attackerName\":\"" + ledgerStr(attacker.getCivName()) + "\""
+                                    + ",\"attackerProvs\":" + attacker.getNumOfProvs()
+                                    + ",\"attackerUnits\":" + attacker.getNumberOfUnits()
+                                    + ",\"attackerRank\":" + attacker.getRankPos()
+                                    + ",\"target\":" + joinAggressor
+                                    + ",\"targetName\":\"" + ledgerStr(aggCiv.getCivName()) + "\""
+                                    + ",\"targetProvs\":" + aggCiv.getNumOfProvs()
+                                    + ",\"targetUnits\":" + aggCiv.getNumberOfUnits()
+                                    + ",\"targetRank\":" + aggCiv.getRankPos()
+                                    + ",\"relation\":" + String.format(java.util.Locale.US, "%.1f", CFG.core.getCivRelationOfCivB(nCivID, joinAggressor))
+                                    + ",\"targetAtWar\":true"
+                                    + ",\"targetExistingOpponents\":" + joinOpp
+                                    + ",\"naval\":" + joinNaval
+                                    + ",\"rankDiff\":" + (aggCiv.getRankPos() - attacker.getRankPos())
+                                    + ",\"candidates\":" + cands.length
+                                    + ",\"targetLowStability\":" + (!aggCiv.provincesWithLowStability.isEmpty())
+                                    + ",\"targetLowHappiness\":" + (!aggCiv.provincesWithLowHappiness.isEmpty())
+                                    + ",\"attackerRival\":" + opportunisticRivalOf(attacker, joinAggressor)
+                                    + ",\"attackerHates\":" + attacker.isHatedCiv(joinAggressor)
+                                    + ",\"coalition\":false"
+                                    + ",\"worldWar\":" + worldWar
+                                    + ",\"tension\":" + String.format(java.util.Locale.US, "%.2f", worldTension)
+                                    + ",\"score\":" + String.format(java.util.Locale.US, "%.2f", joinBestScore)
+                                    + ",\"joinWar\":true,\"joinSide\":\"defenders\",\"againstAttacker\":true"
+                                    + ",\"joiner\":" + nCivID + ",\"aggressor\":" + joinAggressor
+                                    + ",\"warID\":" + joinWarID
+                                    + ",\"verified\":" + verified
+                                    + ",\"strengthRatio\":" + String.format(java.util.Locale.US, "%.2f", joinRatio)
+                                    + ",\"aggressorOwned\":" + String.format(java.util.Locale.US, "%.2f", joinAggrOwned)
+                                    + ",\"defenderOwned\":" + String.format(java.util.Locale.US, "%.2f", joinDefOwned) + "}");
+                        }
+                        CFG.aiLog("WAR", "turn=" + GameCalendar.TURNID + " civ=" + nCivID + " OPP_DEF_JOINED aggressor=" + joinAggressor
+                                + " warID=" + joinWarID + " ratio=" + String.format(java.util.Locale.US, "%.2f", joinRatio));
+                    }
+                    return;
+                }
+            }
+        }
+        int next = opportunisticNext(attacker);
+        if (GameCalendar.TURNID < next) return;
+        opportunisticNextCheck[nCivID] = GameCalendar.TURNID
+                + Math.max(2, GameValues.gvAiDeclareWar.OPPORTUNISTIC_CHECK_BASE_TURNS
+                + CFG.oR.nextInt(Math.max(1, GameValues.gvAiDeclareWar.OPPORTUNISTIC_CHECK_RANDOM_TURNS)));
 
         // R14.30 JOIN-EXISTING-WAR PASS: small/weak countries (any rank, any
         // size) may join the winning side against a clearly losing war
