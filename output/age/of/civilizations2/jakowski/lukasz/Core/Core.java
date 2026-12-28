@@ -6473,10 +6473,20 @@ lbl94:
     }
 
     public final void joinWar(int iCivA, int iWarAgainstCivID, int nWarID) {
-        if (iCivA == 0 || iWarAgainstCivID == 0 || iCivA == iWarAgainstCivID || CFG.core.getCivsAtWar(iCivA, iWarAgainstCivID)) {
+        if (iCivA == 0 || iWarAgainstCivID == 0 || iCivA == iWarAgainstCivID) {
             return;
         }
-        this.war_CheckDiplomacy(iCivA, iWarAgainstCivID);
+        boolean alreadyAtWar = CFG.core.getCivsAtWar(iCivA, iWarAgainstCivID);
+        War_GameData joinWarObj = (nWarID >= 0 && nWarID < this.getWarsSize()) ? this.getWar(nWarID) : null;
+        if (alreadyAtWar) {
+            // R14.36: common-enemy unification - a country already at war with the
+            // target may be added to the same war object (uniting with co-belligerents).
+            if (joinWarObj == null) return;
+            if (joinWarObj.getIsInAggressors(iCivA) || joinWarObj.getIsInDefenders(iCivA)) return;
+            if (!joinWarObj.getIsInAggressors(iWarAgainstCivID) && !joinWarObj.getIsInDefenders(iWarAgainstCivID)) return;
+        } else {
+            this.war_CheckDiplomacy(iCivA, iWarAgainstCivID);
+        }
         if (nWarID >= 0 && nWarID < this.getWarsSize()) {
             int i;
             this.setCivRelationOfCivB_AtWar(iCivA, iWarAgainstCivID);
@@ -12026,6 +12036,7 @@ lbl94:
         this.warScoreCacheTurn = -1;
         this.warScoreCache.clear();
         this.warIndexCache.clear();
+        age.of.civilizations2.jakowski.lukasz.DiplomacyCompat.invalidateSharedWarCache();
     }
 
     public final int getCachedWarScore(War_GameData war) {

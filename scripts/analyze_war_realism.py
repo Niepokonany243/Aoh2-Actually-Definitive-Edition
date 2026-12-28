@@ -82,11 +82,15 @@ def main():
                 flags.append("hated")
             if w.get("joinWar"):
                 flags.append("JOIN")
+            if w.get("unitedCommonEnemy"):
+                flags.append("UNITED")
+            if w.get("joinSide"):
+                flags.append("side=" + str(w.get("joinSide")))
             print("%-4s %-34s %-34s %6.1f %-22s %-5s %-5s %-5s" % (
-                w["turn"],
-                "%s(%dp,%du,r%s)" % (w["attackerName"], w["attackerProvs"], w["attackerUnits"], w["attackerRank"]),
-                "%s(%dp,%du,r%s)" % (w["targetName"], w["targetProvs"], w["targetUnits"], w["targetRank"]),
-                w["relation"], ",".join(flags) or "-", w["coalition"], w["worldWar"], w.get("naval", False)))
+                w.get("turn", 0),
+                "%s(%dp,%du,r%s)" % (w.get("attackerName", "?"), w.get("attackerProvs", 0), w.get("attackerUnits", 0), w.get("attackerRank", 0)),
+                "%s(%dp,%du,r%s)" % (w.get("targetName", "?"), w.get("targetProvs", 0), w.get("targetUnits", 0), w.get("targetRank", 0)),
+                w.get("relation", 0.0), ",".join(flags) or "-", w.get("coalition", False), w.get("worldWar", False), w.get("naval", False)))
     else:
         print("  (no opportunistic declarations recorded)")
     n = len(initiated)

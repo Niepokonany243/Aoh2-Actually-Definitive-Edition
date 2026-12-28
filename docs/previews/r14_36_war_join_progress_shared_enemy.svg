@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="780" viewBox="0 0 1200 780" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1200" height="780" fill="#0f171f"/>
+  <text x="24" y="34" fill="#e8eef5" font-size="20" font-weight="700">R14.36 - Join only against the side ACTUALLY losing + shared-enemy co-belligerents unite</text>
+  <text x="24" y="56" fill="#8fa3b8" font-size="12">War progress = occupied-province war score (Core.getCachedWarScore). A stronger country at 0% war progress is never treated as losing.</text>
+
+  <rect x="20" y="74" width="560" height="286" rx="6" fill="#151f29" stroke="#2c3b4c"/>
+  <text x="34" y="98" fill="#e8eef5" font-size="14" font-weight="700">Unified war-progress join pass</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="34" y="126">- Rule: join only when a side is ACTUALLY losing this war.</text>
+    <text x="34" y="148">- GV_AI_DeclareWar.OPPORTUNISTIC_JOIN_MIN_WAR_SCORE = 5</text>
+    <text x="46" y="166">(minimum |war score| margin from occupied provinces).</text>
+    <text x="34" y="190">- war score &gt;= +5 -> aggressors are losing -> AI joins DEFENDERS.</text>
+    <text x="34" y="208">- war score &lt;= -5 -> defenders are losing -> AI joins AGGRESSORS.</text>
+    <text x="34" y="226">- war score 0% -> losingSide = -1 -> NO join, whatever the armies,</text>
+    <text x="46" y="244">budgets or province counts were before the war started.</text>
+    <text x="34" y="268">- ensureWarJoinCache() runs once per turn: per-war losing side +</text>
+    <text x="46" y="286">per-civ multi-slot decisive-war index (up to 8 wars per country)</text>
+    <text x="46" y="304">because one country may be fighting in several wars at once.</text>
+    <text x="34" y="328">- Reach/treaty/alliance/NAP/truce/guarantee/friendly/puppet checks;</text>
+    <text x="46" y="346">max 6 joins per turn; ledger records joinSide, losingSide, warScore.</text>
+  </g>
+
+  <rect x="600" y="74" width="580" height="286" rx="6" fill="#151f29" stroke="#2c3b4c"/>
+  <text x="614" y="98" fill="#e8eef5" font-size="14" font-weight="700">Shared war enemy: never fight, unite instead</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="614" y="126">- DiplomacyCompat.hasSharedWarEnemy(a,b): both are at war with</text>
+    <text x="626" y="144">the SAME third country (per-turn cached war-enemy BitSets).</text>
+    <text x="614" y="168">- Guard blocks AI targeting a shared-enemy civ in:</text>
+    <text x="626" y="186">opportunisticTargetAllowed, DeclareWar_Old candidates,</text>
+    <text x="626" y="204">proxy-war candidate selection and opportunisticWarJoinAllowed.</text>
+    <text x="614" y="228">- Core.joinWar extended: an AI already at war with the target</text>
+    <text x="626" y="246">can be added into the existing war object OPPOSITE the target</text>
+    <text x="626" y="264">(uniting with co-belligerents) instead of opening another war.</text>
+    <text x="614" y="288">- Shared-enemy unification pass joins the ally's war against the</text>
+    <text x="626" y="306">common enemy even at 0% war score; ledger: unitedCommonEnemy.</text>
+    <text x="614" y="330">- Per-turn cached war index getWarsWithCiv / getSharedWarEnemyIds;</text>
+    <text x="626" y="348">invalidated with the war cache and defensive-join cache resets.</text>
+  </g>
+
+  <rect x="20" y="376" width="580" height="320" rx="6" fill="#151f29" stroke="#2c3b4c"/>
+  <text x="34" y="400" fill="#e8eef5" font-size="14" font-weight="700">Deterministic fixtures (buildings_join_fixture)</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="34" y="428" fill="#69d98a">zero     strong A vs weak B, 0% war score:</text>
+    <text x="46" y="446">warScore = 0, losingSide = -1, joiner C NOT added to the war.</text>
+    <text x="34" y="470" fill="#69d98a">defender B lost a province to A:</text>
+    <text x="46" y="488">warScore = -9, losingSide = 1, C joins AGGRESSORS vs B (joined=true).</text>
+    <text x="34" y="512" fill="#69d98a">attacker A lost a province to B:</text>
+    <text x="46" y="530">warScore = +28, losingSide = 0, C joins DEFENDERS vs A (joined=true).</text>
+    <text x="34" y="554" fill="#69d98a">shared   C and B both at war with A at 0%:</text>
+    <text x="46" y="572">sharedEnemy = true; C-&gt;B targetAllowed flips true -&gt; false;</text>
+    <text x="46" y="590">C is united into A-vs-B war object on B's side (united=true);</text>
+    <text x="46" y="608">C and B never fight each other.</text>
+    <text x="34" y="636">Scenario 88: zero + defender + attacker all MATCH.</text>
+    <text x="34" y="654">Scenario 89: shared enemy no-fight + unite all MATCH.</text>
+    <text x="34" y="678">Scenario 68: weak country joins real-progress war (warScore -21).</text>
+  </g>
+
+  <rect x="620" y="376" width="560" height="320" rx="6" fill="#151f29" stroke="#2c3b4c"/>
+  <text x="634" y="400" fill="#e8eef5" font-size="14" font-weight="700">Final verification receipt (R14.36)</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="634" y="428">- 89/89 UI scenarios, 148 real clicks, 7 slider drags, 40 turns</text>
+    <text x="646" y="446">0 exceptions, assets 56 / 0 missing, settings preserved</text>
+    <text x="634" y="470">- 30-turn autoplay --require-ai-buildings 50: exit 0</text>
+    <text x="646" y="488" fill="#69d98a">aiWorldTypesBuilt = 50/50, extra 40/40, started 50/50, missing []</text>
+    <text x="646" y="506">aiExtraBuildingsStarted = 42690, typesCovered = 50, wars 11, alive 234</text>
+    <text x="646" y="524">exceptions = 0; realism VERDICT MATCH</text>
+    <text x="634" y="550">- Layout MATCH (comX 0.5, halves 0.5/0.5, overlaps 0)</text>
+    <text x="634" y="570" fill="#69d98a">- Bench p50 931 ms, baseline ratio 1.23 (&lt;= 1.25) MATCH</text>
+    <text x="634" y="590" fill="#69d98a">- Smoke pack / unit tests / save-load exit 0 MATCH</text>
+    <text x="634" y="610" fill="#69d98a">- Settings files byte-identical; JAVA_LEFT = 0</text>
+    <text x="634" y="630">- Suite total 319.3 s</text>
+    <text x="634" y="658" fill="#8fa3b8">Reach/candidate scan is lazy (only when an AI joins/declares), and the</text>
+    <text x="634" y="676" fill="#8fa3b8">legacy join roll is preserved without its logic to keep seeded RNG aligned.</text>
+  </g>
+
+  <rect x="20" y="712" width="1160" height="52" rx="6" fill="#151f29" stroke="#2c3b4c"/>
+  <text x="34" y="736" fill="#e8eef5" font-size="12">Design rule preserved: R14.35 peace-only AI building (all 50 types in 30 turns) and all R14.32-34 rules remain unchanged; R14.36 only changes when/against whom countries join wars and how co-belligerents behave.</text>
+  <text x="34" y="754" fill="#8fa3b8" font-size="11">Files: AIPlaystyle.java, Core.java, DiplomacyCompat.java, GV_AI_DeclareWar.java, LocalCommandServer.java, scripts/verify_buildings_ui.py, scripts/analyze_war_realism.py</text>
+</svg>

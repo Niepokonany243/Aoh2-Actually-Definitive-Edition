@@ -193,6 +193,7 @@ public final class LocalCommandServer {
                     || "buildings_ai_turn_round".equals(cmd)
                     || "buildings_war_ledger".equals(cmd)
                     || "buildings_view_top_probe".equals(cmd)
+                    || "buildings_join_fixture".equals(cmd)
                     || "buildings_research_tick".equals(cmd) || "government_open".equals(cmd)
                     || "government_picker_probe".equals(cmd)
                     || "ai_government_intensity_round".equals(cmd))) {
@@ -290,6 +291,8 @@ public final class LocalCommandServer {
                             out = buildingsWarLedger(Math.max(1, Integer.parseInt(a.trim())));
                         } else if ("buildings_view_top_probe".equals(verb)) {
                             out = buildingsViewTopProbe();
+                        } else if ("buildings_join_fixture".equals(verb)) {
+                            out = buildingsJoinFixture(a.trim());
                         } else if ("buildings_select_prov".equals(verb)) {
                             boolean added = age.of.civilizations2.jakowski.lukasz.BuildingBrush.onProvinceTouched(Integer.parseInt(a.trim()));
                             out = "{\"ok\":true,\"added\":" + added
@@ -1087,6 +1090,170 @@ sb.append(",\"orders\":[");
             if (fighting[c]) atWar++;
         }
         return new int[]{alive, atWar};
+    }
+
+    private static boolean joinFixturePairFree(Civilization ca, Civilization cb, int a, int b) {
+        if (ca == null || cb == null || a <= 0 || b <= 0 || a == b) return false;
+        if (ca.getIsPlayer() || cb.getIsPlayer() || ca.getNumOfProvs() <= 0 || cb.getNumOfProvs() <= 0) return false;
+        if (ca.getPuppetOfCiv() != a || cb.getPuppetOfCiv() != b) return false;
+        if (CFG.core.getCivsAtWar(a, b) || CFG.core.isAlly(a, b)) return false;
+        if (CFG.core.getCivTruce(a, b) > 0 || CFG.core.getCivNonAggressionPact(a, b) > 0) return false;
+        if (CFG.core.getGuarantee(a, b) > 0 || CFG.core.getGuarantee(b, a) > 0) return false;
+        if (ca.isFriendlyCiv(b) >= 0 || cb.isFriendlyCiv(a) >= 0) return false;
+        if (age.of.civilizations2.jakowski.lukasz.DiplomacyCompat.hasSharedWarEnemy(a, b)) return false;
+        return true;
+    }
+
+    /** Finds a peace-time neighbor triple A (aggressor), B (defender), C (joiner adjacent to B). */
+    private static int[] findJoinFixtureTriple() {
+        int size = CFG.core.getCivsSize();
+        for (int c = 1; c < size; ++c) {
+            Civilization cc = CFG.core.getCiv(c);
+            if (cc == null || cc.getIsPlayer() || cc.getNumOfProvs() <= 0 || cc.getPuppetOfCiv() != c) continue;
+            if (cc.civGD == null || cc.civGD.civPlans == null || cc.civGD.civPlans.isPreparingForTheWar()) continue;
+            if (age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.isCivInAnyWar(c)) continue;
+            for (int p = 0; p < cc.getNumOfProvs(); ++p) {
+                Province cp = CFG.core.getProv(cc.getProvID(p));
+                if (cp == null || cp.getSeaProv() || cp.getWastelandLvl() >= 0) continue;
+                for (int k = 0; k < cp.getNeighProvincesSize(); ++k) {
+                    int b = CFG.core.getProv(cp.getNeighProvinces(k)).getCivId();
+                    if (b <= 0 || b == c || b >= size) continue;
+                    Civilization cb = CFG.core.getCiv(b);
+                    if (cb == null || cb.getIsPlayer() || cb.getNumOfProvs() < 2 || cb.getNumOfProvs() > 10 || cb.getPuppetOfCiv() != b) continue;
+                    if (age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.isCivInAnyWar(b)) continue;
+                    if (!joinFixturePairFree(cc, cb, c, b)) continue;
+                    for (int a = 1; a < size; ++a) {
+                        if (a == b || a == c) continue;
+                        Civilization ca = CFG.core.getCiv(a);
+                        if (ca == null || ca.getIsPlayer() || ca.getNumOfProvs() < 2 || ca.getNumOfProvs() > 10 || ca.getPuppetOfCiv() != a) continue;
+                        if (age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.isCivInAnyWar(a)) continue;
+                        if (!joinFixturePairFree(ca, cb, a, b)) continue;
+                        if (!joinFixturePairFree(ca, cc, a, c)) continue;
+                        return new int[]{a, b, c};
+                    }
+                }
+            }
+        }
+        return null;
+    }
+
+    private static int pickFixtureProvince(int civID) {
+        int fallback = -1;
+        for (int p = 0; p < CFG.core.getProvinSize(); ++p) {
+            Province prov = CFG.core.getProv(p);
+            if (prov == null || prov.getSeaProv() || prov.getWastelandLvl() >= 0) continue;
+            if (prov.getCivId() != civID || prov.getTrueOwnerOfProv() != civID) continue;
+            if (!prov.isCapital()) return p;
+            if (fallback < 0) fallback = p;
+        }
+        return fallback;
+    }
+
+    private static void forceJoinPassForFixture(int joiner, int focusWarID) {
+        float oldChance = age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvAiDeclareWar.OPPORTUNISTIC_DEFENSIVE_JOIN_CHANCE;
+        try {
+            age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvAiDeclareWar.OPPORTUNISTIC_DEFENSIVE_JOIN_CHANCE = 1.5f;
+            age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.testFocusWarID = focusWarID;
+            age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.resetDefensiveJoinBudget();
+            age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.forceOpportunisticCheck(joiner);
+            Civilization c = CFG.core.getCiv(joiner);
+            CFG.oAI.getAIStyle(c.getAIStyleID()).diplomacyActions_OpportunisticWars(joiner);
+        } finally {
+            age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.testFocusWarID = -1;
+            age.of.civilizations2.jakowski.lukasz.GameValues.GameValues.gvAiDeclareWar.OPPORTUNISTIC_DEFENSIVE_JOIN_CHANCE = oldChance;
+        }
+    }
+
+    private static int fixtureWarId(int a, int b) {
+        for (int w = 0; w < CFG.core.getWarsSize(); ++w) {
+            age.of.civilizations2.jakowski.lukasz.War_GameData war = CFG.core.getWar(w);
+            if (war == null) continue;
+            boolean aAgg = war.getIsInAggressors(a), aDef = war.getIsInDefenders(a);
+            boolean bAgg = war.getIsInAggressors(b), bDef = war.getIsInDefenders(b);
+            if ((aAgg && bDef) || (aDef && bAgg)) return w;
+        }
+        return -1;
+    }
+
+    /** R14.36 deterministic join fixtures: zero / defender / attacker / shared. */
+    private static String buildingsJoinFixture(String mode) {
+        try {
+            int[] t = findJoinFixtureTriple();
+            if (t == null) return "{\"ok\":false,\"error\":\"ERR_JOIN_FIXTURE_NO_TRIPLE\"}";
+            int a = t[0], b = t[1], c = t[2];
+            CFG.core.setCivRelationOfCivB_Exact(a, b, 0f); CFG.core.setCivRelationOfCivB_Exact(b, a, 0f);
+            CFG.core.setCivRelationOfCivB_Exact(a, c, 0f); CFG.core.setCivRelationOfCivB_Exact(c, a, 0f);
+            CFG.core.setCivRelationOfCivB_Exact(b, c, 0f); CFG.core.setCivRelationOfCivB_Exact(c, b, 0f);
+            if ("zero".equals(mode)) {
+                CFG.core.declareWar(a, b, true);
+                int w = fixtureWarId(a, b);
+                CFG.core.invalidateWarCache();
+                age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.resetDefensiveJoinCache();
+                int score = w >= 0 ? CFG.core.getCachedWarScore(CFG.core.getWar(w)) : 999;
+                int side = age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.warLosingSideForTest(w);
+                forceJoinPassForFixture(c, w);
+                age.of.civilizations2.jakowski.lukasz.War_GameData war = w >= 0 ? CFG.core.getWar(w) : null;
+                boolean cInOurWar = war != null && (war.getIsInAggressors(c) || war.getIsInDefenders(c));
+                boolean pass = w >= 0 && score == 0 && side == -1 && !cInOurWar;
+                return "{\"ok\":true,\"mode\":\"zero\",\"aggr\":" + a + ",\"def\":" + b + ",\"joiner\":" + c
+                        + ",\"warID\":" + w + ",\"warScore\":" + score + ",\"losingSide\":" + side
+                        + ",\"joinedOurWar\":" + cInOurWar + ",\"passed\":" + pass + "}";
+            }
+            if ("defender".equals(mode) || "attacker".equals(mode)) {
+                boolean defenderLosing = "defender".equals(mode);
+                CFG.core.declareWar(a, b, true);
+                int w = fixtureWarId(a, b);
+                if (w < 0) return "{\"ok\":false,\"error\":\"ERR_JOIN_FIXTURE_NO_WAR\"}";
+                int loser = defenderLosing ? b : a;
+                int winner = defenderLosing ? a : b;
+                int capProv = pickFixtureProvince(loser);
+                if (capProv < 0) return "{\"ok\":false,\"error\":\"ERR_JOIN_FIXTURE_NO_PROV\"}";
+                CFG.core.getProv(capProv).setCivId(winner, false, false);
+                CFG.core.invalidateWarCache();
+                age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.resetDefensiveJoinCache();
+                int score = CFG.core.getCachedWarScore(CFG.core.getWar(w));
+                int side = age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.warLosingSideForTest(w);
+                forceJoinPassForFixture(c, w);
+                age.of.civilizations2.jakowski.lukasz.War_GameData war = CFG.core.getWar(w);
+                boolean joined = false;
+                if (war != null) {
+                    if (defenderLosing) {
+                        joined = CFG.core.getCivsAtWar(c, b) && war.getIsInAggressors(c) && war.getIsDefender(b);
+                    } else {
+                        joined = CFG.core.getCivsAtWar(c, a) && war.getIsInDefenders(c) && war.getIsAggressor(a);
+                    }
+                }
+                boolean pass = (defenderLosing ? (side == 1 && score <= -1) : (side == 0 && score >= 1)) && joined;
+                return "{\"ok\":true,\"mode\":\"" + mode + "\",\"aggr\":" + a + ",\"def\":" + b + ",\"joiner\":" + c
+                        + ",\"warID\":" + w + ",\"warScore\":" + score + ",\"losingSide\":" + side
+                        + ",\"joined\":" + joined + ",\"passed\":" + pass + "}";
+            }
+            if ("shared".equals(mode)) {
+                boolean beforeAllowed = age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.isWarTargetAllowedForAi(c, b);
+                CFG.core.declareWar(a, b, true);
+                CFG.core.declareWar(a, c, true);
+                int warFB = fixtureWarId(a, b);
+                if (warFB < 0) return "{\"ok\":false,\"error\":\"ERR_JOIN_FIXTURE_NO_SHARED_WAR\"}";
+                CFG.core.invalidateWarCache();
+                age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.resetDefensiveJoinCache();
+                boolean shared = age.of.civilizations2.jakowski.lukasz.DiplomacyCompat.hasSharedWarEnemy(c, b);
+                boolean afterAllowed = age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.isWarTargetAllowedForAi(c, b);
+                int score = CFG.core.getCachedWarScore(CFG.core.getWar(warFB));
+                int side = age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.warLosingSideForTest(warFB);
+                forceJoinPassForFixture(c, warFB);
+                age.of.civilizations2.jakowski.lukasz.War_GameData war = CFG.core.getWar(warFB);
+                boolean united = war != null && war.getIsInDefenders(c) && war.getIsInDefenders(b)
+                        && war.getIsInAggressors(a) && CFG.core.getCivsAtWar(c, a) && !CFG.core.getCivsAtWar(c, b);
+                boolean pass = beforeAllowed && shared && !afterAllowed && side == -1 && score == 0 && united;
+                return "{\"ok\":true,\"mode\":\"shared\",\"enemy\":" + a + ",\"allyA\":" + b + ",\"allyB\":" + c
+                        + ",\"beforeAllowed\":" + beforeAllowed + ",\"sharedEnemy\":" + shared
+                        + ",\"afterAllowed\":" + afterAllowed + ",\"warScore\":" + score + ",\"losingSide\":" + side
+                        + ",\"united\":" + united + ",\"passed\":" + pass + "}";
+            }
+            return "{\"ok\":false,\"error\":\"ERR_JOIN_FIXTURE_BAD_MODE\"}";
+        } catch (Throwable t) {
+            return "{\"ok\":false,\"error\":" + jsonStr("ERR_JOIN_FIXTURE " + t) + "}";
+        }
     }
 
     /** R14.34: top-bar treasury label (used to verify instant UI gold refresh). */

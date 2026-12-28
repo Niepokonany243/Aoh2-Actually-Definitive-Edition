@@ -131,6 +131,127 @@ public final class DiplomacyCompat {
         return sum;
     }
 
+    private static int sharedWarCacheTurn = -1;
+    private static int sharedWarCacheCivs = -1;
+    private static int sharedWarCacheWars = -1;
+    private static java.util.BitSet[] sharedWarEnemySets = new java.util.BitSet[0];
+    private static int[][] sharedWarsByCiv = new int[0][];
+
+    /** R14.36: invalidate cached war-enemy sets (called by Core whenever wars change). */
+    public static void invalidateSharedWarCache() {
+        sharedWarCacheTurn = -1;
+        sharedWarCacheCivs = -1;
+        sharedWarCacheWars = -1;
+    }
+
+    private static void ensureSharedWarCache() {
+        int size = CFG.core.getCivsSize();
+        int warsSize = CFG.core.getWarsSize();
+        if (sharedWarCacheTurn == GameCalendar.TURNID && sharedWarCacheCivs == size
+                && sharedWarCacheWars == warsSize) return;
+        sharedWarCacheTurn = GameCalendar.TURNID;
+        sharedWarCacheCivs = size;
+        sharedWarCacheWars = warsSize;
+        if (sharedWarEnemySets.length < size) {
+            sharedWarEnemySets = new java.util.BitSet[size];
+        }
+        for (int i = 0; i < size; ++i) {
+            if (sharedWarEnemySets[i] == null) sharedWarEnemySets[i] = new java.util.BitSet(size);
+            else sharedWarEnemySets[i].clear();
+        }
+        for (int i = 1; i < size; ++i) {
+            Civilization ci = CFG.core.getCiv(i);
+            if (ci == null) continue;
+            for (int k = 0; k < ci.isAtWarWithCivs.size(); ++k) {
+                int e = ci.isAtWarWithCivs.get(k).intValue();
+                if (e > 0 && e < size && e != i) {
+                    sharedWarEnemySets[i].set(e);
+                    sharedWarEnemySets[e].set(i);
+                }
+            }
+        }
+        int[] warCounts = new int[size];
+        for (int w = 0; w < warsSize; ++w) {
+            age.of.civilizations2.jakowski.lukasz.War_GameData war = CFG.core.getWar(w);
+            if (war == null) continue;
+            for (int a = 0; a < war.getAggressorsSize(); ++a) {
+                int ai = war.getAggressorID(a).getCivID();
+                if (ai <= 0 || ai >= size) continue;
+                warCounts[ai]++;
+                for (int d = 0; d < war.getDefendersSize(); ++d) {
+                    int di = war.getDefenderID(d).getCivID();
+                    if (di <= 0 || di >= size || di == ai) continue;
+                    sharedWarEnemySets[ai].set(di);
+                    sharedWarEnemySets[di].set(ai);
+                }
+            }
+            for (int d = 0; d < war.getDefendersSize(); ++d) {
+                int di = war.getDefenderID(d).getCivID();
+                if (di > 0 && di < size) warCounts[di]++;
+            }
+        }
+        if (sharedWarsByCiv.length < size) sharedWarsByCiv = new int[size][];
+        for (int i = 0; i < size; ++i) {
+            if (sharedWarsByCiv[i] == null || sharedWarsByCiv[i].length != warCounts[i]) {
+                sharedWarsByCiv[i] = new int[warCounts[i]];
+            }
+        }
+        int[] warFill = new int[size];
+        for (int w = 0; w < warsSize; ++w) {
+            age.of.civilizations2.jakowski.lukasz.War_GameData war = CFG.core.getWar(w);
+            if (war == null) continue;
+            for (int a = 0; a < war.getAggressorsSize(); ++a) {
+                int ai = war.getAggressorID(a).getCivID();
+                if (ai > 0 && ai < size) sharedWarsByCiv[ai][warFill[ai]++] = w;
+            }
+            for (int d = 0; d < war.getDefendersSize(); ++d) {
+                int di = war.getDefenderID(d).getCivID();
+                if (di > 0 && di < size) sharedWarsByCiv[di][warFill[di]++] = w;
+            }
+        }
+    }
+
+    /** R14.36: wars currently listing civID as a participant (cached per turn). */
+    public static int[] getWarsWithCiv(int civID) {
+        int size = CFG.core.getCivsSize();
+        if (civID <= 0 || civID >= size) return new int[0];
+        ensureSharedWarCache();
+        int[] arr = sharedWarsByCiv[civID];
+        return arr == null ? new int[0] : arr;
+    }
+
+    /** R14.36: all countries currently at war with civID (cached per turn). */
+    public static int[] getSharedWarEnemyIds(int civID) {
+        int size = CFG.core.getCivsSize();
+        if (civID <= 0 || civID >= size) return new int[0];
+        ensureSharedWarCache();
+        java.util.BitSet set = sharedWarEnemySets[civID];
+        if (set == null || set.isEmpty()) return new int[0];
+        int[] out = new int[set.cardinality()];
+        int n = 0;
+        for (int id = set.nextSetBit(0); id >= 0; id = set.nextSetBit(id + 1)) {
+            out[n++] = id;
+        }
+        return out;
+    }
+
+    /** True when both countries are at war with the SAME third country (shared war enemy).
+     *  Such co-belligerents must not fight each other; they should unite against the common enemy. */
+    public static boolean hasSharedWarEnemy(int a, int b) {
+        int size = CFG.core.getCivsSize();
+        if (a <= 0 || b <= 0 || a >= size || b >= size || a == b) return false;
+        ensureSharedWarCache();
+        java.util.BitSet ea = sharedWarEnemySets[a];
+        java.util.BitSet eb = sharedWarEnemySets[b];
+        if (ea == null || eb == null) return false;
+        java.util.BitSet small = ea.cardinality() <= eb.cardinality() ? ea : eb;
+        java.util.BitSet other = small == ea ? eb : ea;
+        for (int id = small.nextSetBit(0); id >= 0; id = small.nextSetBit(id + 1)) {
+            if (id != a && id != b && other.get(id)) return true;
+        }
+        return false;
+    }
+
     /** True when ANY alive member of civSide's alliance is at war with or hates otherCiv. */
     public static boolean allianceAnyMemberHostile(int civSide, int otherCiv) {
         int size = CFG.core.getCivsSize();

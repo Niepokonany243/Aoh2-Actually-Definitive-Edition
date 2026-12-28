@@ -104,5 +104,8 @@ public class GV_AI_DeclareWar {
     public int OPPORTUNISTIC_DEFENSIVE_JOIN_CHECK_BASE_TURNS = 6;
     public int OPPORTUNISTIC_DEFENSIVE_JOIN_CHECK_RANDOM_TURNS = 8;
     public float OPPORTUNISTIC_ATTACKER_LOSING_RATIO = 1.20f;
+    // R14.36: join only when a side is ACTUALLY losing this war (war score from
+    // occupied provinces, not peacetime strength ratios).
+    public int OPPORTUNISTIC_JOIN_MIN_WAR_SCORE = 5;
 }
 

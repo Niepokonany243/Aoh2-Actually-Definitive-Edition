@@ -1023,17 +1023,18 @@ def s67_prepare_for_war_default_turns(d):
 
 
 def s68_weak_countries_join_losing_wars(d):
+    # R14.36: joins require real war progress (war score), not pre-war strength.
+    # Countries still join against a losing side regardless of their own size/rank.
     d.setup("tech=2;gold=1000;mp=100")
     d.setup("hostileNeighbours=80")
     before = d.status()["opportunisticJoinWars"]
-    total_join = 0
-    for _ in range(6):
-        r = d.send("buildings_war_rounds", "4")
-        total_join += r.get("joinWars", 0)
+    sh = d.send("buildings_join_fixture", "defender")
+    assert sh.get("ok") and sh.get("passed") and sh.get("joined"), sh
+    assert sh["losingSide"] == 1 and sh["warScore"] < 0, sh
     st = d.status()
-    assert total_join >= 1, st
     assert st["opportunisticJoinWars"] >= before + 1, (before, st["opportunisticJoinWars"])
-    return "small/weak countries joined losing wars: joinWars=%d (no strength/rank requirement)" % total_join
+    return "small/weak country joined losing side after real progress: warScore=%d side=%d joined=%s" % (
+        sh["warScore"], sh["losingSide"], sh["joined"])
 
 
 def s69_ai_builds_new_building_types(d):
@@ -1465,24 +1466,28 @@ def s87_viewing_integrates_all_50_building_types(d):
         probe["listedTypes"], probe["expectedTypes"], probe["match"])
 
 
-def s88_countries_join_war_against_losing_attacker(d):
-    d.setup("tech=2;gold=1000;mp=100;hostileNeighbours=160;defensiveJoinChance=1.5")
-    wr = d.send("buildings_war_rounds", "2")
-    d.setup("defensiveJoinChance=0.30")
-    st = d.status()
-    joins = st.get("opportunisticDefensiveJoinWars", 0)
-    verified = st.get("opportunisticDefensiveJoinVerified", 0)
-    assert joins >= 1, (wr, st.get("opportunisticDefensiveJoinWars"))
-    assert verified == joins, (verified, joins)
-    led = d.send("buildings_war_ledger", "120")
-    hits = [e for e in led.get("entries", []) if e.get("againstAttacker") and e.get("joinSide") == "defenders"]
-    assert hits, "no defensive join ledger entry"
-    ok = [e for e in hits if e.get("verified")]
-    assert ok, hits[:2]
-    e = ok[0]
-    return "defensive joins=%d verified=%d; sample joiner=%s vs aggressor=%s warID=%s ratio=%.2f owned %.2f->%.2f" % (
-        joins, verified, e.get("joiner"), e.get("aggressor"), e.get("warID"),
-        float(e.get("strengthRatio", 0)), float(e.get("aggressorOwned", 0)), float(e.get("defenderOwned", 0)))
+def s88_join_only_when_side_actually_losing(d):
+    zero = d.send("buildings_join_fixture", "zero")
+    assert zero.get("ok") and zero.get("passed"), zero
+    assert zero["warScore"] == 0 and zero["losingSide"] == -1 and not zero["joinedOurWar"], zero
+    dfn = d.send("buildings_join_fixture", "defender")
+    assert dfn.get("ok") and dfn.get("passed"), dfn
+    assert dfn["losingSide"] == 1 and dfn["warScore"] < 0 and dfn["joined"], dfn
+    att = d.send("buildings_join_fixture", "attacker")
+    assert att.get("ok") and att.get("passed"), att
+    assert att["losingSide"] == 0 and att["warScore"] > 0 and att["joined"], att
+    return "0%% strong-vs-weak: score=0 side=-1 no join; defender losing: score=%d side=%d joined=%s; attacker losing: score=%d side=%d joined=%s" % (
+        dfn["warScore"], dfn["losingSide"], dfn["joined"], att["warScore"], att["losingSide"], att["joined"])
+
+
+def s89_shared_enemy_no_fight_unite(d):
+    sh = d.send("buildings_join_fixture", "shared")
+    assert sh.get("ok") and sh.get("passed"), sh
+    assert sh["beforeAllowed"] and sh["sharedEnemy"] and not sh["afterAllowed"] and sh["united"], sh
+    src = (ROOT / "output/age/of/civilizations2/jakowski/lukasz/AI/AI_Playstyle/AIPlaystyle.java").read_text(encoding="utf-8", errors="replace")
+    assert src.count("DiplomacyCompat.hasSharedWarEnemy") >= 4, "shared enemy guard missing in AI war paths"
+    return "shared enemy: targetAllowed before=%s -> after=%s, shared=%s, united same war=%s" % (
+        sh["beforeAllowed"], sh["afterAllowed"], sh["sharedEnemy"], sh["united"])
 
 
 SCENARIOS = [
@@ -1573,7 +1578,8 @@ SCENARIOS = [
     (85, "ai_normal_turn_builds_other_types", s85_ai_normal_turn_builds_other_types),
     (86, "ui_gold_updates_immediately_extra_building", s86_ui_gold_updates_immediately_extra_building),
     (87, "viewing_integrates_all_50_building_types", s87_viewing_integrates_all_50_building_types),
-    (88, "countries_join_war_against_losing_attacker", s88_countries_join_war_against_losing_attacker),
+    (88, "join_only_when_side_actually_losing", s88_join_only_when_side_actually_losing),
+    (89, "shared_enemy_no_fight_unite", s89_shared_enemy_no_fight_unite),
 ]
 
 
