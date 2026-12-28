@@ -141,9 +141,19 @@ public final class BuildingBrush {
     }
 
     /** Starts a single turn-based construction step; charges gold & MP only on success. */
-    /** R14.34: refresh top-bar treasury/MP and province info immediately after construction. */
+    /** R14.34/R14.37: refresh top-bar treasury/MP and province info immediately after construction.
+     *  ONLY the active human player's own construction may touch the in-game HUD: AI
+     *  construction during turn processing used to call updateInGameTopAll(aiCivId),
+     *  which overwrote the player's top-bar treasury/MP/diplo/rank with an AI country's
+     *  values and hid the civ-name label (money flashing + broken texts every turn). */
     public static void notifyUiChanged(Civilization civ) {
-        if (civ == null) return;
+        if (civ == null || !civ.getIsPlayer()) return;
+        try {
+            if (CFG.core == null || CFG.core.getPlayer(CFG.PLAYER_TURN_ID) == null
+                    || CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId() != civ.getCivId()) return;
+        } catch (Throwable ignore) {
+            return;
+        }
         try {
             if (CFG.gameAction != null) CFG.gameAction.updateInGame_ProvinceInfo();
         } catch (Throwable ignore) {}

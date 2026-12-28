@@ -677,3 +677,22 @@ Preview: `docs/previews/r14_35_ai_peace_all_50.svg`.
 
 Preview: `docs/previews/r14_36_war_join_progress_shared_enemy.svg`.
 
+### Session 54 (R14.37): stop AI construction from touching the player HUD (money flash / broken top-bar texts)
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| 90 UI scenarios | all pass | 90/90, 148 real clicks, 7 slider drags, 41 turns, 0 exceptions, assets 56/0 missing, settings_files_preserved=true | `verify_buildings_ui.py --no-build` | 0 | MATCH |
+| AI building never touches player HUD | top-bar money/move/diplo/rank/name unchanged after real AI builds | scenario 90: AI built 15 starts via real turnOrders peace building; money='98.9K' move='49.8' diplo='0.0' rank='8' nameVisible=False identical before/after; source guard present | `buildings_ai_turn_round` via scenario 90 | 0 | MATCH |
+| Player instant gold refresh preserved | same-click gold + top bar update | scenario 86: gold 100000->98872, top bar '5.0M'->'98.9K' immediately | player Granary BUILD row click | 0 | MATCH |
+| AI all-50 peace buildings in 30 turns | non-player AI built all 50 (40 extra) | aiWorldTypesBuilt=50, aiWorldExtraTypesBuilt=40, started=50/40, missing=[], aiMaxTech=0.75, aiExtraBuildingsStarted=41977, aiBuildingTypesCovered=50 | `verify_gui_flows.py --mode autoplay --turns 30 --require-ai-buildings 50` | 0 | MATCH |
+| 30-turn wars/realism | 0 exceptions, MATCH | 15 wars, 28 warCivs, 232 alive, aiGovIntensityUpdates=270, oppJoinWars=1, 0 exceptions; realism MATCH (attacker 0.947, big-vs-big 0, casus 1.0, pileon 0, microstate 0.211, war_end_rate 15) | `analyze_war_realism.py` | 0 | MATCH |
+| Layout audit | MATCH, 0 overlaps | MATCH (comX 0.5, halves 0.5/0.5, overlaps 0, outOfBounds 0) | `ui_layout_audit.py` | 0 | MATCH |
+| Smoke pack | all pass | units x5 0; AI_FIXES 0; ALLIANCE 0; UI_DESIGN 0; LOCAL_SERVER 0; saveload 0 | `verify_*.py`, `test_*.py` | 0 | MATCH |
+| Bench | p50 within budget + baseline tol | p50 907.0ms, ratio 1.19 | `bench_turns.py` | 0 | MATCH |
+| Settings/files clean | byte-identical settings | SETTINGS_FILES_UNCHANGED=True; UI_THEME 0 + infiniteMP true preserved; JAVA_LEFT=0 | final guard | 0 | MATCH |
+
+Root cause: `BuildingBrush.notifyUiChanged(civ)` (R14.34) called `CFG.menus.updateInGameTopAll(civId)` for AI constructions too, overwriting the player's top-bar money/MP/diplo/rank labels with an AI country's values and hiding the civ-name element every turn. Fix: HUD refresh only for the active human player's own construction.
+
+Preview: `docs/previews/r14_37_ai_build_hud_flash.svg`.
+

@@ -1009,6 +1009,12 @@ sb.append(",\"orders\":[");
               .append(",\"opportunisticDefensiveJoinWars\":").append(age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticDefensiveJoinWars)
               .append(",\"opportunisticDefensiveJoinVerified\":").append(age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticDefensiveJoinVerified)
               .append(",\"topTreasuryText\":").append(jsonStr(topTreasuryText()))
+              .append(",\"topBarMoneyText\":").append(jsonStr(topBarText(1)))
+              .append(",\"topBarMoveText\":").append(jsonStr(topBarText(2)))
+              .append(",\"topBarDiploText\":").append(jsonStr(topBarText(3)))
+              .append(",\"topBarRankText\":").append(jsonStr(topBarText(6)))
+              .append(",\"topBarCivNameText\":").append(jsonStr(topBarText(10)))
+              .append(",\"topBarCivNameVisible\":").append(topBarVisible(10))
               .append(",\"viewProvinceBuildingCount\":").append(selProvID < 0 ? 0 : age.of.civilizations2.jakowski.lukasz.Menus.Buildings.Menu_InGame_View_Buildings.countNumOfBuildings(selProvID))
               .append(",\"mapBuildingIconCount\":").append(selProv == null ? 0 : BuildingCatalog.builtTypeIds(selProv).size())
               .append(",").append(BuildingCatalog.aiWorldCoverageJson())
@@ -1258,10 +1264,23 @@ sb.append(",\"orders\":[");
 
     /** R14.34: top-bar treasury label (used to verify instant UI gold refresh). */
     private static String topTreasuryText() {
+        return topBarText(1);
+    }
+
+    /** R14.37: read any in-game top-bar label text for HUD integrity checks. */
+    private static String topBarText(int idx) {
         try {
-            return CFG.menus.getInGameMenu().getMenuElem(1).getTextE();
+            return CFG.menus.getInGameMenu().getMenuElem(idx).getTextE();
         } catch (Throwable t) {
             return "";
+        }
+    }
+
+    private static boolean topBarVisible(int idx) {
+        try {
+            return CFG.menus.getInGameMenu().getMenuElem(idx).getVisibleE();
+        } catch (Throwable t) {
+            return false;
         }
     }
 

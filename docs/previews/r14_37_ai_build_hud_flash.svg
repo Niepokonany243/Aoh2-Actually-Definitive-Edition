@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="720" viewBox="0 0 1200 720" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1200" height="720" fill="#0f171f"/>
+  <text x="24" y="34" fill="#e8eef5" font-size="20" font-weight="700">R14.37 - Why the money flashed and top-bar texts broke every turn (AI construction touched the player HUD)</text>
+  <text x="24" y="56" fill="#8fa3b8" font-size="12">Bug report: every turn the money flashes even without building anything, and a lot of texts break. Cause: R14.34 instant HUD refresh ran for AI builds too.</text>
+
+  <rect x="20" y="74" width="560" height="270" rx="6" fill="#151f29" stroke="#2c3b4c"/>
+  <text x="34" y="98" fill="#e8eef5" font-size="14" font-weight="700">Root cause (R14.34 notify + R14.35 AI all-50 building)</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="34" y="126">- BuildingBrush.startConstruction() called notifyUiChanged(civ) on</text>
+    <text x="46" y="144">EVERY successful construction, including AI peace building.</text>
+    <text x="34" y="168">- notifyUiChanged() called CFG.menus.updateInGameTopAll(aiCivId).</text>
+    <text x="34" y="192">- updateInGameTopAll(civId) writes the top-bar labels from that civ:</text>
+    <text x="46" y="210">money = AI gold, movement = AI MP, diplo = AI points,</text>
+    <text x="46" y="228">rank = AI rank, and it hides menu element 10 (civ name).</text>
+    <text x="34" y="252">- Since R14.35 every AI builds up to 3 types per peace turn, so on</text>
+    <text x="46" y="270">every AI turn the player saw the treasury flash between AI values</text>
+    <text x="46" y="288">and other top-bar texts disappear/get overwritten.</text>
+    <text x="34" y="316" fill="#ff6b6b">- The player was building nothing; AI construction caused the flashes.</text>
+  </g>
+
+  <rect x="604" y="74" width="576" height="270" rx="6" fill="#151f29" stroke="#2c3b4c"/>
+  <text x="618" y="98" fill="#e8eef5" font-size="14" font-weight="700">Fix (player-only HUD refresh)</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="618" y="126">- notifyUiChanged(civ) now returns immediately unless:</text>
+    <text x="630" y="144">civ.getIsPlayer() is true, AND</text>
+    <text x="630" y="162">CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId() == civ.getCivId()</text>
+    <text x="630" y="180">(bracketed in try/catch for spectator/odd states).</text>
+    <text x="618" y="204">- AI construction changes only its own data (gold/MP/buildings,</text>
+    <text x="630" y="222">turn-based construction timers); it never calls updateInGameTopAll,</text>
+    <text x="630" y="240">never touches updateInGame_ProvinceInfo and never hides labels.</text>
+    <text x="618" y="264">- Player construction still updates top bar + province panel on the</text>
+    <text x="630" y="282">same click (R14.34 requirement preserved, scenario 86).</text>
+    <text x="618" y="310" fill="#69d98a">- UI scenario 90 reproduces the flash with real AI turnOrders building</text>
+    <text x="630" y="328" fill="#69d98a">and asserts all HUD labels stay identical.</text>
+  </g>
+
+  <rect x="20" y="360" width="580" height="270" rx="6" fill="#151f29" stroke="#2c3b4c"/>
+  <text x="34" y="384" fill="#e8eef5" font-size="14" font-weight="700">Regression proof (scenario 90 + scenario 86)</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="34" y="412" fill="#69d98a">Scenario 90 ai_building_never_touches_player_hud:</text>
+    <text x="46" y="430">advance 1 real turn to populate the player's own HUD, then force</text>
+    <text x="46" y="448">real AI turnOrders peace building: AI built 15 starts.</text>
+    <text x="46" y="466">Before == After (all fields identical):</text>
+    <text x="46" y="486">money '98.9K', move '49.8', diplo '0.0', rank '8', nameVisible=false</text>
+    <text x="34" y="512" fill="#69d98a">Scenario 86 player instant gold refresh (still works):</text>
+    <text x="46" y="530">player clicked BUILD Granary row: gold 100000 -&gt; 98872,</text>
+    <text x="46" y="548">top bar '5.0M' -&gt; '98.9K' on the same click.</text>
+    <text x="34" y="574">Telemetry added to buildings_status:</text>
+    <text x="46" y="592">topBarMoneyText, topBarMoveText, topBarDiploText, topBarRankText,</text>
+    <text x="46" y="610">topBarCivNameText, topBarCivNameVisible.</text>
+  </g>
+
+  <rect x="620" y="360" width="560" height="270" rx="6" fill="#151f29" stroke="#2c3b4c"/>
+  <text x="634" y="384" fill="#e8eef5" font-size="14" font-weight="700">Final verification receipt (R14.37)</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="634" y="412">- 90/90 UI scenarios, 148 real clicks, 7 slider drags, 41 turns</text>
+    <text x="646" y="430">0 exceptions, assets 56 / 0 missing, settings preserved</text>
+    <text x="634" y="454">- 30-turn autoplay --require-ai-buildings 50: exit 0</text>
+    <text x="646" y="472" fill="#69d98a">aiWorldTypesBuilt = 50/50, extra 40/40, started 50/50, missing []</text>
+    <text x="646" y="490">aiExtraBuildingsStarted = 41977, typesCovered = 50, wars 15, alive 232</text>
+    <text x="646" y="508">exceptions = 0; realism VERDICT MATCH</text>
+    <text x="634" y="534">- Layout MATCH (comX 0.5, halves 0.5/0.5, overlaps 0)</text>
+    <text x="634" y="554" fill="#69d98a">- Bench p50 907 ms, baseline ratio 1.19 (&lt;= 1.25) MATCH</text>
+    <text x="634" y="574" fill="#69d98a">- Smoke pack / unit tests / save-load exit 0 MATCH</text>
+    <text x="634" y="594" fill="#69d98a">- Settings files byte-identical; JAVA_LEFT = 0</text>
+    <text x="634" y="614">- Suite total 325.6 s</text>
+  </g>
+
+  <rect x="20" y="650" width="1160" height="52" rx="6" fill="#151f29" stroke="#2c3b4c"/>
+  <text x="34" y="674" fill="#e8eef5" font-size="12">All earlier rules preserved: R14.35 peace-only AI building of all 50 types, R14.36 progress-based war joins and shared-enemy unification, R14.32-34 tech/government/UI rules.</text>
+  <text x="34" y="692" fill="#8fa3b8" font-size="11">Files: BuildingBrush.java, LocalCommandServer.java, scripts/verify_buildings_ui.py, docs/LAST_RUN.md, AI_RULES.md, RULES_CHANGELOG.jsonl</text>
+</svg>

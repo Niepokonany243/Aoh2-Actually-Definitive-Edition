@@ -1490,6 +1490,30 @@ def s89_shared_enemy_no_fight_unite(d):
         sh["beforeAllowed"], sh["afterAllowed"], sh["sharedEnemy"], sh["united"])
 
 
+def s90_ai_building_never_touches_player_hud(d):
+    d.setup("aiBoostSmallCoastal=4;clearAllConstruction=1;gold=12345;mp=50;tech=2")
+    d.send("buildings_reset")
+    # One real turn so the HUD is populated with the human player's own values.
+    d.advance_turn("gold=12345;mp=50;tech=2")
+    keys = ("topTreasuryText", "topBarMoneyText", "topBarMoveText", "topBarDiploText",
+            "topBarRankText", "topBarCivNameText", "topBarCivNameVisible")
+    st0 = d.status()
+    before = {k: st0[k] for k in keys}
+    assert before["topBarMoneyText"] and before["topTreasuryText"] == before["topBarMoneyText"], before
+    # Force real AI peace building (BuildingBrush.startConstruction for AI civs):
+    # this used to call updateInGameTopAll(aiCivId) and replace/hide player HUD texts.
+    r = d.send("buildings_ai_turn_round", "4")
+    assert r.get("ok") and r.get("started", 0) >= 1, r
+    st1 = d.status()
+    after = {k: st1[k] for k in keys}
+    assert after == before, ("AI construction modified the player HUD", before, after, r)
+    src = (ROOT / "output/age/of/civilizations2/jakowski/lukasz/BuildingBrush.java").read_text(encoding="utf-8", errors="replace")
+    assert "if (civ == null || !civ.getIsPlayer()) return;" in src, "notifyUiChanged missing player-only guard"
+    return "AI built %d starts without touching player HUD: money='%s' move='%s' diplo='%s' rank='%s' nameVisible=%s" % (
+        r.get("started", 0), after["topBarMoneyText"], after["topBarMoveText"], after["topBarDiploText"],
+        after["topBarRankText"], after["topBarCivNameVisible"])
+
+
 SCENARIOS = [
     (1, "topology_vanilla_tech", s01_topology),
     (2, "turn_tech_header", s02_turn_tech_header),
@@ -1580,6 +1604,7 @@ SCENARIOS = [
     (87, "viewing_integrates_all_50_building_types", s87_viewing_integrates_all_50_building_types),
     (88, "join_only_when_side_actually_losing", s88_join_only_when_side_actually_losing),
     (89, "shared_enemy_no_fight_unite", s89_shared_enemy_no_fight_unite),
+    (90, "ai_building_never_touches_player_hud", s90_ai_building_never_touches_player_hud),
 ]
 
 
