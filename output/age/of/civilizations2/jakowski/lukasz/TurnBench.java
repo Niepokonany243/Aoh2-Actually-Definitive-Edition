@@ -337,6 +337,7 @@ public final class TurnBench {
                     + "," + capitulationDiagnosticsJson()
                     + "," + relationsDiagnosticsJson()
                     + "," + buildingsDiagnosticsJson()
+                    + "," + age.of.civilizations2.jakowski.lukasz.BuildingCatalog.aiWorldCoverageJson()
                     + ",\"oppWars\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWarsDeclared
                     + ",\"oppCoalition\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticCoalitionWars
                     + ",\"oppWorld\":" + age.of.civilizations2.jakowski.lukasz.AI.AI_Playstyle.AIPlaystyle.opportunisticWorldWars

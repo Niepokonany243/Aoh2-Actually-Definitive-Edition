@@ -644,3 +644,19 @@ Preview: `docs/previews/r14_33_ai_all_types_gov_categories.svg`.
 
 Preview: `docs/previews/r14_34_five_bugs_fix.svg`.
 
+### Session 52 (R14.35): AI peace building covers all 50 types in 30 turns
+
+| Check | Expected | Reality | Command | Exit | Verdict |
+|---|---|---|---|---|---|
+| PC build | success | BUILD SUCCESSFUL | `gradlew :desktop:gameJar --offline` | 0 | MATCH |
+| 88 UI scenarios | all pass | 88/88, 148 real clicks, 7 slider drags, 40 turns, 0 exceptions, assets 56/0 missing, settings_files_preserved=true | `verify_buildings_ui.py --no-build` | 0 | MATCH |
+| AI all 50 types in 30 turns | non-player AI built all 50 (40 extra) | aiWorldTypesBuilt=50, aiWorldExtraTypesBuilt=40, started=50/40, missing=[], aiMaxTech=0.75, aiExtraBuildingsStarted=42148 | `verify_gui_flows.py --mode autoplay --turns 30 --require-ai-buildings 50` | 0 | MATCH |
+| Peace-only rule | builds at peace, not war | billionaireBuilding returns at war/preparing; new phase only called from peace loop | scenario 85 + source/invariant | 0 | MATCH |
+| 30-turn wars/realism | 0 exceptions, MATCH | 14 wars, 27 warCivs, 236 alive, oppJoinWars=4 (3 defensive); realism MATCH (attacker 1.0, big-vs-big 0, casus 1.0, pileon 0, microstate 0.143, war_end_rate 14) | `analyze_war_realism.py` | 0 | MATCH |
+| Layout audit | MATCH, 0 overlaps | MATCH (comX 0.5, halves 0.5/0.5, overlaps 0, outOfBounds 0) | `ui_layout_audit.py` | 0 | MATCH |
+| Smoke pack | all pass | units ?5 0; AI_FIXES 0; ALLIANCE 0; UI_DESIGN 0; LOCAL_SERVER 0; saveload 0 | `verify_*.py`, `test_*.py` | 0 | MATCH |
+| Bench | p50 within budget + baseline tol | p50 890.0ms, ratio 1.17 | `bench_turns.py` | 0 | MATCH |
+| Settings/files clean | byte-identical settings | SETTINGS_FILES_UNCHANGED=True; UI_THEME 0 + infiniteMP true preserved; JAVA_LEFT=0 | final guard | 0 | MATCH |
+
+Preview: `docs/previews/r14_35_ai_peace_all_50.svg`.
+

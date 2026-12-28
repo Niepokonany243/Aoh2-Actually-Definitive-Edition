@@ -1008,6 +1008,7 @@ sb.append(",\"orders\":[");
               .append(",\"topTreasuryText\":").append(jsonStr(topTreasuryText()))
               .append(",\"viewProvinceBuildingCount\":").append(selProvID < 0 ? 0 : age.of.civilizations2.jakowski.lukasz.Menus.Buildings.Menu_InGame_View_Buildings.countNumOfBuildings(selProvID))
               .append(",\"mapBuildingIconCount\":").append(selProv == null ? 0 : BuildingCatalog.builtTypeIds(selProv).size())
+              .append(",").append(BuildingCatalog.aiWorldCoverageJson())
               .append(",\"tradePrepareForWarDefault\":").append(TradeRequest_List.DEFAULT_PREPARE_FOR_WAR_TURNS);
             appendBuildingEffectStatus(sb, pc);
             appendRankStatus(sb, playerCiv);

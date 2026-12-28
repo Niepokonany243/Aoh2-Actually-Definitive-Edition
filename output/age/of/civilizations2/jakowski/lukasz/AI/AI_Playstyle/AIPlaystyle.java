@@ -332,8 +332,6 @@ public class AIPlaystyle {
                 if (CFG.core.getCiv(nCivID).getMovemPoints() >= GameValues.gvInvestEconomy.INVEST_ECO_COST_MOVEMENT_POINTS && CFG.core.getCiv(nCivID).getGold() > (long)GameValues.gvAiProvince.MIN_GOLD_TO_INVEST) {
                     this.buildInvestEco(nCivID);
                 }
-            } else if (CFG.core.getCiv(nCivID).getMovemPoints() > GameValues.gvAiProvince.BUILD_INVEST_MIN_MOVEMENT_POINTS && CFG.core.getCiv(nCivID).getGold() > (long)GameValues.gvAiProvince.MIN_GOLD_TO_BUILD) {
-                this.buildBuildings(nCivID);
             }
             if (GameCalendar.TURNID > GameValues.gvAiProvince.EXTRA_INVEST_DEVELOPMENT_MIN_TURN_ID && CFG.core.getCiv(nCivID).getMovemPoints() >= GameValues.gvInvestEconomy.INVEST_ECO_COST_MOVEMENT_POINTS && CFG.core.getCiv(nCivID).getGold() > (long)GameValues.gvAiProvince.MIN_GOLD_TO_INVEST) {
                 this.buildInvestDev(nCivID);
@@ -2155,11 +2153,62 @@ public class AIPlaystyle {
         }
     }
 
+    /** R14.35: peace-only AI building loop over the full 50-type building list.
+     *  Each AI advances a personal cursor every peace turn and builds up to 3
+     *  different types (all 40 additional types + all 10 vanilla types), so over
+     *  30 turns every AI cycles the whole list; a type may legally be skipped
+     *  when tech/coast/affordability temporarily blocks it and is retried on the
+     *  next full cycle. War/preparing-for-war returns before this is called. */
+    private void runPeaceBuildingPhase(int n, long maxBudget, int maxPicks) {
+        try {
+            Civilization civ = CFG.core.getCiv(n);
+            if (civ == null || civ.civGD == null || civ.getNumOfProvs() <= 0) return;
+            if (civ.isAtWarC() || maxBudget <= 0L || civ.getGold() < 1000L || civ.getMovemPoints() < 2) return;
+            if (peaceBuildCursor.length <= n) {
+                int[] next = new int[Math.max(64, n + 16)];
+                System.arraycopy(peaceBuildCursor, 0, next, 0, peaceBuildCursor.length);
+                java.util.Arrays.fill(next, peaceBuildCursor.length, next.length, -1);
+                peaceBuildCursor = next;
+            }
+            if (peaceBuildCursor[n] < 0) peaceBuildCursor[n] = (n * 13 + 7) % BuildingCatalog.TYPE_COUNT;
+            long remaining = maxBudget;
+            int started = 0;
+            int attempts = 0;
+            int maxAttempts = Math.min(BuildingCatalog.TYPE_COUNT, maxPicks * 3 + 2);
+            float tech = civ.getTechLevel();
+            while (started < maxPicks && attempts < maxAttempts && remaining > 0L
+                    && civ.getMovemPoints() >= 2 && this.build_GetMoneyRaw(n) > 0L) {
+                int id = peaceBuildCursor[n];
+                peaceBuildCursor[n] = (id + 1) % BuildingCatalog.TYPE_COUNT;
+                attempts++;
+                BuildingCatalog.BuildingType bt = BuildingCatalog.get(id);
+                if (bt == null) continue;
+                if (tech + 0.001f < bt.minTech) continue;
+                age.of.civilizations2.jakowski.lukasz.AI.AI_Build.AI_Build_Option_Extra opt =
+                        new age.of.civilizations2.jakowski.lukasz.AI.AI_Build.AI_Build_Option_Extra(id);
+                opt.setBudgetCap(remaining);
+                long goldBefore = civ.getGold();
+                AI_Build build = opt.getData(n);
+                if (build.build(n, 0, false)) {
+                    long spent = Math.max(0L, goldBefore - civ.getGold());
+                    remaining -= spent;
+                    started++;
+                }
+            }
+        } catch (Exception ex) {
+            CFG.exceptionStack(ex);
+        }
+    }
+
+    private long build_GetMoneyRaw(int n) {
+        Civilization civ = CFG.core.getCiv(n);
+        return civ == null ? 0L : Math.max(0L, civ.getGold());
+    }
+
     public final void billionaireBuilding(int n) {
         Civilization civ = CFG.core.getCiv(n);
         if (civ.getGold() < 1000L) return;
 
-        
         boolean preparingForWar = false;
         for (int i = 1; i < CFG.core.getCivsSize(); i++) {
             if (civ.civGD.civPlans.isPreparingForTheWar(i)) {
@@ -2167,111 +2216,44 @@ public class AIPlaystyle {
                 break;
             }
         }
+        // Vanilla rule preserved: AI builds at peace, never at war / preparing for war.
         if (civ.isAtWarC() || preparingForWar) return;
 
-        
         if (!civ.isAtWarC() && civ.civGD.iMissileTier < 3) {
             long upgradeCost = (long)(civ.incomeTaxation * (civ.civGD.iMissileTier == 1 ? 25.0f : 62.5f));
-            if (civ.getGold() >= upgradeCost * 2) { 
+            if (civ.getGold() >= upgradeCost * 2) {
                 age.of.civilizations2.jakowski.lukasz.MapA.MissileManager.upgradeMissileTier(n);
             }
         }
-        
+
         long totalGoldAtStart = civ.getGold();
         long maxSpendBuildings = (long)(totalGoldAtStart * 0.50f);
         long maxSpendInvesting = (long)(totalGoldAtStart * 0.20f);
-        long spentBuildings = 0;
+
+        // R14.35: replaces the old random instant vanilla-only buildPort/buildWorkshop/
+        // buildFort/buildTower/buildAirDefense/buildFarm block. All 50 types now run
+        // through the same turn-based option list at peace.
+        runPeaceBuildingPhase(n, maxSpendBuildings, 3);
+
         long spentInvesting = 0;
-        
         ArrayList<Integer> sortedProvs = new ArrayList<Integer>();
         for (int i = 0; i < civ.getNumOfProvs(); i++) {
             sortedProvs.add(civ.getProvID(i));
         }
-        
-        
         java.util.Collections.sort(sortedProvs, new java.util.Comparator<Integer>() {
             @Override
             public int compare(Integer a, Integer b) {
                 return Long.compare(CFG.core.getProv(b).getEco(), CFG.core.getProv(a).getEco());
             }
         });
-        
         for (Integer pID : sortedProvs) {
-            if ((spentBuildings >= maxSpendBuildings && spentInvesting >= maxSpendInvesting) || civ.getMovemPoints() < 2) break;
-            
+            if (spentInvesting >= maxSpendInvesting || civ.getMovemPoints() < 2) break;
             age.of.civilizations2.jakowski.lukasz.Province p = CFG.core.getProv(pID);
-            if (p.isOccupied()) continue;
-            
-            int rand = CFG.oR.nextInt(100);
-            boolean actionDone = false;
-
-            if (spentBuildings < maxSpendBuildings) {
-                
-                if (rand < 45) {
-                    if (p.getBasinID() >= 0 || p.getNeighSeaProvincesSize() > 0) {
-                        if (civ.getTechLevel() >= age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getPort_TechLevel(1) && p.getLvlOfPort() < age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getPort_MaxLevel()) {
-                             long cost = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getPort_BuildCost(p.getLvlOfPort() + 1, pID);
-                             if (age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.buildPort(pID, n)) {
-                                 spentBuildings += cost;
-                                 actionDone = true;
-                             }
-                        }
-                    }
-                    if (!actionDone && civ.getTechLevel() >= age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getWorkshop_TechLevel(1) && p.getLvlOfWorkshop() < age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getWorkshop_MaxLevel_CanBuild(n)) {
-                        long cost = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getWorkshop_BuildCost(p.getLvlOfWorkshop() + 1, pID);
-                        if (age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.buildWorkshop(pID, n)) {
-                            spentBuildings += cost;
-                            actionDone = true;
-                        }
-                    }
-                }
-                
-                
-                if (!actionDone && rand < 40) {
-                    if (civ.getTechLevel() >= age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getFort_TechLevel(1) && p.getLvlOfFort() < age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getFort_MaxLevel_CanBuild(n)) {
-                        long cost = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getFort_BuildCost(p.getLvlOfFort() + 1, pID);
-                        if (age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.buildFort(pID, n)) {
-                            spentBuildings += cost;
-                            actionDone = true;
-                        }
-                    }
-                    if (!actionDone && civ.getTechLevel() >= age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getTower_TechLevel(1) && p.getLvlOfWatchTower() < age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getTower_MaxLevel_CanBuild(n)) {
-                        long cost = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getTower_BuildCost(p.getLvlOfWatchTower() + 1, pID);
-                        if (age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.buildTower(pID, n)) {
-                            spentBuildings += cost;
-                            actionDone = true;
-                        }
-                    }
-                }
-
-                
-                if (!actionDone && rand < 30 && age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.canBuildAirDefense(pID)) {
-                    long cost = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getAirDefense_BuildCost(p.provGD.iAirDefense + 1, pID);
-                    if (age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.buildAirDefense(pID, n)) {
-                        spentBuildings += cost;
-                        actionDone = true;
-                    }
-                }
-                
-                
-                if (!actionDone && rand < 20) {
-                    if (civ.getTechLevel() >= age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getFarm_TechLevel(1) && p.getLvlOfFarm() < age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getFarm_MaxLevel_CanBuild(n)) {
-                        long cost = age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.getFarm_BuildCost(p.getLvlOfFarm() + 1, pID);
-                        if (age.of.civilizations2.jakowski.lukasz.MapA.BuildingsManager.buildFarm(pID, n)) {
-                            spentBuildings += cost;
-                            actionDone = true;
-                        }
-                    }
-                }
-            }
-            
-            
+            if (p == null || p.isOccupied()) continue;
             if (civ.getGold() > 0L && !civ.isInvestedDev(pID)) {
-                long investAmount = GameManager.investMaxDevGold(pID, n);
-                if (investAmount > 0) {
-                    if (GameManager.investDevelopment(pID, n, investAmount)) {
-                        spentInvesting += investAmount;
-                    }
+                long investAmount = Math.min(GameManager.investMaxDevGold(pID, n), maxSpendInvesting - spentInvesting);
+                if (investAmount > 0L && GameManager.investDevelopment(pID, n, investAmount)) {
+                    spentInvesting += investAmount;
                 }
             }
         }
@@ -5483,6 +5465,7 @@ public class AIPlaystyle {
      * like Farm/Workshop/Market/Library/....
      */
     public static int aiExtraBuildingsStarted = 0;
+    private static int[] peaceBuildCursor = new int[0];
     public static long aiBuildingTypeMask = 0L;
     public static final boolean[] aiBuildingTypeStarted = new boolean[BuildingCatalog.TYPE_COUNT];
     public static int aiGovernmentIntensityUpdates = 0;

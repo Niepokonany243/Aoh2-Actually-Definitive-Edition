@@ -9,24 +9,31 @@ import age.of.civilizations2.jakowski.lukasz.Province;
 import java.util.ArrayList;
 
 /**
- * R14.34: vanilla AI_Build implementation for one of the additional building
- * types (ids 10..49), selected through the same AI_Build_Option list as the
- * classic Farm/Workshop/Market/Library/... options.
+ * R14.35: vanilla-style AI_Build for any catalog building type (0..49).
+ * Selected through AI_Build_Option_Extra; uses turn-based BuildingBrush
+ * construction. When budgetCap >= 0 the builder spends only from that cap
+ * (peace phase, same 50% gold rule as the old billionaireBuilding loop).
  */
 public class AI_Build_Extra extends AI_Build {
     private final int buildingID;
+    private final long budgetCap;
     private final ArrayList<Integer> lProvinces = new ArrayList<Integer>();
 
     public AI_Build_Extra(int nCivID, long nMoney, int buildingID) {
+        this(nCivID, nMoney, buildingID, -1L);
+    }
+
+    public AI_Build_Extra(int nCivID, long nMoney, int buildingID, long budgetCap) {
         super(nCivID, nMoney);
         this.buildingID = buildingID;
+        this.budgetCap = budgetCap;
         Civilization civ = CFG.core.getCiv(nCivID);
         BuildingCatalog.BuildingType bt = BuildingCatalog.get(buildingID);
         if (civ == null || civ.civGD == null || bt == null) return;
         for (int i = 0; i < civ.getNumOfProvs(); ++i) {
             int pid = civ.getProvID(i);
             Province prov = CFG.core.getProv(pid);
-            if (prov == null || prov.getSeaProv() || prov.isOccupied() || prov.getWastelandLvl() >= 0) continue;
+            if (prov == null || prov.getCivId() != nCivID || prov.getSeaProv() || prov.isOccupied() || prov.getWastelandLvl() >= 0) continue;
             if (!BuildingCatalog.isBuildableInProvince(prov, buildingID)) continue;
             int lvl = BuildingCatalog.getLevel(prov, buildingID);
             if (lvl >= bt.maxLevel) continue;
@@ -42,8 +49,14 @@ public class AI_Build_Extra extends AI_Build {
         BuildingCatalog.BuildingType bt = BuildingCatalog.get(this.buildingID);
         if (civ == null || civ.civGD == null || bt == null) return out;
         int mpCost = BuildingBrush.movementCost(this.buildingID);
+        long remainingCap = this.budgetCap;
         while (true) {
-            long money = this.getMoney(nCivID);
+            long money;
+            if (this.budgetCap >= 0L) {
+                money = Math.min(Math.max(0L, civ.getGold()), remainingCap);
+            } else {
+                money = this.getMoney(nCivID);
+            }
             if (money <= 0L || civ.getMovemPoints() < mpCost) return out;
             int bestIdx = -1;
             float bestScore = -1.0f;
@@ -74,15 +87,20 @@ public class AI_Build_Extra extends AI_Build {
             }
             if (bestIdx < 0) return out;
             int pid = this.lProvinces.get(bestIdx);
+            long goldBefore = civ.getGold();
             if (!BuildingBrush.startConstruction(civ, pid, this.buildingID)) {
                 this.lProvinces.remove(bestIdx);
                 continue;
+            }
+            long spent = Math.max(0L, goldBefore - civ.getGold());
+            if (this.budgetCap >= 0L) {
+                remainingCap -= spent;
             }
             this.lProvinces.remove(bestIdx);
             AIPlaystyle.recordAiBuildingStarted(this.buildingID);
             out = true;
             // Vanilla AI_Build_* options construct up to 4 provinces per call.
-            if (iteration >= 4) return out;
+            if (iteration >= 4 || (this.budgetCap >= 0L && remainingCap <= 0L)) return out;
             iteration++;
         }
     }

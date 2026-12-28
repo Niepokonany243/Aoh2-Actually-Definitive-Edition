@@ -200,3 +200,28 @@ across provinces with persistent retrying orders.
   autoplay 28 join wars (17 defensive), realism MATCH.
 - Preview: `docs/previews/r14_34_five_bugs_fix.svg`.
 
+## R14.35: AI peace building expanded to all 50 types (30-turn proof)
+- **Why vanilla only:** visible AI buildings came from `AIPlaystyle.billionaireBuilding()`
+  ? an instant random legacy-only loop (`buildPort/buildWorkshop/buildFort/buildTower/
+  buildAirDefense/buildFarm`) that runs at peace and returns at war/preparing. The
+  expanded `buildBuildings()` option list was rarely reached (after billionaireBuilding
+  spent gold, gated on `movemPoints > 11`, non-invest turn, and `gold > treasury reserve`).
+- **Fix, preserving the vanilla rule (peace only, never at war):** `billionaireBuilding()`
+  keeps its gold?1000 check, war/preparing return, missile upgrade and 20% development
+  invest cap; its random instant vanilla-only block is replaced by
+  `runPeaceBuildingPhase(n, 50% start-gold cap, 3)`. A per-AI cursor cycles all 50
+  catalog types (legacy 0..9 + additional 10..49); each selected type is built via
+  `AI_Build_Option_Extra` / `AI_Build_Extra` with tech/coastal/MP/gold gates and
+  turn-based `BuildingBrush` construction (up to 4 provinces per selected type).
+- **30-turn real autoplay (save #0, non-player AI provinces):**
+  `verify_gui_flows.py --mode autoplay --turns 30 --require-ai-buildings 50` ? exit 0:
+  `aiWorldTypesBuilt=50`, `aiWorldExtraTypesBuilt=40`, `aiWorldTypesStarted=50`,
+  `aiWorldExtraTypesStarted=40`, `aiWorldMissingBuiltIds=""`, `aiMaxTech=0.75`,
+  `aiExtraBuildingsStarted=42148`, 14 wars / 27 warCivs / 236 alive / 0 exceptions,
+  realism MATCH.
+- **Telemetry/gate:** `BuildingCatalog.aiWorldCoverageJson()` in autoplay records and
+  server status; `--require-ai-buildings N` option in `scripts/verify_gui_flows.py`.
+- **Regression:** 88/88 UI scenarios; bench p50 890 ms ratio 1.17; layout MATCH; smoke
+  pack/saveload pass; settings files byte-identical.
+- Preview: `docs/previews/r14_35_ai_peace_all_50.svg`.
+

@@ -39,7 +39,7 @@ def newest_save_id():
     return max(0, len([t for t in tags.split(";") if t.strip()]) - 1)
 
 
-def evaluate(records, mode, turns):
+def evaluate(records, mode, turns, require_ai_buildings=0):
     if not records:
         return {"verdict": "FAIL", "exitCode": 1, "errors": ["ERR_GUI_NO_RECORDS"], "checks": []}
     err = next((r for r in records if r.get("ev") == "error"), None)
@@ -60,6 +60,18 @@ def evaluate(records, mode, turns):
                                    "turns=%s advanced=%s exceptions=%s endTurn=%s" % (
                                        done.get("turns"), done.get("advanced"), done.get("exceptions"), done.get("endTurn"))),
                        "verdict": "MATCH" if ok else "FAIL"})
+        if require_ai_buildings > 0:
+            built = done.get("aiWorldTypesBuilt", 0) if done else 0
+            extra = done.get("aiWorldExtraTypesBuilt", 0) if done else 0
+            missing = done.get("aiWorldMissingBuiltIds", "") if done else ""
+            okB = done is not None and built >= require_ai_buildings and extra >= max(0, require_ai_buildings - 10) and missing == ""
+            if not okB:
+                errors.append("ERR_GUI_AI_BUILDINGS")
+            checks.append({"check": "AI built every building type in %d turns" % turns,
+                           "expected": "aiWorldTypesBuilt>=%d, extra>=%d, missing none" % (require_ai_buildings, max(0, require_ai_buildings - 10)),
+                           "reality": "none" if done is None else "aiWorldTypesBuilt=%s extra=%s started=%s missing=[%s]" % (
+                               built, extra, done.get("aiWorldTypesStarted", 0), missing),
+                           "verdict": "MATCH" if okB else "FAIL"})
     else:
         done = next((r for r in records if r.get("ev") == "saveload"), None)
         ok = done is not None and done.get("pass") is True
@@ -81,6 +93,8 @@ def main(argv=None):
     ap.add_argument("--mode", choices=["autoplay", "saveload"], required=True)
     ap.add_argument("--save-id", type=int, default=None, help="save index (default: newest)")
     ap.add_argument("--turns", type=int, default=3, help="autoplay turns")
+    ap.add_argument("--require-ai-buildings", type=int, default=0,
+                    help="fail unless non-player AI built >= N building types (e.g. 50) by the end")
     ap.add_argument("--no-build", action="store_true")
     ap.add_argument("--timeout-sec", type=float, default=900)
     ap.add_argument("--out", default=None)
@@ -134,7 +148,7 @@ def main(argv=None):
     if jsonl.is_file():
         records = bt.parse_jsonl_text(jsonl.read_text(encoding="utf-8", errors="replace"))
         shutil.copyfile(jsonl, outdir / "records.jsonl")
-    res = evaluate(records, args.mode, args.turns)
+    res = evaluate(records, args.mode, args.turns, args.require_ai_buildings)
     if res["exitCode"] == 0 and timed_out:
         res.update(verdict="FAIL", exitCode=1, errors=["ERR_GUI_TIMEOUT"])
     return finish(outdir, res, args)

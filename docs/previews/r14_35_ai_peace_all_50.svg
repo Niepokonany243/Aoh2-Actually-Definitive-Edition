@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="760" viewBox="0 0 1200 760" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1200" height="760" fill="#0f171f"/>
+  <text x="24" y="34" fill="#e8eef5" font-size="20" font-weight="700">R14.35 — Why AI only built vanilla buildings, and 30-turn all-50 fix</text>
+  <text x="24" y="56" fill="#8fa3b8" font-size="12">Default rule preserved: AI builds at peace only (never at war / preparing for war). Peace building now covers every catalog type 0..49.</text>
+
+  <rect x="20" y="74" width="560" height="250" rx="6" fill="#151f29" stroke="#2c3b4c"/>
+  <text x="34" y="98" fill="#e8eef5" font-size="14" font-weight="700">Root cause found</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="34" y="126">• The visible vanilla buildings came from <tspan fill="#ffd166">billionaireBuilding()</tspan> —</text>
+    <text x="46" y="145">an instant random per-province loop calling only</text>
+    <text x="46" y="163">BuildingsManager.buildPort / buildWorkshop / buildFort /</text>
+    <text x="46" y="181">buildTower / buildAirDefense / buildFarm (peace only).</text>
+    <text x="34" y="207">• The expanded AI_Build_Option list was in <tspan fill="#ffd166">buildBuildings()</tspan>,</text>
+    <text x="46" y="225">called only in an else-if after billionaireBuilding had</text>
+    <text x="46" y="243">already spent gold, on 15/16 turns, requiring MP&gt;11</text>
+    <text x="46" y="261">and gold&gt;reserve (iBudget*treserve) — most AIs never</text>
+    <text x="46" y="279">reached it, so extra building types never appeared.</text>
+    <text x="34" y="305" fill="#69d98a">A temporary early-phase experiment was reverted; final fix lives in the peace loop.</text>
+  </g>
+
+  <rect x="604" y="74" width="576" height="250" rx="6" fill="#151f29" stroke="#2c3b4c"/>
+  <text x="618" y="98" fill="#e8eef5" font-size="14" font-weight="700">Fix in the existing peace building loop</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="618" y="126">• <tspan fill="#ffd166">billionaireBuilding()</tspan> keeps its exact peace-only gate:</text>
+    <text x="630" y="144">returns immediately when at war or preparing for war.</text>
+    <text x="618" y="168">• Removed the random instant vanilla-only build block.</text>
+    <text x="618" y="192">• New <tspan fill="#ffd166">runPeaceBuildingPhase()</tspan> walks a per-AI cursor over all</text>
+    <text x="630" y="210">50 building types (legacy 0..9 + new 10..49), up to 3</text>
+    <text x="630" y="228">types per peace turn, using budgetCap = 50% of start gold</text>
+    <text x="630" y="246">(same vanilla cap) and turn-based BuildingBrush construction.</text>
+    <text x="618" y="272">• Tech gate, coastal Port gate, movement cost, gold cost and</text>
+    <text x="618" y="290">turn-based construction are shared with the player. No AI</text>
+    <text x="618" y="308">building is added at war. Duplicate peace buildBuildings call removed.</text>
+  </g>
+
+  <rect x="20" y="340" width="580" height="290" rx="6" fill="#151f29" stroke="#2c3b4c"/>
+  <text x="34" y="364" fill="#e8eef5" font-size="14" font-weight="700">30-turn proof (real autoplay save #0, -Daoh2.autoPlayTurns=30)</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="34" y="392">Gate: verify_gui_flows.py --mode autoplay --turns 30</text>
+    <text x="34" y="410">--require-ai-buildings 50  →  exit 0, verdict MATCH</text>
+    <text x="34" y="438" fill="#69d98a">aiWorldTypesBuilt        = 50 / 50   (non-player AI provinces)</text>
+    <text x="34" y="458" fill="#69d98a">aiWorldExtraTypesBuilt   = 40 / 40   (additional types 10..49)</text>
+    <text x="34" y="478" fill="#69d98a">aiWorldTypesStarted      = 50 / 50</text>
+    <text x="34" y="498" fill="#69d98a">aiWorldExtraTypesStarted = 40 / 40</text>
+    <text x="34" y="518" fill="#69d98a">aiWorldMissingBuiltIds   = ""        aiMaxTech = 0.75</text>
+    <text x="34" y="546">Turns 30 · Wars 14 · WarCivs 27 · Alive 236 · Exceptions 0</text>
+    <text x="34" y="566">aiExtraBuildingsStarted = 42,148 · aiBuildingTypesCovered = 50</text>
+    <text x="34" y="586">Realism verdict MATCH (attacker 1.0, big-vs-big 0.0, casus 1.0,</text>
+    <text x="34" y="604">pileon 0.0, microstate 0.143, war_end_rate 14).</text>
+  </g>
+
+  <rect x="620" y="340" width="560" height="290" rx="6" fill="#151f29" stroke="#2c3b4c"/>
+  <text x="634" y="364" fill="#e8eef5" font-size="14" font-weight="700">Performance + regression receipt (final build)</text>
+  <g font-size="12" fill="#cfdae6">
+    <text x="634" y="392">• 88/88 UI scenarios · 148 real clicks · 7 slider drags · 40 turns</text>
+    <text x="634" y="412">  0 exceptions · assets 56 / 0 missing · settings preserved</text>
+    <text x="634" y="436">• Scenario 82: vanilla AI_Build_Option list built 40 extra types</text>
+    <text x="634" y="456">• Scenario 85: normal turnOrders path starts=14 types=11 (7 extra)</text>
+    <text x="634" y="476">• Scenario 86: same-click gold 100000→99028, top bar 2.0B→99.0K</text>
+    <text x="634" y="496">• Scenario 87: 40 extras → viewCount 74, icons 49, Top view 49/49</text>
+    <text x="634" y="516">• Scenario 88: defensive joins 6 / 6 verified vs losing aggressor</text>
+    <text x="634" y="540" fill="#69d98a">• Bench p50 890 ms, baseline ratio 1.17 (≤1.25) MATCH</text>
+    <text x="634" y="560" fill="#69d98a">• Layout MATCH (comX 0.5, halves 0.5/0.5, overlaps 0)</text>
+    <text x="634" y="580" fill="#69d98a">• Smoke pack all exit 0 · save/load MATCH · settings byte-identical</text>
+    <text x="634" y="600" fill="#69d98a">• JAVA_LEFT=0 · suite total 350.6 s</text>
+  </g>
+
+  <rect x="20" y="646" width="1160" height="94" rx="6" fill="#151f29" stroke="#2c3b4c"/>
+  <text x="34" y="670" fill="#e8eef5" font-size="13" font-weight="700">Why the earlier attempt failed</text>
+  <g font-size="12" fill="#8fa3b8">
+    <text x="34" y="692">Adding options to buildBuildings() never touched billionaireBuilding()'s vanilla random loop; and temporarily removing billionaireBuilding() made normal AIs build nothing</text>
+    <text x="34" y="710">because buildBuildings() is gated on gold above a treasury reserve that most AIs never exceed. The final fix keeps billionaireBuilding() as the peace building loop and expands it to all 50 types.</text>
+  </g>
+</svg>

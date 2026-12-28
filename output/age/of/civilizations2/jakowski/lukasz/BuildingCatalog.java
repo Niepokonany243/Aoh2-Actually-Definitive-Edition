@@ -434,6 +434,55 @@ public final class BuildingCatalog {
         return out;
     }
 
+    /** R14.35: world-wide AI building coverage telemetry (excludes the player civ). */
+    public static String aiWorldCoverageJson() {
+        try {
+            int playerCiv = -1;
+            try { playerCiv = CFG.core.getPlayer(CFG.PLAYER_TURN_ID).getCivId(); } catch (Throwable ignore) {}
+            boolean[] built = new boolean[TYPE_COUNT];
+            boolean[] started = new boolean[TYPE_COUNT];
+            for (int p = 0; p < CFG.core.getProvinSize(); ++p) {
+                Province prov = CFG.core.getProv(p);
+                if (prov == null || prov.getSeaProv()) continue;
+                int c = prov.getCivId();
+                if (c <= 0 || c == playerCiv) continue;
+                for (int id = 0; id < TYPE_COUNT; ++id) {
+                    if (built[id] && started[id]) continue;
+                    if (getLevel(prov, id) > 0) built[id] = true;
+                    if (getConstructionTurns(prov, id) > 0) started[id] = true;
+                }
+            }
+            int nBuilt = 0, nExtraBuilt = 0, nStarted = 0, nExtraStarted = 0;
+            StringBuilder missingBuilt = new StringBuilder();
+            StringBuilder missingStarted = new StringBuilder();
+            for (int id = 0; id < TYPE_COUNT; ++id) {
+                if (built[id]) { nBuilt++; if (id >= LEGACY_COUNT) nExtraBuilt++; }
+                else missingBuilt.append(missingBuilt.length() == 0 ? "" : ",").append(id);
+                if (built[id] || started[id]) { nStarted++; if (id >= LEGACY_COUNT) nExtraStarted++; }
+                else missingStarted.append(missingStarted.length() == 0 ? "" : ",").append(id);
+            }
+            float maxAiTech = 0.0f;
+            int aiAlive = 0;
+            for (int c = 1; c < CFG.core.getCivsSize(); ++c) {
+                if (c == playerCiv) continue;
+                Civilization civ = CFG.core.getCiv(c);
+                if (civ == null || civ.getNumOfProvs() <= 0) continue;
+                aiAlive++;
+                if (civ.getTechLevel() > maxAiTech) maxAiTech = civ.getTechLevel();
+            }
+            return "\"aiWorldTypesBuilt\":" + nBuilt
+                    + ",\"aiWorldExtraTypesBuilt\":" + nExtraBuilt
+                    + ",\"aiWorldTypesStarted\":" + nStarted
+                    + ",\"aiWorldExtraTypesStarted\":" + nExtraStarted
+                    + ",\"aiWorldMissingBuiltIds\":\"" + missingBuilt + "\""
+                    + ",\"aiWorldMissingStartedIds\":\"" + missingStarted + "\""
+                    + ",\"aiMaxTech\":" + String.format(java.util.Locale.ROOT, "%.2f", maxAiTech)
+                    + ",\"aiAliveCivs\":" + aiAlive;
+        } catch (Throwable t) {
+            return "\"aiWorldTypesBuilt\":0,\"aiWorldExtraTypesBuilt\":0,\"aiWorldTypesStarted\":0,\"aiWorldExtraTypesStarted\":0,\"aiWorldMissingBuiltIds\":\"\",\"aiWorldMissingStartedIds\":\"\",\"aiMaxTech\":0,\"aiAliveCivs\":0";
+        }
+    }
+
     /** Total building levels in a province (map/UI indicator). */
     public static int getProvinceBuildingTotal(Province prov) {
         if (prov == null || prov.provGD == null) return 0;
